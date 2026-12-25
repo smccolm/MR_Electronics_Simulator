@@ -77,3 +77,36 @@ jobs:
           path: artifacts/*.png
           if-no-files-found: error
           retention-days: 7
+
+      - name: Package Windows desktop build
+        if: github.event_name == 'push'
+        run: bash scripts/package-windows.sh
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: github.event_name == 'push'
+        with:
+          name: MRLab-windows-x64
+          path: artifacts/windows/
+          if-no-files-found: error
+          retention-days: 14
+
+  windows:
+    name: Test exported Windows app
+    if: github.event_name == 'push'
+    needs: verify
+    runs-on: windows-2025
+    timeout-minutes: 6
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: MRLab-windows-x64
+          path: lab
+      - name: Exercise packaged app without the editor
+        shell: pwsh
+        run: |
+          $log = Join-Path $env:RUNNER_TEMP "lab.log"
+          $app = Start-Process -FilePath (Resolve-Path "lab/MRLab.exe") -ArgumentList "--headless --log-file `"$log`" -- --smoke" -WindowStyle Hidden -PassThru
+          if (-not $app.WaitForExit(60000)) { throw "App did not exit" }
+          Get-Content -LiteralPath $log
+          if ($app.ExitCode -ne 0 -or -not (Select-String -LiteralPath $log -SimpleMatch 'BENCH_SMOKE_OK' -Quiet)) {
+            throw "Windows smoke test failed"
+          }

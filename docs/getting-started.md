@@ -1,0 +1,59 @@
+# Run the first bench
+
+This is an early Godot prototype of Lab A. One end of the orange jumper can move between B10 and B11. It changes actual contact connectivity. The schematic and the scope both read that state. The scope curve uses the exact ideal step response. If ngspice is available, independent solver values appear as rings at 5, 10 and 50 ms.
+
+## Windows x64
+
+Download **MRLab-windows-x64** from a successful [Workshop run](https://github.com/smccolm/MR_Electronics_Simulator/actions/workflows/bench.yml) while its artifacts are available. Extract the entire archive and keep the executable, PCK and data directory together. Launch `MRLab.exe`. This is an unsigned prototype. Godot Editor is unnecessary for the packaged application.
+
+ngspice is optional. For the independent simulation check, install a console build of [ngspice](https://ngspice.sourceforge.io/download.html) and ensure `ngspice` is on PATH before starting the app. If absent, the app still works with the analytical model and reports the unavailable verification.
+
+## Try the circuit
+
+1. Start at B10. The load is connected. Drag on the graph and inspect OUT at 5 ms. Expect about 1.58 V and a final value of 2.5 V.
+2. Select the B11 hole or press J. The open jumper end isolates the load. The capacitor now charges toward 5 V. The dashed curve shows the other build.
+3. Press Z to undo. Rotate the board, separate the contacts and flip it to see the connected strips. These operations leave the electrical state alone.
+4. With ngspice available, press S to check the three samples against the ideal curve. A new edit invalidates these points. The verifier runs in a separate process with a ten-second deadline.
+
+| Input | Action |
+| --- | --- |
+| Drag on the board | Orbit |
+| Plan / P, Flip / F, 90° / R | Inspect from above, from underneath or at quarter turns |
+| Show contacts / L, or drag the spacing control | Separate the metal strips from the deck |
+| Home | Restore the default camera and spacing |
+| B10 or B11, J | Place or move J1.1 |
+| Z, Y or Shift+Z | Undo or redo |
+| Graph drag, left/right arrows | Position the time cursor |
+| C | Toggle comparison |
+| S | Verify with ngspice |
+
+## Build from a checkout
+
+Use [Godot 4.8 stable .NET](https://godotengine.org/download/archive/4.8-stable/) and the .NET SDK family in `global.json`. Run these from the checkout root, with the .NET editor executable available as `godot`. The editor project is `src/GodotClient/project.godot`.
+
+~~~sh
+dotnet build Workshop.slnx
+dotnet test tests/Bench.Tests --no-build
+godot --headless --path src/GodotClient --import
+godot --headless --path src/GodotClient -- --smoke
+godot --path src/GodotClient
+~~~
+
+The headless smoke run verifies socket picking and that camera edits preserve connectivity. Launch with `-- --fault` to start with the open load, or `-- --spice` to request verification on startup.
+
+## Use without a window
+
+These commands operate on fresh independent snapshots. They require the .NET SDK and do not load Godot. Only the last two require ngspice.
+
+~~~sh
+dotnet run --project src/Cli
+dotnet run --project src/Cli -- --fault
+dotnet run --project src/Cli -- --fault --spice
+dotnet run --project src/Cli -- --fault --repair --spice
+~~~
+
+JSON contains the before and after states, sample times in milliseconds, expected volts and optional solver evidence. Exit codes are 0 for success, 1 for out of tolerance, 2 for invalid arguments and 3 for solver failure. These are independent jobs. A shared live session and MCP adapter are planned in M1.
+
+## Scope
+
+Only the documented RC fixture is editable. Moving J1 is constrained to two sockets. Contact separation is an inspection view of the breadboard. Free schematic drawing, a PCB editor, library persistence and the programmable computer are future milestones. No physical hardware is controlled.

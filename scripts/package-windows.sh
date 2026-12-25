@@ -1,0 +1,22 @@
+#!/usr/bin/env bash
+# Run in an isolated Linux build environment. GODOT points to the 4.8 .NET editor.
+set -euo pipefail
+: "${GODOT:?Set GODOT to the Godot .NET executable}"
+: "${RUNNER_TEMP:?Set RUNNER_TEMP to an empty scratch directory}"
+root="$(pwd)"
+work="$(mktemp -d "$RUNNER_TEMP/mr-export-XXXXXX")"
+export XDG_DATA_HOME="$work/data"
+templates="$XDG_DATA_HOME/godot/export_templates/4.8.stable.mono"
+destination="$root/artifacts/windows"
+mkdir -p "$templates" "$destination"
+curl -fsSL --retry 3 'https://github.com/godotengine/godot-builds/releases/download/4.8-stable/Godot_v4.8-stable_mono_export_templates.tpz' -o "$work/templates.tpz"
+echo "f2c760514f465d963bd50a213e3f13c8eac1dd225cd2ed1985f854e80ff79cfd  $work/templates.tpz" | sha256sum -c -
+unzip -q -j "$work/templates.tpz" 'templates/windows*' 'templates/version.txt' -d "$templates"
+"$GODOT" --headless --path src/GodotClient --export-release "Windows Desktop" "$destination/MRLab.exe"
+test -s "$destination/MRLab.exe"
+test -s "$destination/MRLab.pck"
+for notice in LICENSE COPYRIGHT; do
+  curl -fsSL --retry 3 "https://raw.githubusercontent.com/godotengine/godot/6b1d9928daae3867beddb1110a99468b4b09cf34/$notice.txt" -o "$destination/GODOT-$notice.txt"
+done
+cp docs/getting-started.md "$destination/README.md"
+git rev-parse HEAD > "$destination/REVISION.txt"

@@ -79,7 +79,7 @@ public partial class PanelView : Control
         Text(38,125,"Breadboard",23);
         Text(192,124,"20 strips   /   5 V step",15,Muted);
         Button(479,99,69,"Plan","plan",Board.Tilt==90);
-        Button(556,99,71,"Orbit","reset",Board.Tilt!=90 && Board.Tilt>0);
+        Button(556,99,71,"Orbit","orbit",Board.Tilt!=90 && Board.Tilt>0);
         Button(635,99,67,"Flip","flip",Board.Tilt<0);
         Button(710,99,70,"90°","turn");
         Button(788,99,73,"Reset","reset");
@@ -87,6 +87,19 @@ public partial class PanelView : Control
         var sockets = new[] {"B10","B11"};
         if (Board.Tilt > 0)
         {
+            if (Board.Tilt > 40 && Math.Abs(Board.Yaw) < 25)
+            {
+                foreach (char name in "ABCDE")
+                {
+                    var p = Board.Screen(new Vector3(-7.68f,.03f,(name-'C')*.74f));
+                    Text(p.X-4,p.Y+5,name.ToString(),13,"1c3841",true);
+                }
+                foreach (int n in new[] {1,5,10,11,12,15,20})
+                {
+                    var p = Board.Screen(new Vector3((n-10.5f)*.74f,.04f,-1.92f));
+                    Center(p.X-12,p.Y+4,24,n.ToString(),12,"1c3841");
+                }
+            }
             for (int i=0;i<sockets.Length;i++)
             {
                 var p = Board.Screen(sockets[i]);
@@ -97,10 +110,10 @@ public partial class PanelView : Control
         }
         if (Board.Yaw == -12 && Board.Tilt == 53 && Board.Separation == 0)
         {
-            Callout(Board.Screen(new Vector3(-2.7f,.47f,-2.14f)),"R1   1 kΩ",-74,-63,Ink);
+            Callout(Board.Screen(new Vector3(-2.7f,.47f,-2.14f)),"R1   1 kΩ",-48,-61,Ink);
             Callout(Board.Screen(new Vector3(3.3f,.47f,1.75f)),"R2   1 kΩ",86,-70,Ink);
             Callout(Board.Screen(new Vector3(-2.52f,1.8f,1.13f)),"C1   10 µF",-95,67,Teal);
-            Callout(Board.Screen("C12")+new Vector2(0,-18),"J1   "+State.Lead,73,-91,Amber);
+            Callout(Board.Screen("C12")+new Vector2(0,-18),"J1   "+State.Lead,53,-106,Amber);
         }
         else if (Board.Separation>.35f)
         {
@@ -109,7 +122,7 @@ public partial class PanelView : Control
         }
         Line(25,543,876,543);
         Text(38,581,"Drag to orbit   ·   Select B10 or B11",16,Muted);
-        Button(429,558,152,"Lift contacts","layers",Board.Separation>0);
+        Button(429,558,152,"Show contacts","layers",Board.Separation>0);
         Box(Track.Position.X,Track.Position.Y,Track.Size.X,5,"34505d",2);
         float span = Track.Size.X*Board.Separation;
         if(span>1) Box(605,573,span,5,Teal,2);

@@ -106,6 +106,7 @@ public partial class Lab : Node3D
             case "repair": SetLead(Socket.B10); break;
             case "undo": if (Session.CanUndo) { Session.Undo(); Changed(); } break;
             case "redo": if (Session.CanRedo) { Session.Redo(); Changed(); } break;
+            case "orbit": Board.SetView(-12,53, Board.Separation); break;
             case "reset": Board.SetView(-12,53,0); break;
             case "plan": Board.SetView(0,90,Board.Separation); break;
             case "flip": Board.SetView(Board.Yaw,-Board.Tilt,Board.Separation); break;

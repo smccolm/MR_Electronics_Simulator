@@ -29,18 +29,18 @@ internal sealed class Breadboard
             BackgroundColor = new Color("0d191f"),
             AmbientLightSource = Godot.Environment.AmbientSource.Color,
             AmbientLightColor = new Color("dae6ec"),
-            AmbientLightEnergy = .65f
+            AmbientLightEnergy = .44f
         }};
         scene.AddChild(world);
         scene.AddChild(new DirectionalLight3D
         {
             RotationDegrees = new Vector3(-58, -28, 0),
-            LightEnergy = 1.12f, ShadowEnabled = true, ShadowBias = .025f,
+            LightEnergy = .79f, ShadowEnabled = true, ShadowBias = .025f,
             ShadowNormalBias = .4f
         });
         scene.AddChild(new DirectionalLight3D
         {
-            RotationDegrees = new Vector3(20, 130, 5), LightEnergy = .42f
+            RotationDegrees = new Vector3(20, 130, 5), LightEnergy = .29f
         });
         MakeBoard();
         SetView(Yaw, Tilt, 0);
@@ -83,7 +83,7 @@ internal sealed class Breadboard
         float unitsPerPixel = Mathf.Max(Span(axes.X) / 795, Span(axes.Y) / 415);
         camera.Size = unitsPerPixel * 900;
         var center = Vector3.Up * .4f + axes.Z * 45;
-        center += (axes.X * (720 - 451) + axes.Y * (375 - 450)) * unitsPerPixel;
+        center += (axes.X * (720 - 451) + axes.Y * (346 - 450)) * unitsPerPixel;
         camera.Transform = new Transform3D(axes, center);
     }
 
@@ -150,7 +150,7 @@ internal sealed class Breadboard
     private void MakeBoard()
     {
         Box(deck, new(0, -.3f, 0), new(16, .54f, 7.12f), "b3b7b1");
-        Box(deck, new(0, -.07f, 0), new(15.94f, .14f, 4.22f), "e5e5da");
+        Box(deck, new(0, -.07f, 0), new(15.94f, .14f, 4.22f), "ced4ca");
         var rims = new List<Vector3>();
         var contacts = new List<Vector3>();
         for (int i = 1; i <= 20; i++)
@@ -162,7 +162,7 @@ internal sealed class Breadboard
         }
         foreach (int side in new[] { -1, 1 })
         {
-            Box(deck, new(0,-.07f,2.89f*side), new(15.94f,.14f,1.2f), "d5d9d5");
+            Box(deck, new(0,-.07f,2.89f*side), new(15.94f,.14f,1.2f), "bfcac8");
             Box(deck, new(0,.007f,3.21f*side), new(14.95f,.015f,.065f), side<0 ? "d54731" : "287ab4");
             Box(strips, new(0,-.67f,2.76f*side), new(14.7f,.12f,.26f), Brass);
         }
