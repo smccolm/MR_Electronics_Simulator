@@ -9,7 +9,7 @@ public record BoardPlan(PcbLayout Layout,double AreaMm2,double LengthMm,int ViaC
 
 public static class CopperCheck
 {
-    public const long Minimum=150000;
+    public const long Minimum=200000;
     public const long Antipad=300000;
     private record Shape(string Id,string Net,int Mask,PcbPoint A,PcbPoint B,long Radius,bool Box=false);
 

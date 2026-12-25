@@ -135,8 +135,8 @@ public static class Pcb
         Path(1,"B",Pin(2),new(x,Pin(2).Y),new(x,Pin(10).Y),Pin(10));
         Path(4,"B",Escape(2,-4600000),Test("TPB","B",3*Mm,18*Mm));
         Path(1,"P",Pin(3),new(left,Pin(3).Y),new(left,Pin(5).Y),Pin(5));
-        Path(1,"P",new(left,Pin(5).Y),Pin(9));
-        var q0=Escape(6,-1200000);var q1=Escape(12,1200000);
+        Path(1,"P",new(left,Pin(5).Y),new(left,Pin(9).Y),Pin(9));
+        var q0=Escape(6,-4600000);var q1=Escape(12,1200000);
         Path(4,"Q",q0,new(x,q0.Y),new(x,q1.Y),q1);
         var r0=Escape(8,1200000);var r1=Escape(13,4600000);
         Path(4,"R",r0,new(x+5500000,r0.Y),new(x+5500000,r1.Y),r1);

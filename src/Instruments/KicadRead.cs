@@ -90,7 +90,7 @@ public static partial class Kicad
         var pads=new List<ExchangePad>();
         foreach(var part in root.All("footprint"))
         {
-            Check(part,"layer","at","fp_text","attr","tstamp","tedit");
+            Check(part,"pad","layer","at","fp_text","attr","tstamp","tedit");
             var at=part.One("at");
             if(at.Items.Count>3 && at.At(3)!="0")skipped.Add("rotated footprint");
             string id=part.All("fp_text").FirstOrDefault(s=>s.At(1)=="reference")?.At(2)??throw new DomainError("KICAD_REFERENCE");

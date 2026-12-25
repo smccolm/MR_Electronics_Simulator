@@ -1,5 +1,6 @@
 """Run only on the hosted KiCad job. Never load an incoming board in pcbnew."""
 import json
+import re
 from pathlib import Path
 import subprocess
 import pcbnew as pcb
@@ -40,7 +41,13 @@ for name,preview in base:
     assert pcb.WriteDRCReport(b,str(report),pcb.EDA_UNITS_MILLIMETRES,True)
     data=report.read_text()
     print("KICAD_CHECK",name,b.GetCopperLayerCount(),len(b.GetFootprints()),exported["ok"])
-    print(data[:1100])
+    violations=re.findall(r"^\[([^\]]+)\]:",data,re.M)
+    problem=[v for v in violations if v!="lib_footprint_issues"]
+    print("PCB_DRC",name,problem,"library notices",len(violations)-len(problem))
+    if problem: print(data[-1500:])
+    if name=="Open": assert "unconnected_items" in problem,problem
+    elif name=="Ground": assert any(v in ("shorting_items","clearance") for v in problem),problem
+    else: assert not problem and "Found 0 unconnected pads" in data,data
     imported=query("pcb",operation="import",preview=preview,document=reopened.read_text())
     print("KICAD_ROUNDTRIP",name,imported["matches"],imported["data"]["unsupported"])
     if not imported["matches"]:
