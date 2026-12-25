@@ -23,14 +23,10 @@ jobs:
           sudo apt-get update -qq
           sudo apt-get install -y --no-install-recommends kicad
           kicad-cli version
-          /usr/bin/python3 - <<'PY'
-          import pcbnew as p
-          print("KICAD",p.GetBuildVersion(),p.WriteDRCReport.__doc__,p.ZONE_FILLER.Fill.__doc__)
-          b=p.BOARD()
-          p.SaveBoard("empty.kicad_pcb",b)
-          print("DRC",p.WriteDRCReport(b,"report.txt",p.EDA_UNITS_MM,True))
-          print(open("report.txt").read())
-          PY
+      - name: Export and independently inspect the XOR boards
+        run: |
+          dotnet build src/Cli
+          /usr/bin/python3 -u tests/kicad.py
   verify:
     runs-on: ubuntu-24.04
     timeout-minutes: 12

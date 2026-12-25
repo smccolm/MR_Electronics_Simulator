@@ -39,7 +39,7 @@ public sealed class LabTools(ProjectLocation location)
     [McpServerTool(Name="project_compare"), Description("Compare intended nets and actual contact groups. Report opens, shorts and missing models.")]
     public string Compare() => Run(new(Operation.Compare));
 
-    [McpServerTool(Name="project_edit"), Description("Preview or apply one atomic edit group. Supply the observed project and revision. Use a fresh requestId per change. Example edits array is [{\"kind\":\"set\",\"target\":\"R1\",\"value\":1500,\"unit\":\"ohm\"}]. Kinds include set, rename, move, rewire, lock, unlock, unresolved, extract, fork, place, override and upgrade. For a schematic use draw with symbol, route with link, layout, rate, erase, probe, focus, protect or release. Probe A, B or Ref by member pin. Focus places a marker on the given member pin. Physical edits are fit and jumper (target, first and second sockets), clamp, unclamp, unseat, clip (target A, B or Ref and first socket), keepBuild and recallBuild. Define a digital block with defineLogic, target name and text formula or block object. Use logic, target workspace and logic page to save inputs, timing and probe.")]
+    [McpServerTool(Name="project_edit"), Description("Preview or apply one atomic edit group. Supply the observed project and revision. Use a fresh requestId per change. Example edits array is [{\"kind\":\"set\",\"target\":\"R1\",\"value\":1500,\"unit\":\"ohm\"}]. Kinds include set, rename, move, rewire, lock, unlock, unresolved, extract, fork, place, override and upgrade. For a schematic use draw with symbol, route with link, layout, rate, erase, probe, focus, protect or release. Probe A, B or Ref by member pin. Focus places a marker on the given member pin. Physical edits are fit and jumper (target, first and second sockets), clamp, unclamp, unseat, clip (target A, B or Ref and first socket), keepBuild and recallBuild. Define a digital block with defineLogic, target name and text formula or block object. Use logic, target workspace and logic page to save inputs, timing and probe. For a PCB use kind pcb, target U1 and boardEdit with action package (value N, D or PW), place or move (x,y offsets in nm), via (absolute x,y nm), stack (layer 2 or 4), lock (layer), fault (value None, Ground, Power, Open) or plan (value Back, Front, Compact).")]
     public string Edit(Guid projectId,long baseRevision,string requestId,Edit[] edits,bool preview=true)
         => Run(new(preview ? Operation.Preview : Operation.Apply,baseRevision,requestId,edits,projectId));
 
@@ -62,6 +62,13 @@ public sealed class LabTools(ProjectLocation location)
     [McpServerTool(Name="assembly_view"), Description("Save the bench camera without changing the circuit revision. Yaw in degrees, tilt plus or minus 20 to 90 degrees, contact separation 0 to 1, zoom 0.7 to 1.65 and optional panX/panY in viewport units (±480/240).")]
     public string Orient(Guid projectId,long baseRevision,BenchView camera) =>
         Run(new(Operation.Orient,baseRevision,ProjectId:projectId,Camera:camera));
+
+    [McpServerTool(Name="pcb_lab"), Description("Inspect the Lab B XOR PCB, get copper diagnostics, compare plans or export KiCad. Use request.operation inspect, check, plans or export and an optional preview array of boardEdit steps. All queries are read-only.")]
+    public string Board(PcbRequest request)=>PcbTools.Execute(location.Path,Wire.Encode(request)).Json;
+
+    [McpServerTool(Name="pcb_view"), Description("Set the board camera, layer masks and probe without changing copper or revision. Use bookmark A or B to save this view.")]
+    public string ViewBoard(Guid projectId,long baseRevision,PcbView view,string? bookmark=null)=>
+        Run(new(Operation.BoardView,baseRevision,ProjectId:projectId,View:view,Bookmark:bookmark));
 
     [McpServerTool(Name="logic_lab"), Description("Read a revision without mutation. Use request.operation catalog, inspect, table, run or bridge. Set page.module and optional vectors with ns, bits and expect, or expression for combinational preview. Run returns simultaneous net changes with delta cycles, samples and diagnostics. Supply start/length for event or table pages, timeNs to probe. Bridge converts points or an instrument record to threshold logic.")]
     public string Logic(LogicRequest request,CancellationToken cancellationToken) =>

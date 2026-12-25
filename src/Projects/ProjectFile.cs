@@ -22,11 +22,11 @@ public static class ProjectFile
             using var doc = JsonDocument.Parse(json);
             if (doc.RootElement.ValueKind!=JsonValueKind.Object || !doc.RootElement.TryGetProperty("schema",out var node)
                 || node.ValueKind!=JsonValueKind.Number || !node.TryGetInt32(out int schema)) throw new JsonException();
-            if (schema is 2 or 3 or 4 or 5) return Wire.Decode<Project>(json) with { Schema=5 };
+            if (schema is 2 or 3 or 4 or 5 or 6) return Wire.Decode<Project>(json) with { Schema=6 };
             if (schema!=1) throw new DomainError("UNSUPPORTED_SCHEMA");
             var old = Wire.Decode<Legacy>(json);
             if (old.Lead is not ("B10" or "B11")) throw new JsonException();
-            return new(5,old.ProjectId,old.Title,["RC"],"Lab A / schema 1",
+            return new(6,old.ProjectId,old.Title,["RC"],"Lab A / schema 1",
                 old.Lead=="B10" ? [] : [new(Operation.Apply,0,"migration-1",
                     [new(Change.Move,"J1",Text:old.Lead,Member:"J1.1")],old.ProjectId)]);
         }
@@ -107,6 +107,7 @@ public sealed class Owner : IDisposable
         }
     }
 
+    public BoardViews? Views { get { lock (gate) return session?.Views; } }
     public BenchView? Camera { get { lock (gate) return session?.Camera; } }
     public long Revision { get { lock (gate) return session?.Revision ?? -1; } }
 

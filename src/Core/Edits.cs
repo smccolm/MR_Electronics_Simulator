@@ -8,12 +8,12 @@ public sealed record Blueprint(string Id, int Version, string Title, string Sour
 public sealed record Instance(string Id, string Definition,
     ImmutableSortedDictionary<string,string> Bindings, ImmutableSortedDictionary<string,Part> Members);
 
-public enum Change { Set, Rename, Rewire, Move, Lock, Unlock, Unresolved, Extract, Fork, Place, Override, Upgrade, Draw, Route, Layout, Rate, Erase, Probe, Focus, Protect, Release, Note, Fit, Jumper, Clip, Unseat, Clamp, Unclamp, KeepBuild, RecallBuild, Logic, DefineLogic }
+public enum Change { Set, Rename, Rewire, Move, Lock, Unlock, Unresolved, Extract, Fork, Place, Override, Upgrade, Draw, Route, Layout, Rate, Erase, Probe, Focus, Protect, Release, Note, Fit, Jumper, Clip, Unseat, Clamp, Unclamp, KeepBuild, RecallBuild, Logic, DefineLogic, Pcb }
 public sealed record Edit([property:System.Text.Json.Serialization.JsonRequired] Change Kind, [property:System.Text.Json.Serialization.JsonRequired] string Target, decimal? Value = null, string? Unit = null,
     string? Text = null, string? Member = null, string? Definition = null, int Version = 1,
     string[]? Selection = null, Dictionary<string,string>? Ports = null, string[]? Dependencies = null,
     string? Source = null, Symbol? Symbol = null, Link? Link = null, Grid? At = null,
-    int Turns = 0, bool Mirror = false, string? First = null, string? Second = null, LogicPage? Logic=null, LogicBlock? Block=null);
+    int Turns = 0, bool Mirror = false, string? First = null, string? Second = null, LogicPage? Logic=null, LogicBlock? Block=null,PcbStep? BoardEdit=null);
 
 public static class Editing
 {
@@ -27,6 +27,11 @@ public static class Editing
     public static Circuit Apply(this Circuit c, Edit edit)
     {
         var id = Circuit.Key(edit.Target);
+        if (edit.Kind==Change.Pcb)
+        {
+            if(id!="U1")throw new DomainError("PCB_TARGET");
+            return c with {Layout=Pcb.Apply(c.Layout,edit.BoardEdit)};
+        }
         if (edit.Kind is Change.Logic or Change.DefineLogic) return LogicDesign.Apply(c,edit);
         if ((int)edit.Kind >= (int)Change.Fit) return Placement.Apply(c,edit);
         if ((int)edit.Kind >= (int)Change.Draw)

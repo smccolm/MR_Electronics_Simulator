@@ -47,6 +47,7 @@ public sealed record Circuit(
     public Sheet Drawing { get; init; } = Sheet.Empty;
     public Placement Board { get; init; } = Placement.Empty;
     public SavedBuild? ExerciseCopy { get; init; }
+    public PcbLayout Layout {get; init;}=new();
     public LogicPage? Digital { get; init; }
     public ImmutableSortedDictionary<string,LogicBlock> LogicLibrary { get; init; } =
         ImmutableSortedDictionary.Create<string,LogicBlock>(StringComparer.Ordinal);

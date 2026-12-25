@@ -5,11 +5,11 @@ using Workshop.Core;
 
 namespace Workshop.Projects;
 
-public enum Operation { Create, Inspect, Compare, Preview, Apply, Save, Undo, Redo, Replay, Recover, Plan, Orient }
+public enum Operation { Create, Inspect, Compare, Preview, Apply, Save, Undo, Redo, Replay, Recover, Plan, Orient, BoardView }
 
 public sealed record Request([property:JsonRequired] Operation Operation, long? BaseRevision = null,
     string? RequestId = null, Edit[]? Edits = null, Guid? ProjectId = null, string? Title = null,
-    string[]? Tags = null, string? Source = null, long? AtRevision = null, BenchView? Camera = null);
+    string[]? Tags = null, string? Source = null, long? AtRevision = null, BenchView? Camera = null, PcbView? View = null, string? Bookmark = null);
 
 public sealed record BenchView(float Yaw,float Tilt,float Separation,float Zoom=1,float PanX=0,float PanY=0)
 {
@@ -23,14 +23,28 @@ public sealed record BenchView(float Yaw,float Tilt,float Separation,float Zoom=
     }
 }
 
-public sealed record Project(int Schema, Guid ProjectId, string Title, string[] Tags, string Source, Request[] Events, BenchView? Camera=null);
+public record BoardViews(PcbView Current,PcbView? First=null,PcbView? Second=null)
+{
+    public BoardViews Set(PcbView? view,string? name)
+    {
+        var next=view?.Validate()??throw new DomainError("PCB_VIEW");
+        return name switch
+        {
+            null=>this with {Current=next},
+            "A"=>this with {Current=next,First=next},
+            "B"=>this with {Current=next,Second=next},
+            _=>throw new DomainError("PCB_BOOKMARK")
+        };
+    }
+}
+public sealed record Project(int Schema, Guid ProjectId, string Title, string[] Tags, string Source, Request[] Events, BenchView? Camera=null,BoardViews? Views=null);
 public sealed record Remap(string Pin, string Before, string After);
 public sealed record Reply(bool Ok, string Code, long Revision = -1, Guid? ProjectId = null,
     string? Detail = null, Circuit? Circuit = null, Graph? Comparison = null, Build? Build = null,
     Remap[]? Remaps = null, bool CanUndo = false, bool CanRedo = false,
     string? Title = null, string[]? Tags = null, string? Source = null,
     ImmutableArray<Instrument>? Instruments = null, string[]? Operations = null, Network? Schematic = null,
-    Inspection? Assembly=null, Proposal? Proposal=null, BenchView? Camera=null);
+    Inspection? Assembly=null, Proposal? Proposal=null, BenchView? Camera=null,BoardViews? Views=null);
 
 public static class Wire
 {
@@ -60,15 +74,21 @@ public sealed class Session
     public long Revision => frames.Count-1;
     public Guid Id => project.ProjectId;
     public BenchView? Camera => project.Camera;
+    public BoardViews? Views => project.Views;
 
-    public static Project New(Request request) => new(5,request.ProjectId ?? Guid.NewGuid(),
+    public static Project New(Request request) => new(6,request.ProjectId ?? Guid.NewGuid(),
         Editing.Label(request.Title ?? "Lab A"),request.Tags ?? ["RC"],Editing.Label(request.Source ?? "Workshop / Lab A"),[]);
 
     public Session(Project data, Action<Project>? persist = null)
     {
-        if (data.Schema!=5) throw new DomainError("UNSUPPORTED_SCHEMA");
+        if (data.Schema!=6) throw new DomainError("UNSUPPORTED_SCHEMA");
         if (data.ProjectId==Guid.Empty || data.Events==null || data.Tags==null) throw new DomainError("INVALID_PROJECT");
         data.Camera?.Validate();
+        if(data.Views!=null)
+        {
+            if(data.Views.Current==null)throw new DomainError("PCB_VIEW");
+            data.Views.Current.Validate();data.Views.First?.Validate();data.Views.Second?.Validate();
+        }
         Editing.Label(data.Title);
         Editing.Label(data.Source);
         foreach (var tag in data.Tags) Editing.Label(tag);
@@ -117,7 +137,7 @@ public sealed class Session
         var drawing=Network.Resolve(c);
         return new(true,code,index,Id,null,c,c.Compare(),c.Snapshot(index),remaps,
             !frame.Undo.IsEmpty,!frame.Redo.IsEmpty,project.Title,project.Tags,project.Source,Circuit.Instruments,
-            Enum.GetNames<Operation>().Select(JsonNamingPolicy.CamelCase.ConvertName).ToArray(),drawing,Continuity.Inspect(c,drawing),Camera:project.Camera);
+            Enum.GetNames<Operation>().Select(JsonNamingPolicy.CamelCase.ConvertName).ToArray(),drawing,Continuity.Inspect(c,drawing),Camera:project.Camera,Views:project.Views);
     }
 
     public Reply Dispatch(Request q)
@@ -140,6 +160,12 @@ public sealed class Session
                 case Operation.Plan:
                     if(q.BaseRevision.HasValue && q.BaseRevision!=Revision)throw new DomainError("REVISION_CONFLICT");
                     return Describe("PROPOSAL",frames.Count-1) with {Proposal=Planner.Propose(Head.State)};
+                case Operation.BoardView:
+                    if(q.ProjectId!=Id)throw new DomainError("PROJECT_CONFLICT");
+                    if(q.BaseRevision!=Revision)throw new DomainError("REVISION_CONFLICT");
+                    var views=project with {Views=(project.Views??new BoardViews(new())).Set(q.View,q.Bookmark)};
+                    persist?.Invoke(views);project=views;
+                    return Describe("VIEW_SAVED",frames.Count-1);
                 case Operation.Orient:
                     if(q.ProjectId!=Id)throw new DomainError("PROJECT_CONFLICT");
                     if(q.BaseRevision!=Revision)throw new DomainError("REVISION_CONFLICT");
