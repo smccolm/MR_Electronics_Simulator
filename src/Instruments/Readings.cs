@@ -12,7 +12,7 @@ public static class Readings
     public static string Save(string file,Measurement result)
     {
         var root=Directory.CreateDirectory(file+".captures");
-        string path=Path.Combine(root.FullName,$"{result.ProjectId:N}-{DateTime.UtcNow.Ticks}-{Guid.NewGuid():N}.json");
+        string path=Path.Combine(root.FullName,$"{result.ProjectId:N}-{DateTime.UtcNow.Ticks}-{Guid.NewGuid():N}-{result.Target}.json");
         string tmp=path+".tmp";
         try
         {
@@ -23,11 +23,12 @@ public static class Readings
         finally { File.Delete(tmp); }
     }
 
-    public static Measurement Latest(string file,Guid project)
+    public static Measurement Latest(string file,Guid project,string? target=null)
     {
         string folder=file+".captures";
         var path=Directory.Exists(folder) ? Directory.EnumerateFiles(folder,$"{project:N}-*.json")
-            .OrderDescending(StringComparer.Ordinal).FirstOrDefault() : null;
+            .OrderDescending(StringComparer.Ordinal).FirstOrDefault(p=>target==null ||
+                (target=="assembly") == p.EndsWith("-assembly.json",StringComparison.Ordinal)) : null;
         if (path==null) throw new DomainError("NO_CAPTURE");
         if (new FileInfo(path).Length>16000000) throw new DomainError("CAPTURE_LIMIT");
         var result=Wire.Decode<Measurement>(File.ReadAllText(path));

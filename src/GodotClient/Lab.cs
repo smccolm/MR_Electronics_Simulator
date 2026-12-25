@@ -59,11 +59,15 @@ public partial class Lab : Node3D
             return;
         }
         Board = new Breadboard(this);
+        bool reference=Has("--legacy") || Has("--fault") || Has("--session-test") || Has("--smoke") ||
+            (Has("--capture") && !Has("--assembly") && !Has("--assembly-test") && !Has("--draw-test") && !Has("--draw"));
+        if(!reference)Board.EnableWorkbench(this,Session.View.Camera??Breadboard.DefaultView);
         panel = new PanelView { OwnerLab = this, MouseFilter = Control.MouseFilterEnum.Ignore };
         AddChild(panel);
         panel.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect);
         if (Has("--draw") || Has("--draw-test") ||
-            (!Has("--bench") && Session.View.Circuit!.Drawing.Symbols.Count>0)) panel.ToggleSheet();
+            (!Has("--bench") && !Has("--assembly") && !Has("--assembly-test") &&
+                Session.View.Circuit!.Drawing.Symbols.Count>0 && Session.View.Circuit.Board.Seats.Count==0)) panel.ToggleSheet();
         if (Has("--fault")) SetLead(Socket.B11);
         else Changed();
         if (Has("--capture-back")) Board.SetView(14, -43, 1);
@@ -83,8 +87,17 @@ public partial class Lab : Node3D
         Measurement = null;
         Failure = null;
         SolverState = "Analytical model";
-        Board.SetLead(Session.Current.Lead);
-        Board.SetValues(Session.Current);
+        if (Board.IsWorkbench)
+        {
+            Board.BuildPhysical(Session.View.Circuit!);
+            Board.Frame(Session.View.Camera??Breadboard.DefaultView);
+            panel.SyncBoard();
+        }
+        else
+        {
+            Board.SetLead(Session.Current.Lead);
+            Board.SetValues(Session.Current);
+        }
         panel.RefreshDrawing();
         panel.QueueRedraw();
     }
@@ -171,6 +184,12 @@ public partial class Lab : Node3D
     {
         if (e is InputEventKey { Pressed:true,Echo:false,Keycode:Key.Tab } && !panel.EditingField)
         { panel.ToggleSheet(); return; }
+        if (!panel.Drawing && Board.IsWorkbench)
+        {
+            if(e is InputEventMouse pointer) Mouse=pointer.Position;
+            panel.HandleBoard(e);
+            return;
+        }
         if (panel.Drawing)
         {
             if (e is InputEventMouse motion) Mouse=motion.Position;
@@ -219,6 +238,7 @@ public partial class Lab : Node3D
         if (Session.Refresh()) Changed();
         PollSolver();
         panel.PollMeasurement();
+        panel.Pulse(delta);
         frames++;
         if (Has("--draw-test"))
         {

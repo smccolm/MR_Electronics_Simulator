@@ -270,6 +270,11 @@ public partial class PanelView
         DrawInstruments();
         if(selected.Count==0) DrawLesson();
         else DrawSelection();
+        DrawEntry();
+    }
+
+    private void DrawEntry()
+    {
         if(activeEntry!=null)
         {
             DrawRect(new Rect2(0,0,1440,900),new Color("041117ac"));

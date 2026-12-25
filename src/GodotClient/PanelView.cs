@@ -60,6 +60,7 @@ public partial class PanelView : Control
         if (OwnerLab == null) return;
         Buttons.Clear();
         if (Drawing) { DrawEditor(); return; }
+        if (Board.IsWorkbench) { DrawWorkbench(); return; }
         Box(0,0,1440,77,"102029");
         Line(0,76,1440,76);
         Box(25,17,43,43,"183f3e",9,"38766e");

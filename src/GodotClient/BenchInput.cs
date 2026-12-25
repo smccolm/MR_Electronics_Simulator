@@ -1,0 +1,290 @@
+using Godot;
+using System;
+using System.Linq;
+using System.Collections.Generic;
+using Workshop.Core;
+using Workshop.Projects;
+
+namespace Workshop;
+
+public partial class PanelView
+{
+    private Placement Built=>Design.Board;
+    private Inspection Report=>Desk.View.Assembly!;
+    private string? benchId,firstHole,clip,dragHole,dragClip;
+    private string? lastSnap;
+    private Vector2 dragPoint;
+    private bool orbiting,movingBody,placing;
+    private float pulse;
+    private bool valid;
+    private int shelf;
+    private Proposal? suggestion;
+    private long proposedAt;
+    private bool Stale=>suggestion!=null && proposedAt!=State.Revision;
+    private Seat? Item=>benchId==null?null:Built.Seats.GetValueOrDefault(benchId);
+    private bool Fixed=>benchId!=null && Built.Locked.Contains(benchId);
+
+    private string[] Stock()=>Page.Symbols.Where(p=>Placement.Model(p.Value.Shape)!=null).Select(p=>p.Key)
+        .Concat(Built.Seats.Keys).Distinct().Order(StringComparer.Ordinal).ToArray();
+
+    internal void Pulse(double delta)
+    {
+        if(pulse<=0)return;
+        pulse-=(float)delta;
+        if(Physical)QueueRedraw();
+    }
+
+    private void Feedback(bool ok,string detail,string? socket=null)
+    {
+        valid=ok;message=detail;lastSnap=socket;pulse=.55f;
+    }
+
+    private void CancelBoardDrag()
+    {
+        orbiting=movingBody=placing=cursorDrag=false;
+        firstHole=clip=dragHole=dragClip=null;
+    }
+
+    internal void SyncBoard()
+    {
+        CancelBoardDrag();
+        if(Stale)Board.Hint(Design,null);
+        if(benchId!=null && Item==null && !Page.Symbols.ContainsKey(benchId))benchId=null;
+        if(Desk.Status=="External edit")message="Updated by another client.";
+    }
+
+    private void Camera(BenchView view,bool save=true)
+    {
+        Board.Frame(view);
+        if(!save)return;
+        Desk.Orient(Board.Orientation);
+        if(Desk.Status!=null)Feedback(false,Desk.Status);
+    }
+
+    private void PlanBuild()
+    {
+        CancelBoardDrag();
+        suggestion=Planner.Propose(Design);
+        proposedAt=State.Revision;
+        Board.Hint(Design,suggestion.Preview);
+        if(!suggestion.Complete)
+        {
+            var e=suggestion.Constraints[0];
+            Feedback(false,e.Code+"  /  "+e.Target+"  ·  "+e.Advice);
+            suggestion=null;
+        }
+        else if(suggestion.Edits.Length==0){suggestion=null;Feedback(true,"All contacts match the drawing.");}
+        else
+        {
+            var next=suggestion.Edits[0];
+            Feedback(true,$"Preview   /   {suggestion.Edits.Length} edits at r{proposedAt}     ·     {next.Target}   {next.First}   {next.Second}");
+        }
+    }
+
+    private void ClosePlan()
+    {
+        suggestion=null;Board.Hint(Design,null);
+    }
+
+    private void Accept(bool one)
+    {
+        if(suggestion==null)return;
+        if(Stale){Feedback(false,"Revision conflict. Choose Replan to include the latest work.");return;}
+        var edits=suggestion.Edits;
+        // Inspector.Send submits the displayed revision even if a pipe edit
+        // reaches the owner after the check above. No implicit rebasing.
+        if(Send(one?[edits[0]]:edits))
+        {
+            ClosePlan();
+            if(one)PlanBuild();
+            else Feedback(true,"Placement applied as one undo step.");
+        }
+    }
+
+    private void SelectItem(string id,bool reroute=false)
+    {
+        CancelBoardDrag();
+        benchId=id;message="";
+        placing=Item==null || reroute;
+        if(Fixed && reroute){placing=false;Feedback(false,id+" is locked.");}
+    }
+
+    private void SetSeat(string id,string a,string b)
+    {
+        var cmd=Placement.Model(Page,id)==null?Change.Jumper:Change.Fit;
+        var e=new Edit(cmd,id,First:a,Second:b);
+        try {Placement.Apply(Design,e);}
+        catch(DomainError ex){Feedback(false,ex.Code+"  /  "+ex.Message,b);return;}
+        if(Send(e))
+        {
+            benchId=id;
+            Feedback(true,$"{id}   ·   {a} → {b}   /   seated",b);
+        }
+    }
+
+    private void NewJumper()
+    {
+        int n=1;
+        while(Built.Seats.ContainsKey("J"+n) || Placement.Model(Page,"J"+n)!=null)n++;
+        SelectItem("J"+n);
+    }
+
+    private void SnapClip(string name,string at)
+    {
+        if(Send(new Edit(Change.Clip,name,First:at)))Feedback(true,name+" clipped to "+at,at);
+    }
+
+    private void PickManual(string? socket)
+    {
+        if(socket==null){Feedback(false,"Near miss   ·   Click the center of a socket.");return;}
+        if(clip!=null){SnapClip(clip,socket);return;}
+        if(benchId==null)return;
+        var occupant=Built.Occupant(socket);
+        if(occupant!=null && occupant!=benchId){Feedback(false,"Occupied by "+occupant,socket);return;}
+        if(firstHole==null){firstHole=socket;Feedback(true,"Lead 1   /   "+socket+"     ·     Choose lead 2.",socket);return;}
+        SetSeat(benchId,firstHole,socket);
+    }
+
+    private void BoardAction(string command)
+    {
+        var cam=Board.Orientation;
+        var item=Item;
+        if(command.StartsWith("part:")){SelectItem(command[5..]);return;}
+        switch(command)
+        {
+            case "sheet":ToggleSheet();break;
+            case "lab":
+                if(Page.Symbols.Count==0 && Send(Exercise.LoadedRc()))PlanBuild();
+                break;
+            case "guide": PlanBuild();break;
+            case "nextFit":Accept(true);break;
+            case "accept":Accept(false);break;
+            case "cancel":CancelBoardDrag();ClosePlan();benchId=null;message="";break;
+            case "planView":Camera(cam with {Tilt=90,Yaw=0,Separation=0});break;
+            case "orbitView":Camera(Breadboard.DefaultView);break;
+            case "invert":Camera(cam with {Tilt=-cam.Tilt});break;
+            case "quarter":Camera(cam with {Yaw=cam.Yaw+90});break;
+            case "explode":Camera(cam with {Tilt=cam.Separation>0?56:32,Separation=cam.Separation>0?0:1});break;
+            case "clipA":case "clipB":case "clipRef":CancelBoardDrag();clip=command[4..];message="Click a socket for "+clip;break;
+            case "jumper":NewJumper();break;
+            case "again" when benchId!=null:SelectItem(benchId,true);break;
+            case "reverse" when item!=null:SetSeat(benchId!,item.Second,item.First);break;
+            case "rotatePart" when item!=null:
+                var tip=BoardMap.Rotate(item.First,item.Second);
+                if(tip==null)Feedback(false,"Rotation ends outside a socket. Choose Reroute.");
+                else SetSeat(benchId!,item.First,tip);
+                break;
+            case "unseat" when item!=null:Send(new Edit(Change.Unseat,benchId!));break;
+            case "fix" when item!=null:Send(new Edit(Fixed?Change.Unclamp:Change.Clamp,benchId!));break;
+            case "keep":if(Send(new Edit(Change.KeepBuild,"lesson"))) Feedback(true,"Exercise saved   ·   Drawing and current wiring preserved.");break;
+            case "restore":
+                ClosePlan();
+                if(Send(new Edit(Change.RecallBuild,"lesson")))Feedback(true,"Saved exercise restored. Undo returns to the last build.");
+                break;
+            case "shelf":shelf=(shelf+1)%Math.Max(1,(Stock().Length+6)/7);break;
+            case "undo":case "redo":case "save":case "record":case "recall":
+            case "time":case "volts":case "gate":case "run":case "spice":Act(command);break;
+        }
+    }
+
+    private void Down(Vector2 p)
+    {
+        dragPoint=p;
+        string? hole=Board.SocketAt(p);
+        if(placing || clip!=null){PickManual(hole);return;}
+        if(Board.Tilt>0)
+        {
+            if(hole!=null && Built.Occupant(hole) is string id)
+            {SelectItem(id);dragHole=hole;return;}
+            foreach(var (name,socket) in Built.Clips)
+                if(Board.ProjectClip(name,socket).DistanceTo(p)<10)
+                {CancelBoardDrag();dragClip=name;return;}
+            foreach(var (key,seat) in Built.Seats)
+                if(Board.ProjectBody(seat).DistanceTo(p)<20)
+                {SelectItem(key);movingBody=true;return;}
+        }
+        orbiting=true;
+    }
+
+    private (string? A,string? B) Candidate(Vector2 p)
+    {
+        if(Item==null)return (null,null);
+        if(movingBody)
+        {
+            var tip=Board.SocketAt(Board.ProjectSocket(Item.First)+p-dragPoint);
+            if(tip==null)return (null,null);
+            var a=BoardMap.Get(Item.First);var b=BoardMap.Get(tip);
+            return (tip,BoardMap.Shift(Item.Second,b.X-a.X,b.Z2-a.Z2));
+        }
+        var end=Board.SocketAt(p);
+        return dragHole==Item.First ? (end,Item.Second):(Item.First,end);
+    }
+
+    private void Up(Vector2 p)
+    {
+        cursorDrag=false;
+        if(orbiting)
+        {
+            orbiting=false;
+            if(p.DistanceTo(dragPoint)<3) {benchId=null;message="";}
+            else Camera(Board.Orientation);
+            return;
+        }
+        if(dragClip!=null)
+        {
+            if(Board.SocketAt(p) is string socket) SnapClip(dragClip,socket);
+            else Feedback(false,"Near miss   ·   Probe unchanged.");
+            dragClip=null;return;
+        }
+        if(!movingBody && dragHole==null)return;
+        if(p.DistanceTo(dragPoint)>4 && benchId!=null)
+        {
+            var (a,b)=Candidate(p);
+            if(a==null || b==null)Feedback(false,"Near miss   ·   Leads returned to their original sockets.");
+            else SetSeat(benchId,a,b);
+        }
+        movingBody=false;dragHole=null;
+    }
+
+    internal void HandleBoard(InputEvent e)
+    {
+        QueueRedraw();
+        var p=OwnerLab.Mouse;
+        if(e is InputEventKey {Pressed:true,Echo:false} k)
+        {
+            if(EditingField){Type(k);return;}
+            BoardAction(k.Keycode switch
+            {
+                Key.Escape=>"cancel",Key.F5=>"run",Key.F6=>"spice",Key.Home=>"orbitView",
+                Key.P=>"planView",Key.L=>"explode",Key.F=>"invert",Key.R=>"rotatePart",Key.T=>"quarter",
+                Key.Z=>k.ShiftPressed?"redo":"undo",Key.Y=>"redo",Key.Delete=>"unseat",Key.K=>"fix",
+                Key.W=>"jumper",Key.A=>"clipA",Key.B=>"clipB",Key.G=>"clipRef",Key.S when k.CtrlPressed=>"save",_=>""
+            });
+            return;
+        }
+        if(EditingField)return;
+        if(e is InputEventMouseMotion motion)
+        {
+            if(cursorDrag)SetCursor(p);
+            if(orbiting)
+            {
+                var v=Board.Orientation;
+                Camera(v with {Yaw=v.Yaw-motion.Relative.X*.4f,Tilt=Math.Sign(v.Tilt)*Math.Clamp(Math.Abs(v.Tilt)+motion.Relative.Y*.35f,20,90)},false);
+            }
+            return;
+        }
+        if(e is not InputEventMouseButton b)return;
+        if(b.ButtonIndex==MouseButton.Right && b.Pressed){BoardAction("cancel");return;}
+        if(b.ButtonIndex is MouseButton.WheelUp or MouseButton.WheelDown)
+        {
+            if(Canvas.HasPoint(p) && b.Pressed) Camera(Board.Orientation with {Zoom=Board.Zoom*(b.ButtonIndex==MouseButton.WheelUp?1.1f:1/1.1f)});
+            return;
+        }
+        if(b.ButtonIndex!=MouseButton.Left)return;
+        if(!b.Pressed){Up(p);return;}
+        foreach(var (zone,command) in Buttons)
+            if(zone.HasPoint(p)){BoardAction(command);return;}
+        if(ScopePlot.HasPoint(p)){StartCursor(p,b.ShiftPressed);return;}
+        if(Canvas.HasPoint(p))Down(p);
+    }
+}

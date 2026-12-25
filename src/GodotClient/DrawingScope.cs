@@ -18,7 +18,9 @@ public partial class PanelView
     private double? trigger;
     private double cursorX=5,cursorY=10;
     private bool cursorDrag,second,held;
-    private Measurement? trace;
+    private Measurement? trace,otherTrace;
+    private bool Physical=>Board.IsWorkbench && !Drawing;
+    private Network CircuitUnderTest=>Physical?Report.Actual:Net;
     internal Measurement? Displayed => trace;
     internal bool Measuring => running!=null;
     internal string Notice => message;
@@ -47,14 +49,14 @@ public partial class PanelView
     private void BeginRun(bool spice)
     {
         if(running!=null) return;
-        if(Net.Issues.Length>0)
+        if(CircuitUnderTest.Issues.Length>0)
         {
-            var i=Net.Issues[0];
+            var i=CircuitUnderTest.Issues[0];
             message=i.Target+"   /   "+i.Advice;return;
         }
         stop=new();
         message=spice?"Running independent ngspice check…":"Solving DC and transient…";
-        running=Analysis.RunAsync(Desk.View.ProjectId!.Value,State.Revision,Design,spice,trigger,stop.Token);
+        running=Analysis.RunAsync(Desk.View.ProjectId!.Value,State.Revision,Design,spice,trigger,stop.Token,Physical);
     }
 
     internal void PollMeasurement()
@@ -68,7 +70,7 @@ public partial class PanelView
             {
                 trace=result;held=false;
                 message=result.TriggerMs==null?"No rising edge at this level. Showing the free-running trace.":"";
-                if (lesson<3) lesson=3;
+                if (!Physical && lesson<3) lesson=3;
             }
         }
         catch(OperationCanceledException){message="Run cancelled";}
@@ -93,7 +95,7 @@ public partial class PanelView
         if(Desk.File==null)return;
         try
         {
-            trace=Readings.Latest(Desk.File,Desk.View.ProjectId!.Value);
+            trace=Readings.Latest(Desk.File,Desk.View.ProjectId!.Value,Physical?"assembly":"drawing");
             held=true;message="Recalled a saved capture. Run again to return to live results.";
         }
         catch(Exception e){message="Recall   /   "+e.Message;}
@@ -138,9 +140,9 @@ public partial class PanelView
             (held || trace.Revision!=State.Revision ? "Held  " : "")+trace.Engine+"  r"+trace.Revision;
         Text(1250,182,status,14,trace?.Revision!=State.Revision && trace!=null?Amber:Muted,true);
         string Pin(string? value) => value==null?"—":value.Length>10?value[..9]+"…":value;
-        Text(1010,219,"A  "+Pin(trace!=null?trace.ChannelA:Page.ChannelA),14,Amber,true);
-        Text(1130,219,"B  "+Pin(trace!=null?trace.ChannelB:Page.ChannelB),14,Teal,true);
-        Text(1250,219,"Ref  "+Pin(trace!=null?trace.Reference:Page.Reference),14,Muted,true);
+        Text(1010,219,"A  "+Pin(trace!=null?trace.ChannelA:Physical?Built.Clips.GetValueOrDefault("A"):Page.ChannelA),14,Amber,true);
+        Text(1130,219,"B  "+Pin(trace!=null?trace.ChannelB:Physical?Built.Clips.GetValueOrDefault("B"):Page.ChannelB),14,Teal,true);
+        Text(1250,219,"Ref  "+Pin(trace!=null?trace.Reference:Physical?Built.Clips.GetValueOrDefault("Ref"):Page.Reference),14,Muted,true);
         Box(1004,234,396,232,"09151b",7,"334952");
         for(int i=0;i<=10;i++)
         {
@@ -185,6 +187,7 @@ public partial class PanelView
         Text(1009,746,"A",16,Amber,true);Text(1030,748,trace==null?"—":$"{trace.Raw.DcA:0.000} V",22,Amber,true);
         Text(1210,746,"B",16,Teal,true);Text(1231,748,trace==null?"—":$"{trace.Raw.DcB:0.000} V",22,Teal,true);
         Line(1009,768,1397,768);
+        if(Physical){DrawDifference();return;}
         if(Page.Symbols.Count==0)
         {
             Text(1009,800,"Start with a step source and a ground.",16,Teal);

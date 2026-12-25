@@ -6,7 +6,7 @@ using Workshop.Core;
 namespace Workshop;
 
 // The coordinate frame is presentation-only. Row contacts are defined by Build.
-internal sealed class Breadboard
+internal sealed partial class Breadboard
 {
     private readonly Node3D deck = new(), strips = new(), jumper = new();
     private readonly Dictionary<string, StandardMaterial3D> finishes = new();

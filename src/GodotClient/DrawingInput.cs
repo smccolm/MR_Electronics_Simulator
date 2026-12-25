@@ -51,7 +51,20 @@ public partial class PanelView
 
     internal void ToggleSheet()
     {
+        StopMeasurement();
+        (trace,otherTrace)=(otherTrace,trace);
+        held=false;
+        if(Board.IsWorkbench)
+        {
+            if(Drawing && selected.Count==1)benchId=selected.First();
+            if(!Drawing && benchId!=null && Page.Symbols.ContainsKey(benchId))
+            {
+                Mode("Select");selected.Clear();selected.Add(benchId);
+            }
+            CancelBoardDrag();
+        }
         Drawing=!Drawing;
+        message="";
         CancelGesture();
         if (Drawing) RefreshDrawing();
         QueueRedraw();

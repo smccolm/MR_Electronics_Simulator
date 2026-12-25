@@ -1,0 +1,208 @@
+using System;
+using System.Linq;
+using System.Collections.Generic;
+using Godot;
+using Workshop.Core;
+
+namespace Workshop;
+
+public partial class PanelView
+{
+    private void DrawWorkbench()
+    {
+        // The camera fits the real geometry inside the area left of the scope.
+        DrawRect(new Rect2(0,0,1440,149),new Color(Dark));
+        DrawRect(new Rect2(0,654,1440,246),new Color(Dark));
+        DrawRect(new Rect2(0,149,24,505),new Color(Dark));
+        DrawRect(new Rect2(972,149,468,505),new Color(Dark));
+        Box(0,0,1440,76,"102029");
+        Box(25,17,43,43,"183f3e",9,"38766e");
+        Line(33,39,40,39,Teal,2);Line(40,39,44,27,Teal,2);Line(44,27,50,49,Teal,2);
+        Line(50,49,54,39,Teal,2);Line(54,39,60,39,Teal,2);
+        Text(82,46,"3D bench",23);
+        Button(220,21,153,"Schematic  ·  Tab","sheet");
+        LabelText(395,45,212,Desk.Title,17,Muted);
+        Text(625,44,"REV "+State.Revision.ToString("D3"),14,Muted,true);
+        Button(729,21,74,"Undo","undo",false,Desk.CanUndo);
+        Button(812,21,74,"Redo","redo",false,Desk.CanRedo);
+        Button(895,21,76,"Save","save",false,Desk.Persistent);
+        Button(989,18,201,running==null?"▶    Run build    F5":"Stop","run",true,true,40);
+        Button(1199,18,217,"Verify ngspice    F6","spice",false,running==null,40);
+        Button(24,92,78,"Plan","planView",Board.Tilt==90,true,39);
+        Button(109,92,80,"Orbit","orbitView",Board.Tilt>0 && Board.Tilt<90,true,39);
+        Button(196,92,68,"Flip","invert",Board.Tilt<0,true,39);
+        Button(271,92,66,"90°","quarter",false,true,39);
+        Button(344,92,119,"Contacts","explode",Board.Separation>0,true,39);
+        Button(482,92,141,Stale?"Replan":Built.Seats.Count==0?"Propose layout":"Propose repair","guide",false,Page.Symbols.Count>0,39);
+        Button(630,92,114,"Fit next","nextFit",false,suggestion!=null && !Stale,39);
+        Button(751,92,126,"Apply all","accept",suggestion!=null && !Stale,suggestion!=null,39);
+        Button(884,92,88,"Cancel","cancel",false,true,39);
+        Button(989,92,133,"Clip A","clipA",clip=="A",true,39);
+        Button(1131,92,133,"Clip B","clipB",clip=="B",true,39);
+        Button(1273,92,143,"Reference","clipRef",clip=="Ref",true,39);
+        DrawBoardHints();
+        DrawTray();
+        DrawInstruments();
+        DrawEntry();
+    }
+
+    private void DrawBoardHints()
+    {
+        string? socket=Canvas.HasPoint(OwnerLab.Mouse)?Board.SocketAt(OwnerLab.Mouse):null;
+        if(Board.Tilt>=40 && Math.Abs(Board.Yaw)<18 && Board.Separation<.1f)
+        {
+            Vector2 along=(Board.ProjectSocket("A2")-Board.ProjectSocket("A1"))*.82f;
+            foreach(char name in BoardMap.Banks)
+            foreach(bool end in new[]{false,true})
+            {
+                var q=Board.ProjectSocket(name+(end?"30":"1"))+(end?along:-along);
+                if(Canvas.HasPoint(q))Center(q.X-8,q.Y+4,16,name.ToString(),11,"18323b");
+            }
+            foreach(int row in new[]{1,5,10,11,12,15,16,20,25,30})
+            {
+                var p=(Board.ProjectSocket("E"+row)+Board.ProjectSocket("F"+row))*.5f;
+                if(Canvas.HasPoint(p)) Center(p.X-10,p.Y+4,20,row.ToString(),11,"1b3a44");
+            }
+        }
+        void Ring(string where,string hex,float r=9)
+        {
+            var q=Board.ProjectSocket(where);
+            if(!Canvas.Grow(-3).HasPoint(q))return;
+            DrawArc(q,r,0,Mathf.Tau,32,new Color(hex),2.2f,true);
+        }
+        if(Board.Tilt>0)
+        {
+            if(suggestion?.Preview is { } ghost && !Stale)
+            {
+                foreach(var (id,part) in ghost.Seats)
+                {
+                    if(Built.Seats.GetValueOrDefault(id)==part)continue;
+                    Ring(part.First,"168474");Ring(part.Second,"168474");
+                }
+            }
+            if(Item!=null)
+            {
+                Ring(Item.First,"b76718",11);Ring(Item.Second,"146c64",11);
+                foreach(var pin in new[]{Item.First,Item.Second})
+                {
+                    var pos=Board.ProjectSocket(pin);
+                    if(Board.Separation>.25f)DrawLine(pos,Board.ProjectStrip(pin),new Color(Teal),1.7f,true);
+                }
+            }
+            if(firstHole!=null)
+            {
+                Ring(firstHole,"106f64",11);
+                if(Canvas.HasPoint(OwnerLab.Mouse))DrawLine(Board.ProjectSocket(firstHole),OwnerLab.Mouse,new Color("178976"),2,true);
+            }
+            if((dragHole!=null || movingBody) && Item!=null)
+            {
+                var (a,b)=Candidate(OwnerLab.Mouse);
+                if(a!=null && b!=null)
+                {
+                    string tint="168577";
+                    try {Built.Insert(benchId!,Item with {First=a,Second=b});}
+                    catch(DomainError){tint="e64f35";}
+                    Ring(a,tint,12);Ring(b,tint,12);
+                    DrawLine(Board.ProjectSocket(a),Board.ProjectSocket(b),new Color(tint),3,true);
+                }
+                else if(Canvas.HasPoint(OwnerLab.Mouse))DrawArc(OwnerLab.Mouse,12,0,Mathf.Tau,24,new Color("e04b34"),2,true);
+            }
+            if(socket!=null)
+            {
+                var strip=BoardMap.Get(socket).Strip;
+                foreach(var h in BoardMap.Holes)
+                    if(h.Strip==strip)Ring(h.Id,"21748d",6);
+                Ring(socket,"e18c2e",10);
+            }
+            if(lastSnap!=null && pulse>0)Ring(lastSnap,valid?"10aa84":"e44931",11+(1-pulse/.55f)*12);
+            foreach(var (name,at) in Built.Clips)
+            {
+                var p=Board.ProjectClip(name,at);
+                if(!Canvas.Grow(-15).HasPoint(p))continue;
+                Dot(p.X,p.Y,9,Dark);
+                Center(p.X-9,p.Y+4,18,name=="Ref"?"R":name,11,name=="A"?Amber:name=="B"?Teal:Ink);
+            }
+        }
+        var what=socket==null ? (Board.Tilt<0?"UNDERSIDE   /   inspection only":"420 sockets    ·    2.54 mm pitch    ·    Rails split at 15 / 16") :
+            socket+"   /   "+BoardMap.Get(socket).Strip+"   /   "+(Built.Occupant(socket)??"empty");
+        Box(24,147,467,28,"102029",5);
+        LabelText(36,167,440,what,14,Muted);
+        Box(792,147,180,28,"102029",5);
+        Text(806,167,$"{Board.Zoom*100:0}%   ·   {Board.Tilt:0}° tilt",14,Muted,true);
+        string hint=Stale?"Proposal out of date. Replan to include the latest edit.":
+            message!=""?message:placing?$"Choose lead {(firstHole==null?1:2)} for {benchId}   ·   Esc cancels":
+            "Drag a lead or body   ·   Drag empty space to orbit   ·   Wheel to zoom";
+        Box(24,625,948,29,"102029",5);
+        LabelText(36,645,922,hint,15,Stale || pulse>0 && !valid ? Amber:message!=""?Teal:Muted);
+    }
+
+    private void DrawTray()
+    {
+        Box(24,668,948,208,Face,12,Rule);
+        if(Page.Symbols.Count==0 && Built.Seats.Count==0)
+        {
+            Text(46,704,"START HERE     /     LAB A",14,Teal,true);
+            Text(46,742,"Build a loaded RC circuit",23);
+            Text(46,772,"Predict the output, place the parts and test a misplaced jumper.",16,Muted);
+            Button(46,800,208,"Start Lab A","lab",true,true,48);
+            Button(268,800,211,"Draw from scratch","sheet",false,true,48);
+            return;
+        }
+        var stock=Stock();
+        shelf=Math.Min(shelf,Math.Max(0,(stock.Length-1)/7));
+        Text(45,698,"PARTS",14,Teal,true);
+        int x=116;
+        foreach(string id in stock.Skip(shelf*7).Take(7))
+        {
+            var caption=(Built.Locked.Contains(id)?"▣ ":"")+id;
+            Button(x,679,83,caption,"part:"+id,benchId==id,true,32);
+            if(Built.Seats.ContainsKey(id))Line(x+23,710,x+60,710,Teal,2);
+            x+=89;
+        }
+        if(stock.Length>7)Button(743,679,73,"More","shelf",false,true,32);
+        Button(824,679,127,"+ Jumper","jumper",false,true,32);
+        Line(45,723,951,723);
+        if(benchId==null)
+        {
+            bool fresh=Built.Seats.Count==0;
+            Text(45,754,suggestion!=null?"Placement preview":fresh?"Place parts on the board":"Inspect the wiring",20);
+            LabelText(45,784,680,suggestion!=null?"Ghosts show the changes. Fit the next item or accept the full proposal.":
+                fresh?"Select a part and click two sockets, or choose Propose layout.":
+                "Select a part to inspect or lock it. Drag J1 from B10 to B11 to try the fault.",16,Muted);
+        }
+        else
+        {
+            string value=Page.Symbols.TryGetValue(benchId,out var symbol) && Placement.Model(symbol.Shape)!=null ? Rating(symbol) : "Jumper";
+            string contacts=Item==null?"Not seated":$"1  {Item.First}       2  {Item.Second}       {BoardMap.Get(Item.First).Distance(BoardMap.Get(Item.Second))*2.54:0.00} mm span";
+            LabelText(45,755,694,benchId+"    /    "+value+(Fixed?"    ·    Locked":""),19,Ink);
+            LabelText(45,783,690,contacts,15,Muted);
+        }
+        var present=Item!=null;
+        bool edit=present && !Fixed;
+        Button(45,810,108,"Rotate","rotatePart",false,edit,40);
+        Button(161,810,110,"Reverse","reverse",false,edit,40);
+        Button(279,810,108,"Reroute","again",false,edit,40);
+        Button(395,810,108,Fixed?"Unlock":"Lock","fix",Fixed,present,40);
+        Button(511,810,110,"Remove","unseat",false,edit,40);
+        Button(653,810,155,"Save exercise","keep",false,true,40);
+        Button(816,810,135,"Restore","restore",false,Design.ExerciseCopy!=null,40);
+    }
+
+    private void DrawDifference()
+    {
+        if(Page.Symbols.Count==0 && Built.Seats.Count==0)
+        {
+            Text(1009,805,"Your physical build starts here.",17,Teal);
+            Text(1009,833,"Each group of five sockets shares a strip.",14,Muted);
+            Text(1009,856,"The center gap separates the two banks.",14,Muted);
+            return;
+        }
+        var issue=Report.Actual.Issues.FirstOrDefault()??Report.Differences.FirstOrDefault();
+        string color=issue==null?Teal:Amber;
+        Dot(1015,795,4,color);
+        LabelText(1029,801,361,issue==null?"Wiring matches the drawing":issue.Code+"   /   "+issue.Target,16,color);
+        LabelText(1009,829,383,issue?.Advice??"All component pins and probe nets agree.",14,Muted);
+        LabelText(1009,855,381,issue==null?"Use F5 to measure the occupied contacts.":
+            Report.Differences.Length+" differences   ·   "+Report.Actual.Issues.Length+" run blockers",14,Muted);
+    }
+}

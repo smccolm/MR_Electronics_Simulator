@@ -45,7 +45,7 @@ internal sealed class Inspector : IDisposable
 
     public bool Refresh()
     {
-        if (owner==null || owner.Revision==Current.Revision) return false;
+        if (owner==null || (owner.Revision==Current.Revision && owner.Camera==visible.Camera)) return false;
         visible=owner.Dispatch(new(Operation.Inspect));
         Status="External edit";
         return true;
@@ -59,6 +59,14 @@ internal sealed class Inspector : IDisposable
         if (reply.Ok) visible=reply;
         else Refresh();
         Status=reply.Ok ? (operation==Operation.Save ? "Saved" : null) : reply.Code;
+    }
+
+    public void Orient(BenchView camera)
+    {
+        var q=new Request(Operation.Orient,Current.Revision,ProjectId:visible.ProjectId,Camera:camera);
+        var result=owner?.Dispatch(q) ?? scratch!.Dispatch(q);
+        if(result.Ok)visible=result;
+        Status=result.Ok ? null : result.Code;
     }
 
     public void Cycle(string id)
