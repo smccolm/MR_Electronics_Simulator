@@ -35,11 +35,12 @@ public static class Studies
         var f=Wire.Decode<RecordFile>(File.ReadAllText(name));
         if(f?.Id!=id || f?.Data?.ProjectId!=project || f.Data.Setup==null || f.Data.Raw==null ||
             f.Data.Spectrum?.Volts?.Length!=f.Data.Setup.Count/2+1 || f.Data.A==null || f.Data.B==null ||
+            f.Data.Spectrum.Dominant==null || f.Data.Values==null || f.Data.Revision<0 ||
             f.Data.Meter==null || f.Data.Warnings==null || f.Data.Diagnosis?.Hints?.Length!=3)
             throw new DomainError("INVALID_RECORD");
         var c=f.Data.Setup.Resolve();
         var raw=f.Data.Raw;
-        if(new[]{raw.A,raw.B,raw.Ma,raw.Terminal}.Any(t=>t==null || t.Length!=c.Count))
+        if(c!=f.Data.Setup || new[]{raw.A,raw.B,raw.Ma,raw.Terminal}.Any(t=>t==null || t.Length!=c.Count))
             throw new DomainError("INVALID_RECORD");
         return f;
     }
@@ -187,11 +188,19 @@ public static class Studies
             }
             var old=q.Baseline??file?.Baseline;
             if(old==null && q.Operation=="compare")throw new DomainError("BASELINE_REQUIRED");
-            var comparison=old==null?null:Compare(Read(path,project,old).Data,run);
+            object? comparison=null;
+            string? warning=null;
+            if(old!=null)
+            {
+                try{comparison=Compare(Read(path,project,old).Data,run);}
+                catch(DomainError ex) when(ex.Code=="RECORD_MISSING" && q.Baseline==null &&
+                    q.Operation is "read" or "export" or "replay")
+                {warning="BASELINE_MISSING";}
+            }
             string? csv=q.Operation=="export"?Export(path,file!):null;
             string? record=file?.Id;
             if(q.Operation is "run" or "replay" && q.Save)record=Save(path,run,old).Id;
-            return(true,Wire.Encode(new{ok=true,result=run.Summary(),record,baseline=old,comparison,csv}));
+            return(true,Wire.Encode(new{ok=true,result=run.Summary(),record,baseline=old,comparison,warning,csv}));
         }
         catch(DomainError e){return(false,Wire.Encode(new{ok=false,code=e.Code,detail=e.Message}));}
         catch(OperationCanceledException){return(false,Wire.Encode(new{ok=false,code="CANCELLED"}));}

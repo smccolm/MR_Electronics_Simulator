@@ -360,6 +360,17 @@ quit
         assert len(rows)==2049 and rows[1].split(",")[2]==snap["id"]
         for i,row in enumerate(rows[1:]):
             assert float(row.split(",")[6])==snap["data"]["raw"]["b"][i]
+        # An individual capture remains readable when copied without its baseline.
+        separate=folder/"single study.mrlab"
+        separate.write_bytes(rack_file.read_bytes())
+        detached=pathlib.Path(str(separate)+".studies")
+        detached.mkdir()
+        one=next(folder_data.glob("*-"+snap["id"]+".json"))
+        (detached/one.name).write_bytes(one.read_bytes())
+        data=subprocess.check_output([*cli,"instruments",separate],text=True,timeout=10,
+                                     input=json.dumps(dict(operation="read",id=snap["id"])))
+        restored=json.loads(data)
+        assert restored["ok"] and restored["warning"]=="BASELINE_MISSING"
         print("RACK_RAW_AND_CSV_OK",flush=True)
     finally:
         mcp.stdin.close()

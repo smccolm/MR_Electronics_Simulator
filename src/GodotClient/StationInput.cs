@@ -166,8 +166,14 @@ public partial class PanelView
         showOverlay=false;
         if(item.Baseline!=null)
         {
-            referenceFile=Studies.Read(Desk.File,Shot.ProjectId,item.Baseline);
-            baseline=referenceFile.Data;showOverlay=true;
+            referenceFile=null;baseline=null;
+            try
+            {
+                referenceFile=Studies.Read(Desk.File,Shot.ProjectId,item.Baseline);
+                baseline=referenceFile.Data;showOverlay=true;
+            }
+            catch(DomainError ex) when(ex.Code=="RECORD_MISSING")
+            {stationNote="Capture loaded. The linked reference file is missing.";}
         }
     }
 
