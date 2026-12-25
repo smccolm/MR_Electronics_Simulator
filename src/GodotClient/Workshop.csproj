@@ -8,5 +8,6 @@
   <ItemGroup>
     <ProjectReference Include="../Core/Core.csproj" />
     <ProjectReference Include="../../workers/Ngspice/Ngspice.csproj" />
+    <ProjectReference Include="../Projects/Projects.csproj" />
   </ItemGroup>
 </Project>

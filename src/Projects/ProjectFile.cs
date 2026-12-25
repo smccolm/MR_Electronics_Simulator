@@ -1,0 +1,117 @@
+using System.Text;
+using System.Text.Json;
+using Workshop.Core;
+
+namespace Workshop.Projects;
+
+public static class ProjectFile
+{
+    private sealed record Legacy(int Schema, Guid ProjectId, string Title, string Lead);
+
+    public static Project Read(string path)
+    {
+        using var input = new FileStream(path,FileMode.Open,FileAccess.Read,FileShare.Read | FileShare.Delete);
+        using var reader = new StreamReader(input);
+        return Parse(reader.ReadToEnd());
+    }
+
+    public static Project Parse(string json)
+    {
+        try
+        {
+            using var doc = JsonDocument.Parse(json);
+            if (doc.RootElement.ValueKind!=JsonValueKind.Object || !doc.RootElement.TryGetProperty("schema",out var node)
+                || node.ValueKind!=JsonValueKind.Number || !node.TryGetInt32(out int schema)) throw new JsonException();
+            if (schema==2) return Wire.Decode<Project>(json);
+            if (schema!=1) throw new DomainError("UNSUPPORTED_SCHEMA");
+            var old = Wire.Decode<Legacy>(json);
+            if (old.Lead is not ("B10" or "B11")) throw new JsonException();
+            return new(2,old.ProjectId,old.Title,["RC"],"Lab A / schema 1",
+                old.Lead=="B10" ? [] : [new(Operation.Apply,0,"migration-1",
+                    [new(Change.Move,"J1",Text:old.Lead,Member:"J1.1")],old.ProjectId)]);
+        }
+        catch (JsonException) { throw new DomainError("INVALID_PROJECT"); }
+    }
+
+    internal static void Write(string path, Project data, bool create, bool recovery = false)
+    {
+        string tmp = path+"."+Guid.NewGuid().ToString("N")+".tmp";
+        try
+        {
+            using (var output = new FileStream(tmp,FileMode.CreateNew,FileAccess.Write,FileShare.None))
+            {
+                JsonSerializer.Serialize(output,data,Wire.Options);
+                output.Flush(flushToDisk:true);
+            }
+            if (create) File.Move(tmp,path);
+            else File.Replace(tmp,path,recovery ? null : path+".bak");
+        }
+        finally { File.Delete(tmp); }
+    }
+}
+
+// Hold the lease for the Godot scene lifetime or one standalone transaction.
+// Only the owner may load, validate, append to and replace the project.
+public sealed class Owner : IDisposable
+{
+    private readonly FileStream lease;
+    private readonly string path;
+    private readonly object gate = new();
+    private Session? session;
+    private readonly CancellationTokenSource stop = new();
+    private Task? server;
+
+    public Owner(string file)
+    {
+        path = Path.GetFullPath(file);
+        if (!path.EndsWith(".mrlab",StringComparison.OrdinalIgnoreCase)) throw new DomainError("PROJECT_EXTENSION");
+        try { lease = File.Open(path+".lock",FileMode.OpenOrCreate,FileAccess.ReadWrite,FileShare.None); }
+        catch (IOException) when (File.Exists(path+".lock")) { throw new DomainError("BUSY"); }
+    }
+
+    private void Save(Project data) => ProjectFile.Write(path,data,false);
+
+    public Reply Dispatch(Request q)
+    {
+        lock (gate)
+        {
+            try
+            {
+                if (session!=null) return session.Dispatch(q);
+                bool exists = File.Exists(path);
+                if (q.Operation==Operation.Create)
+                {
+                    if (exists || File.Exists(path+".bak")) throw new DomainError("ALREADY_EXISTS");
+                    var project = Session.New(q);
+                    var next = new Session(project,Save);
+                    ProjectFile.Write(path,project,true);
+                    session=next;
+                    return next.Dispatch(new(Operation.Inspect)) with { Code="CREATED" };
+                }
+                if (exists)
+                {
+                    try { session = new Session(ProjectFile.Read(path),Save); }
+                    catch (DomainError e) when (q.Operation==Operation.Recover && e.Code!="UNSUPPORTED_SCHEMA") { }
+                    if (session!=null) return session.Dispatch(q);
+                }
+                if (q.Operation!=Operation.Recover) throw new DomainError("NOT_FOUND");
+                if (!File.Exists(path+".bak")) throw new DomainError("BACKUP_MISSING");
+                var backup = ProjectFile.Read(path+".bak");
+                var recovered = new Session(backup,Save);
+                ProjectFile.Write(path,backup,!exists,true);
+                session = recovered;
+                return recovered.Dispatch(new(Operation.Inspect)) with { Code="RECOVERED" };
+            }
+            catch (DomainError e) { return new(false,e.Code,Detail:e.Message); }
+            catch (Exception e) when (e is IOException or UnauthorizedAccessException) { return new(false,"FILE_ERROR"); }
+        }
+    }
+
+    public void Listen() => server ??= Task.Run(()=>Bridge.Serve(path,Dispatch,stop.Token));
+    public void Dispose()
+    {
+        stop.Cancel();
+        try { server?.GetAwaiter().GetResult(); }
+        finally { stop.Dispose(); lease.Dispose(); }
+    }
+}

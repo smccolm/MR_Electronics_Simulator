@@ -1,0 +1,151 @@
+using System.Collections.Immutable;
+using System.Text.Json;
+using System.Text.Json.Serialization;
+using Workshop.Core;
+
+namespace Workshop.Projects;
+
+public enum Operation { Create, Inspect, Compare, Preview, Apply, Save, Undo, Redo, Replay, Recover }
+
+public sealed record Request([property:JsonRequired] Operation Operation, long? BaseRevision = null,
+    string? RequestId = null, Edit[]? Edits = null, Guid? ProjectId = null, string? Title = null,
+    string[]? Tags = null, string? Source = null, long? AtRevision = null);
+
+public sealed record Project(int Schema, Guid ProjectId, string Title, string[] Tags, string Source, Request[] Events);
+public sealed record Remap(string Pin, string Before, string After);
+public sealed record Reply(bool Ok, string Code, long Revision = -1, Guid? ProjectId = null,
+    string? Detail = null, Circuit? Circuit = null, Graph? Comparison = null, Build? Build = null,
+    Remap[]? Remaps = null, bool CanUndo = false, bool CanRedo = false,
+    string? Title = null, string[]? Tags = null, string? Source = null,
+    ImmutableArray<Instrument>? Instruments = null, string[]? Operations = null);
+
+public static class Wire
+{
+    public static readonly JsonSerializerOptions Options = new(JsonSerializerDefaults.Web)
+    {
+        Converters = { new JsonStringEnumConverter(JsonNamingPolicy.CamelCase,allowIntegerValues:false) },
+        UnmappedMemberHandling = JsonUnmappedMemberHandling.Disallow,
+        DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull,
+        NumberHandling = JsonNumberHandling.Strict, AllowDuplicateProperties = false
+    };
+    public static string Encode<T>(T value) => JsonSerializer.Serialize(value,Options);
+    public static T Decode<T>(string value) where T:class =>
+        JsonSerializer.Deserialize<T>(value,Options) ?? throw new JsonException();
+}
+
+// Each revision holds persistent collections. Only accepted operations are saved.
+// Replaying the journal reconstructs undo boundaries and idempotency after restart.
+public sealed class Session
+{
+    private sealed record Frame(Circuit State, ImmutableStack<Circuit> Undo, ImmutableStack<Circuit> Redo);
+    private readonly List<Frame> frames = [new(Circuit.LabA(),ImmutableStack<Circuit>.Empty,ImmutableStack<Circuit>.Empty)];
+    private readonly Dictionary<string,int> accepted = new(StringComparer.Ordinal);
+    private readonly Action<Project>? persist;
+    private Project project;
+    private Frame Head => frames[^1];
+    public long Revision => frames.Count-1;
+    public Guid Id => project.ProjectId;
+
+    public static Project New(Request request) => new(2,request.ProjectId ?? Guid.NewGuid(),
+        Editing.Label(request.Title ?? "Lab A"),request.Tags ?? ["RC"],Editing.Label(request.Source ?? "Workshop / Lab A"),[]);
+
+    public Session(Project data, Action<Project>? persist = null)
+    {
+        if (data.Schema!=2) throw new DomainError("UNSUPPORTED_SCHEMA");
+        if (data.ProjectId==Guid.Empty || data.Events==null || data.Tags==null) throw new DomainError("INVALID_PROJECT");
+        Editing.Label(data.Title);
+        Editing.Label(data.Source);
+        foreach (var tag in data.Tags) Editing.Label(tag);
+        project = data;
+        foreach (var item in data.Events)
+        {
+            if (item is null || item.Operation is not (Operation.Apply or Operation.Undo or Operation.Redo) ||
+                item.RequestId==null || accepted.ContainsKey(item.RequestId)) throw new DomainError("INVALID_HISTORY");
+            var frame = Prepare(item);
+            accepted.Add(item.RequestId,frames.Count);
+            frames.Add(frame);
+        }
+        this.persist = persist;
+    }
+
+    private Frame Prepare(Request q)
+    {
+        if (q.ProjectId!=Id) throw new DomainError("PROJECT_CONFLICT");
+        if (q.BaseRevision!=Revision) throw new DomainError("REVISION_CONFLICT");
+        if (q.Operation!=Operation.Preview) Editing.Label(q.RequestId);
+        switch (q.Operation)
+        {
+            case Operation.Apply:
+            case Operation.Preview:
+                if (q.Edits is not { Length: >0 and <=128 }) throw new DomainError("INVALID_BATCH");
+                var state = Head.State;
+                foreach (var edit in q.Edits) state = state.Apply(edit ?? throw new DomainError("INVALID_EDIT"));
+                return new(state,Head.Undo.Push(Head.State),ImmutableStack<Circuit>.Empty);
+            case Operation.Undo when !Head.Undo.IsEmpty:
+                return new(Head.Undo.Peek(),Head.Undo.Pop(),Head.Redo.Push(Head.State));
+            case Operation.Redo when !Head.Redo.IsEmpty:
+                return new(Head.Redo.Peek(),Head.Undo.Push(Head.State),Head.Redo.Pop());
+            default: throw new DomainError("HISTORY_EMPTY");
+        }
+    }
+
+    private Reply Describe(string code, int index, Frame? preview = null)
+    {
+        var frame = preview ?? frames[index];
+        var c = frame.State;
+        var from = frames[preview==null ? Math.Max(index-1,0) : index].State;
+        var before = from.Parts.Values.SelectMany(p=>p.Pins).ToDictionary(t=>t.Id,t=>t.Net);
+        var remaps = c.Parts.Values.SelectMany(p=>p.Pins)
+            .Where(t=>before.TryGetValue(t.Id,out var net) && net!=t.Net)
+            .Select(t=>new Remap(t.Id,before[t.Id],t.Net)).ToArray();
+        return new(true,code,index,Id,null,c,c.Compare(),c.Snapshot(index),remaps,
+            !frame.Undo.IsEmpty,!frame.Redo.IsEmpty,project.Title,project.Tags,project.Source,Circuit.Instruments,
+            Enum.GetNames<Operation>().Select(JsonNamingPolicy.CamelCase.ConvertName).ToArray());
+    }
+
+    public Reply Dispatch(Request q)
+    {
+        try
+        {
+            if (q.ProjectId.HasValue && q.ProjectId!=Id) throw new DomainError("PROJECT_CONFLICT");
+            if (q.Edits!=null && q.Operation is not (Operation.Apply or Operation.Preview)) throw new DomainError("INVALID_BATCH");
+            switch (q.Operation)
+            {
+                case Operation.Create: throw new DomainError("ALREADY_EXISTS");
+                case Operation.Recover: throw new DomainError("PRIMARY_VALID");
+                case Operation.Inspect:
+                case Operation.Compare: return Describe("OK",frames.Count-1);
+                case Operation.Replay:
+                    var index = q.AtRevision ?? Revision;
+                    if (index<0 || index>Revision) throw new DomainError("REVISION_MISSING");
+                    return Describe("REPLAY",(int)index);
+                case Operation.Preview: return Describe("PREVIEW",frames.Count-1,Prepare(q));
+                case Operation.Save:
+                    if (q.ProjectId!=Id) throw new DomainError("PROJECT_CONFLICT");
+                    if (q.BaseRevision!=Revision) throw new DomainError("REVISION_CONFLICT");
+                    persist?.Invoke(project);
+                    return Describe("SAVED",frames.Count-1);
+                case Operation.Apply:
+                case Operation.Undo:
+                case Operation.Redo:
+                    if (q.RequestId!=null && accepted.TryGetValue(q.RequestId,out var earlier))
+                    {
+                        if (Wire.Encode(project.Events[earlier-1])!=Wire.Encode(q)) throw new DomainError("REQUEST_ID_REUSED");
+                        return Describe("OK",earlier);
+                    }
+                    var frozen = Wire.Decode<Request>(Wire.Encode(q));
+                    var next = Prepare(frozen);
+                    var updated = project with { Events=[..project.Events,frozen] };
+                    persist?.Invoke(updated);
+                    project=updated;
+                    accepted.Add(frozen.RequestId!,frames.Count);
+                    frames.Add(next);
+                    return Describe("OK",frames.Count-1);
+                default: throw new DomainError("UNSUPPORTED");
+            }
+        }
+        catch (DomainError e) { return new(false,e.Code,Revision,Id,e.Message); }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        { return new(false,"WRITE_FAILED",Revision,Id); }
+    }
+}

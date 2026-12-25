@@ -1,0 +1,117 @@
+using System.Collections.Immutable;
+using System.Text.RegularExpressions;
+
+namespace Workshop.Core;
+
+public sealed class DomainError(string code, string? detail = null)
+    : Exception(detail ?? code)
+{
+    public string Code { get; } = code;
+}
+
+// Stored in nanometres. Mirror the package-local X coordinate before the
+// quarter-turn rotation. Never reconstruct engineering data from a camera.
+public readonly record struct Pose(long Xnm, long Ynm, long Znm, int Turns = 0, bool Back = false)
+{
+    public (long X, long Y, long Z) Map(long x, long y, long z)
+    {
+        checked
+        {
+            if (Back) { x = -x; z = -z; }
+            (x,y) = Turns switch
+            {
+                0 => (x,y), 1 => (-y,x), 2 => (-x,-y), 3 => (y,-x),
+                _ => throw new DomainError("INVALID_ROTATION")
+            };
+            return (Xnm+x,Ynm+y,Znm+z);
+        }
+    }
+}
+
+public sealed record Terminal(string Id, string Net, string? Contact);
+public sealed record Part(string Id, string Label, string Model, decimal Value, string Unit,
+    ImmutableArray<Terminal> Pins, Pose? Placement = null);
+public sealed record Instrument(string Id, string Probe, string Reference);
+public sealed record Finding(string Code, string[] Pins);
+public sealed record Graph(SortedDictionary<string,string[]> Intended,
+    SortedDictionary<string,string[]> Physical, Finding[] Findings);
+
+public sealed record Circuit(
+    ImmutableSortedDictionary<string,Part> Parts,
+    ImmutableSortedSet<string> Locks,
+    ImmutableSortedDictionary<string,Blueprint> Library,
+    ImmutableSortedDictionary<string,Instance> Instances)
+{
+    public static readonly ImmutableArray<Instrument> Instruments = [
+        new("scope.ch1","V1.1","V1.2"), new("scope.ch2","C1.1","V1.2")];
+
+    public static Circuit LabA()
+    {
+        Part Two(string id, string model, decimal v, string unit, string n1, string a, string n2, string b)
+            => new(id, id, model, v, unit, [new(id+".1",n1,a),new(id+".2",n2,b)]);
+        Part[] parts = [
+            Two("V1","step",5,"V","vin","positive.1","gnd","return.1"),
+            Two("R1","resistor",1000,"ohm","vin","positive.4","out","A10"),
+            Two("R2","resistor",1000,"ohm","out","D12","gnd","return.18"),
+            Two("C1","capacitor",10,"uF","out","C10","gnd","return.7"),
+            Two("J1","jumper",0,"ohm","out","B10","out","C12")
+        ];
+        return new(parts.ToImmutableSortedDictionary(p=>p.Id,p=>p,StringComparer.Ordinal),
+            ImmutableSortedSet.Create<string>(StringComparer.Ordinal),
+            ImmutableSortedDictionary.Create<string,Blueprint>(StringComparer.Ordinal),
+            ImmutableSortedDictionary.Create<string,Instance>(StringComparer.Ordinal));
+    }
+
+    public Build Snapshot(long revision) => new(revision,
+        Parts["J1"].Pins[0].Contact == "B10" ? Socket.B10 : Socket.B11,
+        (int)Parts["R1"].Value,(int)Parts["R2"].Value,Parts["C1"].Value);
+
+    public Graph Compare()
+    {
+        // Compare partitions of terminal IDs. Component models are not conductors.
+        var pins = Parts.Values.SelectMany(p=>p.Pins).ToArray();
+        static string Strip(string s) => s.Contains('.') ? s.Split('.')[0] : "row."+Build.Strip(s);
+        var bridge = Parts["J1"].Pins;
+        string mobile = Strip(bridge[0].Contact!), fixedEnd = Strip(bridge[1].Contact!);
+        string Actual(Terminal p)
+        {
+            if (p.Contact is null) return "unbound."+p.Id;
+            string strip = Strip(p.Contact);
+            return strip == mobile ? fixedEnd : strip;
+        }
+        static SortedDictionary<string,string[]> Groups(IEnumerable<Terminal> pins, Func<Terminal,string> key) =>
+            new(pins.GroupBy(key).ToDictionary(g=>g.Key,g=>g.Select(p=>p.Id).Order(StringComparer.Ordinal).ToArray()),StringComparer.Ordinal);
+        var faults = new List<Finding>();
+        var mapped = pins.Where(p=>p.Contact is not null).ToArray();
+        foreach (var p in pins.Where(p=>p.Contact is null))
+            faults.Add(new("UNMAPPED",[p.Id]));
+        foreach (var g in mapped.GroupBy(p=>p.Net))
+            if (g.Select(Actual).Distinct().Count()>1) faults.Add(new("OPEN",g.Select(p=>p.Id).ToArray()));
+        foreach (var g in mapped.GroupBy(Actual))
+            if (g.Select(p=>p.Net).Distinct().Count()>1) faults.Add(new("SHORT",g.Select(p=>p.Id).ToArray()));
+        foreach (var p in Parts.Values.Where(p=>p.Model=="unresolved"))
+            faults.Add(new("MODEL_MISSING",[p.Id]));
+        return new(Groups(pins,p=>p.Net),Groups(mapped,Actual),faults.ToArray());
+    }
+
+    public static string Key(string? id)
+    {
+        if (id == null || !Regex.IsMatch(id, @"\A[A-Za-z][a-zA-Z0-9_-]{0,47}\z"))
+            throw new DomainError("INVALID_ID");
+        return id;
+    }
+
+    public static Part SetValue(Part part, decimal? value, string? unit)
+    {
+        if (part.Unit != unit) throw new DomainError("UNIT_MISMATCH",part.Unit);
+        // The teaching kit contains only these rated values.
+        bool valid = part.Model switch
+        {
+            "resistor" => value is 1000 or 1500 or 2000 or 2200 or 3300 or 4700,
+            "capacitor" => value is 4.7m or 10 or 22 or 47,
+            _ => false
+        };
+        if (!valid) throw new DomainError("UNSUPPORTED_VALUE",part.Id);
+        return part with { Value = value!.Value };
+    }
+}

@@ -4,4 +4,7 @@
   <Project Path="workers/Ngspice/Ngspice.csproj" />
   <Project Path="tests/Bench.Tests/Bench.Tests.csproj" />
   <Project Path="src/GodotClient/Workshop.csproj" />
+  <Project Path="src/Projects/Projects.csproj" />
+  <Project Path="src/Catalogue/Catalogue.csproj" />
+  <Project Path="src/Mcp/Mcp.csproj" />
 </Solution>

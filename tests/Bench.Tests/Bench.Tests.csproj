@@ -12,5 +12,7 @@
     <PackageReference Include="xunit.runner.visualstudio" Version="3.1.5" PrivateAssets="all" />
     <ProjectReference Include="../../src/Core/Core.csproj" />
     <ProjectReference Include="../../workers/Ngspice/Ngspice.csproj" />
+    <ProjectReference Include="../../src/Projects/Projects.csproj" />
+    <ProjectReference Include="../../src/Catalogue/Catalogue.csproj" />
   </ItemGroup>
 </Project>

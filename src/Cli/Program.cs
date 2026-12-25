@@ -1,6 +1,8 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using Workshop.Core;
+using Workshop.Projects;
+using Library = Workshop.Catalogue.Index;
 using Workshop.Ngspice;
 
 var options = new JsonSerializerOptions(JsonSerializerDefaults.Web)
@@ -10,6 +12,22 @@ var options = new JsonSerializerOptions(JsonSerializerDefaults.Web)
 };
 void Emit(object result) => Console.WriteLine(JsonSerializer.Serialize(result, options));
 
+if (args.Length is 2 or 3 && args[0]=="project")
+{
+    var reply=Bridge.Invoke(args[1],args.Length==3 ? args[2] : Console.In.ReadToEnd());
+    Console.WriteLine(Wire.Encode(reply));
+    return reply.Ok ? 0 : 2;
+}
+try
+{
+    if (args is ["index",var root]) { Emit(new { entries=Library.Rebuild(root) }); return 0; }
+    if (args is ["search",var folder,var query]) { Emit(Library.Search(folder,query)); return 0; }
+}
+catch (Exception e) when (e is IOException or DomainError or Microsoft.Data.Sqlite.SqliteException or UnauthorizedAccessException)
+{
+    Emit(new { error="INDEX_FAILED", detail=e.Message });
+    return 2;
+}
 if (args.Any(a => a is not ("--fault" or "--repair" or "--spice" or "--help")))
 {
     Emit(new { error = "INVALID_ARGUMENT", usage = "Use --help" });
@@ -17,7 +35,7 @@ if (args.Any(a => a is not ("--fault" or "--repair" or "--spice" or "--help")))
 }
 if (args.Contains("--help"))
 {
-    Emit(new { fixture = "rc-bench", flags = new[] { "--fault", "--repair", "--spice" },
+    Emit(new { usage = "project FILE.mrlab [JSON or stdin] | index DIR | search DIR TERM", fixture = "rc-bench", flags = new[] { "--fault", "--repair", "--spice" },
         note = "Move J1 to B11, optionally repair to B10, then measure. --spice needs ngspice on PATH." });
     return 0;
 }

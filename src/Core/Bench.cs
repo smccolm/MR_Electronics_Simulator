@@ -5,7 +5,7 @@ namespace Workshop.Core;
 public enum Socket { B10, B11 }
 public sealed record LeadMove(long BaseRevision, Socket To);
 
-public sealed record Build(long Revision, Socket Lead)
+public sealed record Build(long Revision, Socket Lead, int R1Ohm = 1000, int R2Ohm = 1000, decimal C1uF = 10)
 {
     public const string FixedLead = "C12";
     public const string Output = "D10";
@@ -29,7 +29,7 @@ public sealed record Build(long Revision, Socket Lead)
 
     public bool Connected => SameNet(Output, Load);
     public string Diagnosis => Connected ? "MATCH" : "OPEN_LOAD";
-    public RcResponse Response => new(Connected);
+    public RcResponse Response => new(Connected, R1Ohm, R2Ohm, (double)C1uF);
 }
 
 public sealed class Bench
@@ -69,9 +69,10 @@ public sealed class Bench
 
 // Closed-form reference for an ideal 5 V step and initially discharged 10 µF capacitor.
 // This is deliberately separate from ngspice's finite-rise-time transient solve.
-public readonly record struct RcResponse(bool Loaded)
+public readonly record struct RcResponse(bool Loaded, double R1 = 1000, double R2 = 1000, double Microfarads = 10)
 {
-    public const double Supply = 5, R1 = 1000, R2 = 1000, Capacitance = 10e-6;
+    public const double Supply = 5;
+    public double Capacitance => Microfarads * 1e-6;
     public double FinalVolts => Loaded ? Supply * R2 / (R1 + R2) : Supply;
     public double TauMs => 1000 * Capacitance * (Loaded ? R1 * R2 / (R1 + R2) : R1);
     public double At(double ms)
