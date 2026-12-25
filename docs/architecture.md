@@ -1,0 +1,122 @@
+# Architecture and engine decision
+
+[Overview](../README.md) · [Technical evidence](research.md) · [Automation contracts](automation.md) · [Verification](verification.md)
+
+## Decision record 001 · Godot for the workshop
+
+**Decided on 25 December 2026.** Use Godot for the visual application. Keep the circuit domain independent of scene objects, rendering and the physics clock. The first delivery target is a local Windows desktop application. Confirm other targets through export and integration tests.
+
+**Proposed baseline.** Godot 4.8 .NET with C# 14 and .NET 10 LTS. Pin the exact engine patch, export templates, SDK and dependency versions during M0. Godot's standard non-.NET build cannot run the proposed C# client. Verify the current compatibility matrix before installation.
+
+The project needs responsive manual drafting and a persistent, richly rendered workshop in the same application. Godot offers custom 2D drawing, native 3D rendering, UI controls, instancing, shaders and an accessible engine codebase. Its MIT licence fits a low recurring cost goal. C# can serve the client, test harness, headless tools and most integration code.
+
+| Alternative considered | Strength | Why Godot was selected for this project |
+| --- | --- | --- |
+| Unity | C#, mature 3D tooling and industrial application workflows | Godot offers the preferred combination of open engine source, cost predictability and dedicated 2D tools |
+| Unreal Engine | High-end scene rendering and large production workflows | Precise editing, instrument UI and headless development carry as much weight as visual fidelity |
+| Custom native or web stack | Rich document UI and potential browser distribution | It would require integrating scene editing, asset workflows, cameras and interaction systems ourselves |
+| Browser simulator as the entire product | Low barrier to entry and fast demonstrations | The intended workshop needs shared local state, headless solver control and deep 2D/3D editing |
+
+These are design judgments. No comparative performance benchmark has been run. The main trade-offs are bespoke CAD tools, managed/native boundary costs and no direct web export for the current Godot 4 C# workflow. A future web client could reuse the command contract and saved designs.
+
+## System boundaries
+
+~~~mermaid
+flowchart TB
+    UI["Godot client · 2D, 3D, instruments, code"] --> S["Local session · commands, queries, revision checks"]
+    CLI["CLI and test runner"] --> S
+    AI["AI assistant"] --> MCP["C# MCP adapter"]
+    MCP --> S
+    S --> D["Engineering core · circuits, builds, constraints, history"]
+    S --> V["View controller · camera, selection, overlays"]
+    V -.-> UI
+    D --> Store["Project files and asset store"]
+    Store --> Index["Rebuildable SQLite catalogue"]
+    D --> SIM["Simulation coordinator · immutable run input"]
+    SIM --> Analog["ngspice worker"]
+    SIM --> Digital["Digital event engine"]
+    SIM --> CPU["HDL and firmware workers"]
+    SIM --> Trace["Captures, diagnostics, run manifests"]
+    Trace -.-> S
+~~~
+
+A single local session owns writes for an open project. The client and CLI can host or connect to a session. Multiple independent writers must not silently replace the same project file. A headless session can edit, solve, diagnose, import and save. Camera commands require a view or a saved preset target. An absent capability returns an explicit result.
+
+## Proposed stack by responsibility
+
+| Boundary | First choice | Development rule |
+| --- | --- | --- |
+| Client | Godot .NET, Control nodes, themed widgets, Forward+ with Vulkan on supported hardware | Keep renderer-specific types in the client. Test a lower-cost render profile before promising broad GPU support |
+| Drawing | Batched custom 2D drawing, cached geometry, spatial index, level of detail | Hit-test engineering coordinates independently of pixels and line thickness |
+| 3D workbench | Spatially grouped MultiMesh instances, procedural meshes, shaders, Blender and glTF/GLB | Reuse meshes and materials. Keep identity and anchors in engineering data |
+| Engineering | Plain C# libraries and immutable job inputs | No dependency on Godot assemblies, camera state or wall-clock frame rate |
+| Simulation | Isolated ngspice worker, C# digital engine, selected XSPICE models | Start with batch solves. Add streaming API control after cancellation and data integrity tests |
+| Compute extensions | Native C++ or Rust only when profiling justifies it | Require a measured hotspot, stable interface, test oracle and deployment plan |
+| Storage | Versioned JSON manifests, separate binary assets and traces, SQLite FTS5 | Source data survives a complete index rebuild |
+| Automation | Typed .NET operations, local IPC, CLI, official C# MCP SDK | No essential GUI-only editing or diagnostic path |
+| External engineering | KiCad formats and CLI, optional format adapters | Define supported subsets and surface losses explicitly |
+| Programming | Godot CodeEdit, language services, isolated toolchains, later Renode and Verilator | Separate source editing from executing supplied code |
+| Verification | xUnit, fixture-driven headless runs, Godot interaction tests and GitHub Actions | Keep fast domain tests independent of GPU or native solver availability |
+
+## Domain model
+
+| Record | Owns | Key invariant |
+| --- | --- | --- |
+| Project revision | Blueprint references, implementations, tests, workspace state | Stable project ID and explicit schema version |
+| Component definition | Electrical behavior, variants, model references, units and provenance | Logical terminals have identities independent of package numbering |
+| Logical instance | Parameter overrides, hierarchy and terminal references | Instance state is distinct even when definitions are shared |
+| Intended net | A set of connected logical terminals | Label and drawing coordinates are separate from identity |
+| Schematic layout | Symbols, wire paths, junction presentation and annotations | An edit to appearance cannot change connectivity implicitly |
+| Physical implementation | Part selection, contacts, placements, wires, layer stack, tracks and vias | Actual connectivity is derived from this implementation |
+| Mapping | Logical terminal to package pin to contact, pad or probe point | Ambiguous or missing mappings remain explicit |
+| Run manifest | Target revision, solver, models, options, initial conditions and time | Results remain tied to the run that produced them |
+| Workspace | Views, layer presets, selected IDs, bench and instrument placement | A view change never mutates geometry |
+
+Use persistent IDs for references and readable designators for people. A pin lookup includes its instance path. One package can contain several schematic units, such as four NAND gates with common power pins. One wire may span many physical segments. A net split or merge needs an explicit identity mapping or a diagnostic for affected probes.
+
+### Precision and transforms
+
+Use signed 64-bit integer nanometres for stored physical distances. Keep units explicit at import and export. Allow a separately scaled schematic grid. Keep package-local pin positions, part pose and board coordinate frame separate. Validate transforms, grid rounding and overflow, especially for rotations and geometry predicates.
+
+Convert to camera-relative rendering coordinates close to drawing time. Never reconstruct saved geometry by reading a rendered transform back from a moving camera. Transient explosion distances, mesh detail, wire sag and UI animation belong to presentation. A package flip that changes the mounting side is a real design operation.
+
+### Intended and actual connectivity
+
+Compile the proposed circuit from ideal terminal groups. Separately build conductive groups from strips, jumpers, pads, tracks, vias and valid physical contacts. Compare partitions over the mapped terminals.
+
+- One intended group split across islands indicates a likely open.
+- One actual group covering different intended nets indicates a likely short.
+- A missing or ambiguous pin mapping is unresolved evidence. Avoid inventing a connection.
+- Component behavior comes from a model between terminals. Do not merge a resistor's two pins into one conductive group.
+
+Select the intended graph or a named build explicitly when running a simulation. Report both revision and target with every capture. A user can retain several deliberately broken implementations for lessons.
+
+### Execution and recovery
+
+A transaction validates the expected revision, locks and constraints, computes a diff and produces one accepted change set or a structured error. Keep view state independent of document undo. The [automation design](automation.md) specifies retries and conflicts.
+
+The coordinator compiles an immutable snapshot. Workers own native solver or toolchain lifetimes and support deadlines, cancellation and bounded output. A crashed worker returns a failed run. A new document revision marks old results as historical. Deliver decimated traces to the screen and retain raw data for measurement. A worker boundary improves fault containment but is insufficient isolation for untrusted code.
+
+## Planned repository layout
+
+These directories are proposed for implementation. Only the documentation exists today.
+
+~~~text
+src/
+  Core/                Domain, units, constraints and connectivity
+  Projects/            Persistence, migration and catalogue
+  Application/         Session, commands, queries and undo
+  Simulation/          Time, run manifests and worker contracts
+  GodotClient/         Scenes, drawing, instruments and input
+  Cli/                 Headless operations
+  Mcp/                 AI adapter
+workers/
+  Ngspice/             Native solver host
+  Firmware/            Later toolchain and emulator hosts
+assets/                Reviewed artwork and generated asset recipes
+fixtures/              Reference circuits and reproducible tests
+tests/                 Domain, integration and interaction suites
+docs/                  Specifications, decisions and evidence
+~~~
+
+Start with ordinary libraries and a single local session. Add process boundaries for fault isolation or explicit interoperability needs. Avoid introducing a remote backend, permanent daemon, network login or multiple languages as startup dependencies.

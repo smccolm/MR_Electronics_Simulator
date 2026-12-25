@@ -1,0 +1,42 @@
+# Technology review and evidence
+
+[Architecture decision](architecture.md) · [Roadmap](../ROADMAP.md) · [Benchmark plan](verification.md#performance)
+
+**Review date · 25 December 2026.** The links below document upstream capabilities and precedents. The project has not yet benchmarked a Godot build or qualified a simulator integration. Stable and latest documentation links can change. Capture the release identifier, matching versioned documentation and test results when a dependency is pinned.
+
+## Application and authoring
+
+| Evidence | Implication | Check during implementation |
+| --- | --- | --- |
+| [Godot Windows releases](https://godotengine.org/download/windows/), [C# prerequisites](https://docs.godotengine.org/en/stable/tutorials/scripting/c_sharp/c_sharp_basics.html) and [.NET support policy](https://learn.microsoft.com/en-us/dotnet/articles/core/versions/lts-current) | The review identified Godot 4.8 .NET and .NET 10 LTS as the desktop baseline | Verify exact patch, SDK, export templates and clean build on a fresh machine. Recheck browser export limitations |
+| [Godot licence](https://godotengine.org/license/) and [Pixelorama](https://godotengine.org/showcase/pixelorama/) | MIT-licensed engine with a real layered creative application as a precedent | Keep applicable engine and dependency notices. Choose the project's own licence separately |
+| [2D drawing](https://docs.godotengine.org/en/stable/tutorials/2d/custom_drawing_in_2d.html), [renderers](https://docs.godotengine.org/en/stable/tutorials/rendering/renderers.html) and [MultiMesh](https://docs.godotengine.org/en/stable/classes/class_multimesh.html) | Custom CAD-like drawing, selectable renderers and repeated geometry are feasible | Test zoom, text, picking and culling with the same dense scene. A shared instance batch has shared visibility bounds |
+| [Godot asset formats](https://docs.godotengine.org/en/stable/tutorials/assets_pipeline/importing_3d_scenes/available_formats.html) and [CodeEdit](https://docs.godotengine.org/en/stable/classes/class_codeedit.html) | Blender and glTF support the art pipeline. CodeEdit supplies an editor foundation | Verify units and pin anchors. Build compiler and debugger integrations separately |
+| [Unity Industry examples](https://unity.com/campaign/unity-industry-product-walkthrough-demos), [Unreal widget components](https://dev.epicgames.com/documentation/unreal-engine/API/Runtime/UMG/Components/UWidgetComponent) and [Tauri prerequisites](https://v2.tauri.app/start/prerequisites/) | Other credible approaches exist for 3D industrial tools, physical controls and web-based desktop UIs | Revisit if a deployment target, measured bottleneck or required workflow changes the trade-off |
+
+## Electrical models, programming and automation
+
+| Evidence | Implication | Check during implementation |
+| --- | --- | --- |
+| [ngspice downloads](https://ngspice.sourceforge.io/download.html), [shared library API](https://ngspice.sourceforge.io/shared.html) and [XSPICE](https://ngspice.sourceforge.io/xspice.html) | Local analog solving, feedback, data access and event-driven mixed models are available | Compare the RC oracle, midpoint crossings, cancellation and worker recovery on packaged binaries |
+| [SpiceSharp](https://github.com/SpiceSharp/SpiceSharp) and [LTspice](https://ltspice.analog.com/) | A managed solver and a separate analog simulator are candidates for comparison or specialist models | Check model compatibility, automation, distribution terms and numerical agreement on the same fixture |
+| [Falstad JavaScript interface](https://www.falstad.com/circuit/jsinterface.html) | Reference for instant visual experimentation and controllable circuit elements | Its browser API has a same-origin constraint. Keep lessons portable |
+| [Official C# MCP SDK](https://github.com/modelcontextprotocol/csharp-sdk), [gtnoble/ngspice-mcp](https://github.com/gtnoble/ngspice-mcp) and [pavlol/mcp-ngspice](https://github.com/pavlol/mcp-ngspice) | Build one session-aware project adapter. Compare community wrappers for useful solver operations | Audit source, dependencies, permissions and tests before adopting third-party servers. No wrapper is assumed installed |
+| [SQLite FTS5](https://www.sqlite.org/fts5.html) | Full-text indexing can complement structured metadata | Verify the shipped SQLite build includes FTS5, then benchmark catalogue recovery and search |
+| [Renode headless use](https://renode.readthedocs.io/en/latest/basic/running.html) and [GDB integration](https://renode.readthedocs.io/en/latest/debugging/gdb.html) | Candidate for firmware replay and source debugging on supported devices | Qualify one board and its required peripherals before expanding coverage |
+| [Verilator overview](https://verilator.org/guide/latest/overview.html) | Compiles supported Verilog and SystemVerilog into host models | Check released version, timing, state semantics and build isolation. Use separate tests for unknown and high-impedance behavior |
+| [Wokwi MCP](https://docs.wokwi.com/wokwi-ci/mcp-support), [agent skills](https://docs.wokwi.com/wokwi-ci/agent-skills) and [plans](https://wokwi.com/pricing) | Optional MCU workflows can use a CLI token and experimental MCP support | Verify permitted automation minutes, privacy, connectivity and cost before use. Keep core lessons local |
+
+## CAD and worked examples
+
+- [KiCad PCB editor](https://docs.kicad.org/10.0/en/pcbnew/pcbnew.pdf) and [schematic editor](https://docs.kicad.org/10.0/en/eeschema/eeschema.pdf) provide precedents for layer visibility, board flipping and linked selection. Our design extends selection to physical contacts, instruments and code.
+- [KiCad file formats](https://dev-docs.kicad.org/en/file-formats/sexpr-intro/), [CLI](https://docs.kicad.org/10.0/en/cli/cli.html) and [IPC API](https://dev-docs.kicad.org/en/apis-and-binding/ipc-api/for-addon-developers/) inform distance units, external checks and interoperability. Validate API coverage for the exact installed version before assuming editable round trips.
+- [tscircuit export](https://docs.tscircuit.com/command-line/tsci-export) and [manual edits](https://docs.tscircuit.com/guides/tscircuit-essentials/manual-edits) make it a candidate adapter. A programmable layout workflow alone does not cover the proposed workshop, faulty assemblies and saved instrument bindings.
+- [Altium board viewing](https://www.altium.com/documentation/altium-designer/pcb/your-view-of-the-board) and [plane clearance](https://www.altium.com/documentation/altium-designer/pcb/design-rule-types/plane) inform the exploded-view and via example. Use a verified board rule set before manufacturing.
+- [Texas Instruments SN74HC00 family datasheet, revision H](https://www.ti.com/lit/ds/symlink/sn74hc00.pdf) supplies the package options, nominal body sizes and pin mapping in [Lab B](labs.md#xor-and-four-layer-board). Confirm the precise orderable part and package drawing when modelling a footprint.
+
+## Future reviews
+
+Recheck fast-moving engine, SDK and AI integration decisions before version pins and upgrades. Revisit a subsystem after a long gap, a regression or a promising release. Distinguish research papers, practitioner demonstrations, source prototypes and packaged releases. Use the same reference project and workload for the incumbent and candidate.
+
+Record date, question, version, primary source, fixture, reproduction steps, correctness, latency, memory, usability, trade-offs and decision. Preserve negative findings. Link each adopted change to its evidence and any migration work.
