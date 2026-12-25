@@ -24,7 +24,7 @@ public static class Bridge
         {
             try
             {
-                await using var pipe = new NamedPipeServerStream(Endpoint(path),PipeDirection.InOut,1,
+                await using var pipe = new NamedPipeServerStream(Endpoint(path),PipeDirection.InOut,1,PipeTransmissionMode.Byte,
                     Options | PipeOptions.FirstPipeInstance);
                 await pipe.WaitForConnectionAsync(stop);
                 using var limit = CancellationTokenSource.CreateLinkedTokenSource(stop);

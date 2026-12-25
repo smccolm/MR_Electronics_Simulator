@@ -1,0 +1,164 @@
+using Workshop.Core;
+using Workshop.Ngspice;
+using Workshop.Projects;
+using Index = Workshop.Catalogue.Index;
+using Xunit;
+
+namespace Workshop.Tests;
+
+public sealed class ProjectTests : IDisposable
+{
+    private readonly DirectoryInfo dir=Directory.CreateTempSubdirectory("workshop-");
+    private string PathA => Path.Combine(dir.FullName,"A.mrlab");
+    private static Request Create => new(Operation.Create,Title:"Integrator",Tags:["filter"],Source:"student");
+    private readonly Session session=new(Session.New(Create));
+    private static Edit ChangeR => new(Change.Set,"R1",1500,"ohm");
+    private Request Group(params Edit[] edits) => new(Operation.Apply,session.Revision,Guid.NewGuid().ToString(),edits,session.Id);
+    private Request History(Operation op) => new(op,session.Revision,Guid.NewGuid().ToString(),ProjectId:session.Id);
+    private Reply Read() => session.Dispatch(new(Operation.Inspect));
+    public void Dispose() => dir.Delete(true);
+
+    [Fact]
+    public void GeometryDoesNotDriveConnectivity()
+    {
+        var pose=new Pose(10,20,30,1,true);
+        Assert.Equal((7L,18L,26L),pose.Map(2,3,4));
+        Assert.Throws<DomainError>(()=>new Pose(0,0,0,5).Map(1,1,1));
+        Assert.Empty(Read().Comparison!.Findings);
+        var parts=Read().Circuit!.Parts;
+        var a=session.Dispatch(Group(new Edit(Change.Rename,"R1",Text:"Input resistor"),
+            new(Change.Rewire,"R1",Member:"R1.2",Text:"split")));
+        Assert.Equal(parts["R1"].Id,a.Circuit!.Parts["R1"].Id);
+        Assert.Equal(parts["R2"],a.Circuit.Parts["R2"]);
+        Assert.Equal(new Remap("R1.2","out","split"),Assert.Single(a.Remaps!));
+        Assert.Equal("SHORT",Assert.Single(a.Comparison!.Findings).Code);
+        var b=session.Dispatch(Group(new Edit(Change.Rewire,"R1",Member:"R1.2",Text:"out")));
+        Assert.Equal("split",Assert.Single(b.Remaps!).Before);
+        Assert.Empty(b.Comparison!.Findings);
+        var moved=session.Dispatch(Group(new Edit(Change.Move,"J1",Member:"J1.1",Text:"B11")));
+        Assert.Equal("OPEN",Assert.Single(moved.Comparison!.Findings).Code);
+        Assert.Equal(Wire.Encode(b.Comparison.Intended),Wire.Encode(moved.Comparison.Intended));
+        var unresolved=session.Dispatch(Group(new Edit(Change.Unresolved,"Q1",Member:"out",Text:"Mystery part")));
+        Assert.Contains(unresolved.Comparison!.Findings,f=>f.Code=="MODEL_MISSING");
+        Assert.Contains(unresolved.Comparison!.Findings,f=>f.Code=="UNMAPPED");
+    }
+
+    [Fact]
+    public void BatchIsAtomicPreviewedLockedAndUndoable()
+    {
+        var batch=Group(ChangeR,new(Change.Set,"C1",22,"uF"),new(Change.Lock,"R1"));
+        var preview=session.Dispatch(batch with { Operation=Operation.Preview });
+        Assert.Equal(1500,preview.Build!.R1Ohm);
+        Assert.Equal(0,session.Revision);
+        Assert.Equal("UNIT_MISMATCH",session.Dispatch(Group(ChangeR,new(Change.Set,"C1",10,"F"))).Code);
+        Assert.Equal(1000,Read().Build!.R1Ohm);
+        var first=session.Dispatch(batch);
+        Assert.Equal(Wire.Encode(preview.Circuit),Wire.Encode(first.Circuit));
+        Assert.Equal("LOCKED",session.Dispatch(Group(ChangeR)).Code);
+        Assert.Equal("REQUEST_ID_REUSED",session.Dispatch(batch with { Edits=[ChangeR] }).Code);
+        Assert.Equal("REVISION_CONFLICT",session.Dispatch(batch with { RequestId="later" }).Code);
+        Assert.Equal("PROJECT_CONFLICT",session.Dispatch(Group(ChangeR) with { ProjectId=Guid.NewGuid() }).Code);
+        Assert.Equal(new Build(2,Socket.B10),session.Dispatch(History(Operation.Undo)).Build);
+        Assert.Equal(Wire.Encode(first),Wire.Encode(session.Dispatch(batch)));
+        Assert.Equal(2,session.Revision);
+        Assert.Equal(new Build(3,Socket.B10,1500,1000,22),session.Dispatch(History(Operation.Redo)).Build);
+        Assert.True(session.Dispatch(Group(new Edit(Change.Unlock,"R1"),ChangeR)).Ok);
+        Assert.Equal(1500,session.Dispatch(new(Operation.Replay,AtRevision:1)).Build!.R1Ohm);
+        Assert.Equal(4,session.Revision);
+    }
+
+    private static Edit Extract => new(Change.Extract,"pair",Selection:["R2","C1"],
+        Ports:new() { ["signal"]="out",["reference"]="gnd" },Source:"manual",Text:"Parallel load");
+
+    [Fact]
+    public void PortsInstancesPinnedVersionsForkAndCycle()
+    {
+        Edit Place(string id)=>new(Change.Place,id,Definition:"pair@1",Ports:Extract.Ports);
+        Assert.Equal("PORT_BOUNDARY",session.Dispatch(Group(Extract with { Ports=null })).Code);
+        Assert.True(session.Dispatch(Group(Extract,Place("X1"),Place("X2"))).Ok);
+        var snapshot=session.Dispatch(Group(new Edit(Change.Override,"X1",2200,"ohm",Member:"R2"),
+            new(Change.Fork,"copy",Definition:"pair@1"),new(Change.Set,"C1",22,"uF"),
+            Extract with { Version=2, Dependencies=["copy@1"] },new(Change.Upgrade,"X1",Definition:"pair@2")));
+        var design=snapshot.Circuit!;
+        Assert.Equal("pair@1",design.Library["copy@1"].Source);
+        Assert.Equal("pair@1",design.Instances["X2"].Definition);
+        Assert.Equal(1000,design.Instances["X2"].Members["R2"].Value);
+        Assert.Equal(10,design.Instances["X2"].Members["C1"].Value);
+        Assert.Equal(22,design.Instances["X1"].Members["C1"].Value);
+        Assert.Equal(2200,design.Instances["X1"].Members["R2"].Value);
+        Assert.Null(design.Instances["X1"].Members["C1"].Pins[0].Contact);
+        Assert.Equal("RECURSIVE_BLUEPRINT",session.Dispatch(Group(Extract with {Target="copy",Version=2,Dependencies=["pair@2"]})).Code);
+        Assert.Equal("RECURSIVE_BLUEPRINT",session.Dispatch(Group(Extract with {Version=3,Dependencies=["pair@3"]})).Code);
+        Assert.Equal("DEFINITION_MISSING",session.Dispatch(Group(Extract with {Version=3,Dependencies=["missing@5"]})).Code);
+        Assert.Equal("BAD_VERSION",session.Dispatch(Group(Extract)).Code);
+    }
+
+    [Fact]
+    public void ReopenRetryAndCatalogueRebuildPreserveTheDesign()
+    {
+        var made=Bridge.Invoke(PathA,Create);
+        var q=Group(Extract,ChangeR) with {ProjectId=made.ProjectId};
+        var first=Bridge.Invoke(PathA,q);
+        Assert.True(first.Ok,first.Code);
+        var saved=File.ReadAllBytes(PathA);
+        Assert.Equal(2,Index.Rebuild(dir.FullName));
+        foreach(var s in new[]{"Integrator","filter","student","manual","Parallel"})
+            Assert.NotEmpty(Index.Search(dir.FullName,s));
+        File.Delete(Path.Combine(dir.FullName,Index.Name));
+        Assert.Equal(2,Index.Rebuild(dir.FullName));
+        Assert.Equal(saved,File.ReadAllBytes(PathA));
+        Assert.Equal(Wire.Encode(first),Wire.Encode(Bridge.Invoke(PathA,q)));
+        var undo=Bridge.Invoke(PathA,new Request(Operation.Undo,1,"undo",ProjectId:made.ProjectId));
+        Assert.Equal(1000,undo.Build!.R1Ohm);
+        Assert.Equal(2,Bridge.Invoke(PathA,new Request(Operation.Inspect)).Revision);
+        Assert.Equal(Wire.Encode(first.Circuit),Wire.Encode(Bridge.Invoke(PathA,new Request(Operation.Replay,AtRevision:1)).Circuit));
+        Assert.Equal("ALREADY_EXISTS",Bridge.Invoke(PathA,Create).Code);
+    }
+
+    [Fact]
+    public void InterruptedWriteDoesNotAdvanceStateAndRecoveryKeepsBackup()
+    {
+        var s=new Session(Session.New(Create),_=>throw new IOException("disk full"));
+        Assert.Equal("WRITE_FAILED",s.Dispatch(Group(ChangeR) with { ProjectId=s.Id }).Code);
+        Assert.Equal(0,s.Revision);
+        var made=Bridge.Invoke(PathA,Create);
+        var q=Group(ChangeR) with { ProjectId=made.ProjectId };
+        Assert.True(Bridge.Invoke(PathA,q).Ok);
+        File.WriteAllText(PathA+".orphan.tmp","{");
+        Assert.Equal(1,Bridge.Invoke(PathA,new Request(Operation.Inspect)).Revision);
+        Assert.True(Bridge.Invoke(PathA,new Request(Operation.Save,1,ProjectId:made.ProjectId)).Ok);
+        File.WriteAllText(PathA,"{");
+        Assert.Equal("INVALID_PROJECT",Bridge.Invoke(PathA,new Request(Operation.Inspect)).Code);
+        var backup=File.ReadAllBytes(PathA+".bak");
+        var restored=Bridge.Invoke(PathA,new Request(Operation.Recover));
+        Assert.Equal(1500,restored.Build!.R1Ohm);
+        Assert.Equal(backup,File.ReadAllBytes(PathA+".bak"));
+        File.WriteAllText(PathA,"{\"schema\":99}");
+        Assert.Equal("UNSUPPORTED_SCHEMA",Bridge.Invoke(PathA,new Request(Operation.Recover)).Code);
+        Assert.Equal("{\"schema\":99}",File.ReadAllText(PathA));
+    }
+
+    [Fact]
+    public void MigrateLegacyWithoutChangingItUntilSave()
+    {
+        var legacy=Wire.Encode(new {schema=1,projectId=session.Id,title="Legacy",lead="B11"});
+        File.WriteAllText(PathA,legacy);
+        Assert.Equal(Socket.B11,Bridge.Invoke(PathA,new Request(Operation.Inspect)).Build!.Lead);
+        Assert.Equal(legacy,File.ReadAllText(PathA));
+        Assert.True(Bridge.Invoke(PathA,new Request(Operation.Save,1,ProjectId:session.Id)).Ok);
+        Assert.Equal(legacy,File.ReadAllText(PathA+".bak"));
+        Assert.Equal(2,ProjectFile.Read(PathA).Schema);
+        Assert.Equal(session.Id,ProjectFile.Read(PathA).ProjectId);
+    }
+
+    [Fact]
+    public async Task ChangedValuesReachSolver()
+    {
+        var b=session.Dispatch(Group(ChangeR,new(Change.Set,"C1",4.7m,"uF"))).Build!;
+        Assert.Equal(2,b.Response.FinalVolts);
+        Assert.Contains("C1 out 0 4.7u",Transient.Deck(b));
+        Assert.Contains("R1 vin out 1500",Transient.Deck(b));
+        if (Environment.GetEnvironmentVariable("CI")=="true")
+            Assert.True((await Transient.RunAsync(b,TimeSpan.FromSeconds(10))).Matches(b));
+    }
+}
