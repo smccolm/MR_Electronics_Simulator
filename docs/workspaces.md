@@ -2,6 +2,8 @@
 
 [Overview](../README.md) · [Data model](architecture.md) · [Worked board example](labs.md#xor-and-four-layer-board)
 
+The [working M2 editor](drawing.md) implements the first drawing and measurement workflow. The original 3D bench and the new drawing currently share project history. Deriving a physical layout from the drawing is an M3 task.
+
 ## One project, several representations
 
 A schematic is free to place connected symbols where they read clearly. A physical implementation has dimensions and contacts in three dimensions, even when viewed from straight overhead. Maintain both layouts. Changing schematic spacing must never move a chip on a board. Moving the chip may change actual connections or invalidate routes, and those effects belong to that physical variant.

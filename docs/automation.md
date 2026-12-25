@@ -6,9 +6,9 @@
 
 Every tool needs a reliable programmatic path for control and observation. An assistant must be able to diagnose an incorrect build without reading values from screenshots. The same operation also has to work when a learner uses the interface without an assistant.
 
-**Implemented in M1.** The [project command guide](projects.md) covers the exact JSON, CLI and eight standard I/O MCP tools. Both attach to the open Godot inspector over a current-user named pipe or acquire an exclusive file lease for a standalone command. The adapter uses the official C# SDK. The [legacy CLI](getting-started.md#use-without-a-window) still runs independent solver checks.
+**Implemented through M2.** The [project commands](projects.md) and [drawing API](drawing.md#automation) cover the JSON, CLI and ten standard I/O MCP tools. Both attach to the open Godot inspector over a current-user named pipe or acquire an exclusive file lease for a standalone command. The adapter uses the official C# SDK. The [legacy CLI](getting-started.md#use-without-a-window) still runs independent solver checks.
 
-The table and repair example below are a proposed extended vocabulary. Use the guide for runnable M1 examples. M1 previews submit the same edits again against the original revision when approved.
+The table and repair example below are a proposed extended vocabulary. Use the project and drawing guides for runnable examples. Previews submit the same edits again against the original revision when approved.
 
 ## Capabilities
 

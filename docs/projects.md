@@ -2,6 +2,8 @@
 
 [Run Lab A](getting-started.md) · [M1 checks](m1-results.md) · [Longer-term automation](automation.md)
 
+For the **Schematic** tab, see the [drawing and measurement API](drawing.md#automation). Both workspaces share a revision and history. The commands below target the original 3D exercise.
+
 ## Try a live edit
 
 The Windows archive contains the app and both automation programs. Open PowerShell in the extracted folder. This example creates a new project in the current directory. Choose an unused filename. Existing projects are protected.
@@ -72,6 +74,8 @@ From source after a Debug build, use `dotnet` as the command, followed by the ab
 | `project_undo`, `project_redo` | projectId, baseRevision, requestId | `undo`, `redo` |
 | `project_save` | projectId, baseRevision | `save` |
 | `project_replay` | atRevision | `replay` |
+| `schematic_example` | None | Returns a reusable edit array |
+| `schematic_measure` | Optional revision, spice, threshold and save | `measure` |
 
 Try asking an assistant to inspect the revision, preview R2 at 2.2 kΩ and explain the change in final voltage. Give it permission to apply the change, then undo that group from the bench. An example `project_edit` argument object follows. Replace the sample project ID and revision.
 
@@ -116,11 +120,11 @@ Use this array as `edits` on a new project. Extraction leaves the original intac
 ]
 ~~~
 
-Check `circuit.instances` and `comparison.intended`. The two input pins are `X1/R2.1` and `X2/R2.1`. Internal nets are instance-qualified too. The pins have no breadboard placements yet, so comparison reports `UNMAPPED`. Only the assembled RC circuit drives the scope and ngspice. Logical copies, additional intended wiring and unresolved parts do not acquire a physical model automatically. M1 stores pinned dependency references and checks for cycles. A graphical hierarchy editor and simulation of arbitrary networks come later.
+Check `circuit.instances` and `comparison.intended`. The two input pins are `X1/R2.1` and `X2/R2.1`. Internal nets are instance-qualified too. The pins have no breadboard placements yet, so comparison reports `UNMAPPED`. The Bench scope and verifier measure the assembled RC circuit. The Schematic tab can place compatible definitions as blocks and measure them independently. Logical copies, additional intended wiring and unresolved parts do not acquire a physical model automatically. M1 stores pinned dependency references and checks for cycles. A graphical hierarchy editor and simulation of arbitrary networks come later.
 
 ## Persistence and recovery
 
-The portable source is one UTF-8 `.mrlab` file. Schema 2 contains a project UUID, title, tags, source and accepted operations from the fixed Lab A starting state. Replaying reconstructs every revision and undo boundary. Save a copy to preserve private experiments before sharing. The file includes earlier edits even after undo. Schema 1 held the identity, title and jumper position. Reading migrates in memory and the next successful save writes schema 2. Future schemas fail closed.
+The portable source is one UTF-8 `.mrlab` file. Schema 3 records a project UUID, title, tags, source and accepted operations from Lab A and its initially empty drawing. Replaying reconstructs every revision and undo boundary. Save a copy to preserve private experiments before sharing. The file includes earlier edits even after undo. Schema 1 held the identity, title and jumper position. Schema 2 held the M1 bench journal. Both versions migrate in memory and the next successful write saves schema 3. Keep a copy before upgrading if you need to return to an older build. Future schemas fail closed.
 
 Godot holds an exclusive lease on the adjacent `.lock` file and exposes a same-user named pipe. The lock file may remain on disk after exit. Ownership depends on the open handle. With Godot closed each CLI or MCP request briefly acquires that lease. Use a single canonical path on a local filesystem. External text edits, file aliases, network shares and concurrent sync clients are outside this coordination scheme.
 

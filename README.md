@@ -2,9 +2,15 @@
 
 **A virtual electronics workshop for learning by building.** Draw a circuit, assemble it on a breadboard, probe it, find a fault and save the working design as a reusable blueprint. The long-term goal is to build a computer from those blueprints, then write and debug software on it.
 
-**Lab A · shared projects and undo.** In the Godot 4.8 .NET workshop you can move a jumper, change three component values and see how they affect the scope. Save and reopen the project, compare the wiring to the design, or ask an assistant to preview and undo an edit while the bench stays open. The first circuit is a loaded RC network. Freehand drawing is next on the roadmap.
+**M2 · Draw and measure.** In Godot, press **Tab** to open a grid, place components and wire them together. Attach two probes and a reference, then press **F5** to run the built-in RC solver. Press **F6** for an independent ngspice check when installed. A CLI and local MCP server use the same project history. The drawing and the original 3D teaching bench are separate targets until M3.
 
-[Run Lab A](docs/getting-started.md) · [Windows builds and CI](https://github.com/smccolm/MR_Electronics_Simulator/actions/workflows/bench.yml) · [Projects and MCP](docs/projects.md) · [M1 results](docs/m1-results.md)
+[Run Lab A](docs/getting-started.md) · [Windows builds and CI](https://github.com/smccolm/MR_Electronics_Simulator/actions/workflows/bench.yml) · [Projects and MCP](docs/projects.md) · [Drawing guide](docs/drawing.md) · [M2 evidence](docs/m2-results.md)
+
+![RC circuit drawn through the Godot input path with a measured step response and DC meter](docs/figures/schematic.jpg)
+
+**Try a prediction.** Load the RC example and run it. Change R1 from 1 kΩ to 1.5 kΩ. Will the final voltage rise or fall? Does the capacitor reach 63% of its final voltage sooner or later? Save a capture before changing R1 so you can compare.
+
+## Original breadboard exercise
 
 ![Running Godot Lab A with a 3D breadboard, two-channel scope, schematic and three independent solver samples](docs/figures/rc-bench.jpg)
 
@@ -53,7 +59,7 @@ The reward is a circuit you understand and can reuse. All tools are available fr
 
 The first end-to-end demonstration is a **loaded resistor–capacitor circuit with a misplaced jumper**. It exercises schematic drafting, a 3D breadboard, analog simulation, a two-channel scope, AI-assisted diagnosis, undo and blueprint replay. It is deliberately small enough to check by hand. The next reference build connects a four-gate XOR circuit to its package pins and PCB layers.
 
-See the [M0 results](docs/m0-results.md) and the [M1 results](docs/m1-results.md) before the [freehand editor](ROADMAP.md#m2). The roadmap defines delivery order and acceptance tests. It makes no release-date promises. Hardware control, industrial manufacturing validation and arbitrary processor emulation are outside the first release.
+See [M0](docs/m0-results.md), [M1](docs/m1-results.md) and [M2](docs/m2-results.md) for completed work. [Editable 3D assembly](ROADMAP.md#m3) comes next. The roadmap defines delivery order and acceptance tests. It makes no release-date promises. Hardware control, industrial manufacturing validation and arbitrary processor emulation are outside the first release.
 
 ## Reading the plan
 

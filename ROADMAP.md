@@ -2,7 +2,7 @@
 
 [Project overview](README.md) · [Acceptance suite](docs/verification.md) · [Reference circuits](docs/labs.md)
 
-**Baseline · 25 December 2026.** Godot is decided. The M1 project bench is available in [getting started](docs/getting-started.md). Milestones describe observable outcomes and dependencies. A later phase can have an early experiment, but an experiment alone does not complete that phase. Checked items refer to the scope in [M0 results](docs/m0-results.md) and [M1 results](docs/m1-results.md). Production GPU performance and desktop interaction budgets still need measurement on physical hardware.
+**Baseline · 25 December 2026.** Godot is decided. The M2 schematic editor and 3D teaching bench are available in [getting started](docs/getting-started.md). Milestones describe observable outcomes and dependencies. A later phase can have an early experiment, but an experiment alone does not complete that phase. Checked items refer to the scope in [M0 results](docs/m0-results.md), [M1 results](docs/m1-results.md) and [M2 results](docs/m2-results.md). Production GPU performance and desktop interaction budgets still need measurement on physical hardware.
 
 ## Delivery map
 
@@ -62,11 +62,13 @@ A milestone closes when its exit demonstration works from a clean checkout with 
 <a id="m2"></a>
 ## M2 · Draw and measure
 
-- [ ] **2.1** Build an infinite-feeling, grid-snapping schematic canvas with mouse and keyboard navigation, placement, rotate, mirror, value editing and selection.
-- [ ] **2.2** Add wires, intentional junctions, unconnected crossings, labels, buses, visible dangling ends, cut/copy/paste and box selection. Keep layout edits separate from net changes.
-- [ ] **2.3** Compile supported parts into a reproducible SPICE netlist. Implement operating point and transient runs, cancellation and solver error mapping back to symbols.
-- [ ] **2.4** Add a grounded step source, virtual voltage meter and two-channel scope with reference, scaling, start trigger, cursors and saved captures. Preserve raw samples separately from display data.
-- [ ] **2.5** Add the first guided exercise. Predict, draw, run, inspect, change a component and explain the difference. Let the assistant point to a terminal, propose a change and rerun the same test.
+[Draw the RC exercise](docs/drawing.md) · [Review the measurements and limits](docs/m2-results.md)
+
+- [x] **2.1** Build an infinite-feeling, grid-snapping schematic canvas with mouse and keyboard navigation, placement, rotate, mirror, value editing and selection.
+- [x] **2.2** Add wires, intentional junctions, unconnected crossings, labels, buses, visible dangling ends, cut/copy/paste and box selection. Keep layout edits separate from net changes.
+- [x] **2.3** Compile supported parts into a reproducible SPICE netlist. Implement operating point and transient runs, cancellation and solver error mapping back to symbols.
+- [x] **2.4** Add a grounded step source, virtual voltage meter and two-channel scope with reference, scaling, start trigger, cursors and saved captures. Preserve raw samples separately from display data.
+- [x] **2.5** Add the first guided exercise. Predict, draw, run, inspect, change a component and explain the difference. Let the assistant point to a terminal, propose a change and rerun the same test.
 
 **Exit** — Draw the RC example without editing a file. Verify input, output, time constant and steady state within the [lab tolerances](docs/labs.md#rc-bench). Replay the same analysis headlessly. A missing ground or model provides an actionable diagnostic.
 

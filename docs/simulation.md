@@ -2,6 +2,8 @@
 
 [Overview](../README.md) · [Reference labs](labs.md) · [Proposed tests](verification.md)
 
+See [M2 measurement behavior](drawing.md#instruments) for the implemented RC solver, independent SPICE comparison and limits. The following sections include the longer-term instrument plan.
+
 ## Choose the model that answers the question
 
 A truth table can tell a learner what an XOR does. It cannot establish whether a brief glitch appears during a transition or how much current a loaded output supplies. Every experiment identifies its target, assumptions, model fidelity and time scale.

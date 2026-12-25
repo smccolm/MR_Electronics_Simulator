@@ -4,6 +4,12 @@
 
 **Review date · 25 December 2026.** The links below document upstream capabilities and precedents. The initial review preceded implementation. The [first technical results](m0-results.md) document the subsequently tested subset. Stable and latest documentation links can change. Capture the release identifier, matching versioned documentation and test results when a dependency is pinned.
 
+## M2 drawing and solver check · 25 December 2026
+
+The [schematic editor manual](https://docs.kicad.org/master/en/eeschema/eeschema.html) describes terminals, labels and crossings. Use explicit connections in the workshop so a later camera or symbol movement cannot rewire the design. The manual's development branch is a design reference. The workshop's own drawing tests define its behavior, including the requirement to place a junction before tapping a segment.
+
+The [ngspice control-language tutorial](https://ngspice.sourceforge.io/ngspice-control-language-tutorial.html) demonstrates exporting vectors with `wrdata`. Use separate generated DC and transient decks and a single scale column with two differential voltage vectors. Keep raw samples and compare them at common timestamps. See [M2 measurements](m2-results.md) for the same drawn circuit solved with and without the native process. The built-in solver lets the Windows bundle run standalone within a bounded component set.
+
 ## M1 dependency check · 25 December 2026
 
 The [M1 acceptance run](m1-results.md) exercises these published versions in the project. Its CLI, inspector and MCP client start from the same R1 value and produce the same graph. The earlier standalone CLI could only create a fresh calculation on each invocation.

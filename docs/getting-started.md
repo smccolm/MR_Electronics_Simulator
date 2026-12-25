@@ -1,6 +1,8 @@
-# Run the first bench
+# Run the workshop
 
-This is an early Godot prototype of Lab A. One end of the orange jumper can move between B10 and B11. It changes actual contact connectivity. The schematic and the scope both read that state. The scope curve uses the exact ideal step response. If ngspice is available, independent solver values appear as rings at 5, 10 and 50 ms.
+Press **Tab** to switch between the **Schematic** editor and the **Bench**. A project with a populated drawing opens in the editor. On a new project, switch to Schematic and choose **Load RC example**, then press **F5**. The built-in solver works without installing anything else. See the [drawing exercise](https://github.com/smccolm/MR_Electronics_Simulator/blob/main/docs/drawing.md) for an empty-sheet walkthrough, measurements and shortcuts.
+
+The Bench is the original 3D exercise. One end of the orange jumper can move between B10 and B11. It changes actual contact connectivity. The schematic and the scope both read that state. The scope curve uses the exact ideal step response. If ngspice is available, independent solver values appear as rings at 5, 10 and 50 ms.
 
 ## Windows x64
 
@@ -10,11 +12,11 @@ ngspice is optional. For the independent simulation check, install a console bui
 
 ## Project files
 
-A normal launch opens or creates `user://LabA.mrlab` in Godot's application data directory. On Windows the default is `%APPDATA%\Godot\app_userdata\MR Electronics Simulator\LabA.mrlab`. Edits save automatically and preserve undo across launches. To open another existing file, use `MRLab.exe -- --lab-file "C:\Labs\first.mrlab"`. An explicit missing file is an error. To experiment without saving, launch with `-- --fault` and press J to reconnect the jumper.
+A normal launch opens or creates `user://LabA.mrlab` in Godot's application data directory. On Windows the default is `%APPDATA%\Godot\app_userdata\MR Electronics Simulator\LabA.mrlab`. Edits save automatically and preserve undo across launches. To open another existing file, use `MRLab.exe -- --lab-file "C:\Labs\first.mrlab"`. An explicit missing file is an error. Add `--draw` or `--bench` after the separator to choose a starting workspace. To experiment without saving, launch with `-- --fault` and press J to reconnect the jumper.
 
 The package includes the CLI and MCP adapter in `tools`. See the [project walkthrough](https://github.com/smccolm/MR_Electronics_Simulator/blob/main/docs/projects.md) for creating projects, sharing a session with an assistant, searching and recovery.
 
-## Try the circuit
+## Try the breadboard
 
 1. On a new project start at B10. The load is connected. Drag on the graph and inspect OUT at 5 ms. Expect about 1.58 V and a final value of 2.5 V.
 2. Select the B11 hole or press J. The open jumper end isolates the load. The capacitor now charges toward 5 V. The dashed curve shows the other build.
@@ -65,7 +67,7 @@ JSON contains the before and after states, sample times in milliseconds, expecte
 
 ## Scope
 
-Only the documented RC fixture is editable. Moving J1 is constrained to two sockets. Contact separation is an inspection view of the breadboard. The scope and virtual breadboard show the assembled RC network. New logical instances and remapped intent are visible through the project commands. Free schematic drawing, a PCB editor, the large-scale library browser and the programmable computer are future milestones. No physical hardware is controlled.
+A schematic can contain resistors, capacitors, one grounded step, wires, junctions, named labels, bus lanes and compatible project blocks. The 3D view still uses the fixed RC teaching fixture with a two-socket jumper. Switching tabs keeps both targets and one undo history. General 3D placement, PCB design and a programmable computer come later. No hardware is controlled.
 
 
 ## Render benchmark
