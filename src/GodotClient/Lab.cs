@@ -28,6 +28,13 @@ public partial class Lab : Node3D
 
     public override void _Ready()
     {
+        if (Has("--benchmark"))
+        {
+            AddChild(new RenderTrial());
+            SetProcess(false);
+            SetProcessInput(false);
+            return;
+        }
         Board = new Breadboard(this);
         panel = new PanelView { OwnerLab = this, MouseFilter = Control.MouseFilterEnum.Ignore };
         AddChild(panel);

@@ -31,7 +31,7 @@ jobs:
           echo "GODOT=$engine" >> "$GITHUB_ENV"
       - name: Check the independent RC fixture
         run: |
-          sudo apt-get install -y --no-install-recommends ngspice xvfb xauth imagemagick || { sudo apt-get update -qq && sudo apt-get install -y ngspice xvfb xauth imagemagick; }
+          sudo apt-get install -y --no-install-recommends ngspice xvfb xauth || { sudo apt-get update -qq && sudo apt-get install -y ngspice xvfb xauth; }
           ngspice --version
           ngspice -n -b fixtures/rc/healthy.cir > baseline.log
           cat baseline.log
@@ -53,7 +53,7 @@ jobs:
           "$GODOT" --headless --path src/GodotClient --import
           timeout 40 "$GODOT" --headless --path src/GodotClient -- --smoke 2>&1 | tee smoke.log
           grep -q BENCH_SMOKE_OK smoke.log
-          ! grep -E '(ERROR:|EXCEPTION:)' smoke.log
+          if grep -E '(ERROR:|EXCEPTION:)' smoke.log; then exit 1; fi
       - name: Render reference views on software OpenGL
         env:
           LIBGL_ALWAYS_SOFTWARE: '1'
@@ -65,11 +65,6 @@ jobs:
             if [ "$scene" = fault ]; then flags="--fault --capture-back"; fi
             timeout 60 xvfb-run -a "$GODOT" --path src/GodotClient --rendering-method gl_compatibility --audio-driver Dummy -- --capture $flags
             test -s "$BENCH_SCREENSHOT"
-            echo "::group::Review $scene"
-            echo "THUMB-$scene"
-            convert "$BENCH_SCREENSHOT" -resize 1152x720 -quality 84 jpg:- | base64 -w 140
-            echo "END-$scene"
-            echo "::endgroup::"
           done
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
@@ -78,6 +73,14 @@ jobs:
           if-no-files-found: error
           retention-days: 7
 
+      - name: Compare 2D caching and 3D instancing
+        env:
+          LIBGL_ALWAYS_SOFTWARE: '1'
+        run: |
+          set -eo pipefail
+          timeout 120 xvfb-run -a "$GODOT" --path src/GodotClient --rendering-method gl_compatibility --audio-driver Dummy --disable-vsync -- --benchmark 2>&1 | tee trial.log
+          grep -q BENCH_TRIAL_OK trial.log
+          if grep -E '(ERROR:|EXCEPTION:)' trial.log; then exit 1; fi
       - name: Package Windows desktop build
         if: github.event_name == 'push'
         run: bash scripts/package-windows.sh
