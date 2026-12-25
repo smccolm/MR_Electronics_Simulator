@@ -2,6 +2,10 @@
 
 [Overview](../README.md) · [Technical evidence](research.md) · [Automation contracts](automation.md) · [Verification](verification.md)
 
+## Logic implementation in M5
+
+`LogicDesign` flattens instance-local cells into a bounded netlist. `DigitalEngine` produces ordered changes, diagnostic records and vector results. `LogicTables` uses that same engine to enumerate input and prior-state words. These types live in Core without Godot dependencies. `LogicTools` in Instruments reads a revision through the project bridge and exposes the same queries to the CLI and MCP. The Godot panel draws the resulting trace independently of the frame clock. The [logic contract](logic.md#automation) describes limits and replay.
+
 ## Decision record 001 · Godot for the workshop
 
 **Decided on 25 December 2026.** Use Godot for the visual application. Keep the circuit domain independent of scene objects, rendering and the physics clock. The first delivery target is a local Windows desktop application. Confirm other targets through export and integration tests.

@@ -2,7 +2,7 @@
 
 [Roadmap](../ROADMAP.md) · [Reference labs](labs.md) · [Architecture](architecture.md)
 
-**Status.** This is the full test plan. See [M0 evidence](m0-results.md), [M1 evidence](m1-results.md), [M2 evidence](m2-results.md), [M3 evidence](m3-results.md) and [M4 evidence](m4-results.md) for the measured subset and its limits. Thresholds are provisional until checked on representative hardware.
+**Status.** This is the full test plan. See [M0 evidence](m0-results.md), [M1 evidence](m1-results.md), [M2 evidence](m2-results.md), [M3 evidence](m3-results.md), [M4 evidence](m4-results.md) and [M5 evidence](m5-results.md) for the measured subset and its limits. Thresholds are provisional until checked on representative hardware.
 
 <a id="acceptance"></a>
 ## Acceptance matrix

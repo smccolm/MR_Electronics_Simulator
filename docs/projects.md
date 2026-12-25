@@ -2,7 +2,7 @@
 
 [Run Lab A](getting-started.md) · [M1 checks](m1-results.md) · [Longer-term automation](automation.md)
 
-For the editable workshop, start with [assembly commands](assembly.md#automation) and the [schematic API](drawing.md#automation). Both workspaces share a revision and history. The first example below still targets the original M1 exercise.
+For the editable workshop, start with [assembly commands](assembly.md#automation) and the [schematic API](drawing.md#automation). These workspaces and the [logic lab](logic.md#automation) share one revision and undo history. The first example below still targets the original M1 exercise.
 
 ## Try a live edit on the legacy fixture
 
@@ -79,6 +79,7 @@ From source after a Debug build, use `dotnet` as the command, followed by the ab
 | `assembly_measure` | Same options, uses the physical clips | `measure --assembly` |
 | `assembly_plan` | Project ID and base revision | `plan` |
 | `assembly_view` | Project ID, base revision and camera | `orient` |
+| `logic_lab` | One [logic request](logic.md#automation) for catalogue, probes, events, tables or thresholds | `logic FILE.mrlab` |
 | `instrument_study` | One [study request](instruments.md#automation), including its operation | `instruments FILE.mrlab` |
 
 Try asking an assistant to inspect the revision, preview R2 at 2.2 kΩ and explain the change in final voltage. Give it permission to apply the change, then undo that group from the bench. An example `project_edit` argument object follows. Replace the sample project ID and revision.
@@ -132,7 +133,7 @@ Check `circuit.instances` and `comparison.intended`. The two input pins are `X1/
 
 For M4 studies, keep the adjacent `.studies` folder with the `.mrlab` file. Each record carries a project UUID, revision, settings and raw evidence. The independent F5 and F6 traces use `.captures`.
 
-The portable source is one UTF-8 `.mrlab` file. Schema 4 records a project UUID, title, tags, source, camera and accepted operations from Lab A and its initially empty drawing and assembly. Camera changes persist independently of electrical history. Replaying reconstructs every revision and undo boundary. Save a copy to preserve private experiments before sharing. The file includes earlier edits even after undo. Schema 1 held the identity, title and jumper position. Schema 2 held the M1 bench journal. Schema 3 added the M2 drawing. All three earlier versions migrate in memory and the next successful write saves schema 4. Keep a copy before upgrading if you need to return to an older build. Future schemas fail closed.
+The portable source is one UTF-8 `.mrlab` file. Schema 5 records a project UUID, title, tags, source, camera and accepted operations from Lab A and its initially empty drawing, assembly and logic workspace. Camera changes persist independently of electrical history. Replaying reconstructs every revision and undo boundary. Save a copy to preserve private experiments before sharing. The file includes earlier edits even after undo. Schema 1 held the identity, title and jumper position. Schema 2 held the M1 bench journal. Schema 3 added the M2 drawing. Schema 4 added the assembly. Schema 5 adds logic definitions and the active module, stimulus, probe, initial memory and delay model. All four earlier versions migrate in memory and the next successful write saves schema 5. Keep a copy before upgrading if you need to return to an older build. Future schemas fail closed.
 
 Godot holds an exclusive lease on the adjacent `.lock` file and exposes a same-user named pipe. The lock file may remain on disk after exit. Ownership depends on the open handle. With Godot closed each CLI or MCP request briefly acquires that lease. Use a single canonical path on a local filesystem. External text edits, file aliases, network shares and concurrent sync clients are outside this coordination scheme.
 

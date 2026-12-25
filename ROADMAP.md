@@ -2,7 +2,7 @@
 
 [Project overview](README.md) · [Acceptance suite](docs/verification.md) · [Reference circuits](docs/labs.md)
 
-**Baseline · 25 December 2026.** Godot is decided. The M4 instruments, 3D bench and schematic editor are available in [getting started](docs/getting-started.md). Milestones describe observable outcomes and dependencies. A later phase can have an early experiment, but an experiment alone does not complete that phase. Checked items refer to the scope in [M0 results](docs/m0-results.md), [M1 results](docs/m1-results.md), [M2 results](docs/m2-results.md), [M3 results](docs/m3-results.md) and [M4 results](docs/m4-results.md). Production GPU performance and desktop interaction budgets still need measurement on physical hardware.
+**Baseline · 25 December 2026.** Godot is decided. The [M5 logic lab](docs/logic.md), M4 instruments, 3D bench and schematic editor are available in [getting started](docs/getting-started.md). Milestones describe observable outcomes and dependencies. A later phase can have an early experiment, but an experiment alone does not complete that phase. Checked items refer to the scope in [M0 results](docs/m0-results.md), [M1 results](docs/m1-results.md), [M2 results](docs/m2-results.md), [M3 results](docs/m3-results.md) and [M4 results](docs/m4-results.md), with the digital checks in [M5 results](docs/m5-results.md). Production GPU performance and desktop interaction budgets still need measurement on physical hardware.
 
 ## Delivery map
 
@@ -104,11 +104,11 @@ The first electronic load is resistive with a timed step. The tester and DC curv
 <a id="m5"></a>
 ## M5 · Build logic and memory
 
-- [ ] **5.1** Implement a deterministic event queue with logic 0, 1, X and Z, resolved drivers, propagation delay, initial conditions, stable ordering and oscillation limits.
-- [ ] **5.2** Generate truth tables for bounded combinational inputs and state-transition tables for sequential devices. Support editable inputs, test vectors, internal probes and Boolean expressions.
-- [ ] **5.3** Add a logic analyser with grouped buses, clocks, sample markers and shared cursors with the scope. Distinguish ideal logic, timed logic and analog thresholds.
-- [ ] **5.4** Build the [four-NAND XOR](docs/labs.md#xor-and-four-layer-board), a half adder, full adder, latch, flip-flop, counter and register. Compare nested blueprints with flattened reference results.
-- [ ] **5.5** Evaluate XSPICE for small mixed-signal cases. Establish explicit thresholds, delay and scheduling rules. Keep unsupported combinations unavailable until results agree with reference fixtures.
+- [x] **5.1** Implement a deterministic event queue with logic 0, 1, X and Z, resolved drivers, propagation delay, initial conditions, stable ordering and oscillation limits.
+- [x] **5.2** Generate truth tables for bounded combinational inputs and state-transition tables for sequential devices. Support editable inputs, test vectors, internal probes and Boolean expressions.
+- [x] **5.3** Add a logic analyser with grouped buses, clocks, sample markers and shared cursors with the scope. Distinguish ideal logic, timed logic and analog thresholds.
+- [x] **5.4** Build the [four-NAND XOR](docs/labs.md#xor-and-four-layer-board), a half adder, full adder, latch, flip-flop, counter and register. Compare nested blueprints with flattened reference results.
+- [x] **5.5** Evaluate XSPICE for small mixed-signal cases. Establish explicit thresholds, delay and scheduling rules. Keep unsupported combinations unavailable until results agree with reference fixtures.
 
 **Exit** — Exhaust the XOR and adder input combinations. Demonstrate memory across clock steps, contention and an unconnected input. Repeated runs yield the same logical event history regardless of rendering cadence.
 

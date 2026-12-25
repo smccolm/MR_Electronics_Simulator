@@ -2,6 +2,10 @@
 
 On a fresh 3D bench choose **Start Lab A → Apply all → Run build**. Press **Tab** to see the drawing. Press **F5** in either workspace to measure that target. A project with only a drawing opens in the schematic editor. A populated assembly opens on the board. See the [assembly exercise](assembly.md) or [drawing exercise](drawing.md).
 
+## Open the logic lab
+
+Press **F8** from the bench or schematic for the [logic lab](logic.md). On a fresh project, the four-NAND XOR opens immediately. No wiring, ngspice installation or external service is required. Use **F8** from a completed instrument capture to inspect its thresholds. Return with **F8** or **Esc**.
+
 ## Open the instruments
 
 Choose **Rack** or press **F7** from the schematic or 3D bench. On a blank project, the rack opens the [RC filter exercise](instruments.md). On a connected project, it can drive the selected drawing or physical assembly. Press **F7** again to return. Saved studies live beside the project in a separate `.studies` directory.

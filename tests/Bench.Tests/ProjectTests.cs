@@ -175,6 +175,33 @@ public sealed class ProjectTests : IDisposable
         Assert.True(undo.CanUndo);
     }
 
+    [Theory]
+    [InlineData(3)]
+    [InlineData(4)]
+    public void AddLogicToExistingProjectWithoutReplacingDrawingOrCamera(int schema)
+    {
+        var view=new BenchView(15,65,.25f);
+        var data=Session.New(Create) with {Schema=schema,ProjectId=session.Id,Camera=view,
+            Events=[Group(Exercise.LoadedRc())]};
+        var original=Wire.Encode(data);
+        File.WriteAllText(PathA,original);
+        var prior=Bridge.Invoke(PathA,new Request(Operation.Inspect));
+        Assert.True(prior.Ok,prior.Code);
+        Assert.Null(prior.Circuit!.Digital);
+        Assert.NotEmpty(prior.Circuit.Drawing.Symbols);
+        Assert.Equal(original,File.ReadAllText(PathA));
+        var write=Bridge.Invoke(PathA,new Request(Operation.Apply,1,"digital",
+            [new(Change.Logic,"workspace",Logic:new("Counter"))],session.Id));
+        Assert.True(write.Ok,write.Code);
+        var reopened=Bridge.Invoke(PathA,new Request(Operation.Inspect));
+        Assert.Equal("Counter",reopened.Circuit!.Digital!.Module);
+        Assert.Equal(view,reopened.Camera);
+        Assert.Equal(Wire.Encode(prior.Circuit.Drawing),Wire.Encode(reopened.Circuit.Drawing));
+        Assert.Equal(original,File.ReadAllText(PathA+".bak"));
+        var undo=Bridge.Invoke(PathA,new Request(Operation.Undo,2,"release",ProjectId:session.Id));
+        Assert.Equal(Wire.Encode(prior.Circuit),Wire.Encode(undo.Circuit));
+    }
+
     [Fact]
     public async Task OnlyOneWriterWinsAtTheSameBase()
     {

@@ -63,6 +63,8 @@ For each state, use τ = R × C and V(t) = Vfinal × (1 − exp(−t / τ)).
 <a id="xor-and-four-layer-board"></a>
 ## Lab B · Four NAND gates, one XOR and one package
 
+**Available in F8.** [Run Lab B](logic.md) and inspect A, B, P, Q, R and Y in the truth table, timing diagram and package pin list. The physical package comparison and PCB section below describe the M6 exercise.
+
 **Learning question.** How does a logical wire become a package pin, a copper path and a physical test point?
 
 ![Schematic, chip and layer relationship](figures/xor-route.svg)

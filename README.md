@@ -2,7 +2,17 @@
 
 **A virtual electronics workshop for learning by building.** Draw a circuit, assemble it on a breadboard, probe it, find a fault and save the working design as a reusable blueprint. The long-term goal is to build a computer from those blueprints, then write and debug software on it.
 
-**M4 · Measure and diagnose.** Press **F7** in the schematic editor or on the 3D bench. Measure the circuit you built, or try the RC filter, LED and transistor exercises. Pin a reference trace, change one thing, compare the captures and export the samples. The CLI and MCP server can run the same experiments.
+## M5 · Digital logic and memory
+
+Press **F8** from the bench or drawing. Select the XOR row **1 0** and probe **P**. Which three package pins see that signal? Now switch to **Counter** and press **Space**. Watch the clock edge move the four-bit output from 8 to 9. A project can also hold your own Boolean expressions, nested blocks and test vectors.
+
+[Windows build](docs/getting-started.md) · [Logic guide](docs/logic.md) · [Logic via CLI and MCP](docs/logic.md#automation) · [M5 evidence](docs/m5-results.md)
+
+![Godot XOR lab with four wired NAND gates, the complete truth table and six timing traces](docs/figures/logic.jpg)
+
+## Measure and diagnose
+
+Press **F7** in the schematic editor or on the 3D bench. Measure the circuit you built, or try the RC filter, LED and transistor exercises. Pin a reference trace, change one thing, compare the captures and export the samples. The CLI and MCP server can run the same experiments.
 
 [Get the Windows build](docs/getting-started.md) · [Instrument guide](docs/instruments.md) · [Experiments via MCP](docs/instruments.md#automation) · [M4 evidence](docs/m4-results.md)
 
@@ -65,6 +75,7 @@ The reward is a circuit you understand and can reuse. All tools are available fr
 | [Working project commands](docs/projects.md) | How do I connect an assistant, preview edits, save a blueprint and recover a file? |
 | [Projects and blueprint library](docs/blueprints.md) | How do we save, find, adapt and safely upgrade thousands of reusable circuits? |
 | [AI and automation](docs/automation.md) | How can a human and an assistant edit the same bench without losing work? |
+| [Logic lab](docs/logic.md) | How do I follow a glitch, step a clock or save and test my own gates? |
 | [Simulation, instruments and programming](docs/simulation.md) | How do we handle electrical time, logic, waveforms, firmware and a home-built CPU? |
 | [Reference labs](docs/labs.md) | What should the first physical fault, XOR truth table, board route and CPU test demonstrate? |
 | [Verification plan](docs/verification.md) | What evidence counts as working, fast, accurate and recoverable? |
@@ -73,9 +84,9 @@ The reward is a circuit you understand and can reuse. All tools are available fr
 
 ## Development status
 
-The first end-to-end demonstration is a **loaded resistor–capacitor circuit with a misplaced jumper**. It exercises schematic drafting, a 3D breadboard, analog simulation, a two-channel scope, AI-assisted diagnosis, undo and blueprint replay. It is deliberately small enough to check by hand. The next reference build connects a four-gate XOR circuit to its package pins and PCB layers.
+The first end-to-end demonstration is a **loaded resistor–capacitor circuit with a misplaced jumper**. It exercises schematic drafting, a 3D breadboard, analog simulation, a two-channel scope, AI-assisted diagnosis, undo and blueprint replay. It is deliberately small enough to check by hand. The four-gate XOR now maps its logical nets to chip pins. The next step follows those pins through real package geometries and PCB layers.
 
-See [M0](docs/m0-results.md), [M1](docs/m1-results.md), [M2](docs/m2-results.md), [M3](docs/m3-results.md) and [M4](docs/m4-results.md) for completed work. [M5](ROADMAP.md#m5) adds digital logic, timing and truth tables. The roadmap defines delivery order and acceptance tests. It makes no release-date promises. Hardware control, industrial manufacturing validation and arbitrary processor emulation are outside the first release.
+See [M0](docs/m0-results.md), [M1](docs/m1-results.md), [M2](docs/m2-results.md), [M3](docs/m3-results.md), [M4](docs/m4-results.md) and [M5](docs/m5-results.md) for completed work. [M6](ROADMAP.md#m6) covers packages and multilayer boards. The roadmap defines delivery order and acceptance tests. It makes no release-date promises. Hardware control, industrial manufacturing validation and arbitrary processor emulation are outside the first release.
 
 ## Reading the plan
 

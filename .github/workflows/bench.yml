@@ -31,7 +31,7 @@ jobs:
           echo "GODOT=$engine" >> "$GITHUB_ENV"
       - name: Check the independent RC fixture
         run: |
-          sudo apt-get install -y --no-install-recommends ngspice xvfb xauth imagemagick || { sudo apt-get update -qq && sudo apt-get install -y ngspice xvfb xauth imagemagick; }
+          sudo apt-get install -y --no-install-recommends ngspice xvfb xauth || { sudo apt-get update -qq && sudo apt-get install -y ngspice xvfb xauth; }
           ngspice --version
           ngspice -n -b fixtures/rc/healthy.cir > baseline.log
           cat baseline.log
@@ -68,6 +68,9 @@ jobs:
           run_isolated --assembly-test 2>&1 | tee isolated.log
           grep -q SEPARATE_TRACES_OK isolated.log
           grep -q ASSEMBLY_INPUT_OK isolated.log
+          run_isolated --logic-test 2>&1 | tee digital.log
+          grep -q LOGIC_INPUT_OK digital.log
+          if grep -E '(ERROR:|EXCEPTION:|ObjectDB instances were leaked)' digital.log; then exit 1; fi
           run_isolated --rack-test 2>&1 | tee instruments.log
           grep -q RACK_INPUT_OK instruments.log
           if grep -E '(ERROR:|EXCEPTION:|ObjectDB instances were leaked)' instruments.log; then exit 1; fi
@@ -94,14 +97,7 @@ jobs:
             timeout 60 xvfb-run -a "$GODOT" --path src/GodotClient --rendering-method gl_compatibility --audio-driver Dummy -- --capture $flags
             test -s "$BENCH_SCREENSHOT"
             if [ "$scene" = logic ]; then
-              for v in logic counter gates thresholds; do
-                test -s "artifacts/$v.png"
-                echo "::group::Review $v"
-                echo "THUMB-$v"
-                convert "artifacts/$v.png" -resize 1152x720 -quality 84 jpg:- | base64 -w 140
-                echo "END-$v"
-                echo "::endgroup::"
-              done
+              for view in counter gates thresholds; do test -s "artifacts/$view.png"; done
             fi
             if [ "$scene" = rack ]; then
               for view in compare clipping spectrum curve; do test -s "artifacts/$view.png"; done

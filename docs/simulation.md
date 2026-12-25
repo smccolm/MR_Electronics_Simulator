@@ -4,6 +4,8 @@
 
 The [RC solver and instruments](drawing.md#instruments) now operate on two targets. In the [3D bench](assembly.md), actual strips, jumpers and clips determine the network. In the schematic, drawing pins and links determine it. Each capture identifies its target and revision. The following sections include the longer-term instrument plan.
 
+The [digital lab](logic.md) runs ideal and timed four-state logic. It can classify recorded scope voltages on a nanosecond grid. The [boundary comparison](m5-results.md) covers a one-way conversion. The analog circuit receives no feedback from the logic engine.
+
 ## Choose the model that answers the question
 
 A truth table can tell a learner what an XOR does. It cannot establish whether a brief glitch appears during a transition or how much current a loaded output supplies. Every experiment identifies its target, assumptions, model fidelity and time scale.

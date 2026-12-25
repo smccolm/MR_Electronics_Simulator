@@ -4,6 +4,14 @@
 
 **Review date · 25 December 2026.** The links below document upstream capabilities and precedents. The initial review preceded implementation. The [first technical results](m0-results.md) document the subsequently tested subset. Stable and latest documentation links can change. Capture the release identifier, matching versioned documentation and test results when a dependency is pinned.
 
+## M5 digital boundary review · 25 December 2026
+
+The [ngspice XSPICE ADC bridge](https://nmg.gitlab.io/ngspice-manual/mixed-modeandbehavioralmodelingwithxspice/hybridmodels/analog-to-digitalnodebridge.html) has separate low and high levels, an unknown band and transition delays. The first ramp comparison exposed the effect of the model's default delay. The [fixture](../fixtures/logic/bridge.cir) now names both delays explicitly. It uses the [DAC bridge](https://nmg.gitlab.io/ngspice-manual/mixed-modeandbehavioralmodelingwithxspice/hybridmodels/digital-to-analognodebridge.html) as a measurement tap with three distinguishable output voltages. That tap has finite slew and the transient analysis has a finite sampling step.
+
+On the same input, the [comparison](m5-results.md#boundary) checks the XSPICE trace against continuous threshold calculations, then compares the workshop's integer-nanosecond events directly with the observed transitions. Keep the one-way converter for existing raw records. Before enabling feedback, compare closed-loop timing, loading, initialization and simultaneous events against separate fixtures.
+
+The [SN74HC00 pin diagram](https://www.ti.com/lit/ds/symlink/sn74hc00.pdf) supplies the gate-to-pin mapping for Lab B. The common gate delay in the exercise illustrates propagation. It is independent of the manufacturer's voltage, temperature and load specifications.
+
 ## M4 instrument review · 25 December 2026
 
 - The [Tektronix TBS2000 manual](https://download.tek.com/manual/TBS2000-User-RevC-EN-077114701.pdf#page=45) describes the roles of slope, level and pre-trigger history. We search for a crossing with enough samples on both sides first. A partial record receives a warning.

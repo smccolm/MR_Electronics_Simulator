@@ -71,6 +71,10 @@ public partial class PanelView
     private void LoadLogic()
     {
         if(computedAt==State.Revision)return;
+        if(digitalField!=null && digitalField!="threshold")
+        {
+            digitalField=null;digitalNote="Project changed. Review inputs before editing.";
+        }
         var next=Design.Digital??LogicDesign.Demo(Design,"Xor");
         bool different=program==null || program.Module!=next.Module;
         if(different)
