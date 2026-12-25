@@ -1,0 +1,150 @@
+using System.Collections.Immutable;
+
+namespace Workshop.Core;
+
+// Grid units only describe the drawing. Links reference terminal identities.
+public readonly record struct Grid(int X,int Y)
+{
+    public static Grid operator +(Grid a,Grid b) => new(a.X+b.X,a.Y+b.Y);
+    public static Grid operator -(Grid a,Grid b) => new(a.X-b.X,a.Y-b.Y);
+    public bool InBounds() => X is >= -1000000 and <= 1000000 && Y is >= -1000000 and <= 1000000;
+}
+
+public enum Shape { Resistor, Capacitor, Step, Ground, Dot, Label, Bus, Block, Missing }
+
+public sealed record Symbol(Shape Shape, Grid At, int Turns=0, bool Mirror=false,
+    decimal Value=0, string Unit="", string? Name=null, int Width=2)
+{
+    public Grid Transform(Grid offset)
+    {
+        int x=Mirror ? -offset.X : offset.X, y=offset.Y;
+        return At + (Turns switch
+        {
+            0=>new Grid(x,y), 1=>new Grid(-y,x), 2=>new Grid(-x,-y), 3=>new Grid(y,-x),
+            _=>throw new DomainError("INVALID_ROTATION")
+        });
+    }
+
+    public Symbol Validate(IReadOnlyDictionary<string,Blueprint> library)
+    {
+        if (!At.InBounds() || Turns is <0 or >3) throw new DomainError("INVALID_LAYOUT");
+        switch (Shape)
+        {
+            case Shape.Resistor when Unit!="ohm" || Value is <1 or >10000000:
+            case Shape.Capacitor when Unit!="uF" || Value is <0.001m or >10000:
+            case Shape.Step when Unit!="V" || Value is <0.01m or >100:
+                throw new DomainError("INVALID_RATING");
+            case Shape.Bus:
+                if (Width is <2 or >16) throw new DomainError("BUS_WIDTH");
+                goto case Shape.Label;
+            case Shape.Label: Circuit.Key(Name); break;
+            case Shape.Block:
+                if (!library.TryGetValue(Name ?? "",out var def)) throw new DomainError("DEFINITION_MISSING");
+                if (def.Ports.Count is <1 or >16) throw new DomainError("PORT_MISMATCH");
+                break;
+        }
+        return this;
+    }
+
+    public Dictionary<string,Grid> Pins(string id,IReadOnlyDictionary<string,Blueprint> library)
+    {
+        var pins=new Dictionary<string,Grid>(StringComparer.Ordinal);
+        void Add(string pin,int x=0,int y=0) => pins.Add(id+"."+pin,Transform(new(x,y)));
+        switch (Shape)
+        {
+            case Shape.Step: case Shape.Capacitor: case Shape.Resistor: case Shape.Missing:
+                Add("1",-3); Add("2",3); break;
+            case Shape.Bus:
+                for(int i=0;i<Width;i++) Add(i.ToString(),1,2*i);
+                break;
+            case Shape.Block:
+                int n=0;
+                foreach(var port in library[Name!].Ports.Keys) Add(port,-3,2*n++);
+                break;
+            default: Add("1"); break;
+        }
+        return pins;
+    }
+}
+
+public sealed record Link(string A,string B,bool VerticalFirst=false)
+{
+    public Grid Corner(Grid a,Grid b) => VerticalFirst ? new(a.X,b.Y) : new(b.X,a.Y);
+    public bool Contains(Grid point,Grid a,Grid b)
+    {
+        static bool Between(int t,int x,int y) => t>=Math.Min(x,y) && t<=Math.Max(x,y);
+        var corner=Corner(a,b);
+        return Between(point.X,a.X,b.X) && Between(point.Y,a.Y,b.Y) &&
+               (point.X==corner.X || point.Y==corner.Y);
+    }
+}
+
+public sealed record Sheet(ImmutableSortedDictionary<string,Symbol> Symbols,
+    ImmutableSortedDictionary<string,Link> Links, ImmutableSortedSet<string> Locked,
+    string? ChannelA=null,string? ChannelB=null,string? Reference=null,string? Focus=null)
+{
+    public static readonly Sheet Empty=new(
+        ImmutableSortedDictionary.Create<string,Symbol>(StringComparer.Ordinal),
+        ImmutableSortedDictionary.Create<string,Link>(StringComparer.Ordinal),
+        ImmutableSortedSet.Create<string>(StringComparer.Ordinal));
+
+    public Dictionary<string,Grid> Pins(IReadOnlyDictionary<string,Blueprint> library) =>
+        Symbols.SelectMany(p=>p.Value.Pins(p.Key,library)).ToDictionary(p=>p.Key,p=>p.Value,StringComparer.Ordinal);
+
+    public Sheet Apply(Edit e,IReadOnlyDictionary<string,Blueprint> library)
+    {
+        string id=e.Target;
+        var symbol=Symbols.GetValueOrDefault(id);
+        bool exists=symbol!=null || Links.ContainsKey(id);
+        void Check(string pin)
+        {
+            if (string.IsNullOrWhiteSpace(pin) || !Symbols.TryGetValue(pin.Split('.')[0],out var owner)
+                || !owner.Pins(pin.Split('.')[0],library).ContainsKey(pin)) throw new DomainError("PIN_MISSING",pin);
+        }
+        if (e.Kind==Change.Focus || e.Kind==Change.Probe)
+        {
+            if (e.Member!=null) Check(e.Member);
+            if (e.Kind==Change.Focus) return this with { Focus=e.Member };
+            return id switch
+            {
+                "A"=>this with {ChannelA=e.Member}, "B"=>this with {ChannelB=e.Member},
+                "Ref"=>this with {Reference=e.Member}, _=>throw new DomainError("INVALID_PROBE")
+            };
+        }
+        if (e.Kind==Change.Release && Locked.Contains(id)) return this with {Locked=Locked.Remove(id)};
+        if (Locked.Contains(id)) throw new DomainError("LOCKED",id);
+        if (e.Kind==Change.Protect && exists) return this with {Locked=Locked.Add(id)};
+        if (e.Kind is Change.Draw or Change.Route)
+        {
+            if (exists) throw new DomainError("ID_TAKEN",id);
+            if (Symbols.Count+Links.Count>=2048) throw new DomainError("SHEET_LIMIT");
+            if (e.Kind==Change.Draw)
+            {
+                var next=e.Symbol ?? throw new DomainError("INVALID_SYMBOL");
+                return this with { Symbols=Symbols.Add(id,next.Validate(library)) };
+            }
+            var wire=e.Link ?? throw new DomainError("INVALID_LINK");
+            Check(wire.A); Check(wire.B);
+            if (wire.A==wire.B) throw new DomainError("SAME_PIN");
+            return this with { Links=Links.Add(id,wire) };
+        }
+        if (!exists) throw new DomainError("UNKNOWN_TARGET",id);
+        if (e.Kind==Change.Erase)
+        {
+            bool Own(string pin)=>pin.StartsWith(id+".",StringComparison.Ordinal);
+            var adjacent=Links.Where(p=>p.Key==id || Own(p.Value.A) || Own(p.Value.B)).Select(p=>p.Key).ToArray();
+            if (adjacent.Any(Locked.Contains)) throw new DomainError("LOCKED_LINK",id);
+            return this with {Symbols=Symbols.Remove(id),Links=Links.RemoveRange(adjacent)};
+        }
+        if (symbol==null) throw new DomainError("SYMBOL_MISSING",id);
+        var changed=e.Kind switch
+        {
+            Change.Layout when e.At.HasValue=>symbol with { At=e.At.Value,Turns=e.Turns,Mirror=e.Mirror },
+            Change.Rate when symbol.Shape is Shape.Label or Shape.Bus=>symbol with {Name=e.Text},
+            Change.Rate when symbol.Shape is Shape.Resistor or Shape.Step or Shape.Capacitor
+                && e.Value.HasValue && e.Unit==symbol.Unit=>symbol with { Value=e.Value.Value },
+            _=>throw new DomainError("INVALID_EDIT",id)
+        };
+        return this with { Symbols=Symbols.SetItem(id,changed.Validate(library)) };
+    }
+}

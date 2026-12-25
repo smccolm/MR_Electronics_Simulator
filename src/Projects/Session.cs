@@ -17,7 +17,7 @@ public sealed record Reply(bool Ok, string Code, long Revision = -1, Guid? Proje
     string? Detail = null, Circuit? Circuit = null, Graph? Comparison = null, Build? Build = null,
     Remap[]? Remaps = null, bool CanUndo = false, bool CanRedo = false,
     string? Title = null, string[]? Tags = null, string? Source = null,
-    ImmutableArray<Instrument>? Instruments = null, string[]? Operations = null);
+    ImmutableArray<Instrument>? Instruments = null, string[]? Operations = null, Network? Schematic = null);
 
 public static class Wire
 {
@@ -101,7 +101,7 @@ public sealed class Session
             .Select(t=>new Remap(t.Id,before[t.Id],t.Net)).ToArray();
         return new(true,code,index,Id,null,c,c.Compare(),c.Snapshot(index),remaps,
             !frame.Undo.IsEmpty,!frame.Redo.IsEmpty,project.Title,project.Tags,project.Source,Circuit.Instruments,
-            Enum.GetNames<Operation>().Select(JsonNamingPolicy.CamelCase.ConvertName).ToArray());
+            Enum.GetNames<Operation>().Select(JsonNamingPolicy.CamelCase.ConvertName).ToArray(),Network.Resolve(c));
     }
 
     public Reply Dispatch(Request q)

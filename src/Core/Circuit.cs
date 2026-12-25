@@ -42,6 +42,10 @@ public sealed record Circuit(
     ImmutableSortedDictionary<string,Blueprint> Library,
     ImmutableSortedDictionary<string,Instance> Instances)
 {
+    // A free drawing and the original wired teaching fixture are independent
+    // targets in one journal. M3 adds arbitrary physical implementations.
+    public Sheet Drawing { get; init; } = Sheet.Empty;
+
     public static readonly ImmutableArray<Instrument> Instruments = [
         new("scope.ch1","V1.1","V1.2"), new("scope.ch2","C1.1","V1.2")];
 
