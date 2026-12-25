@@ -63,7 +63,7 @@ public sealed class LabTools(ProjectLocation location)
     public string Orient(Guid projectId,long baseRevision,BenchView camera) =>
         Run(new(Operation.Orient,baseRevision,ProjectId:projectId,Camera:camera));
 
-    [McpServerTool(Name="pcb_lab"), Description("Inspect the Lab B XOR PCB, get copper diagnostics, compare plans or export KiCad. Use request.operation inspect, check, plans or export and an optional preview array of boardEdit steps. All queries are read-only.")]
+    [McpServerTool(Name="pcb_lab"), Description("Inspect the Lab B XOR PCB, get copper diagnostics, compare plans, export KiCad or import a document for read-only comparison. Use request.operation inspect, check, plans, import or export and an optional preview array of boardEdit steps. All queries are read-only.")]
     public string Board(PcbRequest request)=>PcbTools.Execute(location.Path,Wire.Encode(request)).Json;
 
     [McpServerTool(Name="pcb_view"), Description("Set the board camera, layer masks and probe without changing copper or revision. Use bookmark A or B to save this view.")]

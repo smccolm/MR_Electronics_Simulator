@@ -23,6 +23,12 @@ public static class PcbTools
             var b=Pcb.Build(layout);
             var check=CopperCheck.Inspect(layout,b);
             (bool,string) Return(object result)=>(true,Wire.Encode(new{ok=true,view.ProjectId,view.Revision,result}));
+            if(q.Operation=="import")
+            {
+                var data=Kicad.Read(q.Document??"");
+                bool matches=check.Placed && Kicad.Same(Kicad.Read(Kicad.Export(layout)),data);
+                return Return(new{data,matches,units="nm"});
+            }
             if(q.Operation=="export")return Return(new{document=Kicad.Export(layout),check.Ok,units="mm",
                 losses=new[]{"Refill planes in KiCad","No view settings, schematic behavior, 3D models or manufacturing stack tolerances"}});
             if(q.Operation=="plans")return Return(CopperCheck.Plans(layout));

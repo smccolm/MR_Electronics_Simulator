@@ -40,7 +40,15 @@ for name,preview in base:
     assert pcb.WriteDRCReport(b,str(report),pcb.EDA_UNITS_MILLIMETRES,True)
     data=report.read_text()
     print("KICAD_CHECK",name,b.GetCopperLayerCount(),len(b.GetFootprints()),exported["ok"])
-    print(data[:2000])
+    print(data[:1100])
+    imported=query("pcb",operation="import",preview=preview,document=reopened.read_text())
+    print("KICAD_ROUNDTRIP",name,imported["matches"],imported["data"]["unsupported"])
+    if not imported["matches"]:
+        original=query("pcb",operation="import",preview=preview,document=exported["document"])
+        for k,a in original["data"].items():
+            if a!=imported["data"][k]:
+                print("DIFF",k,str(a)[:180],str(imported["data"][k])[:180])
+        assert imported["matches"]
     assert len(b.GetFootprints())==8
     assert b.GetCopperLayerCount()==(2 if name.endswith("2") else 4)
     assert exported["ok"]==(name not in ("Ground","Open"))

@@ -418,6 +418,36 @@ quit
         assert rolled["circuit"]==old["circuit"]
         assert logic(operation="run",revision=written["revision"],timeNs=50)==parity
         print("LOGIC_MCP_REPLAY_OK",flush=True)
+        assert {"pcb_lab","pcb_view"} <= names
+        def pcb(**request):
+            data=subprocess.check_output([*cli,"pcb",lab],input=json.dumps(request),text=True,timeout=15)
+            reply=rpc("tools/call",dict(name="pcb_lab",arguments=dict(request=request)))
+            assert not reply.get("isError"),reply
+            result=json.loads(reply["content"][0]["text"])
+            assert result==json.loads(data) and result["ok"],result
+            return result["result"]
+        baseline=pcb()
+        assert baseline["check"]["ok"] and "VY" in baseline["check"]["path"]
+        assert all(p["allowed"] for p in pcb(operation="plans"))
+        doc=pcb(operation="export")["document"]
+        assert pcb(operation="import",document=doc)["matches"]
+        unsupported=pcb(operation="import",document=doc.replace("(paper", '(image "ignored") (paper'))
+        assert not unsupported["matches"] and "kicad_pcb/image" in unsupported["data"]["unsupported"]
+        start=rolled["revision"]
+        v=dict(mode="Stack",net="Y",visible=13,turns=2,back=True,gap=100)
+        response=rpc("tools/call",dict(name="pcb_view",arguments=dict(projectId=pid,baseRevision=start,view=v,bookmark="A")))
+        assert json.loads(response["content"][0]["text"])["revision"]==start
+        assert pcb()["board"]==baseline["board"]
+        short=[dict(kind="pcb",target="U1",boardEdit=dict(action="fault",value="Ground"))]
+        fault=tool("edit",projectId=pid,baseRevision=start,edits=short,preview=False,requestId="pcb-short")
+        assert fault["ok"]
+        result=pcb()
+        assert result["views"]["current"]["visible"]==13 and not result["check"]["ok"]
+        assert result["check"]["issues"][0]["code"]=="PLANE_SHORT" and "verifiedOutput" not in result
+        assert tool("undo",projectId=pid,baseRevision=fault["revision"],requestId="pcb-undo")["ok"]
+        assert pcb()["check"]["ok"] and not pcb(revision=fault["revision"])["check"]["ok"]
+        assert pcb(preview=[dict(action="package",value="PW")])["check"]["placed"] is False
+        print("PCB_CLI_MCP_OK",flush=True)
         histories=[]
         for cadence in (30,120):
             logic_file=folder/f"Logic {cadence}.mrlab"
