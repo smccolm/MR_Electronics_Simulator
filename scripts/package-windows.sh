@@ -18,7 +18,11 @@ test -s "$destination/MRLab.pck"
 for notice in LICENSE COPYRIGHT; do
   curl -fsSL --retry 3 "https://raw.githubusercontent.com/godotengine/godot/6b1d9928daae3867beddb1110a99468b4b09cf34/$notice.txt" -o "$destination/GODOT-$notice.txt"
 done
-cp docs/getting-started.md "$destination/README.md"
+cp docs/START-HERE.txt "$destination/"
+mkdir -p "$destination/guides" "$destination/examples"
+cp docs/*.md "$destination/guides/"
+cp -r docs/figures "$destination/guides/"
+cp "$RUNNER_TEMP/workshop-examples/"*.mrlab "$destination/examples/"
 git rev-parse HEAD > "$destination/REVISION.txt"
 
 for tool in Cli Mcp; do

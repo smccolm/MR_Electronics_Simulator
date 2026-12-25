@@ -219,6 +219,30 @@ with tempfile.TemporaryDirectory() as tmp:
         old = apply_edits(fine,[dict(kind="recallBuild",target="lesson")],"restore-exercise")
         assert old["assembly"] == moved["assembly"]
         print("PHYSICAL_PARITY_AND_REPLAN_OK", flush=True)
+
+        for filename, title, is_open in [("Loaded-RC", "Lab A   /   Loaded RC", False),
+                                         ("Open-load", "Lab A   /   Open load", True)]:
+            if packaged:
+                dest = root/"examples"/(filename+".mrlab")
+                assert (root/"START-HERE.txt").is_file() and (root/"guides/drawing.md").is_file()
+            else:
+                dest = folder/(filename+".mrlab")
+                new = command("create",file=dest,title=title,source="Workshop / Lab A",tags=["RC",filename])
+                changes = example + plan["proposal"]["edits"]
+                if is_open:
+                    changes += [dict(kind="jumper",target="J1",first="B11",second="C12"),
+                                dict(kind="keepBuild",target="lesson")]
+                assert command("apply",file=dest,projectId=new["projectId"],baseRevision=0,requestId="starter",
+                               edits=changes)["ok"]
+            check = command("inspect",file=dest)
+            assert check["assembly"]["matches"] == (not is_open)
+            reading = json.loads(subprocess.check_output([*cli,"measure",dest,"--assembly"]))["result"]
+            assert abs(reading["dcB"]-(5 if is_open else 2.5))<1e-6
+            if not packaged and os.environ.get("EXAMPLE_DIR"):
+                directory = pathlib.Path(os.environ["EXAMPLE_DIR"])
+                directory.mkdir(parents=True,exist_ok=True)
+                (directory/dest.name).write_bytes(dest.read_bytes())
+        print("BUNDLED_EXERCISES_OK", flush=True)
     finally:
         mcp.stdin.close()
         for child in [mcp, app]:

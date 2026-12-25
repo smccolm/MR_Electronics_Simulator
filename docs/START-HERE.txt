@@ -1,0 +1,58 @@
+MR ELECTRONICS   /   LAB A                                      Windows x64
+
+Extract the whole archive into a writable folder. Keep MRLab.exe, the PCK,
+the data directory and tools together. The application is unsigned. The
+built-in RC solver works offline without an editor, SDK or ngspice.
+
+FIRST BUILD
+
+1. Launch MRLab.exe. A fresh profile opens on an empty 3D bench.
+2. Choose Start Lab A. The translucent placement is a suggestion. Click
+   Fit next to place one item or Apply all to accept the complete build.
+3. Press F5. Check the B meter for 2.500 V and the scope for about 5 ms
+   to reach 63% of that value. A is the input. Ref is the negative rail.
+4. Click Plan. Drag the orange jumper's B10 lead one column to B11.
+   Hover over a hole to read its address. Run again. B now settles at 5 V.
+5. Choose Save exercise to remember the faulty state. Choose Propose
+   repair, inspect the suggested sockets and click Apply all. Run again.
+   Restore recalls the saved exercise and Undo reverses the last edit.
+
+Tab toggles between the schematic and physical build. Their probes and
+measurements are independent. Moving a lead never rewires the drawing.
+Right-click or Esc cancels a gesture. Drag empty space to orbit. Home
+restores the fitted view. Zoom with the wheel. Contacts reveals the strips.
+
+To build manually, cancel the preview and select each part in the tray.
+Click its first socket, then its second. Select + Jumper for the final link.
+
+  V1   P1   N1        R1   P5   A10       R2   D12  N15
+  C1   C10  N8        J1   B10  C12
+  Clip A at P3        Clip B at D10       Reference at N2
+
+Each numbered row contains two independent strips, A to E and F to J.
+The four long rails P, N, Q and S each break between 15 and 16. The
+experiment uses only the left halves of P and N.
+
+SAVED EXAMPLES
+
+In PowerShell in this folder, open the ready-made faulty project with
+
+  .\MRLab.exe -- --lab-file "$PWD\examples\Open-load.mrlab"
+
+The other project is examples\Loaded-RC.mrlab. These are editable, so make
+copies to preserve the originals. Close another copy before opening a file.
+The original fixed demonstration is still available with -- --legacy.
+
+RECOVERY AND DOCUMENTATION
+
+The default project is saved under
+%APPDATA%\Godot\app_userdata\MR Electronics Simulator\LabA.mrlab
+The previous version is in its .bak file. Save copies before recovery.
+The following example recovers a damaged default file with the app closed.
+
+  $lab = Join-Path $env:APPDATA 'Godot\app_userdata\MR Electronics Simulator\LabA.mrlab'
+  '{"operation":"recover"}' | .\tools\cli\Cli.exe project $lab
+
+The guides folder includes the workshop, drawing and project instructions.
+The tools folder contains the CLI and MCP server. F6 requires an optional
+ngspice executable on PATH. Nothing here connects to physical hardware.
