@@ -1,0 +1,122 @@
+"""Exercise real processes and the published stdio protocol on hosted Linux and Windows."""
+import json
+import os
+import pathlib
+import subprocess
+import tempfile
+import time
+
+packaged = os.name == "nt"
+root = pathlib.Path("lab").resolve()
+cli = [root/"tools/cli/Cli.exe"] if packaged else ["dotnet", "src/Cli/bin/Debug/net10.0/Cli.dll"]
+adapter = [root/"tools/mcp/Mcp.exe"] if packaged else ["dotnet", "src/Mcp/bin/Debug/net10.0/Mcp.dll"]
+game = [root/"MRLab.exe"] if packaged else [os.environ["GODOT"], "--path", "src/GodotClient"]
+counter = 0
+
+
+def command(operation, file=None, **params):
+    result = subprocess.run([*cli, "project", file or lab], input=json.dumps(dict(operation=operation, **params)),
+                            text=True, capture_output=True, timeout=15)
+    assert result.returncode in [0, 2], result.stderr
+    return json.loads(result.stdout)
+
+
+def rpc(method, params, notification=False):
+    global counter
+    counter += 1
+    request = dict(jsonrpc="2.0", method=method, params=params)
+    if not notification:
+        request["id"] = counter
+    print(json.dumps(request), file=mcp.stdin, flush=True)
+    if notification:
+        return
+    while True:
+        data = mcp.stdout.readline()
+        assert data, "MCP server disconnected"
+        answer = json.loads(data)
+        if "id" in answer:
+            assert answer["id"] == counter and "result" in answer, answer
+            return answer["result"]
+
+
+def tool(name, **args):
+    reply = rpc("tools/call", dict(name="project_"+name, arguments=args))
+    assert not reply.get("isError"), reply
+    return json.loads(reply["content"][0]["text"])
+
+
+def wait_for_marker(marker):
+    for _ in range(300):
+        if log.exists() and marker in log.read_text(encoding="utf-8", errors="replace"):
+            return
+        if app.poll() is not None:
+            break
+        time.sleep(.1)
+    raise RuntimeError("Godot did not emit "+marker)
+
+
+with tempfile.TemporaryDirectory() as tmp:
+    folder = pathlib.Path(tmp)
+    lab = folder/"shared lab.mrlab"
+    log = folder/"godot.log"
+    copy = folder/"manual.mrlab"
+    made = command("create", title="Automation fixture")
+    assert made["code"] == "CREATED", made
+    pid = made["projectId"]
+    base = dict(projectId=pid, baseRevision=0)
+    assert command("save", **base)["code"] == "SAVED"
+    copy.write_bytes(lab.read_bytes())
+    edit = [dict(kind="set", target="R1", unit="ohm", value=1500)]
+    reference = command("apply", file=copy, requestId="cli-first", edits=edit, **base)
+    print("CLI_CREATE_SAVE_OK", flush=True)
+    app = subprocess.Popen([*game, "--headless", "--log-file", log, "--",
+                            "--lab-file", lab, "--session-test"])
+    mcp = subprocess.Popen([*adapter, "--file", lab], stdin=subprocess.PIPE,
+                           stdout=subprocess.PIPE, text=True, encoding="utf-8")
+    try:
+        info = rpc("initialize", dict(protocolVersion="2025-11-25", capabilities={},
+                                     clientInfo=dict(name="workshop-test", version="1.0")))
+        assert "tools" in info["capabilities"], info
+        rpc("notifications/initialized", {}, True)
+        names = {x["name"] for x in rpc("tools/list", {})["tools"]}
+        assert all("project_"+x in names for x in ["create", "inspect", "compare", "edit", "undo", "redo", "save", "replay"]), names
+        print("MCP_HANDSHAKE_OK", info["protocolVersion"], sorted(names), flush=True)
+        wait_for_marker("INSPECTOR_EDIT_OK")
+        visible = command("inspect")
+        assert visible["ok"] and visible["revision"] == 1, visible
+        observed = tool("compare")
+        for key in ["circuit", "comparison", "build", "canUndo", "canRedo"]:
+            assert observed[key] == visible[key] == reference[key], key
+        assert command("apply", requestId="stale", edits=edit, **base)["code"] == "REVISION_CONFLICT"
+        assert tool("edit", requestId="ai-stale", editsJson=json.dumps(edit), preview=False, **base)["code"] == "REVISION_CONFLICT"
+        assert tool("inspect")["revision"] == 1 and app.poll() is None
+        print("LIVE_EQUIVALENCE_AND_STALE_REJECTION_OK", flush=True)
+        undo = dict(baseRevision=1, projectId=pid, requestId="assistant-undo")
+        restored = tool("undo", **undo)
+        assert restored["revision"] == 2 and restored["build"]["r1Ohm"] == 1000, restored
+        assert app.wait(timeout=30) == 0
+        wait_for_marker("INSPECTOR_UNDO_OK")
+        assert tool("undo", **undo) == restored
+        assert tool("replay", atRevision=1)["circuit"] == reference["circuit"]
+        print("MCP_UNDO_SEEN_BY_GODOT_AND_REPLAY_OK", flush=True)
+        proposal = dict(projectId=pid, baseRevision=2, requestId="ai-demo", editsJson=json.dumps(edit))
+        assert tool("edit", **proposal)["code"] == "PREVIEW"
+        assert command("inspect")["revision"] == 2
+        applied = tool("edit", **proposal, preview=False)
+        assert applied["circuit"] == reference["circuit"] and applied["revision"] == 3
+        assert tool("save", projectId=pid, baseRevision=3)["code"] == "SAVED"
+        before = lab.read_bytes()
+        subprocess.run([*cli, "index", folder], check=True, timeout=20)
+        assert lab.read_bytes() == before
+        print("MCP_EDIT_AND_CATALOGUE_OK", flush=True)
+    finally:
+        mcp.stdin.close()
+        for child in [mcp, app]:
+            if child.poll() is None:
+                try:
+                    child.wait(timeout=3)
+                except subprocess.TimeoutExpired:
+                    child.kill()
+                    child.wait()
+        if log.exists():
+            print(log.read_text(encoding="utf-8", errors="replace"))

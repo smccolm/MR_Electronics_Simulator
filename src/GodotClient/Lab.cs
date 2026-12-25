@@ -3,13 +3,14 @@ using System;
 using System.Threading;
 using System.Threading.Tasks;
 using Workshop.Core;
+using Workshop.Projects;
 using Workshop.Ngspice;
 
 namespace Workshop;
 
 public partial class Lab : Node3D
 {
-    internal readonly Bench Session = new();
+    internal Inspector Session { get; private set; } = null!;
     internal Breadboard Board { get; private set; } = null!;
     internal Capture? Measurement { get; private set; }
     internal string SolverState { get; private set; } = "Analytical model";
@@ -23,6 +24,7 @@ public partial class Lab : Node3D
     private CancellationTokenSource? cancel;
     private bool orbit, slider, cursor;
     private int frames;
+    private double observed;
     private readonly string[] args = OS.GetCmdlineUserArgs();
     private bool Has(string flag) => Array.IndexOf(args, flag) >= 0;
 
@@ -35,12 +37,32 @@ public partial class Lab : Node3D
             SetProcessInput(false);
             return;
         }
+        try
+        {
+            int at=Array.IndexOf(args,"--lab-file");
+            bool temporary=Has("--capture") || Has("--smoke") || Has("--fault");
+            if (at>=0 && (at+1>=args.Length || temporary || !System.IO.Path.IsPathFullyQualified(args[at+1])))
+                throw new DomainError("INVALID_LAB_FILE");
+            if (Has("--session-test") && at<0) throw new DomainError("TEST_FILE_REQUIRED");
+            Session = new Inspector(at>=0 ? args[at+1] : temporary ? null :
+                ProjectSettings.GlobalizePath("user://LabA.mrlab"),at<0);
+        }
+        catch (Exception e)
+        {
+            GD.PrintErr("Project open failed: "+e.Message);
+            AddChild(new Label { Position=new Vector2(40,40), Text="Cannot open project   /   "+e.Message+
+                "\nClose other copies or inspect this file with the CLI. Your project has not been replaced." });
+            SetProcess(false);
+            SetProcessInput(false);
+            if (Has("--session-test")) GetTree().Quit(1);
+            return;
+        }
         Board = new Breadboard(this);
         panel = new PanelView { OwnerLab = this, MouseFilter = Control.MouseFilterEnum.Ignore };
         AddChild(panel);
         panel.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect);
-        if (Has("--fault")) Session.Apply(new(0, Socket.B11));
-        Board.SetLead(Session.Current.Lead);
+        if (Has("--fault")) SetLead(Socket.B11);
+        else Changed();
         if (Has("--capture-back")) Board.SetView(14, -43, 1);
         if (Has("--spice")) Simulate();
     }
@@ -48,7 +70,7 @@ public partial class Lab : Node3D
     internal void SetLead(Socket to)
     {
         if (Session.Current.Lead == to) return;
-        Session.Apply(new(Session.Current.Revision,to));
+        Session.Send(Operation.Apply,new Edit(Change.Move,"J1",Member:"J1.1",Text:to.ToString()));
         Changed();
     }
 
@@ -59,6 +81,7 @@ public partial class Lab : Node3D
         Failure = null;
         SolverState = "Analytical model";
         Board.SetLead(Session.Current.Lead);
+        Board.SetValues(Session.Current);
         panel.QueueRedraw();
     }
 
@@ -113,8 +136,10 @@ public partial class Lab : Node3D
         {
             case "fault": SetLead(Socket.B11); break;
             case "repair": SetLead(Socket.B10); break;
-            case "undo": if (Session.CanUndo) { Session.Undo(); Changed(); } break;
-            case "redo": if (Session.CanRedo) { Session.Redo(); Changed(); } break;
+            case "undo": if (Session.CanUndo) { Session.Send(Operation.Undo); Changed(); } break;
+            case "redo": if (Session.CanRedo) { Session.Send(Operation.Redo); Changed(); } break;
+            case "R1": case "R2": case "C1": Session.Cycle(action); Changed(); break;
+            case "save": Session.Send(Operation.Save); break;
             case "orbit": Board.SetView(-12,53, Board.Separation); break;
             case "reset": Board.SetView(-12,53,0); break;
             case "plan": Board.SetView(0,90,Board.Separation); break;
@@ -148,7 +173,8 @@ public partial class Lab : Node3D
                 Key.J => Session.Current.Connected ? "fault" : "repair",
                 Key.Z => key.ShiftPressed ? "redo" : "undo",
                 Key.Y => "redo", Key.F => "flip", Key.R => "turn", Key.L => "layers",
-                Key.P => "plan", Key.Home => "reset", Key.S => "spice", Key.C => "compare", _ => ""
+                Key.P => "plan", Key.Home => "reset", Key.S => key.CtrlPressed ? "save" : "spice",
+                Key.Key1 => "R1", Key.Key2 => "R2", Key.Key3 => "C1", Key.C => "compare", _ => ""
             });
         }
         if (e is InputEventMouseMotion m)
@@ -177,8 +203,27 @@ public partial class Lab : Node3D
 
     public override void _Process(double delta)
     {
+        if (Session.Refresh()) Changed();
         PollSolver();
         frames++;
+        if (Has("--session-test"))
+        {
+            if (frames==6)
+            {
+                if (Session.Title!="Automation fixture" || Session.Current!=new Build(0,Socket.B10))
+                { GetTree().Quit(1); return; }
+                _Input(new InputEventKey { Keycode=Key.Key1, Pressed=true });
+                if (Session.Current.R1Ohm!=1500 || Session.Current.Revision!=1)
+                { GetTree().Quit(1); return; }
+                GD.Print("INSPECTOR_EDIT_OK");
+            }
+            if (frames>6 && Session.Current.Revision>=2 && (observed+=delta)>.4)
+            {
+                if (Session.Current==new Build(2,Socket.B10) && Session.CanRedo)
+                { GD.Print("INSPECTOR_UNDO_OK"); GetTree().Quit(); }
+                else GetTree().Quit(1);
+            }
+        }
         if (frames == 6 && Has("--smoke"))
         {
             try
@@ -220,5 +265,9 @@ public partial class Lab : Node3D
         }
     }
 
-    public override void _ExitTree() => cancel?.Cancel();
+    public override void _ExitTree()
+    {
+        cancel?.Cancel();
+        Session?.Dispose();
+    }
 }

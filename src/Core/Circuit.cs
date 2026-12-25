@@ -101,14 +101,17 @@ public sealed record Circuit(
         return id;
     }
 
+    public static readonly ImmutableArray<decimal> Resistors = [1000,1500,2000,2200,3300,4700];
+    public static readonly ImmutableArray<decimal> Capacitors = [4.7m,10,22,47];
+
     public static Part SetValue(Part part, decimal? value, string? unit)
     {
         if (part.Unit != unit) throw new DomainError("UNIT_MISMATCH",part.Unit);
         // The teaching kit contains only these rated values.
         bool valid = part.Model switch
         {
-            "resistor" => value is 1000 or 1500 or 2000 or 2200 or 3300 or 4700,
-            "capacitor" => value is 4.7m or 10 or 22 or 47,
+            "resistor" => value.HasValue && Resistors.Contains(value.Value),
+            "capacitor" => value.HasValue && Capacitors.Contains(value.Value),
             _ => false
         };
         if (!valid) throw new DomainError("UNSUPPORTED_VALUE",part.Id);

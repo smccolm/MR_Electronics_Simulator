@@ -18,6 +18,9 @@ public partial class PanelView : Control
     private readonly Font font = ThemeDB.FallbackFont;
     private readonly SystemFont mono = new() { FontNames = ["Cascadia Mono","Consolas","DejaVu Sans Mono","monospace"] };
     private Build State => OwnerLab.Session.Current;
+    private string R1 => $"{State.R1Ohm/1000.0:0.#} kΩ";
+    private string R2 => $"{State.R2Ohm/1000.0:0.#} kΩ";
+    private string C1 => $"{State.C1uF:0.#} µF";
     private bool Healthy => State.Connected;
     private string Status => Healthy ? Teal : Amber;
     private Breadboard Board => OwnerLab.Board;
@@ -63,7 +66,12 @@ public partial class PanelView : Control
         Line(44,27,50,49,Teal,2); Line(50,49,54,39,Teal,2); Line(54,39,60,39,Teal,2);
         Text(82,46,"MR Electronics",23);
         Line(264,22,264,54,"3f535c");
-        Text(287,46,"Lab A    /    Loaded RC circuit",20);
+        var session=OwnerLab.Session;
+        var title=session.Title.Length>26 ? session.Title[..25]+"…" : session.Title;
+        Text(287,46,title,20);
+        var notice=session.Status ?? (session.Persistent ? "Auto-save on" : "Scratch");
+        Text(614,44,notice,14,notice==notice.ToUpperInvariant() ? Amber : Muted);
+        if (session.Persistent) Button(805,21,78,"Save","save");
         Text(915,44,"REV "+State.Revision.ToString("D3"),15,Muted,true);
         Button(1015,21,75,"Undo","undo",false,OwnerLab.Session.CanUndo);
         Button(1098,21,75,"Redo","redo",false,OwnerLab.Session.CanRedo);
@@ -110,9 +118,9 @@ public partial class PanelView : Control
         }
         if (Board.Yaw == -12 && Board.Tilt == 53 && Board.Separation == 0)
         {
-            Callout(Board.Screen(new Vector3(-2.7f,.47f,-2.14f)),"R1   1 kΩ",-48,-61,Ink);
-            Callout(Board.Screen(new Vector3(3.3f,.47f,1.75f)),"R2   1 kΩ",86,-70,Ink);
-            Callout(Board.Screen(new Vector3(-2.52f,1.8f,1.13f)),"C1   10 µF",-95,67,Teal);
+            Callout(Board.Screen(new Vector3(-2.7f,.47f,-2.14f)),"R1   "+R1,-48,-61,Ink);
+            Callout(Board.Screen(new Vector3(3.3f,.47f,1.75f)),"R2   "+R2,86,-70,Ink);
+            Callout(Board.Screen(new Vector3(-2.52f,1.8f,1.13f)),"C1   "+C1,-95,67,Teal);
             Callout(Board.Screen("C12")+new Vector2(0,-18),"J1   "+State.Lead,53,-106,Amber);
         }
         else if (Board.Separation>.35f)
@@ -142,7 +150,10 @@ public partial class PanelView : Control
     {
         Box(24,612,853,265,Face,12,Rule);
         Text(46,651,"Schematic",21);
-        Text(196,649,"As assembled",15,Muted);
+        var s=OwnerLab.Session;
+        Button(199,626,128,"R1    "+R1,"R1",false,!s.Locked("R1"));
+        Button(336,626,128,"R2    "+R2,"R2",false,!s.Locked("R2"));
+        Button(473,626,128,"C1    "+C1,"C1",false,!s.Locked("C1"));
         Text(636,649,"J1   "+State.Lead+"  →  C12",16,Status,true);
         Line(45,669,854,669);
         const int y=740, g=835;
@@ -153,18 +164,18 @@ public partial class PanelView : Control
         Line(105,794,117,794,Amber,2); Line(111,808,111,g,Muted,2);
         Text(48,721,"VIN  5 V",16,Amber);
         Box(227,y-11,108,22,Dark,2,Ink);
-        Text(230,712,"R1   1 kΩ",16);
+        Text(230,712,"R1   "+R1,16);
         Line(335,y,561,y,Teal,2.2f);
         Dot(442,y,5,Teal); Text(411,711,"OUT",16,Teal);
         Line(442,y,442,781,Teal,2.2f);
         Line(412,781,472,781,Ink,3);Line(412,791,472,791,Ink,3);
         Line(442,791,442,g,Muted,2);
-        Text(288,792,"C1  10 µF",16);
+        Text(288,792,"C1   "+C1,16);
         Text(584,703,"J1",16,Status);
         Line(561,y,634,Healthy?y:y-26,Status,3);
         Dot(561,y,5,Status); Dot(634,y,5,Status);
         Line(634,y,747,y,Healthy?Teal:Muted,2.2f); Line(747,y,747,758,Healthy?Teal:Muted,2);
-        Box(736,758,22,60,Dark,2,Ink); Text(771,786,"R2",16);Text(771,807,"1 kΩ",15,Muted);
+        Box(736,758,22,60,Dark,2,Ink); Text(771,786,"R2",16);Text(771,807,R2,15,Muted);
         Line(747,818,747,g,Muted,2); Line(111,g,747,g,Muted,2);
         Dot(442,g,4,Muted); Line(442,g,442,846,Muted,2);
         for (int i=0;i<3;i++) Line(425+i*5,846+i*6,459-i*5,846+i*6,Muted,2);
@@ -195,7 +206,7 @@ public partial class PanelView : Control
         Line(951,441,951,206,Amber,2);
         Line(951,206,1386,206,Amber,2);
         var rc = State.Response;
-        var other = new RcResponse(!Healthy);
+        var other = rc with { Loaded=!Healthy };
         if (OwnerLab.Compare)
             for(int i=0;i<50;i++)
                 DrawLine(Point(i,other.At(i)),Point(i+.5,other.At(i+.5)),new Color("7c99a5"),1.7f,true);
@@ -229,16 +240,18 @@ public partial class PanelView : Control
     private void DrawDiagnosis()
     {
         Box(895,597,521,280,Face,12,Rule);
+        var session=OwnerLab.Session;
+        if (session.Findings>0) Text(1160,638,$"{session.Findings} finding(s)   /   {session.Issue}",14,Amber);
         Dot(926,632,5,Status);
         Text(943,639,Healthy?"Load connected":"Open load",21,Status);
         Text(919,679,Healthy?"J1 bridges row 10 to row 12 through B10.":"B11 leaves row 10 isolated from the load.",16);
-        Text(919,706,Healthy?"R1 and R2 divide the final voltage to 2.5 V.":"C1 charges through R1 alone, toward 5 V.",16);
-        Text(919,733,Healthy?"Move the jumper to see the time constant double.":"Move J1 back to B10 to reconnect R2.",16,Muted);
+        Text(919,706,Healthy?$"R1 and R2 divide the final voltage to {State.Response.FinalVolts:0.##} V.":"C1 charges through R1 alone, toward 5 V.",16);
+        Text(919,733,Healthy?"Change R1, R2 or C1 to compare the curves.":"Move J1 back to B10 to reconnect R2.",16,Muted);
         Button(918,752,224,"B10    /    Connected","repair",Healthy,true,42);
         Button(1152,752,240,"B11    /    Misplaced","fault",!Healthy,true,42);
         Line(918,812,1391,812);
         Text(919,847,OwnerLab.Failure ?? (OwnerLab.Measurement is { } m
             ? $"ngspice    5 ms: {m.Samples[0]:F4} V    ·    τ {m.TauMs:F3} ms"
-            : "J   Move jumper     Z   Undo     S   Verify"),15,OwnerLab.Failure==null?Muted:Amber);
+            : "1 / 2 / 3   Values      J   Jumper      Z   Undo      S   Verify"),15,OwnerLab.Failure==null?Muted:Amber);
     }
 }

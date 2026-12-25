@@ -20,3 +20,7 @@ for notice in LICENSE COPYRIGHT; do
 done
 cp docs/getting-started.md "$destination/README.md"
 git rev-parse HEAD > "$destination/REVISION.txt"
+
+for tool in Cli Mcp; do
+  dotnet publish "src/$tool" --configuration Release --runtime win-x64 --self-contained true -o "$destination/tools/${tool,,}"
+done

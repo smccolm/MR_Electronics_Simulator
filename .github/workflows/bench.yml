@@ -31,7 +31,7 @@ jobs:
           echo "GODOT=$engine" >> "$GITHUB_ENV"
       - name: Check the independent RC fixture
         run: |
-          sudo apt-get install -y --no-install-recommends ngspice xvfb xauth || { sudo apt-get update -qq && sudo apt-get install -y ngspice xvfb xauth; }
+          sudo apt-get install -y --no-install-recommends ngspice xvfb xauth imagemagick || { sudo apt-get update -qq && sudo apt-get install -y ngspice xvfb xauth imagemagick; }
           ngspice --version
           ngspice -n -b fixtures/rc/healthy.cir > baseline.log
           cat baseline.log
@@ -54,6 +54,8 @@ jobs:
           timeout 40 "$GODOT" --headless --path src/GodotClient -- --smoke 2>&1 | tee smoke.log
           grep -q BENCH_SMOKE_OK smoke.log
           if grep -E '(ERROR:|EXCEPTION:)' smoke.log; then exit 1; fi
+      - name: Share a project between Godot, CLI and MCP
+        run: timeout 90 python3 -u tests/session.py
       - name: Render reference views on software OpenGL
         env:
           LIBGL_ALWAYS_SOFTWARE: '1'
@@ -65,6 +67,11 @@ jobs:
             if [ "$scene" = fault ]; then flags="--fault --capture-back"; fi
             timeout 60 xvfb-run -a "$GODOT" --path src/GodotClient --rendering-method gl_compatibility --audio-driver Dummy -- --capture $flags
             test -s "$BENCH_SCREENSHOT"
+            echo "::group::Review $scene"
+            echo "THUMB-$scene"
+            convert "$BENCH_SCREENSHOT" -resize 1152x720 -quality 84 jpg:- | base64 -w 140
+            echo "END-$scene"
+            echo "::endgroup::"
           done
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
@@ -103,6 +110,10 @@ jobs:
         with:
           name: MRLab-windows-x64
           path: lab
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          path: source
+          persist-credentials: false
       - name: Exercise packaged app without the editor
         shell: pwsh
         run: |
@@ -113,3 +124,6 @@ jobs:
           if ($app.ExitCode -ne 0 -or -not (Select-String -LiteralPath $log -SimpleMatch 'BENCH_SMOKE_OK' -Quiet)) {
             throw "Windows smoke test failed"
           }
+      - name: Test live project and bundled tools on Windows
+        timeout-minutes: 2
+        run: python -u source/tests/session.py

@@ -101,23 +101,26 @@ internal sealed class Breadboard
         return value;
     }
 
-    private void Part(Node3D owner, Mesh mesh, Vector3 where, string color, Basis? frame = null)
+    private readonly List<MeshInstance3D> bands = new();
+    private MeshInstance3D Part(Node3D owner, Mesh mesh, Vector3 where, string color, Basis? frame = null)
     {
-        owner.AddChild(new MeshInstance3D
+        var node = new MeshInstance3D
         {
             Mesh = mesh, Transform = new Transform3D(frame ?? Basis.Identity, where),
             MaterialOverride = Finish(color)
-        });
+        };
+        owner.AddChild(node);
+        return node;
     }
 
     private void Box(Node3D owner, Vector3 center, Vector3 size, string color) =>
         Part(owner, new BoxMesh { Size = size }, center, color);
 
-    private void Rod(Node3D owner, Vector3 a, Vector3 b, float r, string color)
+    private MeshInstance3D Rod(Node3D owner, Vector3 a, Vector3 b, float r, string color)
     {
         var axis = (b - a).Normalized();
         var tangent = (Mathf.Abs(axis.Y) < .95f ? Vector3.Up : Vector3.Right).Cross(axis).Normalized();
-        Part(owner, new CylinderMesh
+        return Part(owner, new CylinderMesh
         {
             TopRadius = r, BottomRadius = r, Height = a.DistanceTo(b), RadialSegments = 24, Rings = 1
         }, (a + b) / 2, color, new Basis(tangent, axis, tangent.Cross(axis)));
@@ -192,7 +195,20 @@ internal sealed class Breadboard
         foreach (int sign in new[] {-1,1})
             Rod(deck,c+sign*x*.72f,c+sign*x*1.01f,.238f,"dfbf87");
         foreach (var (offset,color) in new[] {(-.66f,"794121"),(-.35f,"1d2126"),(-.04f,"c73327"),(.57f,Brass)})
-            Rod(deck,c+x*offset,c+x*(offset+.116f),.222f,color);
+            bands.Add(Rod(deck,c+x*offset,c+x*(offset+.116f),.222f,color));
+    }
+
+    public void SetValues(Build state)
+    {
+        // All kit resistors have a red x100 multiplier and gold tolerance.
+        string[] colors = ["1d2126","794121","c73327","e07d25","eac433","308751","3356b5","863c95"];
+        void Digits(int index,int ohms)
+        {
+            bands[index].MaterialOverride=Finish(colors[ohms/1000]);
+            bands[index+1].MaterialOverride=Finish(colors[ohms/100%10]);
+        }
+        Digits(0,state.R1Ohm);
+        Digits(4,state.R2Ohm);
     }
 
     public void SetLead(Socket lead)

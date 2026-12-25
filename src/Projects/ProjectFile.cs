@@ -107,6 +107,8 @@ public sealed class Owner : IDisposable
         }
     }
 
+    public long Revision { get { lock (gate) return session?.Revision ?? -1; } }
+
     public void Listen() => server ??= Task.Run(()=>Bridge.Serve(path,Dispatch,stop.Token));
     public void Dispose()
     {

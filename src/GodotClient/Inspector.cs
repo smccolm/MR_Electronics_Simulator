@@ -1,0 +1,70 @@
+using System;
+using Workshop.Core;
+using Workshop.Projects;
+
+namespace Workshop;
+
+// The view retains the revision it actually displayed. Clicks never silently
+// rebase onto a change that arrived on the pipe between frames.
+internal sealed class Inspector : IDisposable
+{
+    private readonly Workshop.Projects.Owner? owner;
+    private readonly Session? scratch;
+    private Reply visible;
+    public Build Current => visible.Build!;
+    public bool CanUndo => visible.CanUndo;
+    public bool CanRedo => visible.CanRedo;
+    public bool Locked(string id) => visible.Circuit!.Locks.Contains(id);
+    public string Title => visible.Title!;
+    public string? Status { get; private set; }
+    public int Findings => visible.Comparison!.Findings.Length;
+    public string? Issue => visible.Comparison!.Findings.Length>0 ? visible.Comparison.Findings[0].Code : null;
+    public bool Persistent => owner!=null;
+
+    public Inspector(string? path,bool createDefault)
+    {
+        if (path==null)
+        {
+            scratch=new Session(Session.New(new(Operation.Create)));
+            visible=scratch.Dispatch(new(Operation.Inspect));
+            return;
+        }
+        owner=new Workshop.Projects.Owner(path);
+        try
+        {
+            visible=owner.Dispatch(new(Operation.Inspect));
+            if (createDefault && visible.Code=="NOT_FOUND") visible=owner.Dispatch(new(Operation.Create));
+            if (!visible.Ok) throw new DomainError(visible.Code);
+            owner.Listen();
+        }
+        catch { owner.Dispose(); throw; }
+    }
+
+    public bool Refresh()
+    {
+        if (owner==null || owner.Revision==Current.Revision) return false;
+        visible=owner.Dispatch(new(Operation.Inspect));
+        Status="External edit";
+        return true;
+    }
+
+    public void Send(Operation operation,params Edit[] edits)
+    {
+        var request=new Request(operation,Current.Revision,Guid.NewGuid().ToString("N"),
+            edits.Length==0 ? null : edits,visible.ProjectId);
+        var reply=owner?.Dispatch(request) ?? scratch!.Dispatch(request);
+        if (reply.Ok) visible=reply;
+        else Refresh();
+        Status=reply.Ok ? (operation==Operation.Save ? "Saved" : null) : reply.Code;
+    }
+
+    public void Cycle(string id)
+    {
+        var p=visible.Circuit!.Parts[id];
+        var kit=p.Unit=="ohm" ? Circuit.Resistors : Circuit.Capacitors;
+        var next=kit[(kit.IndexOf(p.Value)+1)%kit.Length];
+        Send(Operation.Apply,new Edit(Change.Set,id,next,p.Unit));
+    }
+
+    public void Dispose() => owner?.Dispose();
+}
