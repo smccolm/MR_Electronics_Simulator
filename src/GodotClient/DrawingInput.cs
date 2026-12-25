@@ -304,6 +304,7 @@ public partial class PanelView
             case "SelectLab": Mode("Select");selected.Clear();break;
             case "bench": ToggleSheet(); break;
             case "rack":ToggleStation();break;
+            case "logic":ToggleLogic();break;
             case "undo": case "redo": case "save":
                 Desk.Send(command=="undo"?Operation.Undo:command=="redo"?Operation.Redo:Operation.Save);
                 message=Desk.Status ?? ""; OwnerLab.Changed();break;

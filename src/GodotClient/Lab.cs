@@ -183,6 +183,13 @@ public partial class Lab : Node3D
 
     public override void _Input(InputEvent e)
     {
+        if(Board.IsWorkbench && panel.DigitalOpen)
+        {
+            if(e is InputEventMouse digital)Mouse=digital.Position;
+            panel.LogicInput(e);return;
+        }
+        if(Board.IsWorkbench && panel.CanOpenLogic && e is InputEventKey {Pressed:true,Echo:false,Keycode:Key.F8})
+        {panel.ToggleLogic();return;}
         if(Board.IsWorkbench && panel.StationOpen)
         {
             if(e is InputEventMouse pos)Mouse=pos.Position;

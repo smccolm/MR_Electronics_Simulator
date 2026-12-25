@@ -26,7 +26,7 @@ public partial class PanelView
             Line(33+j*5,49,33+j*5,49-new[]{8,18,25,13,20,7}[j],Teal,2.6f);
         Text(81,46,"Instruments",23);
         Button(239,21,136,"‹   Return    F7","closeRack");
-        LabelText(396,45,143,Desk.Title,16,Muted);
+        Button(389,21,135,"Logic    F8","logic",false,CanOpenLogic);
         Text(549,44,"REV "+State.Revision.ToString("D3"),14,Muted,true);
         Button(650,19,88,"Auto","track",tracking,!Busy,38);
         Button(746,19,115,"Single   F5","single",false,!Busy,38);

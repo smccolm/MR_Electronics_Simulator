@@ -241,6 +241,7 @@ public partial class PanelView
     private void StationCommand(string cmd)
     {
         if(cmd=="closeRack"){ToggleStation();return;}
+        if(cmd=="logic" && CanOpenLogic){ToggleLogic();return;}
         if(cmd=="hold"){tracking=false;StopStation();return;}
         if(Busy)return;
         if(cmd.StartsWith("lab/")){SelectFixture(Enum.Parse<Fixture>(cmd[4..]));return;}

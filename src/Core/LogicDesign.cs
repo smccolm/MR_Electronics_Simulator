@@ -159,7 +159,7 @@ public static class LogicDesign
                 throw new DomainError("INVALID_VECTOR","Start at 0 ns, increase times and supply one 0, 1, X or Z per pin.");
             previous=row.Ns;
         }
-        var initial=page.Initial??new string('X',net.Memory.Length);
+        var initial=page.Initial??new string(page.Vectors==null?'0':'X',net.Memory.Length);
         if(!Word(initial,net.Memory.Length) || initial.Contains('Z'))throw new DomainError("INITIAL_STATE");
         if(page.Probe!=null && !net.Nets.Contains(page.Probe))throw new DomainError("LOGIC_PROBE",page.Probe);
         return page with {Vectors=vectors,Initial=initial};

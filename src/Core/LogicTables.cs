@@ -1,6 +1,6 @@
 namespace Workshop.Core;
 
-public record LogicRow(string Inputs,string Before,string Outputs,string After,string? Probe);
+public record LogicRow(string Inputs,string Before,string Outputs,string After,string? Probe,string? Intermediate);
 public record LogicTable(string[] Inputs,string[] Outputs,string[] Memory,string? Clock,string? Probe,
     int Total,int Start,LogicRow[] Rows);
 public static class LogicTables
@@ -30,7 +30,8 @@ public static class LogicTables
             var trace=DigitalEngine.Simulate(net,new(module,vectors,false,2,state),token);
             if(!trace.Complete)throw new DomainError("UNSTABLE_TABLE","Use the event trace to examine feedback.");
             var end=trace.Samples[^1];
-            rows.Add(new(inputs,state,end.Outputs,end.State,probe==null?null:trace.Final[probe].ToString()));
+            string? intermediate=module=="Xor"?new string("PQR".Select(p=>trace.Final[p.ToString()]).ToArray()):null;
+            rows.Add(new(inputs,state,end.Outputs,end.State,probe==null?null:trace.Final[probe].ToString(),intermediate));
         }
         return new(ports,net.Root.Outputs,memory,clock,probe,total,start,[..rows]);
     }

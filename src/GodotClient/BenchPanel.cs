@@ -21,7 +21,8 @@ public partial class PanelView
         Line(50,49,54,39,Teal,2);Line(54,39,60,39,Teal,2);
         Text(82,46,"3D bench",23);
         Button(220,21,153,"Schematic  ·  Tab","sheet");
-        LabelText(395,45,212,Desk.Title,17,Muted);
+        if(Board.IsWorkbench)Button(387,21,112,"Logic   F8","logic");
+        LabelText(513,45,103,Desk.Title,15,Muted);
         Text(625,44,"REV "+State.Revision.ToString("D3"),14,Muted,true);
         Button(729,21,74,"Undo","undo",false,Desk.CanUndo);
         Button(812,21,74,"Redo","redo",false,Desk.CanRedo);
