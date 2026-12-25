@@ -135,7 +135,8 @@ public partial class PanelView
     private void DrawInstruments()
     {
         Box(988,149,428,505,Face,12,Rule);
-        Text(1009,184,"Oscilloscope",21,Ink);
+        Text(1009,184,"Oscilloscope",20,Ink);
+        if(Board.IsWorkbench)Button(1142,161,96,"Rack   F7","rack",true,true,32);
         string status=running!=null?"Running":trace==null?"Idle":
             (held || trace.Revision!=State.Revision ? "Held  " : "")+trace.Engine+"  r"+trace.Revision;
         Text(1250,182,status,14,trace?.Revision!=State.Revision && trace!=null?Amber:Muted,true);

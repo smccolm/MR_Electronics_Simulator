@@ -183,6 +183,13 @@ public partial class Lab : Node3D
 
     public override void _Input(InputEvent e)
     {
+        if(Board.IsWorkbench && panel.StationOpen)
+        {
+            if(e is InputEventMouse pos)Mouse=pos.Position;
+            panel.StationInput(e);return;
+        }
+        if(Board.IsWorkbench && !panel.EditingField && e is InputEventKey {Pressed:true,Echo:false,Keycode:Key.F7})
+        {panel.ToggleStation();return;}
         if (e is InputEventKey { Pressed:true,Echo:false,Keycode:Key.Tab } && !panel.EditingField)
         { panel.ToggleSheet(); return; }
         if (!panel.Drawing && Board.IsWorkbench)
@@ -239,6 +246,7 @@ public partial class Lab : Node3D
         if (Session.Refresh()) Changed();
         PollSolver();
         panel.PollMeasurement();
+        panel.PollStation();
         panel.Pulse(delta);
         frames++;
         if(Has("--assembly-test") || Has("--offline-test") || Has("--resume-test"))
@@ -316,6 +324,7 @@ public partial class Lab : Node3D
     {
         cancel?.Cancel();
         panel?.StopMeasurement();
+        panel?.StopStation();
         Session?.Dispose();
     }
 }
