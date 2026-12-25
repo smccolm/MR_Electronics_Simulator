@@ -8,12 +8,19 @@ Download **MRLab-windows-x64** from a successful [Workshop run](https://github.c
 
 ngspice is optional. For the independent simulation check, install a console build of [ngspice](https://ngspice.sourceforge.io/download.html) and ensure `ngspice` is on PATH before starting the app. If absent, the app still works with the analytical model and reports the unavailable verification.
 
+## Project files
+
+A normal launch opens or creates `user://LabA.mrlab` in Godot's application data directory. On Windows the default is `%APPDATA%\Godot\app_userdata\MR Electronics Simulator\LabA.mrlab`. Edits save automatically and preserve undo across launches. To open another existing file, use `MRLab.exe -- --lab-file "C:\Labs\first.mrlab"`. An explicit missing file is an error. To experiment without saving, launch with `-- --fault` and press J to reconnect the jumper.
+
+The package includes the CLI and MCP adapter in `tools`. See the [project walkthrough](https://github.com/smccolm/MR_Electronics_Simulator/blob/main/docs/projects.md) for creating projects, sharing a session with an assistant, searching and recovery.
+
 ## Try the circuit
 
-1. Start at B10. The load is connected. Drag on the graph and inspect OUT at 5 ms. Expect about 1.58 V and a final value of 2.5 V.
+1. On a new project start at B10. The load is connected. Drag on the graph and inspect OUT at 5 ms. Expect about 1.58 V and a final value of 2.5 V.
 2. Select the B11 hole or press J. The open jumper end isolates the load. The capacitor now charges toward 5 V. The dashed curve shows the other build.
 3. Press Z to undo. Rotate the board, separate the contacts and flip it to see the connected strips. These operations leave the electrical state alone.
-4. With ngspice available, press S to check the three samples against the ideal curve. A new edit invalidates these points. The verifier runs in a separate process with a ten-second deadline.
+4. Click **R1** above the schematic or press **1**. With R1 at 1.5 kΩ and R2 at 1 kΩ the output settles at 2 V, with a 6 ms time constant. Press **Z** to undo, even after restarting the app.
+5. With ngspice available, press S to check the three samples against the ideal curve. A new edit invalidates these points. The verifier runs in a separate process with a ten-second deadline.
 
 | Input | Action |
 | --- | --- |
@@ -22,6 +29,8 @@ ngspice is optional. For the independent simulation check, install a console bui
 | Show contacts / L, or drag the spacing control | Separate the metal strips from the deck |
 | Home | Restore the default camera and spacing |
 | B10 or B11, J | Place or move J1.1 |
+| R1, R2, C1 or keys 1, 2, 3 | Cycle through the kit values |
+| Save or Ctrl+S | Checkpoint the current project |
 | Z, Y or Shift+Z | Undo or redo |
 | Graph drag, left/right arrows | Position the time cursor |
 | C | Toggle comparison |
@@ -52,11 +61,11 @@ dotnet run --project src/Cli -- --fault --spice
 dotnet run --project src/Cli -- --fault --repair --spice
 ~~~
 
-JSON contains the before and after states, sample times in milliseconds, expected volts and optional solver evidence. Exit codes are 0 for success, 1 for out of tolerance, 2 for invalid arguments and 3 for solver failure. These are independent jobs. A shared live session and MCP adapter are planned in M1.
+JSON contains the before and after states, sample times in milliseconds, expected volts and optional solver evidence. Exit codes are 0 for success, 1 for out of tolerance, 2 for invalid arguments and 3 for solver failure. These legacy calculations start fresh. Use the CLI’s `project` command or MCP to share edits with Godot.
 
 ## Scope
 
-Only the documented RC fixture is editable. Moving J1 is constrained to two sockets. Contact separation is an inspection view of the breadboard. Free schematic drawing, a PCB editor, library persistence and the programmable computer are future milestones. No physical hardware is controlled.
+Only the documented RC fixture is editable. Moving J1 is constrained to two sockets. Contact separation is an inspection view of the breadboard. The scope and virtual breadboard show the assembled RC network. New logical instances and remapped intent are visible through the project commands. Free schematic drawing, a PCB editor, the large-scale library browser and the programmable computer are future milestones. No physical hardware is controlled.
 
 
 ## Render benchmark

@@ -1,4 +1,5 @@
 using Workshop.Core;
+using Workshop.Projects;
 using Workshop.Ngspice;
 using Xunit;
 
@@ -30,22 +31,25 @@ public class LabTests
     [Fact]
     public void StaleRepairCannotOverwriteHumanWork()
     {
-        var bench = new Bench();
-        var move = new LeadMove(0, Socket.B11);
-        var predicted = bench.Preview(move);
-        Assert.Equal(0, bench.Current.Revision);
-        Assert.Equal(predicted, bench.Apply(move));
-        Assert.False(predicted.Connected);
-        var repair = new LeadMove(1, Socket.B10);
-        Assert.True(bench.Preview(repair).Connected);
-        Assert.True(bench.Undo().Connected);
-        Assert.Throws<InvalidOperationException>(() => bench.Apply(repair));
-        Assert.Equal(2, bench.Current.Revision);
-        Assert.Equal("OPEN_LOAD", bench.Redo().Diagnosis);
-        Assert.Equal(3, bench.Apply(new(3, Socket.B11)).Revision);
-        Assert.Equal("MATCH", bench.Apply(new(3, Socket.B10)).Diagnosis);
-        Assert.False(bench.CanRedo);
-        Assert.Equal(4, bench.Current.Revision);
+        var bench = new Session(Session.New(new(Operation.Create)));
+        Request Move(string id,string hole) => new(Operation.Apply,bench.Revision,id,
+            [new(Change.Move,"J1",Text:hole,Member:"J1.1")],bench.Id);
+        var move=Move("human","B11");
+        var predicted=bench.Dispatch(move with { Operation=Operation.Preview });
+        Assert.Equal(0,bench.Revision);
+        Assert.Equal(predicted.Build! with { Revision=1 },bench.Dispatch(move).Build);
+        Assert.False(predicted.Build!.Connected);
+        var repair=Move("assistant","B10");
+        Assert.True(bench.Dispatch(repair with { Operation=Operation.Preview }).Build!.Connected);
+        Assert.True(bench.Dispatch(new(Operation.Undo,1,"undo",ProjectId:bench.Id)).Build!.Connected);
+        Assert.Equal("REVISION_CONFLICT",bench.Dispatch(repair).Code);
+        Assert.Equal(2,bench.Revision);
+        Assert.Equal("OPEN_LOAD",bench.Dispatch(new(Operation.Redo,2,"redo",ProjectId:bench.Id)).Build!.Diagnosis);
+        Assert.Equal(3,bench.Revision);
+        var fixedLead=bench.Dispatch(Move("revised","B10"));
+        Assert.Equal("MATCH",fixedLead.Build!.Diagnosis);
+        Assert.False(fixedLead.CanRedo);
+        Assert.Equal(4,bench.Revision);
     }
 
     [Fact]
@@ -80,7 +84,8 @@ public class LabTests
     public async Task TimeoutStopsSolverAndLeavesDesignUsable()
     {
         if (!OperatingSystem.IsLinux()) return;
-        var bench = new Bench();
+        var bench = new Session(Session.New(new(Operation.Create)));
+        Build Current() => bench.Dispatch(new(Operation.Inspect)).Build!;
         // The fake executable stalls indefinitely; the worker must reap it.
         var dir = Directory.CreateTempSubdirectory();
         try
@@ -89,9 +94,10 @@ public class LabTests
             await File.WriteAllTextAsync(stub, "#!/bin/sh\nexec sleep 60\n");
             File.SetUnixFileMode(stub, UnixFileMode.UserRead | UnixFileMode.UserExecute);
             await Assert.ThrowsAsync<TimeoutException>(() =>
-                Transient.RunAsync(bench.Current, TimeSpan.FromMilliseconds(250), program: stub));
-            Assert.Equal(new Build(0, Socket.B10), bench.Current);
-            Assert.Equal(1, bench.Apply(new(0, Socket.B11)).Revision);
+                Transient.RunAsync(Current(), TimeSpan.FromMilliseconds(250), program: stub));
+            Assert.Equal(new Build(0, Socket.B10), Current());
+            Assert.Equal(1,bench.Dispatch(new(Operation.Apply,0,"move",
+                [new(Change.Move,"J1",Text:"B11",Member:"J1.1")],bench.Id)).Revision);
         }
         finally { dir.Delete(true); }
     }

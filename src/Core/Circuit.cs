@@ -9,7 +9,7 @@ public sealed class DomainError(string code, string? detail = null)
     public string Code { get; } = code;
 }
 
-// Stored in nanometres. Mirror the package-local X coordinate before the
+// Stored in nanometres. Flip package-local X and Z before the
 // quarter-turn rotation. Never reconstruct engineering data from a camera.
 public readonly record struct Pose(long Xnm, long Ynm, long Znm, int Turns = 0, bool Back = false)
 {

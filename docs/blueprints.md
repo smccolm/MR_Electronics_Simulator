@@ -2,6 +2,8 @@
 
 [Overview](../README.md) · [Architecture](architecture.md) · [Worked examples](labs.md)
 
+The [M1 project guide](projects.md) describes today's single-file journal, named ports, overrides, forks and pinned upgrades. The following design also covers later library and distribution work.
+
 ## Blueprint behavior
 
 A project is the learner's working environment. A blueprint is a reusable, versioned design with named ports and a defined behavior. An instance places a particular revision of that design in a project. An implementation records how it was built. An experiment records how it was tested.

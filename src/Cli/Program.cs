@@ -40,11 +40,19 @@ if (args.Contains("--help"))
     return 0;
 }
 
-var bench = new Bench();
-if (args.Contains("--fault")) bench.Apply(new(bench.Current.Revision, Socket.B11));
-var before = bench.Current;
-if (args.Contains("--repair")) bench.Apply(new(before.Revision, Socket.B10));
-var build = bench.Current;
+var bench = new Session(Session.New(new(Operation.Create)));
+Build Measure() => bench.Dispatch(new(Operation.Inspect)).Build!;
+void Move(Socket to)
+{
+    if (Measure().Lead==to) return;
+    var result=bench.Dispatch(new(Operation.Apply,bench.Revision,Guid.NewGuid().ToString(),
+        [new(Change.Move,"J1",Text:to.ToString(),Member:"J1.1")],bench.Id));
+    if (!result.Ok) throw new DomainError(result.Code);
+}
+if (args.Contains("--fault")) Move(Socket.B11);
+var before = Measure();
+if (args.Contains("--repair")) Move(Socket.B10);
+var build = Measure();
 double[] timesMs = [5, 10, 50];
 double[] expectedVolts = timesMs.Select(build.Response.At).ToArray();
 try

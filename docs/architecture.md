@@ -99,13 +99,13 @@ The coordinator compiles an immutable snapshot. Workers own native solver or too
 
 ## Planned repository layout
 
-The first bench implements Core, GodotClient, Cli, the ngspice worker, tests and an RC fixture. The remaining boundaries are planned as their responsibilities grow. See [current build evidence](m0-results.md).
+The bench implements Core, Projects, Catalogue, GodotClient, Cli, Mcp, the ngspice worker, tests and an RC fixture. Remaining boundaries are planned as their responsibilities grow. See [project design](projects.md) and [current evidence](m1-results.md).
 
 ~~~text
 src/
   Core/                Domain, units, constraints and connectivity
-  Projects/            Persistence, migration and catalogue
-  Application/         Session, commands, queries and undo
+  Projects/            Session, command history, pipes, storage and migration
+  Catalogue/           Disposable SQLite FTS5 index
   Simulation/          Time, run manifests and worker contracts
   GodotClient/         Scenes, drawing, instruments and input
   Cli/                 Headless operations

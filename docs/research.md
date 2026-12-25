@@ -4,6 +4,13 @@
 
 **Review date · 25 December 2026.** The links below document upstream capabilities and precedents. The initial review preceded implementation. The [first technical results](m0-results.md) document the subsequently tested subset. Stable and latest documentation links can change. Capture the release identifier, matching versioned documentation and test results when a dependency is pinned.
 
+## M1 dependency check · 25 December 2026
+
+The [M1 acceptance run](m1-results.md) exercises these published versions in the project. Its CLI, inspector and MCP client start from the same R1 value and produce the same graph. The earlier standalone CLI could only create a fresh calculation on each invocation.
+
+- [ModelContextProtocol 2.5.0](https://www.nuget.org/packages/ModelContextProtocol/2.5.0) supplies standard I/O transport, negotiation and tool discovery. The [tagged builder implementation](https://github.com/modelcontextprotocol/csharp-sdk/blob/v2.5.0/src/ModelContextProtocol/McpServerBuilderExtensions.cs) constructs tool targets via dependency injection. Registering only a finished instance while using generic discovery allowed the handshake but failed on invocation. Register the bound project location, test an actual call and supply the project serializer to generate the edit schema. Keep the host independent of Godot.
+- [Microsoft.Data.Sqlite 10.0.16](https://www.nuget.org/packages/Microsoft.Data.Sqlite/10.0.16) supplies the CLI database. The [FTS5 query syntax](https://sqlite.org/fts5.html#full_text_query_syntax) supports quoted phrases. Bind the escaped phrase as data. Verify indexing, deletion, reconstruction and a failed rebuild against the same projects. Revisit tokenization and benchmark a large corpus in M7.
+
 ## Application and authoring
 
 | Evidence | Implication | Check during implementation |

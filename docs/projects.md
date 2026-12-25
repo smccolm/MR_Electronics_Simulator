@@ -1,0 +1,133 @@
+# A shared workshop project
+
+[Run Lab A](getting-started.md) · [M1 checks](m1-results.md) · [Longer-term automation](automation.md)
+
+## Try a live edit
+
+The Windows archive contains the app and both automation programs. Open PowerShell in the extracted folder. This example creates a new project in the current directory. Choose an unused filename. Existing projects are protected.
+
+~~~powershell
+$lab = Join-Path (Get-Location) 'First.mrlab'
+$cli = Join-Path (Get-Location) 'tools\cli\Cli.exe'
+function Invoke-LabRequest($Request) {
+    $Request | ConvertTo-Json -Depth 12 -Compress | & $cli project $lab | ConvertFrom-Json
+}
+$first = Invoke-LabRequest @{ operation='create'; title='First filter'; tags=@('RC','demo'); source='My bench' }
+$first.build
+.\MRLab.exe -- --lab-file "$lab"
+~~~
+
+In the workshop press **1** once. R1 changes from 1 kΩ to 1.5 kΩ. Leave the workshop open. Read the updated revision and preview the effect of disconnecting the load.
+
+~~~powershell
+$now = Invoke-LabRequest @{ operation='inspect' }
+$now.build.response
+$move = @{
+    operation='preview'
+    projectId=$now.projectId
+    baseRevision=$now.revision
+    edits=@(@{kind='move'; target='J1'; member='J1.1'; text='B11'})
+}
+$trial = Invoke-LabRequest $move
+$trial.comparison.findings
+$trial.build.response
+~~~
+
+The preview reports an open connection. Godot still shows B10. To commit the change, submit the same edits and expected revision with a unique request ID.
+
+~~~powershell
+$move.operation = 'apply'
+$move.requestId = [guid]::NewGuid().ToString()
+$updated = Invoke-LabRequest $move
+$updated.code
+~~~
+
+Undo in Godot with **Z**. Repeat the exact apply request to retrieve its original receipt. Inspect again to see the actual head. A fresh ID with the old base revision returns `REVISION_CONFLICT`. Re-read the head before proposing a revised operation.
+
+From a checkout, use `dotnet run --project src/Cli -- project FILE.mrlab` and send one JSON object on stdin. The optional next argument can supply the JSON instead. The CLI prints one JSON reply. Exit status 0 means success and 2 means rejection. The old standalone `--spice` examples are separate.
+
+## Attach an MCP client
+
+Start the stdio adapter from your MCP client. Substitute absolute paths for the two examples. An existing project must have the same path in Godot and the MCP configuration. The client can also create a new file at its configured path. The tools have no path parameter and do not launch Godot. There is no network listener or persistent service to install.
+
+~~~json
+{
+  "mcpServers": {
+    "electronics": {
+      "command": "C:\\Lab\\tools\\mcp\\Mcp.exe",
+      "args": ["--file", "C:\\Lab\\First.mrlab"]
+    }
+  }
+}
+~~~
+
+From source after a Debug build, use `dotnet` as the command, followed by the absolute path to `src/Mcp/bin/Debug/net10.0/Mcp.dll`, then the same file arguments. Use stderr for diagnostics. Stdout carries protocol messages.
+
+| MCP tool | Arguments | CLI operation |
+| --- | --- | --- |
+| `project_create` | Optional title, tags array and source | `create` |
+| `project_inspect` | None | `inspect` |
+| `project_compare` | None | `compare` |
+| `project_edit` | projectId, baseRevision, requestId, edits array and optional preview, which defaults to true | `preview` or `apply` with an edits array |
+| `project_undo`, `project_redo` | projectId, baseRevision, requestId | `undo`, `redo` |
+| `project_save` | projectId, baseRevision | `save` |
+| `project_replay` | atRevision | `replay` |
+
+Try asking an assistant to inspect the revision, preview R2 at 2.2 kΩ and explain the change in final voltage. Give it permission to apply the change, then undo that group from the bench. An example `project_edit` argument object follows. Replace the sample project ID and revision.
+
+~~~json
+{
+  "projectId": "388b89cf-b33f-43e9-a6e5-465d4cb38620",
+  "baseRevision": 1,
+  "requestId": "experiment-42",
+  "edits": [{"kind":"set","target":"R2","unit":"ohm","value":2200}],
+  "preview": true
+}
+~~~
+
+## Edit reference
+
+An accepted batch of 1 to 128 edits makes one revision. Every item needs a kind and target. Target IDs are case-sensitive. IDs start with an ASCII letter and contain at most 48 letters, digits, underscores or hyphens. Pin names add a dot and pin number. A revision belongs to a project UUID. Changing a label leaves references intact. Distances in the package transform are integer nanometres. Back placement reverses local X and Z, then rotates by quarter turns about Z before translation. Moving the camera never enters the journal.
+
+| Kind | Target and additional fields |
+| --- | --- |
+| `set` | R1 or R2 with `unit` of `ohm` and `value` of 1000, 1500, 2000, 2200, 3300 or 4700. C1 uses `uF` and 4.7, 10, 22 or 47 |
+| `rename` | Part ID and new display label in `text` |
+| `rewire` | Part ID, pin ID in `member` and intended net ID in `text`. Use a fresh name to split or an existing one to merge. Inspect `remaps` |
+| `move` | J1 with `member` of `J1.1` and `text` of B10 or B11. Changes assembly only |
+| `unresolved` | New ID, description in `text`, intended net in `member`. Adds a one-terminal placeholder and reports the absent model and contact |
+| `lock`, `unlock` | Part or instance ID. A lock blocks direct changes until explicitly unlocked or undone |
+| `extract` | Blueprint ID, integer version starting at 1, selection of top-level part IDs and ports mapping boundary names to nets. Optional title in text, source and array of pinned dependencies |
+| `fork` | New blueprint ID and original `definition` such as `load@1`. The fork records its origin |
+| `place` | New instance ID, pinned definition and port-to-parent-net bindings |
+| `override` | Instance ID, member part ID, value and unit |
+| `upgrade` | Instance ID and newer definition of the same family with compatible port names. Preserve supported overrides |
+
+### Make two independent copies
+
+Use this array as `edits` on a new project. Extraction leaves the original intact. Every net shared with an unselected part has exactly one named port. These two copies share a definition. The second uses a different load resistance and a different parent signal.
+
+~~~json
+[
+  {"kind":"extract","target":"load","version":1,"text":"Shunt load","selection":["R2","C1"],"ports":{"input":"out","return":"gnd"},"source":"My RC exercise"},
+  {"kind":"place","target":"X1","definition":"load@1","ports":{"input":"out","return":"gnd"}},
+  {"kind":"place","target":"X2","definition":"load@1","ports":{"input":"second","return":"gnd"}},
+  {"kind":"override","target":"X2","member":"R2","value":2200,"unit":"ohm"}
+]
+~~~
+
+Check `circuit.instances` and `comparison.intended`. The two input pins are `X1/R2.1` and `X2/R2.1`. Internal nets are instance-qualified too. The pins have no breadboard placements yet, so comparison reports `UNMAPPED`. Only the assembled RC circuit drives the scope and ngspice. Logical copies, additional intended wiring and unresolved parts do not acquire a physical model automatically. M1 stores pinned dependency references and checks for cycles. A graphical hierarchy editor and simulation of arbitrary networks come later.
+
+## Persistence and recovery
+
+The portable source is one UTF-8 `.mrlab` file. Schema 2 contains a project UUID, title, tags, source and accepted operations from the fixed Lab A starting state. Replaying reconstructs every revision and undo boundary. Save a copy to preserve private experiments before sharing. The file includes earlier edits even after undo. Schema 1 held the identity, title and jumper position. Reading migrates in memory and the next successful save writes schema 2. Future schemas fail closed.
+
+Godot holds an exclusive lease on the adjacent `.lock` file and exposes a same-user named pipe. The lock file may remain on disk after exit. Ownership depends on the open handle. With Godot closed each CLI or MCP request briefly acquires that lease. Use a single canonical path on a local filesystem. External text edits, file aliases, network shares and concurrent sync clients are outside this coordination scheme.
+
+Edits validate against the displayed project and revision. A write flushes a temporary file beside the target and replaces the primary before publishing the new state. The previous file becomes `.bak`. The last successful save may have the same revision as the primary. A failed save leaves the session unchanged. To recover a missing or invalid primary, close the app, preserve a copy of damaged data and pass `{"operation":"recover"}` to the CLI. Recovery validates the backup, refuses to replace a valid or future-schema primary and retains the backup. An interrupted save can leave an unused temporary file. Filesystem replacement does not guarantee survival of every power loss.
+
+Use a fresh request ID for each apply, undo or redo. After a lost response or `BUSY`, retry the identical request including its ID. Using that ID for a different payload gives `REQUEST_ID_REUSED`. Replay reads a historical snapshot without moving the head. New edits after undo clear redo, while older revisions remain readable.
+
+## Search the catalogue
+
+Run `Cli.exe index DIRECTORY`, then `Cli.exe search DIRECTORY filter`. The index covers immediate `.mrlab` files and their blueprint versions. Titles, tags and source text are searchable as literal FTS5 phrases. Search returns up to 100 hits. The hidden `.mr-catalogue.sqlite` file is disposable. Rebuild it after edits or restores. The rebuild validates every journal in a temporary database before replacing the old index. Deleting the index never deletes a project.

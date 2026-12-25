@@ -45,4 +45,4 @@ The hosted runner used Mesa llvmpipe (LLVM 20.1.2), software OpenGL at 1440 × 9
 
 Keep the solver as a child process with generated netlists and captured stdout/stderr. The main thread consumes revision-bound results without waiting on a running process. The fixture has no general netlist importer or arbitrary user scripts. Future live instrumentation requires bounded streaming and stronger process isolation.
 
-M0 proves the minimum interaction and solver paths. It does not qualify physical safety, arbitrary circuits, interactive Windows graphics performance or a complete editor. M1 should generalize the current two-state model into stable project identities, contact graphs, saved revisions, a single-writer session and local MCP access. Retain this exercise as a regression test.
+M0 proves the minimum interaction and solver paths. It does not qualify physical safety, arbitrary circuits, interactive Windows graphics performance or a complete editor. [M1](m1-results.md) extends the two-state model with stable project identities, contact graphs, saved revisions, a single-writer session and local MCP access. This exercise remains a regression test.

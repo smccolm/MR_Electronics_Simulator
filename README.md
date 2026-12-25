@@ -2,13 +2,13 @@
 
 **A virtual electronics workshop for learning by building.** Draw a circuit, assemble it on a breadboard, probe it, find a fault and save the working design as a reusable blueprint. The long-term goal is to build a computer from those blueprints, then write and debug software on it.
 
-**First playable experiment · Lab A**. Move a jumper, compare the measured and expected RC response and inspect the underside of a breadboard. This is a working Godot 4.8 .NET prototype with one constrained circuit. General schematic authoring, project storage, the complete blueprint library and live MCP control are upcoming.
+**Lab A · shared projects and undo.** In the Godot 4.8 .NET workshop you can move a jumper, change three component values and see how they affect the scope. Save and reopen the project, compare the wiring to the design, or ask an assistant to preview and undo an edit while the bench stays open. The first circuit is a loaded RC network. Freehand drawing is next on the roadmap.
 
-[Run Lab A](docs/getting-started.md) · [Windows builds and CI](https://github.com/smccolm/MR_Electronics_Simulator/actions/workflows/bench.yml) · [Engineering evidence](docs/m0-results.md)
+[Run Lab A](docs/getting-started.md) · [Windows builds and CI](https://github.com/smccolm/MR_Electronics_Simulator/actions/workflows/bench.yml) · [Projects and MCP](docs/projects.md) · [M1 results](docs/m1-results.md)
 
 ![Running Godot Lab A with a 3D breadboard, two-channel scope, schematic and three independent solver samples](docs/figures/rc-bench.jpg)
 
-Press **J** to move the orange jumper to B11. The lower resistor disconnects from the output, the time constant doubles and the capacitor charges toward 5 V. Press **Z** to undo. The colored curve is analytical. The white rings are independent ngspice samples when the optional solver is available.
+On a new bench, press **1** to change R1 from 1 kΩ to 1.5 kΩ. The final voltage falls from 2.5 V to 2 V. Press **Z** to restore R1, then **J** to move the orange jumper to B11. The lower resistor disconnects from the output, the time constant doubles and the capacitor charges toward 5 V. Press **Z** to undo. The colored curve is analytical. The white rings are independent ngspice samples when the optional solver is available.
 
 [Development roadmap](ROADMAP.md) · [First build](docs/labs.md#rc-bench) · [Architecture](docs/architecture.md) · [AI and automation](docs/automation.md)
 
@@ -40,6 +40,7 @@ The reward is a circuit you understand and can reuse. All tools are available fr
 | [Product and learning experience](docs/product.md) | Who is this for, what should it feel like and how does a learner progress? |
 | [Editors and workshop](docs/workspaces.md) | How do drawing, assembly, placement, layers, cameras and probes interact? |
 | [Architecture and engine decision](docs/architecture.md) | Why Godot and C#, where does authoritative state live and what can run without a window? |
+| [Working project commands](docs/projects.md) | How do I connect an assistant, preview edits, save a blueprint and recover a file? |
 | [Projects and blueprint library](docs/blueprints.md) | How do we save, find, adapt and safely upgrade thousands of reusable circuits? |
 | [AI and automation](docs/automation.md) | How can a human and an assistant edit the same bench without losing work? |
 | [Simulation, instruments and programming](docs/simulation.md) | How do we handle electrical time, logic, waveforms, firmware and a home-built CPU? |
@@ -52,7 +53,7 @@ The reward is a circuit you understand and can reuse. All tools are available fr
 
 The first end-to-end demonstration is a **loaded resistor–capacitor circuit with a misplaced jumper**. It exercises schematic drafting, a 3D breadboard, analog simulation, a two-channel scope, AI-assisted diagnosis, undo and blueprint replay. It is deliberately small enough to check by hand. The next reference build connects a four-gate XOR circuit to its package pins and PCB layers.
 
-See the [M0 results](docs/m0-results.md) and the [next engineering work](ROADMAP.md#m1). The roadmap defines delivery order and acceptance tests. It makes no release-date promises. Hardware control, industrial manufacturing validation and arbitrary processor emulation are outside the first release.
+See the [M0 results](docs/m0-results.md) and the [M1 results](docs/m1-results.md) before the [freehand editor](ROADMAP.md#m2). The roadmap defines delivery order and acceptance tests. It makes no release-date promises. Hardware control, industrial manufacturing validation and arbitrary processor emulation are outside the first release.
 
 ## Reading the plan
 

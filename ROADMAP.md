@@ -2,7 +2,7 @@
 
 [Project overview](README.md) · [Acceptance suite](docs/verification.md) · [Reference circuits](docs/labs.md)
 
-**Baseline · 25 December 2026.** Godot is decided. A working M0 bench is available in [getting started](docs/getting-started.md). Milestones describe observable outcomes and dependencies. A later phase can have an early experiment, but an experiment alone does not complete that phase. Checked items refer to the scope in [M0 results](docs/m0-results.md). Production GPU performance and desktop interaction budgets still need measurement on physical hardware.
+**Baseline · 25 December 2026.** Godot is decided. The M1 project bench is available in [getting started](docs/getting-started.md). Milestones describe observable outcomes and dependencies. A later phase can have an early experiment, but an experiment alone does not complete that phase. Checked items refer to the scope in [M0 results](docs/m0-results.md) and [M1 results](docs/m1-results.md). Production GPU performance and desktop interaction budgets still need measurement on physical hardware.
 
 ## Delivery map
 
@@ -48,12 +48,14 @@ A milestone closes when its exit demonstration works from a clean checkout with 
 <a id="m1"></a>
 ## M1 · Own the circuit and its history
 
-- [ ] **1.1** Define stable IDs for projects, revisions, blueprints, instances, pins, nets, physical contacts and instruments. Choose integer distance units, explicit electrical units and package transforms.
-- [ ] **1.2** Implement a small component set with terminals, models and editable values. Build the intended connectivity graph separately from physical contacts. Represent unresolved parts explicitly.
-- [ ] **1.3** Establish a single session owner, typed commands and queries, expected revisions, batch previews, locks, idempotent retries and grouped undo/redo.
-- [ ] **1.4** Implement portable project saving, atomic replacement, last-good recovery, a schema version and the first migration test. Index titles, tags and provenance in a disposable SQLite catalogue.
-- [ ] **1.5** Extract a selected subcircuit into a blueprint with named ports. Place it twice, distinguish instance state, pin its dependency version and reject a recursive dependency.
-- [ ] **1.6** Expose create, inspect, edit, compare, save and replay through a CLI and a local MCP adapter. Wire one Godot inspector to the same commands.
+[Try the workflow](docs/projects.md) · [Review the acceptance run and limits](docs/m1-results.md)
+
+- [x] **1.1** Define stable IDs for projects, revisions, blueprints, instances, pins, nets, physical contacts and instruments. Choose integer distance units, explicit electrical units and package transforms.
+- [x] **1.2** Implement a small component set with terminals, models and editable values. Build the intended connectivity graph separately from physical contacts. Represent unresolved parts explicitly.
+- [x] **1.3** Establish a single session owner, typed commands and queries, expected revisions, batch previews, locks, idempotent retries and grouped undo/redo.
+- [x] **1.4** Implement portable project saving, atomic replacement, last-good recovery, a schema version and the first migration test. Index titles, tags and provenance in a disposable SQLite catalogue.
+- [x] **1.5** Extract a selected subcircuit into a blueprint with named ports. Place it twice, distinguish instance state, pin its dependency version and reject a recursive dependency.
+- [x] **1.6** Expose create, inspect, edit, compare, save and replay through a CLI and a local MCP adapter. Wire one Godot inspector to the same commands.
 
 **Exit** — Create the RC fixture headlessly, save and reopen it in Godot, edit one value and undo it through MCP. Rebuilding the index preserves the design. A stale change cannot overwrite a newer user edit. Verify [CORE, API, SAVE and LIB](docs/verification.md#acceptance).
 
