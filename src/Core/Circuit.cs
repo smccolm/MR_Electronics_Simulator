@@ -47,6 +47,9 @@ public sealed record Circuit(
     public Sheet Drawing { get; init; } = Sheet.Empty;
     public Placement Board { get; init; } = Placement.Empty;
     public SavedBuild? ExerciseCopy { get; init; }
+    public LogicPage? Digital { get; init; }
+    public ImmutableSortedDictionary<string,LogicBlock> LogicLibrary { get; init; } =
+        ImmutableSortedDictionary.Create<string,LogicBlock>(StringComparer.Ordinal);
 
     public static readonly ImmutableArray<Instrument> Instruments = [
         new("scope.ch1","V1.1","V1.2"), new("scope.ch2","C1.1","V1.2")];

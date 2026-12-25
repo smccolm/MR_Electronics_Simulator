@@ -16,9 +16,10 @@ for line in data:
     if not changes or changes[-1][1]!=state:
         changes.append((round(t*1e9,4),state))
 print("XSPICE_ADC_NS",changes,flush=True)
-expected=[(0,"0"),(1801,"X"),(3000,"1"),(6001,"X"),(7200,"0"),
-          (10002,"X"),(10004,"1"),(10029,"X"),(10031,"0")]
+# Threshold crossings of the continuous PWL stimulus plus the explicit 1 ns ADC delay.
+expected=[(0,"0"),(1801,"X"),(3001,"1"),(6001,"X"),(7201,"0"),
+          (10002.6,"X"),(10005,"1"),(10029,"X"),(10031.4,"0")]
 assert len(changes)==len(expected),changes
 for (t,s),(want,bit) in zip(changes,expected):
-    assert s==bit and abs(t-want)<=1.1,(t,s,want,bit)
+    assert s==bit and abs(t-want)<=0.51,(t,s,want,bit)
 print("XSPICE_BRIDGE_OK")
