@@ -2,9 +2,15 @@
 
 **A virtual electronics workshop for learning by building.** Draw a circuit, assemble it on a breadboard, probe it, find a fault and save the working design as a reusable blueprint. The long-term goal is to build a computer from those blueprints, then write and debug software on it.
 
-**M2 · Draw and measure.** In Godot, press **Tab** to open a grid, place components and wire them together. Attach two probes and a reference, then press **F5** to run the built-in RC solver. Press **F6** for an independent ngspice check when installed. A CLI and local MCP server use the same project history. The drawing and the original 3D teaching bench are separate targets until M3.
+**M3 · Draw it, build it and find the fault.** Draw a circuit or start with Lab A. Switch between the schematic and a 420-socket 3D breadboard with **Tab**. Place the parts yourself or preview a layout. The scope reads the contacts you actually wired. A misplaced jumper stays where you put it until you move it or accept a repair.
 
-[Run Lab A](docs/getting-started.md) · [Windows builds and CI](https://github.com/smccolm/MR_Electronics_Simulator/actions/workflows/bench.yml) · [Projects and MCP](docs/projects.md) · [Drawing guide](docs/drawing.md) · [M2 evidence](docs/m2-results.md)
+[Run the Windows build](docs/getting-started.md) · [Assembly guide](docs/assembly.md) · [Drawing guide](docs/drawing.md) · [Projects and MCP](docs/projects.md) · [M3 evidence](docs/m3-results.md) · [Builds and CI](https://github.com/smccolm/MR_Electronics_Simulator/actions/workflows/bench.yml)
+
+![Working 3D breadboard and measured response of the loaded RC circuit](docs/figures/assembly.jpg)
+
+**Try it.** On a fresh bench choose **Start Lab A → Apply all → Run build**. Channel B settles at 2.5 V. In **Plan**, drag J1 from B10 to B11 and run again. What stopped drawing current? Press **Tab** and run the schematic to compare. Save the faulty assembly as an exercise, lock the parts you want to keep, then preview a repair.
+
+## Draw and measure
 
 ![RC circuit drawn through the Godot input path with a measured step response and DC meter](docs/figures/schematic.jpg)
 
@@ -14,7 +20,7 @@
 
 ![Running Godot Lab A with a 3D breadboard, two-channel scope, schematic and three independent solver samples](docs/figures/rc-bench.jpg)
 
-On a new bench, press **1** to change R1 from 1 kΩ to 1.5 kΩ. The final voltage falls from 2.5 V to 2 V. Press **Z** to restore R1, then **J** to move the orange jumper to B11. The lower resistor disconnects from the output, the time constant doubles and the capacitor charges toward 5 V. Press **Z** to undo. The colored curve is analytical. The white rings are independent ngspice samples when the optional solver is available.
+For the original fixed demonstration only, launch with `-- --legacy` and press **1** to change R1 from 1 kΩ to 1.5 kΩ. The final voltage falls from 2.5 V to 2 V. Press **Z** to restore R1, then **J** to move the orange jumper to B11. The lower resistor disconnects from the output, the time constant doubles and the capacitor charges toward 5 V. Press **Z** to undo. The colored curve is analytical. The white rings are independent ngspice samples when the optional solver is available.
 
 [Development roadmap](ROADMAP.md) · [First build](docs/labs.md#rc-bench) · [Architecture](docs/architecture.md) · [AI and automation](docs/automation.md)
 
@@ -55,11 +61,11 @@ The reward is a circuit you understand and can reuse. All tools are available fr
 | [Technology review](docs/research.md) | Which capabilities already exist, what are their limits and what do we need to build? |
 | [Development roadmap](ROADMAP.md) | What ships together, what depends on what and when is a milestone complete? |
 
-## Where development starts
+## Development status
 
 The first end-to-end demonstration is a **loaded resistor–capacitor circuit with a misplaced jumper**. It exercises schematic drafting, a 3D breadboard, analog simulation, a two-channel scope, AI-assisted diagnosis, undo and blueprint replay. It is deliberately small enough to check by hand. The next reference build connects a four-gate XOR circuit to its package pins and PCB layers.
 
-See [M0](docs/m0-results.md), [M1](docs/m1-results.md) and [M2](docs/m2-results.md) for completed work. [Editable 3D assembly](ROADMAP.md#m3) comes next. The roadmap defines delivery order and acceptance tests. It makes no release-date promises. Hardware control, industrial manufacturing validation and arbitrary processor emulation are outside the first release.
+See [M0](docs/m0-results.md), [M1](docs/m1-results.md), [M2](docs/m2-results.md) and [M3](docs/m3-results.md) for completed work. [M4](ROADMAP.md#m4) expands the instruments and repeatable investigations. The roadmap defines delivery order and acceptance tests. It makes no release-date promises. Hardware control, industrial manufacturing validation and arbitrary processor emulation are outside the first release.
 
 ## Reading the plan
 

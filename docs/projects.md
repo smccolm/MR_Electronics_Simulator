@@ -2,9 +2,9 @@
 
 [Run Lab A](getting-started.md) · [M1 checks](m1-results.md) · [Longer-term automation](automation.md)
 
-For the **Schematic** tab, see the [drawing and measurement API](drawing.md#automation). Both workspaces share a revision and history. The commands below target the original 3D exercise.
+For the editable workshop, start with [assembly commands](assembly.md#automation) and the [schematic API](drawing.md#automation). Both workspaces share a revision and history. The first example below still targets the original M1 exercise.
 
-## Try a live edit
+## Try a live edit on the legacy fixture
 
 The Windows archive contains the app and both automation programs. Open PowerShell in the extracted folder. This example creates a new project in the current directory. Choose an unused filename. Existing projects are protected.
 
@@ -16,7 +16,7 @@ function Invoke-LabRequest($Request) {
 }
 $first = Invoke-LabRequest @{ operation='create'; title='First filter'; tags=@('RC','demo'); source='My bench' }
 $first.build
-.\MRLab.exe -- --lab-file "$lab"
+.\MRLab.exe -- --legacy --lab-file "$lab"
 ~~~
 
 In the workshop press **1** once. R1 changes from 1 kΩ to 1.5 kΩ. Leave the workshop open. Read the updated revision and preview the effect of disconnecting the load.
@@ -76,6 +76,9 @@ From source after a Debug build, use `dotnet` as the command, followed by the ab
 | `project_replay` | atRevision | `replay` |
 | `schematic_example` | None | Returns a reusable edit array |
 | `schematic_measure` | Optional revision, spice, threshold and save | `measure` |
+| `assembly_measure` | Same options, uses the physical clips | `measure --assembly` |
+| `assembly_plan` | Project ID and base revision | `plan` |
+| `assembly_view` | Project ID, base revision and camera | `orient` |
 
 Try asking an assistant to inspect the revision, preview R2 at 2.2 kΩ and explain the change in final voltage. Give it permission to apply the change, then undo that group from the bench. An example `project_edit` argument object follows. Replace the sample project ID and revision.
 
@@ -90,6 +93,8 @@ Try asking an assistant to inspect the revision, preview R2 at 2.2 kΩ and expla
 ~~~
 
 ## Edit reference
+
+See [physical edits](assembly.md#physical-edits) to place a symbol, wire sockets, attach a clip, lock a part or save an exercise. The original `move` and `lock` commands below belong to the legacy model.
 
 An accepted batch of 1 to 128 edits makes one revision. Every item needs a kind and target. Target IDs are case-sensitive. IDs start with an ASCII letter and contain at most 48 letters, digits, underscores or hyphens. Pin names add a dot and pin number. A revision belongs to a project UUID. Changing a label leaves references intact. Distances in the package transform are integer nanometres. Back placement reverses local X and Z, then rotates by quarter turns about Z before translation. Moving the camera never enters the journal.
 
@@ -120,11 +125,11 @@ Use this array as `edits` on a new project. Extraction leaves the original intac
 ]
 ~~~
 
-Check `circuit.instances` and `comparison.intended`. The two input pins are `X1/R2.1` and `X2/R2.1`. Internal nets are instance-qualified too. The pins have no breadboard placements yet, so comparison reports `UNMAPPED`. The Bench scope and verifier measure the assembled RC circuit. The Schematic tab can place compatible definitions as blocks and measure them independently. Logical copies, additional intended wiring and unresolved parts do not acquire a physical model automatically. M1 stores pinned dependency references and checks for cycles. A graphical hierarchy editor and simulation of arbitrary networks come later.
+Check `circuit.instances` and `comparison.intended`. The two input pins are `X1/R2.1` and `X2/R2.1`. Internal nets are instance-qualified too. The pins have no breadboard placements yet, so comparison reports `UNMAPPED`. The legacy scope and verifier measure the original RC circuit. The Schematic tab can place compatible definitions as blocks and measure them independently. Logical copies, additional intended wiring and unresolved parts do not acquire a physical model automatically. M1 stores pinned dependency references and checks for cycles. A graphical hierarchy editor and simulation of arbitrary networks come later.
 
 ## Persistence and recovery
 
-The portable source is one UTF-8 `.mrlab` file. Schema 3 records a project UUID, title, tags, source and accepted operations from Lab A and its initially empty drawing. Replaying reconstructs every revision and undo boundary. Save a copy to preserve private experiments before sharing. The file includes earlier edits even after undo. Schema 1 held the identity, title and jumper position. Schema 2 held the M1 bench journal. Both versions migrate in memory and the next successful write saves schema 3. Keep a copy before upgrading if you need to return to an older build. Future schemas fail closed.
+The portable source is one UTF-8 `.mrlab` file. Schema 4 records a project UUID, title, tags, source, camera and accepted operations from Lab A and its initially empty drawing and assembly. Camera changes persist independently of electrical history. Replaying reconstructs every revision and undo boundary. Save a copy to preserve private experiments before sharing. The file includes earlier edits even after undo. Schema 1 held the identity, title and jumper position. Schema 2 held the M1 bench journal. Schema 3 added the M2 drawing. All three earlier versions migrate in memory and the next successful write saves schema 4. Keep a copy before upgrading if you need to return to an older build. Future schemas fail closed.
 
 Godot holds an exclusive lease on the adjacent `.lock` file and exposes a same-user named pipe. The lock file may remain on disk after exit. Ownership depends on the open handle. With Godot closed each CLI or MCP request briefly acquires that lease. Use a single canonical path on a local filesystem. External text edits, file aliases, network shares and concurrent sync clients are outside this coordination scheme.
 

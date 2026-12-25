@@ -6,7 +6,7 @@
 
 Every tool needs a reliable programmatic path for control and observation. An assistant must be able to diagnose an incorrect build without reading values from screenshots. The same operation also has to work when a learner uses the interface without an assistant.
 
-**Implemented through M2.** The [project commands](projects.md) and [drawing API](drawing.md#automation) cover the JSON, CLI and ten standard I/O MCP tools. Both attach to the open Godot inspector over a current-user named pipe or acquire an exclusive file lease for a standalone command. The adapter uses the official C# SDK. The [legacy CLI](getting-started.md#use-without-a-window) still runs independent solver checks.
+**Implemented through M3.** The [project commands](projects.md), [drawing API](drawing.md#automation) and [assembly API](assembly.md#automation) cover JSON, CLI and thirteen standard I/O MCP tools. Both attach to the open Godot inspector over a current-user named pipe or acquire an exclusive file lease for a standalone command. The adapter uses the official C# SDK. The [legacy CLI](getting-started.md#use-without-a-window) still runs independent solver checks.
 
 The table and repair example below are a proposed extended vocabulary. Use the project and drawing guides for runnable examples. Previews submit the same edits again against the original revision when approved.
 
@@ -38,6 +38,8 @@ Provide capability discovery at the level of tool, installed backend and current
 6. **Recover.** Undo a whole accepted transaction, or work on a separate variant and merge a reviewed subset. Revalidate dependencies when accepting only part of a proposal.
 
 ### Example repair preview
+
+For the working M3 request format, see the [assembly plan and repair](assembly.md#automation). The example below illustrates a future expanded contract.
 
 A jumper currently runs from B11 to C12. For this exercise, moving its first end to B10 reconnects the load. The preview should show the expected effect before any repair is applied.
 

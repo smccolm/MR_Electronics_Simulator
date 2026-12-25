@@ -143,6 +143,39 @@ public class AssemblyTests
         Assert.True(Run(new(Operation.Undo,5,"undo",ProjectId:project)).Assembly!.Matches);
     }
 
+    [Fact]
+    public void MigrateVersionThreeOnlyOnWriteAndKeepTheExistingSheet()
+    {
+        using var temp=new TemporaryProject();
+        var original=Wire.Encode(new {schema=3,projectId=session.Id,title="Drawing",source="M2",tags=new[]{"RC"},
+            events=new[]{new Request(Operation.Apply,0,"sheet",Exercise.LoadedRc(),session.Id)}});
+        File.WriteAllText(temp.File,original);
+        Reply Run(Request q)=>Bridge.Invoke(temp.File,q);
+        var old=Run(new(Operation.Plan,1,ProjectId:session.Id));
+        Assert.True(old.Ok && old.Proposal!.Complete);
+        Assert.Empty(old.Circuit!.Board.Seats);
+        Assert.Equal(original,File.ReadAllText(temp.File));
+        var updated=Run(new(Operation.Apply,1,"build",old.Proposal!.Edits,session.Id));
+        Assert.True(updated.Assembly!.Matches);
+        Assert.Equal(Wire.Encode(old.Circuit.Drawing),Wire.Encode(updated.Circuit!.Drawing));
+        Assert.Equal(original,File.ReadAllText(temp.File+".bak"));
+        Assert.Equal(4,ProjectFile.Read(temp.File).Schema);
+    }
+
+    [Fact]
+    public void ClipsAreIndependentAndUnseatingTheSourcePreservesTheDrawing()
+    {
+        var good=Build();
+        var moved=Do(new Edit(Change.Clip,"B",First:"C10"));
+        Assert.True(moved.Assembly!.Matches);
+        Assert.Equal("C1",moved.Circuit!.Board.Occupant("C10"));
+        var detached=Do(new Edit(Change.Clip,"B"));
+        Assert.Contains(detached.Assembly!.Actual.Issues,i=>i.Code=="PROBE_UNBOUND" && i.Target=="B");
+        var missing=Do(new Edit(Change.Unseat,"V1"));
+        Assert.Contains(missing.Assembly!.Differences,i=>i.Code=="MISSING_POWER");
+        Assert.Equal(Wire.Encode(good.Schematic),Wire.Encode(missing.Schematic));
+    }
+
     private sealed class TemporaryProject : IDisposable
     {
         private readonly DirectoryInfo temp=Directory.CreateTempSubdirectory("m3-test-");

@@ -2,7 +2,7 @@
 
 [Download and run](getting-started.md) · [Project files and MCP setup](projects.md) · [Measured results](m2-results.md)
 
-Open **Schematic** with **Tab**. Use **Load RC example** for a starting point or draw from an empty grid below. The drawing and the fixed 3D teaching bench have separate electrical models and share a project, revision, autosave and undo stack. Pressing Tab never changes a connection. A populated sheet opens automatically. Launch with `-- --draw` or `-- --bench` to choose a workspace.
+Open **Schematic** with **Tab**. Use **Load RC example** for a starting point or draw from an empty grid below. Switch to the [3D bench](assembly.md) to place these symbols. The two workspaces share component values, a revision, autosave and an undo stack. Their connections and probe positions remain independent. A populated sheet with no seated parts opens automatically. Launch with `-- --draw` or `-- --bench` to choose a workspace.
 
 ![A loaded RC schematic captured from the Godot editor](figures/schematic.jpg)
 
@@ -78,7 +78,7 @@ Save writes a separate JSON record in the directory named like `First.mrlab.capt
 <a id="automation"></a>
 ## Automation
 
-Use the [CLI and MCP connection guide](projects.md) for paths, project IDs and revision handling. The project reply contains `circuit.drawing` for symbols, links, notes and probes. The separate `schematic` key contains the resolved net for every pin, modeled devices and actionable issues. The original `build` and `comparison` fields still describe the fixed bench.
+Use the [CLI and MCP connection guide](projects.md) for paths, project IDs and revision handling. The project reply contains `circuit.drawing` for symbols, links, notes and probes. The separate `schematic` key contains the resolved net for every pin, modeled devices and actionable issues. The `assembly` field describes the editable physical build. The original `build` and `comparison` fields still describe the fixed bench.
 
 ~~~text
 Cli.exe measure First.mrlab

@@ -17,7 +17,7 @@ public partial class PanelView
     private bool boardPanning,orbiting,movingBody,placing;
     private float pulse;
     private bool valid;
-    private int shelf;
+    private int shelf,issueIndex;
     private Proposal? suggestion;
     private long proposedAt;
     private bool Stale=>suggestion!=null && proposedAt!=State.Revision;
@@ -48,6 +48,7 @@ public partial class PanelView
     internal void SyncBoard()
     {
         CancelBoardDrag();
+        issueIndex=0;
         if(Stale)Board.Hint(Design,null);
         if(benchId!=null && Item==null && !Page.Symbols.ContainsKey(benchId))benchId=null;
         if(Desk.Status=="External edit")message="Updated by another client.";
@@ -153,6 +154,7 @@ public partial class PanelView
         switch(command)
         {
             case "sheet":ToggleSheet();break;
+            case "nextIssue":issueIndex++;break;
             case "lab":
                 if(Page.Symbols.Count==0 && Send(Exercise.LoadedRc()))PlanBuild();
                 break;
@@ -165,7 +167,7 @@ public partial class PanelView
             case "invert":Camera(cam with {Tilt=-cam.Tilt});break;
             case "quarter":Camera(cam with {Yaw=cam.Yaw+90});break;
             case "explode":Camera(cam with {Tilt=cam.Separation>0?56:32,Separation=cam.Separation>0?0:1});break;
-            case "clipA":case "clipB":case "clipRef":CancelBoardDrag();clip=command[4..];message="Click a socket for "+clip;break;
+            case "clipA":case "clipB":case "clipRef":CancelBoardDrag();clip=command[4..];message="Click a socket for "+clip+"   ·   Delete detaches the clip";break;
             case "jumper":NewJumper();break;
             case "again" when benchId!=null:SelectItem(benchId,true);break;
             case "reverse" when item!=null:SetSeat(benchId!,item.Second,item.First);break;
@@ -253,6 +255,14 @@ public partial class PanelView
         if(e is InputEventKey {Pressed:true,Echo:false} k)
         {
             if(EditingField){Type(k);return;}
+            if(clip!=null && k.Keycode==Key.Delete)
+            {
+                var channel=clip;
+                CancelBoardDrag();
+                if(Built.Clips.ContainsKey(channel) && Send(new Edit(Change.Clip,channel)))
+                    Feedback(true,"Detached "+channel);
+                return;
+            }
             BoardAction(k.Keycode switch
             {
                 Key.Escape=>"cancel",Key.F5=>"run",Key.F6=>"spice",Key.Home=>"orbitView",

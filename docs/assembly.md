@@ -1,0 +1,132 @@
+# Build and troubleshoot on the 3D bench
+
+[Start the app](getting-started.md) · [Draw by hand](drawing.md) · [Project files](projects.md) · [Measured results](m3-results.md)
+
+## Try Lab A
+
+1. On a fresh bench choose **Start Lab A**. The app draws a loaded RC circuit. Teal parts show a proposed layout. Hover over any hole to see its address, the other holes sharing its metal strip and the occupying lead.
+2. Choose **Apply all** or **Fit next**. The latter commits the first edit and plans again. To place everything manually, choose **Cancel** and use the socket table below.
+3. Choose **Run build** or press **F5**. Channel A is the input. Channel B settles at 2.5 V and takes about 5 ms to cover 63% of the change. Choose **Save capture**.
+4. Choose **Plan** for a view from above. Drag the orange jumper's **B10** end to **B11**, keeping C12 in place. Read the **OPEN** diagnostic and press **F5**. B now settles at 5 V. **Tab** to the schematic and press **F5** there. It still settles at 2.5 V.
+5. Return to the board. Choose **Propose repair**. While the suggestion is pending, move R2's D12 lead to E12, then choose **Lock**. This changes the socket without changing the strip. The old proposal expires. Lock R1 and C1 too.
+6. Choose **Save exercise**, then **Replan**. The one change returns J1 to B10. **Apply all**, run again and check that R2 stayed at E12. **Restore** brings the fault back. **Undo** reverses the restore.
+
+![The actual open load and the two-channel response in Godot](figures/misplaced.jpg)
+
+**Why the voltage rises.** In the working divider R2 draws current from the output to the return. Moving J1 disconnects R2 from the output. The capacitor can now charge through R1 toward the full supply. Moving R2 from D12 to E12 alone has no electrical effect. Those holes share a strip. See the [calculation and tolerances](labs.md#rc-bench).
+
+## Manual placement
+
+Press **Tab** to draw a different circuit or inspect a component's value. Return to the bench, choose the part in the tray, click its first hole and then its second. Use **+ Jumper** to create a link. Each probe tool takes one click on the board.
+
+| Item | Lead 1 | Lead 2 |
+| --- | --- | --- |
+| V1, 5 V step | P1 | N1 |
+| R1, 1 kΩ | P5 | A10 |
+| C1, 10 µF | C10 | N8 |
+| R2, 1 kΩ | D12 | N15 |
+| J1, jumper | B10 | C12 |
+
+Use **Clip A** at P3, **Clip B** at D10 and **Reference** at N2. The source's second pin defines the circuit ground. The reference clip sets the voltage against which the two channels read. A clip is a high-impedance tap and can share a hole with a lead.
+
+The deck has 30 numbered rows. At each number, A–E form one conductor and F–J another. The central trench separates the banks. Each of the four long rails P, N, Q and S splits between 15 and 16. A color stripe alone supplies no voltage. Try moving R1 from P5 to P16 and bridging P14 to P17 with another jumper.
+
+| Gesture | Result |
+| --- | --- |
+| Drag an occupied hole, a body or a clip handle | Move one lead, translate the pair or move the probe |
+| Select a part, then **Reroute** | Choose two replacement sockets |
+| **Rotate** or R, **Reverse** | Turn lead 2 around lead 1 by 90°, or exchange the leads |
+| K, Delete, W | Toggle physical lock, remove the selected part, start a jumper |
+| A, B, G | Attach channel A, channel B or the reference. Press Delete while placing a clip to detach it |
+| Esc or right-click | Cancel placement and dismiss the suggestion |
+| Z, Y or Shift+Z | Undo or redo the last committed change |
+| Drag empty space, wheel, middle drag | Orbit, zoom around the pointer, pan |
+| P, T, F, L, Home | Plan, quarter turn, inspect underside, expose contacts, reset view |
+| F5, F6 | Run the built-in solver or request the optional ngspice check |
+
+The underside is for inspection. Flip back to edit. Opening **Contacts** separates the strips from the deck. Select a part to see where its leads meet the metal. Camera changes save with the project independently of electrical undo.
+
+## What can go wrong
+
+Use **Next** below the meter to cycle through multiple diagnostics. Run blockers appear first.
+
+- **Near miss or occupied hole**. The original wiring stays in place. Zoom in and check the hover address. Each socket accepts one component or jumper lead.
+- **Lead span or body clearance**. The pitch is 2.54 mm. Resistors span 3–11 pitches and capacitors 1–9. Their center points must stay at least two pitches apart. These are simplified placement checks. Flexible wire paths have no mechanical collision solver.
+- **Open, short or swapped pins**. These are possible assemblies. The workshop keeps them and explains the difference from the drawing. Reversing a resistor can change pin correspondence even though its electrical behavior is symmetric.
+- **Missing power, floating return or shorted source**. Check the rails, source and clips. A measurement needs one step source and defined DC paths. An open load can still be measured when all modeled nodes have a DC return.
+- **Stale part**. Deleting or replacing a drawing symbol leaves its physical component in place. Remove it on the bench or restore the matching symbol. Moving a symbol on the drawing leaves its physical sockets unchanged.
+- **No fit**. The planner tries a nearby jumper repair, a layout for the loaded RC topology and a bounded assignment of strips and sockets. It tries retaining the current placement before moving unlocked items. Limits are 10 modeled devices, 32 existing pairs and 4,096 candidate attempts. A failed search gives constraints and no edits. Try a manual bridge or a different position. Individual steps, resistors and capacitors have packages. Nested blocks need later package support.
+
+A held trace belongs to its displayed revision. Rerun after making a change. **Recall latest** looks for the current target's most recent saved trace. **Save exercise** stores one drawing and assembly together inside the project. A new save replaces that slot and remains undoable. Restore respects current locks. Copy the project to keep multiple exercises.
+
+## Automation
+
+The CLI and [MCP server](projects.md) use the same revisioned edits as the workshop. Run these PowerShell commands in an extracted Windows build. They inspect and preview a repair without modifying the example.
+
+~~~powershell
+$cli = Join-Path $PWD 'tools\cli\Cli.exe'
+$lab = Join-Path $PWD 'examples\Open-load.mrlab'
+function Invoke-BoardRequest($Request) {
+    $Request | ConvertTo-Json -Depth 24 -Compress | & $cli project $lab | ConvertFrom-Json
+}
+$state = Invoke-BoardRequest @{operation='inspect'}
+$state.assembly.differences
+$state.assembly.contacts
+& $cli measure $lab
+& $cli measure $lab --assembly
+$plan = Invoke-BoardRequest @{
+    operation='plan'
+    projectId=$state.projectId
+    baseRevision=$state.revision
+}
+$plan.proposal.edits
+$trial = @{
+    operation='preview'
+    projectId=$state.projectId
+    baseRevision=$state.revision
+    edits=$plan.proposal.edits
+}
+(Invoke-BoardRequest $trial).assembly.matches
+~~~
+
+To **apply** that repair to the open example, use the same revision and a new request ID. The example includes the saved faulty exercise.
+
+~~~powershell
+$trial.operation = 'apply'
+$trial.requestId = [guid]::NewGuid().ToString()
+$fixed = Invoke-BoardRequest $trial
+if ($fixed.ok) {
+    & $cli measure $lab --assembly --revision=$($fixed.revision) --save
+} else {
+    $fixed.code
+}
+~~~
+
+Use `dotnet run --project src/Cli -- project FILE.mrlab` with JSON on stdin from a checkout. The `measure` command accepts `--revision=N`, `--trigger=V`, `--save` and `--spice`. Omit `--assembly` to measure the sheet.
+
+An assistant can start with `project_inspect`, then call `assembly_plan(projectId, baseRevision)`. Check `proposal.complete`, `constraints`, `attempts`, `preview` and the ordered `edits`. An empty successful list needs no commit. Preview or apply the edits through `project_edit`. On `REVISION_CONFLICT`, inspect and plan again. Never resubmit an old layout against a newer revision. Compare `assembly_measure` and `schematic_measure` for the same revision.
+
+The project reply contains `circuit.board` for seats, clips and locks, `assembly.contacts` for pin, socket, actual group and intended net, `assembly.differences` for mismatches and `assembly.actual.issues` for run blockers. Physical jumper pins use the prefix `wire/`. A junction named J1 in a drawing never acts as an electrical connection on the board.
+
+### Physical edits
+
+| Kind | Fields and effect |
+| --- | --- |
+| `fit` | `target` is a supported drawing component, `first` and `second` are ordered socket names |
+| `jumper` | Insert or move a physical link by ID with `first` and `second` |
+| `clip` | `target` is A, B or Ref. Use `first` to attach or omit it to detach |
+| `unseat` | Remove a placed part or jumper by ID |
+| `clamp`, `unclamp` | Lock or unlock a physical item by ID |
+| `keepBuild`, `recallBuild` | Save or restore the exercise using `target` of `lesson` |
+
+For example, submit this edit array to move the lead, keep R2 in place and remember the fault.
+
+~~~json
+[
+  {"kind":"jumper","target":"J1","first":"B11","second":"C12"},
+  {"kind":"clamp","target":"R2"},
+  {"kind":"keepBuild","target":"lesson"}
+]
+~~~
+
+Use `assembly_view(projectId, baseRevision, camera)` or the JSON operation `orient` to save the view. Yaw is within ±360°, tilt has magnitude 20–90° with negative angles underneath, separation is 0–1 and zoom is 0.7–1.65. Optional panX and panY use the 1440 × 900 viewport, limited to ±480 and ±240. A view update leaves the revision unchanged.

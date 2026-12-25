@@ -4,6 +4,12 @@
 
 **Review date · 25 December 2026.** The links below document upstream capabilities and precedents. The initial review preceded implementation. The [first technical results](m0-results.md) document the subsequently tested subset. Stable and latest documentation links can change. Capture the release identifier, matching versioned documentation and test results when a dependency is pinned.
 
+## M3 socket placement and projection · 25 December 2026
+
+[SparkFun's breadboard guide](https://learn.sparkfun.com/tutorials/how-to-use-a-breadboard/all?print=1) illustrates the metal strips under groups of five holes and separate power connections. Our board has a specified split in each rail. Do not infer that layout from rail color or assume every commercial board has the same breaks. The test moves a supply lead across a split, then rejoins the two halves with a jumper.
+
+The [Godot Camera3D reference](https://docs.godotengine.org/en/stable/classes/class_camera3d.html) describes projecting world positions into the viewport with `unproject_position`. Use a common socket map for rendering and picking. The orthographic projection permits a two-axis inverse on the deck plane. Reject a drop beyond the snap radius to preserve a near miss. See [the projection and electrical checks](m3-results.md) run with Godot 4.8 .NET.
+
 ## M2 drawing and solver check · 25 December 2026
 
 The [schematic editor manual](https://docs.kicad.org/master/en/eeschema/eeschema.html) describes terminals, labels and crossings. Use explicit connections in the workshop so a later camera or symbol movement cannot rewire the design. The manual's development branch is a design reference. The workshop's own drawing tests define its behavior, including the requirement to place a junction before tapping a segment.

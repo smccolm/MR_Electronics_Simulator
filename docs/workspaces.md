@@ -2,7 +2,7 @@
 
 [Overview](../README.md) · [Data model](architecture.md) · [Worked board example](labs.md#xor-and-four-layer-board)
 
-The [working M2 editor](drawing.md) implements the first drawing and measurement workflow. The original 3D bench and the new drawing currently share project history. Deriving a physical layout from the drawing is an M3 task.
+The [schematic editor](drawing.md) and [3D bench](assembly.md) share component IDs, values and history. M3 derives actual connections from occupied strips and jumpers, and can preview a layout from the sheet. The wider package, PCB and layer interactions below are design goals.
 
 ## One project, several representations
 

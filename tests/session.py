@@ -231,7 +231,8 @@ with tempfile.TemporaryDirectory() as tmp:
                                          ("Open-load", "Lab A   /   Open load", True)]:
             if packaged:
                 dest = root/"examples"/(filename+".mrlab")
-                assert (root/"START-HERE.txt").is_file() and (root/"guides/drawing.md").is_file()
+                for guide in ("START-HERE.txt","guides/drawing.md","guides/assembly.md","guides/figures/assembly.jpg"):
+                    assert (root/guide).stat().st_size > 0
             else:
                 dest = folder/(filename+".mrlab")
                 new = command("create",file=dest,title=title,source="Workshop / Lab A",tags=["RC",filename])

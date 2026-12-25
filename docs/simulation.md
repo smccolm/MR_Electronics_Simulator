@@ -2,7 +2,7 @@
 
 [Overview](../README.md) · [Reference labs](labs.md) · [Proposed tests](verification.md)
 
-See [M2 measurement behavior](drawing.md#instruments) for the implemented RC solver, independent SPICE comparison and limits. The following sections include the longer-term instrument plan.
+The [RC solver and instruments](drawing.md#instruments) now operate on two targets. In the [3D bench](assembly.md), actual strips, jumpers and clips determine the network. In the schematic, drawing pins and links determine it. Each capture identifies its target and revision. The following sections include the longer-term instrument plan.
 
 ## Choose the model that answers the question
 

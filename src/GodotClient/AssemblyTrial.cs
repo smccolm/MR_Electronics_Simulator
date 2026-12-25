@@ -123,35 +123,44 @@ public partial class Lab
                 if(placed.Seats["J1"].First!="B11" || !report.Differences.Any(d=>d.Code=="OPEN"))throw new Exception("Missing fault");
                 ClickControl("run");break;
             case 11:
-                CheckReadout(false);CaptureAssembly("misplaced");ClickControl("guide");break;
-            case 12:DragTo("D12",Board.ProjectSocket("E12"));break;
-            case 13:ClickControl("fix");break;
+                CheckReadout(false);CaptureAssembly("misplaced");ClickControl("sheet");break;
+            case 12:ClickControl("run");break;
+            case 13:
+                if(panel.Displayed is not {Target:"drawing"} drawing || Math.Abs(drawing.Raw.DcB-2.5)>.00001 ||
+                    drawing.Revision!=view.Revision)throw new Exception("Physical fault changed the drawing");
+                ClickControl("bench");break;
             case 14:
+                if(panel.Displayed is not {Target:"assembly"} physical || Math.Abs(physical.Raw.DcB-5)>.00001 ||
+                    physical.Revision!=view.Revision)throw new Exception("Switch lost the physical trace");
+                GD.Print("SEPARATE_TRACES_OK");ClickControl("guide");break;
+            case 15:DragTo("D12",Board.ProjectSocket("E12"));break;
+            case 16:ClickControl("fix");break;
+            case 17:
                 if(!placed.Locked.Contains("R2"))throw new Exception("Part did not lock");
                 ClickControl("accept");
                 if(Session.Current.Revision!=view.Revision || Session.View.Assembly!.Matches)throw new Exception("Stale placement applied");
                 ClickControl("part:R1");break;
-            case 15:ClickControl("fix");break;
-            case 16:ClickControl("part:C1");break;
-            case 17:ClickControl("fix");break;
-            case 18:ClickControl("keep");break;
-            case 19:ClickControl("guide");break;
-            case 20:ClickControl("accept");break;
-            case 21:
+            case 18:ClickControl("fix");break;
+            case 19:ClickControl("part:C1");break;
+            case 20:ClickControl("fix");break;
+            case 21:ClickControl("keep");break;
+            case 22:ClickControl("guide");break;
+            case 23:ClickControl("accept");break;
+            case 24:
                 if(!report.Matches || placed.Seats["R2"].First!="E12" || placed.Locked.Count!=3)
                     throw new Exception("Locked repair changed a pin");
                 ClickControl("run");break;
-            case 22:CheckReadout(true);ClickControl("restore");break;
-            case 23:
+            case 25:CheckReadout(true);ClickControl("restore");break;
+            case 26:
                 if(report.Matches || placed.Seats["J1"].First!="B11")throw new Exception("Exercise missing");
                 ClickControl("undo");break;
-            case 24:
+            case 27:
                 if(!report.Matches)throw new Exception("Restore undo failed");
                 ClickControl("explode");break;
-            case 25:
+            case 28:
                 CaptureAssembly("contacts");
                 ClickControl("planView");break;
-            case 26:
+            case 29:
                 var start=new Vector2(400,320);var delta=new Vector2(36,12);
                 _Input(new InputEventMouseButton{Position=start,ButtonIndex=MouseButton.Middle,Pressed=true});
                 _Input(new InputEventMouseMotion{Position=start+delta,Relative=delta});

@@ -2,7 +2,7 @@
 
 [Project overview](README.md) · [Acceptance suite](docs/verification.md) · [Reference circuits](docs/labs.md)
 
-**Baseline · 25 December 2026.** Godot is decided. The M2 schematic editor and 3D teaching bench are available in [getting started](docs/getting-started.md). Milestones describe observable outcomes and dependencies. A later phase can have an early experiment, but an experiment alone does not complete that phase. Checked items refer to the scope in [M0 results](docs/m0-results.md), [M1 results](docs/m1-results.md) and [M2 results](docs/m2-results.md). Production GPU performance and desktop interaction budgets still need measurement on physical hardware.
+**Baseline · 25 December 2026.** Godot is decided. The M3 workshop and its schematic editor are available in [getting started](docs/getting-started.md). Milestones describe observable outcomes and dependencies. A later phase can have an early experiment, but an experiment alone does not complete that phase. Checked items refer to the scope in [M0 results](docs/m0-results.md), [M1 results](docs/m1-results.md), [M2 results](docs/m2-results.md) and [M3 results](docs/m3-results.md). Production GPU performance and desktop interaction budgets still need measurement on physical hardware.
 
 ## Delivery map
 
@@ -19,7 +19,7 @@
 | [M8](#m8) | Write and debug firmware against simulated hardware | M4, M5, M7 for distribution |
 | [M9](#m9) | Build a computer, run a program and explain its execution | M5, M7, M8 |
 
-The milestone numbers give the preferred order. The small Lab A preview implements selected later interactions for risk reduction. It does not meet the general editor and assembly specifications. Basic saving, reusable subcircuits and assistant control start in M1. The first scope arrives in M2. Library scale, advanced instruments and processor support build on these foundations.
+The milestone numbers give the preferred order. The original Lab A preview remains available with `--legacy`. M1 introduced project history, subcircuits and assistant control. M2 added schematic editing and the first scope. M3 links the drawing to an editable assembly. Library scale, advanced instruments and processor support build on these foundations.
 
 **First playable workshop** is M0–M3. **Electronics workbench** is M4–M7. **Programmable machines** is M8–M9. The names describe delivery boundaries. Users never unlock equipment by completing lessons.
 
@@ -75,12 +75,14 @@ A milestone closes when its exit demonstration works from a clean checkout with 
 <a id="m3"></a>
 ## M3 · Build it on the bench
 
-- [ ] **3.1** Model one breadboard with explicit conductive strips, separated banks, split power rails and socket occupancy. Add a small set of dimensioned, pickable components, leads, jumpers and probe clips.
-- [ ] **3.2** Support drag, rotate, snap, inspect, remove, reroute, lock and undo. Restore camera and bench state on reopen. Give tactile feedback for a valid connection and a distinct indication for a near miss.
-- [ ] **3.3** Implement manual placement first, followed by guided ghosts, collaborative proposals and a bounded automatic placement solver for supported parts. Preserve locked positions. Report unmet constraints. Defer general optimisation to more complex fixtures.
-- [ ] **3.4** Derive actual connectivity from occupied contacts. Simulate the build independently. Match schematic pins to contacts and report opens, shorts, swapped pins and missing power. Keep differences until the user edits or accepts a repair.
-- [ ] **3.5** Demonstrate a user moving a component during an assistant proposal, then replan around the new lock. Save both the intended circuit and faulty build as an exercise.
-- [ ] **3.6** Package a first desktop build with the RC lesson, basic undo and recovery, and local documentation. Test fresh launch and offline use.
+[Workshop guide](docs/assembly.md) · [Exit demonstration and limits](docs/m3-results.md)
+
+- [x] **3.1** Model one breadboard with explicit conductive strips, separated banks, split power rails and socket occupancy. Add a small set of dimensioned, pickable components, leads, jumpers and probe clips.
+- [x] **3.2** Support drag, rotate, snap, inspect, remove, reroute, lock and undo. Restore camera and bench state on reopen. Give tactile feedback for a valid connection and a distinct indication for a near miss.
+- [x] **3.3** Implement manual placement first, followed by guided ghosts, collaborative proposals and a bounded automatic placement solver for supported parts. Preserve locked positions. Report unmet constraints. Defer general optimisation to more complex fixtures.
+- [x] **3.4** Derive actual connectivity from occupied contacts. Simulate the build independently. Match schematic pins to contacts and report opens, shorts, swapped pins and missing power. Keep differences until the user edits or accepts a repair.
+- [x] **3.5** Demonstrate a user moving a component during an assistant proposal, then replan around the new lock. Save both the intended circuit and faulty build as an exercise.
+- [x] **3.6** Package a first desktop build with the RC lesson, basic undo and recovery, and local documentation. Test fresh launch and offline use.
 
 **Exit** — Complete [the misplaced-jumper demonstration](docs/labs.md#rc-bench) using only visible tools, then repeat via the command interface. The two runs agree on the mismatch, probe readings and repair. The circuit remains editable after reload. This is the first end-to-end release candidate.
 

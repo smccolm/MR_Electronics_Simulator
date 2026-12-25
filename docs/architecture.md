@@ -99,7 +99,11 @@ The coordinator compiles an immutable snapshot. Workers own native solver or too
 
 ## Planned repository layout
 
-The workshop implements Core, Projects, Catalogue, Instruments, GodotClient, Cli, Mcp, the built-in linear solver, an ngspice worker and tests. Remaining boundaries are planned as their responsibilities grow. See [project design](projects.md) and [current evidence](m2-results.md).
+The workshop implements Core, Projects, Catalogue, Instruments, GodotClient, Cli, Mcp, the built-in linear solver, an ngspice worker and tests. Remaining boundaries are planned as their responsibilities grow. See [project design](projects.md) and [current evidence](m3-results.md)
+
+### Editable assembly in M3
+
+`BoardMap` supplies the socket geometry and conductor IDs for one board. The UI projects these positions through the Godot camera. `Placement` validates the ordered socket pair, package limits, occupancy and physical locks. `Continuity` joins strips through jumpers, then matches terminal IDs to the independent schematic network. `Planner` returns ordinary edits for preview or commit. Both solvers consume a frozen snapshot of the chosen network. See [assembly contracts](assembly.md#automation).
 
 ~~~text
 src/

@@ -22,23 +22,23 @@ Use an ideal step from 0 to 5 V at time zero, an initially discharged ideal capa
 
 ### Assemble and exercise
 
-Use a test breadboard where A through E in each numbered row are one connected strip. Different numbered rows are isolated. The power and ground rails are continuous over the selected segment. Record different board conventions explicitly.
+Use the [M3 bench](assembly.md). A through E in each numbered row share a strip. F through J share another. Both sides of each long rail are isolated at 15/16. Use the left halves of P and N for this lab.
 
 | Item | End 1 | End 2 |
 | --- | --- | --- |
-| Step generator | Positive rail VIN | Ground rail |
-| R1 | VIN rail | A10 |
-| C1 | C10 | Ground rail |
-| R2 | D12 | Ground rail |
+| Step generator | P1 | N1 |
+| R1 | P5 | A10 |
+| C1 | C10 | N8 |
+| R2 | D12 | N15 |
 | J1, healthy | B10 | C12 |
 | J1, faulty alternative | B11 | C12 |
 
-Only one J1 exists. Row 11 is otherwise empty. Probe VIN on channel 1 and D10 on channel 2, both relative to ground. Start from the same zero-voltage state for each capture. Trigger on the first rising edge of channel 1.
+Only one J1 exists. Row 11 is otherwise empty. Clip channel A to P3 and B to D10, both relative to N2. Start from the same zero-voltage state for each capture. Trigger on the first rising edge of channel 1.
 
 1. Draw the intended schematic with J1 connected. Predict the final voltage and time constant.
 2. Assemble it manually or accept a placement preview. Check that row 10 and row 12 are bridged and run the healthy capture.
 3. Move the B10 end of J1 to B11. Leave the intended schematic unchanged. Run the physical build again.
-4. Locate the missing contact using the graph comparison and the two captures. Ask for a [repair preview](automation.md#example-repair-preview). Lock R1, R2 and C1 and verify that none move.
+4. Locate the missing contact using the graph comparison and the two captures. Ask for a [repair preview](assembly.md#automation). Lock R1, R2 and C1 and verify that none move.
 5. Accept the single lead change. Re-run the original measurement, undo the repair and save the fault as a separate exercise.
 
 ### Analytical test oracle

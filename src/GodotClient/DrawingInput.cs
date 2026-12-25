@@ -56,7 +56,11 @@ public partial class PanelView
         held=false;
         if(Board.IsWorkbench)
         {
-            if(Drawing && selected.Count==1)benchId=selected.First();
+            if(Drawing && selected.Count==1)
+            {
+                var id=selected.First();
+                benchId=Built.Seats.ContainsKey(id) || Placement.Model(Page,id)!=null?id:null;
+            }
             if(!Drawing && benchId!=null && Page.Symbols.ContainsKey(benchId))
             {
                 Mode("Select");selected.Clear();selected.Add(benchId);
