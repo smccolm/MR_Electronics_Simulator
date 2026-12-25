@@ -62,6 +62,25 @@ public partial class Lab
                 !panel.Buttons.Any(x=>x.Command=="lab"))throw new Exception("Fresh launch failed");
             GD.Print("FRESH_LAUNCH_OK");GetTree().Quit();return;
         }
+        if(Has("--resume-test"))
+        {
+            if(panel.Drawing || Board.Tilt!=90 || Board.Orientation.PanX!=36 || Board.Orientation.PanY!=12 ||
+                Session.Title!="Lab A   /   RC assembly" || view.Circuit.ExerciseCopy==null ||
+                placed.Seats["R2"].First!="E12" || !placed.Locked.Contains("R2"))
+                throw new Exception("Saved workspace did not reopen");
+            switch(assemblyStage++)
+            {
+                case 0:ClickControl("part:J1");break;
+                case 1:ClickControl("reverse");break;
+                case 2:
+                    if(placed.Seats["J1"].First!="C12")throw new Exception("Reopened jumper was not editable");
+                    ClickControl("undo");break;
+                case 3:
+                    if(!report.Matches || placed.Seats["J1"].First!="B10")throw new Exception("Reopened undo failed");
+                    GD.Print("REOPEN_AND_EDIT_OK");GetTree().Quit();break;
+            }
+            return;
+        }
         switch(assemblyStage++)
         {
             case 0:
@@ -133,6 +152,11 @@ public partial class Lab
                 CaptureAssembly("contacts");
                 ClickControl("planView");break;
             case 26:
+                var start=new Vector2(400,320);var delta=new Vector2(36,12);
+                _Input(new InputEventMouseButton{Position=start,ButtonIndex=MouseButton.Middle,Pressed=true});
+                _Input(new InputEventMouseMotion{Position=start+delta,Relative=delta});
+                _Input(new InputEventMouseButton{Position=start+delta,ButtonIndex=MouseButton.Middle,Pressed=false});
+                if(Board.Orientation.PanX!=36 || Board.Orientation.PanY!=12)throw new Exception("Pan failed");
                 GD.Print("ASSEMBLY_INPUT_OK");
                 GetTree().Quit();break;
         }

@@ -131,7 +131,7 @@ public partial class PanelView
         Text(806,167,$"{Board.Zoom*100:0}%   ·   {Board.Tilt:0}° tilt",14,Muted,true);
         string hint=Stale?"Proposal out of date. Replan to include the latest edit.":
             message!=""?message:placing?$"Choose lead {(firstHole==null?1:2)} for {benchId}   ·   Esc cancels":
-            "Drag a lead or body   ·   Drag empty space to orbit   ·   Wheel to zoom";
+            "Drag a lead or body   ·   Drag to orbit   ·   Wheel to zoom   ·   Middle drag to pan";
         Box(24,625,948,29,"102029",5);
         LabelText(36,645,922,hint,15,Stale || pulse>0 && !valid ? Amber:message!=""?Teal:Muted);
     }
@@ -168,7 +168,9 @@ public partial class PanelView
             Text(45,754,suggestion!=null?"Placement preview":fresh?"Place parts on the board":"Inspect the wiring",20);
             LabelText(45,784,680,suggestion!=null?"Ghosts show the changes. Fit the next item or accept the full proposal.":
                 fresh?"Select a part and click two sockets, or choose Propose layout.":
-                "Select a part to inspect or lock it. Drag J1 from B10 to B11 to try the fault.",16,Muted);
+                Built.Seats.TryGetValue("J1",out var link) && link is {Model:"jumper",First:"B10",Second:"C12"}?
+                "Select a part to inspect or lock it. Drag J1 from B10 to B11 to try the fault.":
+                "Select a part to inspect or lock it. Hover over a socket to see its strip.",16,Muted);
         }
         else
         {

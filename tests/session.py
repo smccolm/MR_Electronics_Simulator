@@ -219,6 +219,13 @@ with tempfile.TemporaryDirectory() as tmp:
         old = apply_edits(fine,[dict(kind="recallBuild",target="lesson")],"restore-exercise")
         assert old["assembly"] == moved["assembly"]
         print("PHYSICAL_PARITY_AND_REPLAN_OK", flush=True)
+        resume_log = folder/"resume.log"
+        opened = subprocess.run([*game, "--headless", "--log-file", resume_log, "--", "--lab-file",
+                                 ui_file, "--resume-test", "--test-project"], timeout=30)
+        assert opened.returncode == 0 and "REOPEN_AND_EDIT_OK" in resume_log.read_text(encoding="utf-8",errors="replace")
+        after = command("inspect", file=ui_file)
+        assert after["revision"] == ui["revision"]+2 and after["circuit"] == ui["circuit"]
+        assert after["camera"] == ui["camera"]
 
         for filename, title, is_open in [("Loaded-RC", "Lab A   /   Loaded RC", False),
                                          ("Open-load", "Lab A   /   Open load", True)]:

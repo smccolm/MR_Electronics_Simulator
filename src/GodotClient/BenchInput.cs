@@ -14,7 +14,7 @@ public partial class PanelView
     private string? benchId,firstHole,clip,dragHole,dragClip;
     private string? lastSnap;
     private Vector2 dragPoint;
-    private bool orbiting,movingBody,placing;
+    private bool panning,orbiting,movingBody,placing;
     private float pulse;
     private bool valid;
     private int shelf;
@@ -41,7 +41,7 @@ public partial class PanelView
 
     private void CancelBoardDrag()
     {
-        orbiting=movingBody=placing=cursorDrag=false;
+        panning=orbiting=movingBody=placing=cursorDrag=false;
         firstHole=clip=dragHole=dragClip=null;
     }
 
@@ -160,7 +160,7 @@ public partial class PanelView
             case "nextFit":Accept(true);break;
             case "accept":Accept(false);break;
             case "cancel":CancelBoardDrag();ClosePlan();benchId=null;message="";break;
-            case "planView":Camera(cam with {Tilt=90,Yaw=0,Separation=0});break;
+            case "planView":Camera(cam with {Tilt=90,Yaw=0,Separation=0,PanX=0,PanY=0,Zoom=1});break;
             case "orbitView":Camera(Breadboard.DefaultView);break;
             case "invert":Camera(cam with {Tilt=-cam.Tilt});break;
             case "quarter":Camera(cam with {Yaw=cam.Yaw+90});break;
@@ -265,6 +265,12 @@ public partial class PanelView
         if(EditingField)return;
         if(e is InputEventMouseMotion motion)
         {
+            if(panning)
+            {
+                var cam=Board.Orientation;
+                Camera(cam with {PanX=cam.PanX+motion.Relative.X,PanY=cam.PanY+motion.Relative.Y},false);
+                return;
+            }
             if(cursorDrag)SetCursor(p);
             if(orbiting)
             {
@@ -274,10 +280,23 @@ public partial class PanelView
             return;
         }
         if(e is not InputEventMouseButton b)return;
+        if(b.ButtonIndex==MouseButton.Middle)
+        {
+            if(!b.Pressed && panning)Camera(Board.Orientation);
+            panning=b.Pressed && Canvas.HasPoint(p);
+            return;
+        }
         if(b.ButtonIndex==MouseButton.Right && b.Pressed){BoardAction("cancel");return;}
         if(b.ButtonIndex is MouseButton.WheelUp or MouseButton.WheelDown)
         {
-            if(Canvas.HasPoint(p) && b.Pressed) Camera(Board.Orientation with {Zoom=Board.Zoom*(b.ButtonIndex==MouseButton.WheelUp?1.1f:1/1.1f)});
+            if(Canvas.HasPoint(p) && b.Pressed)
+            {
+                var cam=Board.Orientation;
+                var zoom=Math.Clamp(cam.Zoom*(b.ButtonIndex==MouseButton.WheelUp?1.1f:1/1.1f),.7f,1.65f);
+                var focus=p-new Vector2(498,403);
+                var pan=focus+(new Vector2(cam.PanX,cam.PanY)-focus)*(zoom/cam.Zoom);
+                Camera(cam with {Zoom=zoom,PanX=pan.X,PanY=pan.Y});
+            }
             return;
         }
         if(b.ButtonIndex!=MouseButton.Left)return;

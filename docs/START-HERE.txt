@@ -20,7 +20,8 @@ FIRST BUILD
 Tab toggles between the schematic and physical build. Their probes and
 measurements are independent. Moving a lead never rewires the drawing.
 Right-click or Esc cancels a gesture. Drag empty space to orbit. Home
-restores the fitted view. Zoom with the wheel. Contacts reveals the strips.
+restores the fitted view. Zoom with the wheel and pan with the middle
+button. Contacts reveals the strips.
 
 To build manually, cancel the preview and select each part in the tray.
 Click its first socket, then its second. Select + Jumper for the final link.

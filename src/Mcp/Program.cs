@@ -59,7 +59,7 @@ public sealed class LabTools(ProjectLocation location)
         bool save=false,double? threshold=null) =>
         (await Readings.Measure(location.Path,revision,spice,save,threshold,cancellationToken,true)).Json;
 
-    [McpServerTool(Name="assembly_view"), Description("Save the bench camera without changing the circuit revision. Yaw in degrees, tilt plus or minus 20 to 90 degrees, contact separation 0 to 1 and zoom 0.7 to 1.65.")]
+    [McpServerTool(Name="assembly_view"), Description("Save the bench camera without changing the circuit revision. Yaw in degrees, tilt plus or minus 20 to 90 degrees, contact separation 0 to 1, zoom 0.7 to 1.65 and optional panX/panY in viewport units (±480/240).")]
     public string Orient(Guid projectId,long baseRevision,BenchView camera) =>
         Run(new(Operation.Orient,baseRevision,ProjectId:projectId,Camera:camera));
 

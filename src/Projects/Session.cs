@@ -11,11 +11,12 @@ public sealed record Request([property:JsonRequired] Operation Operation, long? 
     string? RequestId = null, Edit[]? Edits = null, Guid? ProjectId = null, string? Title = null,
     string[]? Tags = null, string? Source = null, long? AtRevision = null, BenchView? Camera = null);
 
-public sealed record BenchView(float Yaw,float Tilt,float Separation,float Zoom=1)
+public sealed record BenchView(float Yaw,float Tilt,float Separation,float Zoom=1,float PanX=0,float PanY=0)
 {
     public BenchView Validate()
     {
         if(!float.IsFinite(Yaw) || !float.IsFinite(Tilt) || !float.IsFinite(Separation) || !float.IsFinite(Zoom) ||
+            !float.IsFinite(PanX) || !float.IsFinite(PanY) || Math.Abs(PanX)>480 || Math.Abs(PanY)>240 ||
             Math.Abs(Yaw)>360 || Math.Abs(Tilt) is <20 or >90 || Separation is <0 or >1 || Zoom is <.7f or >1.65f)
             throw new DomainError("INVALID_CAMERA");
         return this;

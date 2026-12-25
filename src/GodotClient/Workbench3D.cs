@@ -14,7 +14,8 @@ internal sealed partial class Breadboard
     private readonly Node3D tray=new(), rails=new(), fitted=new(), ghost=new();
     public bool IsWorkbench { get; private set; }
     public float Zoom { get; private set; }=1;
-    public BenchView Orientation=>new(Yaw,Tilt,Separation,Zoom);
+    private Vector2 pan;
+    public BenchView Orientation=>new(Yaw,Tilt,Separation,Zoom,pan.X,pan.Y);
     public static readonly BenchView DefaultView=new(-7,56,0);
     private static Vector3 MountPoint(string id)
     {
@@ -22,7 +23,7 @@ internal sealed partial class Breadboard
         return new((h.X-15.5f)*Pitch,.028f,h.Z2*.5f*Pitch);
     }
     private static Vector3 ClipTop(string name,string socket) => MountPoint(socket)+
-        new Vector3(name=="B"?.37f:-.24f,1.27f,name=="Ref"?.45f:-.55f);
+        new Vector3(name=="B"?-.59f:-.24f,1.27f,name=="A"?-.55f:.45f);
     private static Vector3 Center(Seat s)
     {
         var a=MountPoint(s.First);var b=MountPoint(s.Second);
@@ -64,9 +65,9 @@ internal sealed partial class Breadboard
         Box(tray,new(0,-.1f,0),new(23.34f,.12f,14.18f),"bdc8c6");
         foreach(int side in new[]{-1,1})
         {
-            Box(tray,new(0,-.065f,side*3.5f*Pitch),new(23.3f,.13f,5.66f*Pitch),"d5dbd4");
-            Box(tray,new(0,-.065f,side*8*Pitch),new(23.3f,.13f,2.87f*Pitch),"c8d3cf");
-            Box(tray,new(0,-.026f,side*.62f*Pitch),new(23.22f,.06f,.09f),"9ca9a8");
+            Box(tray,new(0,-.065f,side*3.5f*Pitch),new(23.3f,.13f,5.66f*Pitch),"b5beba");
+            Box(tray,new(0,-.065f,side*8*Pitch),new(23.3f,.13f,2.87f*Pitch),"acbbb8");
+            Box(tray,new(0,-.026f,side*.62f*Pitch),new(23.22f,.06f,.09f),"7a898a");
         }
         foreach(var (name,sign,hex) in new[]{("P",-1,"dc533a"),("N",1,"2c74b1"),("Q",-1,"dc533a"),("S",1,"2c74b1")})
         foreach(var half in new[]{"1","16"})
@@ -75,7 +76,7 @@ internal sealed partial class Breadboard
             Box(tray,new(p.X+7*Pitch,.015f,p.Z+sign*.67f*Pitch),new(14.55f*Pitch,.022f,.064f),hex);
         }
         var holes=BoardMap.Holes.Select(h=>MountPoint(h.Id)).ToList();
-        RepeatedBox(tray,holes.Select(p=>p-Vector3.Up*.02f).ToList(),new(.335f,.016f,.335f),"9ca7a5");
+        RepeatedBox(tray,holes.Select(p=>p-Vector3.Up*.02f).ToList(),new(.335f,.016f,.335f),"758889");
         RepeatedBox(tray,holes,new(.215f,.021f,.215f),"1d2e37");
         foreach(var strip in BoardMap.Holes.GroupBy(h=>h.Strip))
         {
@@ -96,8 +97,9 @@ internal sealed partial class Breadboard
         float Span(Vector3 axis)=>Math.Abs(axis.X)*24.2f+Math.Abs(axis.Z)*14.85f+Math.Abs(axis.Y)*(2.25f+Separation*4);
         float unit=Math.Max(Span(basis.X)/920,Span(basis.Y)/479)/Zoom;
         camera.Size=unit*900;
+        pan=new(Math.Clamp(view.PanX,-480,480),Math.Clamp(view.PanY,-240,240));
         tray.Position=Vector3.Up*Separation*2;rails.Position=-tray.Position;
-        camera.Transform=new Transform3D(basis,Vector3.Up*.47f+basis.Z*50+(basis.X*222-basis.Y*47)*unit);
+        camera.Transform=new Transform3D(basis,Vector3.Up*.47f+basis.Z*50+(basis.X*(222+pan.X)-basis.Y*(47-pan.Y))*unit);
     }
 
     private static void Clear(Node3D layer)
@@ -120,7 +122,7 @@ internal sealed partial class Breadboard
             if(c.Board.Seats.GetValueOrDefault(id)!=p) Mount(ghost,p,c.Drawing.Symbols.GetValueOrDefault(id)?.Value??0);
         foreach(var (name,socket) in proposed.Clips)
             if(c.Board.Clips.GetValueOrDefault(name)!=socket) Clip(ghost,name,socket);
-        var tint=new StandardMaterial3D{AlbedoColor=new Color("1bceb199"),Transparency=BaseMaterial3D.TransparencyEnum.Alpha};
+        var tint=new StandardMaterial3D{AlbedoColor=new Color("159b90a3"),ShadingMode=BaseMaterial3D.ShadingModeEnum.Unshaded,Transparency=BaseMaterial3D.TransparencyEnum.Alpha};
         foreach(MeshInstance3D node in ghost.GetChildren())
             if(node.Visible){node.MaterialOverride=tint;node.CastShadow=GeometryInstance3D.ShadowCastingSetting.Off;}
     }
