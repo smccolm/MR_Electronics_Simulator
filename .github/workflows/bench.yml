@@ -37,6 +37,8 @@ jobs:
           cat baseline.log
           awk '/^v5[[:space:]]*=/ {ok = ($3 > 1.5753 && $3 < 1.5853)} END {exit !ok}' baseline.log
 
+      - name: Characterize XSPICE on a slow ramp and a short pulse
+        run: python3 -u tests/xspice.py
       - name: Build and test engineering libraries
         run: |
           dotnet build Workshop.slnx -warnaserror:CS9258,CS0472
