@@ -63,11 +63,16 @@ public static partial class Kicad
             Line($"(zone (net {Net(f.Plane!)}) (net_name \"{f.Plane}\") (layer \"{f.Name}\") (hatch edge 0.5)");
             Line("(connect_pads yes (clearance 0.3)) (min_thickness 0.2) (fill yes (thermal_gap 0.3) (thermal_bridge_width 0.3))");
             Line($"(polygon (pts (xy 0.5 0.5) (xy {w} 0.5) (xy {w} 25.5) (xy 0.5 25.5))))");
-            // In the fault coupon a plane-net stub reaches the signal barrel.
+            // Anchor the deliberate bridge at a supply pad. A floating stub at the
+            // barrel center acquires Y during KiCad connectivity reconstruction.
             if(f.Layer==2 && layout.Fault=="Ground" || f.Layer==3 && layout.Fault=="Power")
             {
                 var v=b.Vias.Single(a=>a.Id=="VY");
-                Line($"(segment (start {XY(v.At)}) (end {Mm(v.At.X+1500000)} {Mm(v.At.Y)}) (width 0.2) (layer \"{f.Name}\") (net {Net(f.Plane!)}))");
+                var supply=b.Pads.Single(p=>p.Id==(f.Layer==2?"TPG":"TPV"));
+                var elbow=new PcbPoint(v.At.X,supply.At.Y);
+                var end=v.At with {Y=v.At.Y+(f.Layer==2?-1:1)*Pcb.Mm};
+                Line($"(segment (start {XY(supply.At)}) (end {XY(elbow)}) (width 0.2) (layer \"{f.Name}\") (net {Net(f.Plane!)}))");
+                Line($"(segment (start {XY(elbow)}) (end {XY(end)}) (width 0.2) (layer \"{f.Name}\") (net {Net(f.Plane!)}))");
             }
         }
         Line(")");return output.ToString();

@@ -23,7 +23,7 @@ for code in ("N","D","PW"):
     for depth in (2,4):
         base.append((code+str(depth),[dict(action="package",value=code),dict(action="place"),dict(action="stack",layer=depth)]))
 base.extend((name,[dict(action="plan",value=name)]) for name in ("Compact","Front"))
-base.extend((name,[dict(action="fault",value=name)]) for name in ("Ground","Open"))
+base.extend((name,[dict(action="fault",value=name)]) for name in ("Ground","Power","Open"))
 for name,preview in base:
     print("KICAD_CASE",name)
     exported=query("pcb",operation="export",preview=preview)
@@ -46,7 +46,7 @@ for name,preview in base:
     print("PCB_DRC",name,problem,"library notices",len(violations)-len(problem))
     if problem: print(data[-1500:])
     if name=="Open": assert "unconnected_items" in problem,problem
-    elif name=="Ground": assert any(v in ("shorting_items","clearance") for v in problem),problem
+    elif name in ("Ground","Power"): assert any(v in ("shorting_items","clearance") for v in problem),problem
     else: assert not problem and "Found 0 unconnected pads" in data,data
     imported=query("pcb",operation="import",preview=preview,document=reopened.read_text())
     print("KICAD_ROUNDTRIP",name,imported["matches"],imported["data"]["unsupported"])
@@ -58,5 +58,5 @@ for name,preview in base:
         assert imported["matches"]
     assert len(b.GetFootprints())==8
     assert b.GetCopperLayerCount()==(2 if name.endswith("2") else 4)
-    assert exported["ok"]==(name not in ("Ground","Open"))
+    assert exported["ok"]==(name not in ("Ground","Power","Open"))
 print("KICAD_RUN_OK")
