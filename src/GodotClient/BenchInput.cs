@@ -156,6 +156,7 @@ public partial class PanelView
             case "sheet":ToggleSheet();break;
             case "rack":ToggleStation();break;
             case "logic":ToggleLogic();break;
+            case "pcb":TogglePcb();break;
             case "nextIssue":issueIndex++;break;
             case "lab":
                 if(Page.Symbols.Count==0 && Send(Exercise.LoadedRc()))PlanBuild();

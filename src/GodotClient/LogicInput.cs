@@ -213,6 +213,7 @@ public partial class PanelView
         switch(key[0])
         {
             case "return":ToggleLogic();break;
+            case "pcb":TogglePcb();break;
             case "undo":case "redo":case "save":Act(cmd);digitalNote=Desk.Status??"";LoadLogic();break;
             case "kit":SwitchModule(key[1]);break;
             case "custom":SwitchModule(NextOption(program.Module,Design.LogicLibrary.Keys.ToArray()));break;

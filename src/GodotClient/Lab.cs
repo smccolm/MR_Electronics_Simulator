@@ -183,6 +183,13 @@ public partial class Lab : Node3D
 
     public override void _Input(InputEvent e)
     {
+        if(Board.IsWorkbench && panel.PcbOpen)
+        {
+            if(e is InputEventMouse mouse)Mouse=mouse.Position;
+            panel.PcbInput(e);return;
+        }
+        if(Board.IsWorkbench && panel.CanOpenPcb && e is InputEventKey {Pressed:true,Echo:false,Keycode:Key.F9})
+        {panel.TogglePcb();return;}
         if(Board.IsWorkbench && panel.DigitalOpen)
         {
             if(e is InputEventMouse digital)Mouse=digital.Position;
@@ -254,6 +261,7 @@ public partial class Lab : Node3D
         PollSolver();
         panel.PollMeasurement();
         panel.PollStation();
+        if(panel.PcbOpen)panel.SyncPcb();
         panel.Pulse(delta);
         frames++;
         if(Has("--logic-test"))

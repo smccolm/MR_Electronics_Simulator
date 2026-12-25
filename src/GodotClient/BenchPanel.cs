@@ -22,7 +22,7 @@ public partial class PanelView
         Text(82,46,"3D bench",23);
         Button(220,21,153,"Schematic  ·  Tab","sheet");
         if(Board.IsWorkbench)Button(387,21,112,"Logic   F8","logic");
-        LabelText(513,45,103,Desk.Title,15,Muted);
+        if(Board.IsWorkbench)Button(508,21,106,"PCB   F9","pcb");
         Text(625,44,"REV "+State.Revision.ToString("D3"),14,Muted,true);
         Button(729,21,74,"Undo","undo",false,Desk.CanUndo);
         Button(812,21,74,"Redo","redo",false,Desk.CanRedo);

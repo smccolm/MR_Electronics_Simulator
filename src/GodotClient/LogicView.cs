@@ -23,7 +23,8 @@ public partial class PanelView
         Line(50,29,50,47,Teal,2);Line(50,47,59,47,Teal,2);
         Text(81,46,"Digital logic",23);
         Button(242,21,132,"‹   Return   F8","return");
-        Text(398,44,"REV "+State.Revision.ToString("D3"),14,Muted,true);
+        if(!analogMode && program.Module=="Xor")Button(382,19,115,"PCB   F9","pcb",false,true,38);
+        else Text(398,44,"REV "+State.Revision.ToString("D3"),14,Muted,true);
         if(!analogMode)
         {
             Button(508,19,138,program.Timed?"Timed logic":"Ideal logic","mode",program.Timed,true,38);
