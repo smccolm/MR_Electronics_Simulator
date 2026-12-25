@@ -1,0 +1,89 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 424" width="1120" height="424" role="img" aria-labelledby="title desc">
+  <title id="title">Tracing an XOR output from schematic to copper</title>
+  <desc id="desc">Q and R drive the last NAND gate of U1. Y leaves pin 11 of a 74HC00, follows top copper, passes through an insulated opening in each internal plane and follows bottom copper to TP1.</desc>
+  <defs>
+    <linearGradient id="case" x2="1" y2=".25">
+      <stop stop-color="#0b1721"/><stop offset=".16" stop-color="#344954"/><stop offset=".85" stop-color="#243742"/><stop offset="1" stop-color="#101a23"/>
+    </linearGradient>
+    <pattern id="dots" width="16" height="16" patternUnits="userSpaceOnUse"><circle cx="1" cy="1" r="1" fill="#2c4454"/></pattern>
+    <path id="sheet" d="M-208 0 L-133 -45 L207 0 L132 45 Z M-15 0 A15 7 0 1 0 15 0 A15 7 0 1 0 -15 0Z" fill-rule="evenodd"/>
+    <g id="pinpair" fill="#a6bdc4"><rect x="102" y="-5" width="26" height="10" rx="2"/><rect x="187" y="-5" width="26" height="10" rx="2"/></g>
+  </defs>
+  <rect width="1120" height="424" rx="14" fill="#0e1e29"/>
+  <rect x="313" y="1" width="482" height="422" fill="url(#dots)"/>
+  <path d="M312 24V400M796 24V400" stroke="#345062"/>
+  <g font-family="Segoe UI,Arial,sans-serif" fill="#ebf4f8">
+    <g font-size="22" font-weight="600">
+      <text x="24" y="39">XOR output Y</text>
+      <text x="338" y="39">Four copper layers</text>
+      <text x="821" y="39">Via cross-section</text>
+    </g>
+    <g font-family="Consolas,monospace" font-size="18" fill="#d1e2e9">
+      <text x="27" y="94">Q</text><text x="27" y="130">R</text>
+      <path d="M44 88H82M44 124H82M82 76H112A30 30 0 0 1 112 136H82Z" fill="none" stroke="#c2d9e2" stroke-width="2.5"/>
+      <circle cx="149" cy="106" r="7" fill="#0e1e29" stroke="#c2d9e2" stroke-width="2.5"/>
+      <text x="91" y="112">U1D</text>
+      <path d="M156 106H263" stroke="#61e4dc" stroke-width="4"/>
+      <circle cx="263" cy="106" r="5" fill="#61e4dc"/>
+      <text x="179" y="93" fill="#61e4dc">11</text><text x="258" y="91" fill="#61e4dc">Y</text>
+      <g xmlns:xlink="http://www.w3.org/1999/xlink">
+        <use xlink:href="#pinpair" y="192"/><use xlink:href="#pinpair" y="216"/><use xlink:href="#pinpair" y="240"/>
+        <use xlink:href="#pinpair" y="264"/><use xlink:href="#pinpair" y="288"/><use xlink:href="#pinpair" y="312"/><use xlink:href="#pinpair" y="336"/>
+      </g>
+      <rect x="188" y="259" width="26" height="10" rx="2" fill="#61e4dc"/>
+      <rect x="118" y="168" width="79" height="192" rx="5" fill="url(#case)" stroke="#718a95"/>
+      <circle cx="130" cy="179" r="4" fill="#07131b" stroke="#a4b4b8"/>
+      <path d="M149 168a9 9 0 0 0 18 0" fill="#0b1922" stroke="#718a95"/>
+      <text x="78" y="198">1</text><text x="78" y="342">7</text>
+      <text x="223" y="198">14</text><text x="223" y="342">8</text>
+      <text x="223" y="246">12</text><text x="223" y="270" fill="#61e4dc">11 Y</text><text x="223" y="294">10</text>
+      <text transform="translate(164 323) rotate(-90)" font-size="21">SN74HC00</text>
+    </g>
+    <text x="156" y="394" text-anchor="middle" fill="#b4cbd5" font-size="17">14 pins · top view</text>
+    <g xmlns:xlink="http://www.w3.org/1999/xlink" stroke-width="1.6">
+      <use xlink:href="#sheet" x="553" y="329" fill="#46382b" stroke="#ffc36c"/>
+      <path d="M553 329L603 336L646 324L688 335" fill="none" stroke="#ffc36c" stroke-width="6" stroke-linejoin="round"/>
+      <ellipse cx="688" cy="335" rx="12" ry="6" fill="#d08a38" stroke="#ffdf97" stroke-width="2"/>
+      <text x="705" y="316" font-size="17" fill="#ffe3b0">TP1</text>
+      <use xlink:href="#sheet" x="553" y="255" fill="#272e49" stroke="#b7a7ff"/>
+      <use xlink:href="#sheet" x="553" y="181" fill="#183d3a" stroke="#7cd2a1"/>
+      <use xlink:href="#sheet" x="553" y="107" fill="#133c46" stroke="#61e4dc"/>
+      <g transform="translate(461 93) matrix(1 .13 -.57 .43 0 0)">
+        <path d="M-41 -45H41M-41 -30H41M-41 -15H41M-41 0H41M-41 15H41M-41 30H41M-41 45H41" stroke="#c0cbd0" stroke-width="8"/>
+        <rect x="-28" y="-57" width="56" height="114" rx="4" fill="url(#case)" stroke="#071720"/>
+        <circle cx="-20" cy="-45" r="4" fill="#a1b6c3"/>
+      </g>
+      <path d="M493 97L553 107" stroke="#61e4dc" stroke-width="6"/>
+      <path d="M553 107V329" stroke="#a56933" stroke-width="12"/>
+      <path d="M553 107V329" stroke="#ffd184" stroke-width="6"/>
+      <ellipse cx="553" cy="107" rx="13" ry="6" fill="#0e1e29" stroke="#ffd184" stroke-width="4"/>
+      <path d="M540 329a13 6 0 0 0 26 0" stroke="#ffd184" stroke-width="4" fill="none"/>
+    </g>
+    <g font-size="17" font-weight="600">
+      <text x="364" y="78" fill="#61e4dc">U1</text>
+      <text x="591" y="117" fill="#61e4dc">L1 · Top</text>
+      <text x="591" y="191" fill="#95edb4">L2 · Ground</text>
+      <text x="591" y="265" fill="#d0c4ff">L3 · +5 V</text>
+      <text x="591" y="358" fill="#ffd08a">L4 · Bottom</text>
+    </g>
+    <text x="554" y="398" font-size="16" text-anchor="middle" fill="#b4cbd5">Illustrative route · spacing exaggerated</text>
+    <g font-size="17">
+      <text x="821" y="79" fill="#ffd184">Plated barrel</text>
+      <path d="M954 72H976L990 94V111" stroke="#ffd184" fill="none" stroke-width="1.5"/>
+      <rect x="861" y="114" width="232" height="180" fill="#243c4b"/>
+      <path d="M861 114H969M991 114H1093" stroke="#61e4dc" stroke-width="9"/>
+      <path d="M861 174H945M1015 174H1093" stroke="#7cd2a1" stroke-width="9"/>
+      <path d="M861 234H945M1015 234H1093" stroke="#b7a7ff" stroke-width="9"/>
+      <path d="M861 294H969M991 294H1093" stroke="#ffc36c" stroke-width="9"/>
+      <rect x="969" y="110" width="22" height="188" fill="#0e1e29"/>
+      <path d="M969 109V299M991 109V299" stroke="#ffd184" stroke-width="9"/>
+      <path d="M945 174H964M996 174H1015M945 234H964M996 234H1015" stroke="#dae8f1" stroke-dasharray="3 3" stroke-width="2"/>
+      <text x="823" y="120" fill="#61e4dc">L1</text><text x="823" y="180" fill="#95edb4">L2</text>
+      <text x="823" y="240" fill="#d0c4ff">L3</text><text x="823" y="300" fill="#ffd08a">L4</text>
+      <path d="M1006 240V321L984 346H955" fill="none" stroke="#b5cbd5" stroke-width="1.4"/>
+      <text x="821" y="352">Clearance</text>
+      <text x="821" y="382" fill="#b4cbd5">Y passes through L2 and L3</text>
+      <text x="821" y="404" fill="#b4cbd5">without touching either plane.</text>
+    </g>
+  </g>
+</svg>
