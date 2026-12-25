@@ -31,7 +31,7 @@ jobs:
           echo "GODOT=$engine" >> "$GITHUB_ENV"
       - name: Check the independent RC fixture
         run: |
-          sudo apt-get install -y --no-install-recommends ngspice xvfb xauth || { sudo apt-get update -qq && sudo apt-get install -y ngspice xvfb xauth; }
+          sudo apt-get install -y --no-install-recommends ngspice xvfb xauth imagemagick || { sudo apt-get update -qq && sudo apt-get install -y ngspice xvfb xauth imagemagick; }
           ngspice --version
           ngspice -n -b fixtures/rc/healthy.cir > baseline.log
           cat baseline.log
@@ -77,15 +77,26 @@ jobs:
           echo '{"operation":"create","title":"Lab A   /   Loaded RC circuit"}' | dotnet src/Cli/bin/Debug/net10.0/Cli.dll project "$lab" > created.json
           trial="$RUNNER_TEMP/editor.mrlab"
           echo '{"operation":"create","title":"Lab A   /   RC response"}' | dotnet src/Cli/bin/Debug/net10.0/Cli.dll project "$trial" > trial.json
-          for scene in bench fault empty schematic assembly; do
+          for scene in bench fault empty schematic assembly rack; do
             export BENCH_SCREENSHOT="$PWD/artifacts/$scene.png"
             flags="--spice --lab-file $lab"
             if [ "$scene" = assembly ]; then flags="--assembly-test"; fi
+            if [ "$scene" = rack ]; then flags="--rack-test"; fi
             if [ "$scene" = empty ]; then flags="--draw --lab-file $lab"; fi
             if [ "$scene" = schematic ]; then flags="--draw-test --test-project --lab-file $trial"; fi
             if [ "$scene" = fault ]; then flags="--fault --capture-back"; fi
             timeout 60 xvfb-run -a "$GODOT" --path src/GodotClient --rendering-method gl_compatibility --audio-driver Dummy -- --capture $flags
             test -s "$BENCH_SCREENSHOT"
+            if [ "$scene" = rack ]; then
+              for v in rack compare clipping spectrum curve; do
+                test -s "artifacts/$v.png"
+                echo "::group::Review $v"
+                echo "THUMB-$v"
+                convert "artifacts/$v.png" -resize 1080x675 -quality 81 jpg:- | base64 -w 140
+                echo "END-$v"
+                echo "::endgroup::"
+              done
+            fi
             if [ "$scene" = assembly ]; then
               for view in proposal misplaced contacts; do test -s "artifacts/$view.png"; done
             fi

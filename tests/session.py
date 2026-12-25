@@ -294,6 +294,26 @@ with tempfile.TemporaryDirectory() as tmp:
         assert points[0]["vpp"]>points[1]["vpp"]>points[2]["vpp"]
         assert command("inspect")["revision"]==old["revision"]
         print("INSTRUMENT_ARCHIVE_CLI_MCP_OK",flush=True)
+        rack_file=folder/"Instrument trial.mrlab"
+        rack_log=folder/"rack.log"
+        assert command("create", file=rack_file, title="Signal lab")["ok"]
+        trial=subprocess.run([*game,"--headless","--log-file",rack_log,"--","--rack-test",
+                              "--test-project","--lab-file",rack_file],timeout=45)
+        report=rack_log.read_text(encoding="utf-8",errors="replace")
+        print(report,flush=True)
+        assert trial.returncode==0 and "RACK_INPUT_OK" in report
+        folder_data=pathlib.Path(str(rack_file)+".studies")
+        records=[json.loads(p.read_text(encoding="utf-8")) for p in folder_data.glob("*.json")]
+        assert len(records)==6, len(records)
+        snap=next(r for r in records if r.get("baseline"))
+        assert snap["data"]["setup"]["hypothesis"]=="Without C1 the output follows the input."
+        assert snap["data"]["diagnosis"]["finding"]=="No filtering detected"
+        assert any(r["id"]==snap["baseline"] for r in records)
+        rows=next(folder_data.glob("*.csv")).read_text(encoding="utf-8").splitlines()
+        assert len(rows)==2049 and rows[1].split(",")[2]==snap["id"]
+        for i,row in enumerate(rows[1:]):
+            assert float(row.split(",")[6])==snap["data"]["raw"]["b"][i]
+        print("RACK_RAW_AND_CSV_OK",flush=True)
     finally:
         mcp.stdin.close()
         for child in [mcp, app]:
