@@ -39,7 +39,7 @@ public sealed class LabTools(ProjectLocation location)
     [McpServerTool(Name="project_compare"), Description("Compare intended nets and actual contact groups. Report opens, shorts and missing models.")]
     public string Compare() => Run(new(Operation.Compare));
 
-    [McpServerTool(Name="project_edit"), Description("Preview or apply one atomic edit group. Supply the observed project and revision. Use a fresh requestId per change. Example edits array is [{\"kind\":\"set\",\"target\":\"R1\",\"value\":1500,\"unit\":\"ohm\"}]. Kinds include set, rename, move, rewire, lock, unlock, unresolved, extract, fork, place, override and upgrade. For a schematic use draw with symbol, route with link, layout, rate, erase, probe, focus, protect or release. Probe A, B or Ref by member pin. Focus places a marker on the given member pin. Physical edits are fit and jumper (target, first and second sockets), clamp, unclamp, unseat, clip (target A, B or Ref and first socket), keepBuild and recallBuild.")]
+    [McpServerTool(Name="project_edit"), Description("Preview or apply one atomic edit group. Supply the observed project and revision. Use a fresh requestId per change. Example edits array is [{\"kind\":\"set\",\"target\":\"R1\",\"value\":1500,\"unit\":\"ohm\"}]. Kinds include set, rename, move, rewire, lock, unlock, unresolved, extract, fork, place, override and upgrade. For a schematic use draw with symbol, route with link, layout, rate, erase, probe, focus, protect or release. Probe A, B or Ref by member pin. Focus places a marker on the given member pin. Physical edits are fit and jumper (target, first and second sockets), clamp, unclamp, unseat, clip (target A, B or Ref and first socket), keepBuild and recallBuild. Define a digital block with defineLogic, target name and text formula or block object. Use logic, target workspace and logic page to save inputs, timing and probe.")]
     public string Edit(Guid projectId,long baseRevision,string requestId,Edit[] edits,bool preview=true)
         => Run(new(preview ? Operation.Preview : Operation.Apply,baseRevision,requestId,edits,projectId));
 
@@ -62,6 +62,10 @@ public sealed class LabTools(ProjectLocation location)
     [McpServerTool(Name="assembly_view"), Description("Save the bench camera without changing the circuit revision. Yaw in degrees, tilt plus or minus 20 to 90 degrees, contact separation 0 to 1, zoom 0.7 to 1.65 and optional panX/panY in viewport units (±480/240).")]
     public string Orient(Guid projectId,long baseRevision,BenchView camera) =>
         Run(new(Operation.Orient,baseRevision,ProjectId:projectId,Camera:camera));
+
+    [McpServerTool(Name="logic_lab"), Description("Read a revision without mutation. Use request.operation catalog, inspect, table, run or bridge. Set page.module and optional vectors with ns, bits and expect, or expression for combinational preview. Run returns simultaneous net changes with delta cycles, samples and diagnostics. Supply start/length for event or table pages, timeNs to probe. Bridge converts points or an instrument record to threshold logic.")]
+    public string Logic(LogicRequest request,CancellationToken cancellationToken) =>
+        LogicTools.Execute(location.Path,Wire.Encode(request),cancellationToken).Json;
 
     [McpServerTool(Name="instrument_study"), Description("Instrument workspace. Send request.operation presets, run, sweep, list, read, replay, compare, cursor, samples, spectrum or export. For run use a setup from presets, optional revision and save. For sweep provide axis and values. For saved captures pass id. Optional baseline is a saved ID. Cursor timeMs is relative to trigger or record start. Samples or spectrum pages use start and length up to 512. Export creates CSV beside the configured project.")]
     public string Instruments(Study request,CancellationToken cancellationToken) =>
