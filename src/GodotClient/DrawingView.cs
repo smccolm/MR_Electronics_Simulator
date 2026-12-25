@@ -157,13 +157,13 @@ public partial class PanelView
         {
             if(pin==null || !display.TryGetValue(pin,out var pos))return;
             var p=Screen(pos);
-            float dx=letter=="A"?-17:17,dy=below?19:-17;
+            float dx=below?-32:letter=="A"?-17:17,dy=below?24:-17;
             Line(p.X,p.Y,p.X+dx,p.Y+dy,color,1.6f);
             Dot(p.X,p.Y,4,color);Dot(p.X+dx,p.Y+dy,10,color);
             Center(p.X+dx-10,p.Y+dy+4,20,letter,12,Dark);
         }
         Badge(Page.ChannelA,"A",Amber,false);Badge(Page.ChannelB,"B",Teal,false);
-        Badge(Page.Reference,"⏚","9abad4",true);
+        Badge(Page.Reference,"R","9abad4",true);
         if(Canvas.HasPoint(OwnerLab.Mouse) && Enum.TryParse<Shape>(tool,out var shape))
             PaintSymbol(Prefix(shape),NewSymbol(shape,Snap(OwnerLab.Mouse)),true);
         if(boxSelect)
@@ -247,7 +247,7 @@ public partial class PanelView
         Line(33,39,40,39,Teal,2); Line(40,39,44,27,Teal,2); Line(44,27,50,49,Teal,2);
         Line(50,49,54,39,Teal,2);Line(54,39,60,39,Teal,2);
         Text(82,46,"Schematic",23);
-        Button(237,21,112,"Bench   ⇥","bench");
+        Button(237,21,112,"Bench  ·  Tab","bench");
         LabelText(372,45,247,Desk.Title,17,Muted);
         Text(630,44,"REV "+State.Revision.ToString("D3"),14,Muted,true);
         Button(729,21,74,"Undo","undo",false,Desk.CanUndo);

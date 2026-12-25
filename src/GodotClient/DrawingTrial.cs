@@ -22,7 +22,7 @@ public partial class Lab
         }
         if(frames==6)
         {
-            if(sheet.Symbols.Count!=0 || (Session.Persistent && Session.Title!="Automation fixture"))
+            if(sheet.Symbols.Count!=0 || (Session.Persistent && Session.Title!="Lab A   /   RC response"))
                 throw new Exception("The input test requires a fresh drawing");
             Stroke(Key.Key1);Click(-14,0);
             Stroke(Key.Key2);Click(-7,-6);
@@ -50,7 +50,23 @@ public partial class Lab
             if(Session.View.Circuit!.Drawing.Symbols["R1"].Value!=1500) throw new Exception("Value entry failed");
             Stroke(Key.Z);
             if(Session.View.Circuit!.Drawing.Symbols["R1"].Value!=1000) throw new Exception("Undo failed");
+            // A drag around R1 and V1 includes their shared wire. Verify that
+            // copy, cut and undo do not silently change any probe binding.
             Stroke(Key.Escape);
+            _Input(new InputEventMouseButton{Position=new(141,222),ButtonIndex=MouseButton.Left,Pressed=true});
+            _Input(new InputEventMouseMotion{Position=new(388,455)});
+            _Input(new InputEventMouseButton{Position=new(388,455),ButtonIndex=MouseButton.Left,Pressed=false});
+            Stroke(Key.C,true);Stroke(Key.V,true);
+            if(Session.View.Circuit!.Drawing.Symbols.Count!=8 || Session.View.Circuit.Drawing.Links.Count!=8)
+                throw new Exception("Box copy lost a symbol or link");
+            Stroke(Key.X,true);
+            if(Session.View.Circuit!.Drawing.Symbols.Count!=6) throw new Exception("Cut did not remove copies");
+            Stroke(Key.Z);Stroke(Key.Z);
+            Stroke(Key.Escape);Click(0,0);Stroke(Key.Delete);
+            if(Session.View.Circuit!.Drawing.ChannelB!="C1.1" || Session.View.Schematic!.B!=null)
+                throw new Exception("Probe rebound to another part after deletion");
+            Stroke(Key.Z);Stroke(Key.Escape);
+            if(Session.View.Schematic!.Issues.Length!=0)throw new Exception("Undo lost connectivity");
             Stroke(Key.F5);
             GD.Print("HAND_DRAW_OK");
         }

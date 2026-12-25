@@ -68,7 +68,7 @@ public partial class PanelView
             {
                 trace=result;held=false;
                 message=result.TriggerMs==null?"No rising edge at this level. Showing the free-running trace.":"";
-                if (lesson==2) lesson=3;
+                if (lesson<3) lesson=3;
             }
         }
         catch(OperationCanceledException){message="Run cancelled";}

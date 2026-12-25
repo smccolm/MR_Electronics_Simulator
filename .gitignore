@@ -13,3 +13,4 @@ artifacts/
 *.mrlab.lock
 *.mrlab.bak
 .mr-catalogue.sqlite*
+*.mrlab.captures/

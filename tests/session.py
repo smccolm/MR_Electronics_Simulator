@@ -60,7 +60,7 @@ with tempfile.TemporaryDirectory() as tmp:
     lab = folder/"shared lab.mrlab"
     log = folder/"godot.log"
     copy = folder/"manual.mrlab"
-    made = command("create", title="Automation fixture")
+    made = command("create", title="Lab A   /   RC response")
     assert made["code"] == "CREATED", made
     pid = made["projectId"]
     base = dict(projectId=pid, baseRevision=0)

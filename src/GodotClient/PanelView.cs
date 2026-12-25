@@ -68,7 +68,7 @@ public partial class PanelView : Control
         Text(82,46,"MR Electronics",23);
         Line(264,22,264,54,"3f535c");
         var session=OwnerLab.Session;
-        Button(282,21,134,"Schematic   ⇥","editor");
+        Button(282,21,134,"Schematic  ·  Tab","editor");
         DrawString(font,new(430,46),session.Title,HorizontalAlignment.Left,172,16,new Color(Ink));
         var notice=session.Status ?? (session.Persistent ? "Auto-save on" : "Scratch");
         Text(614,44,notice,14,notice==notice.ToUpperInvariant() ? Amber : Muted);

@@ -135,6 +135,10 @@ public partial class PanelView
 
     private void Place(Shape shape,Grid at)
     {
+        if(shape!=Shape.Dot && (PickPin(Screen(at))!=null || Page.Symbols.Values.Any(s=>s.At==at)))
+        {
+            message="Choose a free grid point, then connect terminals with Wire.";return;
+        }
         var id=NextId(Prefix(shape));
         var steps=new List<Edit>();
         var s=NewSymbol(shape,at);
@@ -163,6 +167,11 @@ public partial class PanelView
 
     private void Connect(string? pin,Grid point)
     {
+        if(pin==null && AtSegment(point).Any())
+        {
+            message="Place a junction with 5 before tapping a wire. Esc cancels the current wire.";
+            return;
+        }
         if (startPin==null)
         {
             if (pin==null) { message="Start at a terminal. Use Junction to tap a wire.";return; }
@@ -298,7 +307,10 @@ public partial class PanelView
             case "spice":BeginRun(true);break;
             case "record":SaveTrace();break;
             case "recall":RecallTrace();break;
-            case "time":timeIndex=(timeIndex+1)%Times.Length;break;
+            case "time":
+                timeIndex=(timeIndex+1)%Times.Length;
+                if(cursorY>Duration || cursorX>Duration){cursorX=Duration*.1;cursorY=Duration*.2;}
+                break;
             case "volts":voltIndex=(voltIndex+1)%Volts.Length;break;
             case "gate":BeginField("Trigger",(trigger??trace?.Threshold??2.5).ToString(CultureInfo.InvariantCulture));break;
             default: Mode(command);break;

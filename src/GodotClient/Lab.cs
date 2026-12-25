@@ -62,7 +62,8 @@ public partial class Lab : Node3D
         panel = new PanelView { OwnerLab = this, MouseFilter = Control.MouseFilterEnum.Ignore };
         AddChild(panel);
         panel.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect);
-        if (Has("--draw") || Has("--draw-test")) panel.ToggleSheet();
+        if (Has("--draw") || Has("--draw-test") ||
+            (!Has("--bench") && Session.View.Circuit!.Drawing.Symbols.Count>0)) panel.ToggleSheet();
         if (Has("--fault")) SetLead(Socket.B11);
         else Changed();
         if (Has("--capture-back")) Board.SetView(14, -43, 1);
@@ -229,7 +230,7 @@ public partial class Lab : Node3D
         {
             if (frames==6)
             {
-                if (Session.Title!="Automation fixture" || Session.Current!=new Build(0,Socket.B10))
+                if (Session.Title!="Lab A   /   RC response" || Session.Current!=new Build(0,Socket.B10))
                 { GetTree().Quit(1); return; }
                 _Input(new InputEventKey { Keycode=Key.Key1, Pressed=true });
                 if (Session.Current.R1Ohm!=1500 || Session.Current.Revision!=1)
