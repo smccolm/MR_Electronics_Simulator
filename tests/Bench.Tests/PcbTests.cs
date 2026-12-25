@@ -103,6 +103,24 @@ public sealed class PcbTests
     }
 
     [Fact]
+    public void MoveRecomputesFanoutAndRejectsAHiddenMechanicalConflict()
+    {
+        var original=new PcbLayout();
+        var moved=Pcb.Apply(original,new("move",X:1000000));
+        var adjusted=Pcb.Apply(moved,new("via",X:28000000,Y:14000000));
+        Assert.True(CopperCheck.Inspect(adjusted).Ok);
+        var board=Pcb.Build(adjusted);
+        Assert.Equal(16000000,board.Center.X);
+        Assert.Equal(14000000,board.Vias.Single().At.Y);
+        Assert.All(board.Tracks.Where(t=>t.Net=="Y"),t=>
+            Assert.True(t.Start==board.Vias.Single().At || t.End==board.Vias.Single().At));
+        var collision=board with {Holes=[new(board.Center,1500000)]};
+        Assert.Contains(CopperCheck.Inspect(adjusted,collision).Issues,i=>i.Code=="BODY_CONFLICT");
+        Assert.Throws<DomainError>(()=>Pcb.Apply(original,new("move",Y:8000000)));
+        Assert.Equal(original,Pcb.Apply(Pcb.Apply(original,new("stack",Layer:2)),new("stack",Layer:4)));
+    }
+
+    [Fact]
     public void ForeignElementsAreReportedAndNeverEvaluated()
     {
         string source=Kicad.Export(new());

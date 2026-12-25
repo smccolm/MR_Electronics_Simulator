@@ -74,6 +74,15 @@ public static class CopperCheck
             shapes.Add(s);
         }
         if(!placed)Issue("FOOTPRINT_MISMATCH",Pcb.Package(l.Package).Name+" cannot use "+b.Land.Name+" lands.","U1");
+        var body=new Shape("U1","",1,
+            new(b.Center.X-b.Land.BodyX/2,b.Center.Y-b.Land.BodyY/2),
+            new(b.Center.X+b.Land.BodyX/2,b.Center.Y+b.Land.BodyY/2),0,true);
+        foreach(var p in b.Pads.Where(p=>p.Unit=="Test" && p.Side==1))
+            if(Gap(body,new(p.Id,p.Net,1,p.At,p.At,p.Width/2))<Minimum)
+                Issue("BODY_CONFLICT","U1 obstructs "+p.Id+".","U1",p.Id);
+        foreach(var h in b.Holes)
+            if(Gap(body,new("mount","",1,h.At,h.At,h.Diameter/2))<Minimum)
+                Issue("BODY_CONFLICT","U1 overlaps a mounting hole.","U1");
         foreach(var hole in b.Holes.Select((h,i)=>(h,i)))
             Add(new("H"+(hole.i+1),"",all,hole.h.At,hole.h.At,hole.h.Diameter/2));
         foreach(var p in b.Pads)

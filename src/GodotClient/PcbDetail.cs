@@ -49,7 +49,7 @@ public partial class PanelView
                 bool shorted=CheckBoard.Planes.Any(c=>c.Id==via.Id && c.Layer==f.Layer && c.Connected);
                 if(outer || shorted)
                 {
-                    Dot(pt,8,"412d19");Dot(pt,6,shorted?Unknown:Amber);Dot(pt,3,Dark);
+                    Dot(pt.X,pt.Y,8,"412d19");Dot(pt.X,pt.Y,6,shorted?Unknown:Amber);Dot(pt.X,pt.Y,3,Dark);
                 }
                 else
                 {
