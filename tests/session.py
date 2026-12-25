@@ -251,6 +251,49 @@ with tempfile.TemporaryDirectory() as tmp:
                 directory.mkdir(parents=True,exist_ok=True)
                 (directory/dest.name).write_bytes(dest.read_bytes())
         print("BUNDLED_EXERCISES_OK", flush=True)
+
+        def instruments(**request):
+            res = subprocess.run([*cli,"instruments",lab],input=json.dumps(request),text=True,
+                                 capture_output=True,timeout=20)
+            return json.loads(res.stdout)
+
+        def instrument_tool(**request):
+            reply = rpc("tools/call",dict(name="instrument_study",arguments=dict(request=request)))
+            assert not reply.get("isError"), reply
+            return json.loads(reply["content"][0]["text"])
+
+        assert "instrument_study" in names
+        presets = instrument_tool(operation="presets")["setups"]
+        assert len(presets) == 8
+        settings = next(s for s in presets if s["target"]=="filter")
+        settings["hypothesis"]="Removing C1 makes B follow A."
+        before = instrument_tool(operation="run",setup=settings,save=True,projectId=pid)
+        assert before["ok"] and before["result"]["revision"]==old["revision"], before
+        assert abs(before["result"]["a"]["hz"]-128)<1e-6
+        again = instruments(operation="read",id=before["record"])
+        assert again["result"] == before["result"]
+        settings["fault"]="missingCap"
+        changed = instruments(operation="run",setup=settings,save=True,baseline=before["record"])
+        assert changed["comparison"]["deltaVpp"]>0.2
+        assert changed["result"]["diagnosis"]["finding"]=="No filtering detected"
+        after_run=instrument_tool(operation="replay",id=changed["record"])
+        assert after_run["result"]==changed["result"]
+        assert instrument_tool(operation="compare",id=changed["record"])["comparison"]==changed["comparison"]
+        raw=instrument_tool(operation="samples",id=changed["record"],start=64,length=2)["rows"]
+        assert len(raw)==2 and abs(raw[0]["a"]-1)<1e-7 and abs(raw[0]["b"]-1)<1e-7
+        spectrum=instruments(operation="spectrum",id=before["record"],start=8,length=1)["rows"][0]
+        assert abs(spectrum["hz"]-128)<1e-8 and abs(spectrum["volts"]-1)<1e-8
+        exported=instrument_tool(operation="export",id=before["record"])
+        path=pathlib.Path(str(lab)+".studies")/exported["csv"]
+        csv_rows=path.read_text(encoding="utf-8").splitlines()
+        assert len(csv_rows)==2049 and csv_rows[0].endswith("source_mA,terminal_V")
+        assert csv_rows[1].startswith(pid+",") and abs(float(csv_rows[65].split(",")[5])-1)<1e-7
+        assert instruments(operation="read",id="../escape")["code"]=="INVALID_RECORD_ID"
+        assert instrument_tool(operation="run",setup=dict(target="assembly"))["result"]["diagnosis"]["finding"]=="Open connection"
+        points=instrument_tool(operation="sweep",axis="frequency",values=[64,128,256])["points"]
+        assert points[0]["vpp"]>points[1]["vpp"]>points[2]["vpp"]
+        assert command("inspect")["revision"]==old["revision"]
+        print("INSTRUMENT_ARCHIVE_CLI_MCP_OK",flush=True)
     finally:
         mcp.stdin.close()
         for child in [mcp, app]:
