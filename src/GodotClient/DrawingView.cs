@@ -177,7 +177,7 @@ public partial class PanelView
         DrawRect(new Rect2(0,149,24,505),new Color(Dark));
         DrawRect(new Rect2(972,149,468,505),new Color(Dark));
         DrawRect(Canvas,new Color(Rule),false,1);
-        if(Page.Symbols.Count==0)
+        if(Page.Symbols.Count==0 && tool=="Select")
         {
             Center(24,355,948,"Draw your first circuit",25,Ink);
             Center(24,390,948,"Pick a component above, then click the grid.   W starts a wire.",16,Muted);

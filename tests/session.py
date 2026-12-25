@@ -119,12 +119,18 @@ with tempfile.TemporaryDirectory() as tmp:
         assert lab.read_bytes() == before
         print("MCP_EDIT_AND_CATALOGUE_OK", flush=True)
 
+        example = json.loads(rpc("tools/call", dict(name="schematic_example", arguments={}))["content"][0]["text"])
+        predicted = tool("edit", projectId=pid, baseRevision=3, requestId="example", edits=example)
+        assert predicted["code"] == "PREVIEW" and predicted["schematic"]["issues"] == []
+        assert tool("inspect")["revision"] == 3
         trial = subprocess.run([*game, "--headless", "--log-file", log, "--", "--lab-file", lab,
                                 "--draw-test", "--test-project"], timeout=35)
         assert trial.returncode == 0, trial
         wait_for_marker("DRAW_SCOPE_OK")
         drawing = tool("inspect")
         assert not drawing["schematic"]["issues"], drawing["schematic"]
+        assert drawing["schematic"] == predicted["schematic"]
+        assert drawing["circuit"]["drawing"] == predicted["circuit"]["drawing"]
         rev = drawing["revision"]
         measured = json.loads(subprocess.check_output([*cli, "measure", lab, "--revision="+str(rev)], timeout=15))
         assistant = json.loads(rpc("tools/call", dict(name="schematic_measure", arguments={"revision":rev}))["content"][0]["text"])
@@ -132,8 +138,13 @@ with tempfile.TemporaryDirectory() as tmp:
         reading = measured["result"]
         assert abs(reading["dcB"] - 2.5) < 1e-5 and abs(reading["t63Ms"]-5) <= .05
         assert abs(reading["samples"][0]["b"]-1.580301) <= .005
+        def metrics(r):
+            print("MEASURE", r["engine"], "DC", r["dcB"], "t63_ms", r["t63Ms"],
+                  "samples", [p["b"] for p in r["samples"]], "raw", r["points"], flush=True)
+        metrics(reading)
         if not packaged:
             external = json.loads(subprocess.check_output([*cli, "measure", lab, "--spice"], timeout=35))["result"]
+            metrics(external)
             assert abs(external["dcB"] - reading["dcB"]) < 1e-5
             for x, y in zip(external["samples"], reading["samples"]):
                 assert abs(x["b"]-y["b"]) < .005

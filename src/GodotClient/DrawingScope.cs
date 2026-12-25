@@ -115,6 +115,7 @@ public partial class PanelView
         for(int x=0;x<plot.Size.X;x++)
         {
             double t=OriginMs+x*dt;
+            if(t>raw.Ms[^1])break;
             double v=raw.At(t,first),low=v,high=v;
             while(i<raw.Ms.Length && raw.Ms[i]<t+dt)
             {
@@ -124,16 +125,16 @@ public partial class PanelView
             points.Add(p);
             if(Y(low)-Y(high)>1) Line(p.X,Y(low),p.X,Y(high),first?Amber:Teal,1.7f);
         }
-        DrawPolyline(points.ToArray(),color,2.35f,true);
+        if(points.Count>=2)DrawPolyline(points.ToArray(),color,2.35f,true);
         foreach(double mark in new[]{cursorX,cursorY})
-            if(mark<=Duration)Dot(Pos(mark),Y(raw.At(mark+OriginMs,first)),3.8f,first?Amber:Teal);
+            if(mark<=Duration && mark+OriginMs<=raw.Ms[^1])Dot(Pos(mark),Y(raw.At(mark+OriginMs,first)),3.8f,first?Amber:Teal);
     }
 
     private void DrawInstruments()
     {
         Box(988,149,428,505,Face,12,Rule);
         Text(1009,184,"Oscilloscope",21,Ink);
-        string status=running!=null?"Running":trace==null?"Ready":
+        string status=running!=null?"Running":trace==null?"Idle":
             (held || trace.Revision!=State.Revision ? "Held  " : "")+trace.Engine+"  r"+trace.Revision;
         Text(1250,182,status,14,trace?.Revision!=State.Revision && trace!=null?Amber:Muted,true);
         string Pin(string? value) => value==null?"—":value.Length>10?value[..9]+"…":value;
@@ -166,7 +167,7 @@ public partial class PanelView
         Button(1007,478,106,Times[timeIndex]+" ms/div","time");
         Button(1121,478,104,Volts[voltIndex]+" V/div","volts");
         Button(1233,478,164,$"Rise   {(trigger??trace?.Threshold??2.5):0.###} V","gate");
-        string Value(double t,bool first)=>trace==null?"—":trace.Raw.At(t+OriginMs,first).ToString("0.000")+" V";
+        string Value(double t,bool first)=>trace==null || t+OriginMs>trace.Raw.Ms[^1]?"—":trace.Raw.At(t+OriginMs,first).ToString("0.000")+" V";
         Text(1009,539,$"X  {cursorX,5:0.00} ms",14,Muted,true);
         Text(1144,539,Value(cursorX,true),14,Amber,true);
         Text(1261,539,Value(cursorX,false),14,Teal,true);
@@ -184,6 +185,13 @@ public partial class PanelView
         Text(1009,746,"A",16,Amber,true);Text(1030,748,trace==null?"—":$"{trace.Raw.DcA:0.000} V",22,Amber,true);
         Text(1210,746,"B",16,Teal,true);Text(1231,748,trace==null?"—":$"{trace.Raw.DcB:0.000} V",22,Teal,true);
         Line(1009,768,1397,768);
+        if(Page.Symbols.Count==0)
+        {
+            Text(1009,800,"Start with a step source and a ground.",16,Teal);
+            Text(1009,831,"Press 1 for the source and 4 for ground.",14,Muted);
+            Text(1009,856,"Place them on the grid and connect with W.",14,Muted);
+            return;
+        }
         var issue=Net.Issues.Length>0 ? Net.Issues[0] : null;
         Dot(1015,795,4,issue==null?Teal:Amber);
         LabelText(1028,801,359,issue==null?"Drawing ready":issue.Code+"   /   "+issue.Target,16,issue==null?Teal:Amber);

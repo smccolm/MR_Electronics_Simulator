@@ -35,6 +35,30 @@ public class AnalysisTests
     }
 
     [Fact]
+    public async Task ASecondPoleUsesTheDrawnTopologyAndIndependentReference()
+    {
+        var c=Fixture();
+        Edit[] tail=[
+            new(Change.Draw,"R3",Symbol:new(Shape.Resistor,new(15,-6),Value:2000,Unit:"ohm")),
+            new(Change.Draw,"C2",Symbol:new(Shape.Capacitor,new(19,0),1,Value:10,Unit:"uF")),
+            new(Change.Route,"W8",Link:new("J1.1","R3.1")),
+            new(Change.Route,"W9",Link:new("R3.2","C2.1")),
+            new(Change.Route,"W10",Link:new("G1.1","C2.2")),
+            new(Change.Probe,"B",Member:"C2.1")];
+        foreach(var e in tail)c=c.Apply(e);
+        var run=await Analysis.RunAsync(Guid.NewGuid(),19,c);
+        Assert.Equal(2.5,run.Raw.DcB,8);
+        Assert.InRange(run.Raw.At(5),.01,.6);
+        Assert.True(run.Raw.At(50)>run.Raw.At(10));
+        if(Environment.GetEnvironmentVariable("CI")=="true")
+        {
+            var spice=await Analysis.RunAsync(run.ProjectId,19,c,true);
+            foreach(var t in new[]{1,5,10,25,50})
+                Assert.InRange(Math.Abs(run.Raw.At(t)-spice.Raw.At(t)),0,.005);
+        }
+    }
+
+    [Fact]
     public async Task StableNetlistDifferentialProbeAndCancellation()
     {
         var c=Fixture();
