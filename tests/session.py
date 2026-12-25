@@ -448,6 +448,18 @@ quit
         assert pcb()["check"]["ok"] and not pcb(revision=fault["revision"])["check"]["ok"]
         assert pcb(preview=[dict(action="package",value="PW")])["check"]["placed"] is False
         print("PCB_CLI_MCP_OK",flush=True)
+        board_file=folder/"Board view.mrlab"
+        board_log=folder/"board.log"
+        assert command("create",file=board_file,title="Board lab")["ok"]
+        pcb_trial=subprocess.run([*game,"--headless","--log-file",board_log,"--","--pcb-test",
+                                  "--test-project","--lab-file",board_file],timeout=45)
+        board_output=board_log.read_text(encoding="utf-8",errors="replace")
+        assert pcb_trial.returncode==0 and "PCB_INPUT_OK" in board_output and "ERROR:" not in board_output,board_output[-1500:]
+        snapshot=command("inspect",file=board_file)
+        assert snapshot["views"]["second"]["turns"]==2 and snapshot["views"]["second"]["back"]
+        assert snapshot["circuit"]["layout"]["route"]=="Compact"
+        assert snapshot["circuit"]["layout"]["footprint"]=="PW"
+        print("PCB_REOPEN_OK",flush=True)
         histories=[]
         for cadence in (30,120):
             logic_file=folder/f"Logic {cadence}.mrlab"
