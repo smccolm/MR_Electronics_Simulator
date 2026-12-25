@@ -2,6 +2,12 @@
 
 [Overview](../README.md) · [Technical evidence](research.md) · [Automation contracts](automation.md) · [Verification](verification.md)
 
+## PCB implementation in M6
+
+The [Lab B board](pcb.md) is a parameterized layout bound to the four-NAND XOR. Core derives pads from the logic pin map and the selected land pattern. Tracks, test pads, vias and mounting holes use signed nanometres. `CopperCheck` compares geometric contacts and connected islands with intended pad groups. PCB edits use the existing atomic journal. The independent `boardView` operation stores orientation, layer settings and two bookmarks.
+
+Godot builds the plan, exploded stack and package from the same geometry in a separate 3D viewport. The section reads the via's plane contacts. The Instruments library emits self-contained KiCad text and reads a bounded semantic subset. The hosted KiCad job fills the exported zones, saves, reloads, checks design rules and hands the resaved text to the comparison reader. See [validation limits](m6-results.md).
+
 ## Logic implementation in M5
 
 `LogicDesign` flattens instance-local cells into a bounded netlist. `DigitalEngine` produces ordered changes, diagnostic records and vector results. `LogicTables` uses that same engine to enumerate input and prior-state words. These types live in Core without Godot dependencies. `LogicTools` in Instruments reads a revision through the project bridge and exposes the same queries to the CLI and MCP. The Godot panel draws the resulting trace independently of the frame clock. The [logic contract](logic.md#automation) describes limits and replay.

@@ -233,7 +233,9 @@ with tempfile.TemporaryDirectory() as tmp:
                 dest = root/"examples"/(filename+".mrlab")
                 for guide in ("START-HERE.txt","guides/drawing.md","guides/assembly.md","guides/figures/assembly.jpg",
                               "guides/instruments.md","guides/m4-results.md","guides/figures/rack.jpg",
-                              "guides/logic.md","guides/m5-results.md","guides/figures/logic.jpg"):
+                              "guides/logic.md","guides/m5-results.md","guides/figures/logic.jpg",
+                              "guides/pcb.md","guides/m6-results.md","guides/figures/pcb.jpg",
+                              "guides/figures/package.jpg","guides/figures/section.jpg","guides/figures/routes.jpg"):
                     assert (root/guide).stat().st_size > 0
             else:
                 dest = folder/(filename+".mrlab")

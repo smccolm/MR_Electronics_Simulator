@@ -2,7 +2,7 @@
 
 [Overview](../README.md) · [Data model](architecture.md) · [Worked board example](labs.md#xor-and-four-layer-board)
 
-The [schematic editor](drawing.md) and [3D bench](assembly.md) share component IDs, values and history. M3 derives actual connections from occupied strips and jumpers, and can preview a layout from the sheet. The wider package, PCB and layer interactions below are design goals.
+The [schematic editor](drawing.md) and [3D bench](assembly.md) share component IDs, values and history. M3 derives actual connections from occupied strips and jumpers, and can preview a layout from the sheet. [PCB studio](pcb.md) now implements the Lab B package comparison, copper stack and layer views. The remaining general editing and assembly interactions describe longer-term goals.
 
 ## One project, several representations
 

@@ -127,9 +127,9 @@ public partial class PanelView
             float x=p.At.X,y=p.At.Y;
             string label=p.Name;
             bool left=x<490;
-            if(p.Name=="TPB" && v.Mode=="Stack" && left)left=false;
+            if(p.Name=="TPB" && v.Mode=="Stack" && left && !under)left=false;
             float end=Math.Clamp(x+(left?-52:52),124,897);
-            float cy=Math.Clamp(y+(p.Name=="VY"?-38:p.Name=="TP1"?35:p.Name=="TPB"?19:-23),225,687);
+            float cy=Math.Clamp(y+(p.Name=="VY"?-38:p.Name=="TP1"?35:p.Name=="TPB"?(under?-32:19):-23),225,687);
             float w=label.Length>4?72:57;
             string color=selected?Amber:Muted;
             Line(x,y,end,cy,color,1.5f);Dot(x,y,selected?4:2.5f,color);

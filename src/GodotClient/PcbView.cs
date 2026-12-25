@@ -178,7 +178,7 @@ public partial class PanelView
         Dot(1190,774,4,pass?Teal:Unknown);
         Text(1205,780,pass?"Copper connected":"Check required",16,pass?Teal:Unknown);
         Line(45,802,1393,802);
-        string path=v.Net=="Y"?Layout.Route=="Front"?"U1.11    →    L1    →    TP1":"U1.11    →    L1    →    VY    →    L4    →    TP1":
+        string path=v.Net=="Y"?Layout.Fault=="Open"?"U1.11    →    L1    →    VY    ×    TP1":Layout.Route=="Front"?"U1.11    →    L1    →    TP1":"U1.11    →    L1    →    VY    →    L4    →    TP1":
             string.Join("    /    ",copper.Pads.Where(p=>p.Net==v.Net).Select(p=>p.Unit+"   "+p.Id));
         string value=v.Net switch{"VCC"=>"+5 V","GND"=>"0 V",_=>xorTrace.Final[v.Net].ToString()};
         LabelText(46,844,515,path,16,Amber);

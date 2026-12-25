@@ -2,7 +2,17 @@
 
 **A virtual electronics workshop for learning by building.** Draw a circuit, assemble it on a breadboard, probe it, find a fault and save the working design as a reusable blueprint. The long-term goal is to build a computer from those blueprints, then write and debug software on it.
 
-## M5 · Digital logic and memory
+## M6 · Follow a signal through a board
+
+Press **F9** from the bench, schematic or XOR circuit. Follow **Y** from the fourth NAND gate through U1 pin 11, a plated via and the back trace to TP1. Pull the copper layers apart, flip the board, then inspect the clearance between the signal barrel and both internal planes.
+
+[Windows build](docs/getting-started.md) · [PCB studio guide](docs/pcb.md) · [PCB via CLI and MCP](docs/pcb.md#automation) · [KiCad checks](docs/m6-results.md)
+
+![Lab B in Godot with the board separated into four physical copper layers](docs/figures/pcb.jpg)
+
+**Try a fault.** Click **Via section**, hide **L2**, then choose **Build → Ground**. The hidden plane still shorts Y to ground. Undo it. Choose **Package → TSSOP-14** and inspect the footprint mismatch before replacing any copper.
+
+## Digital logic and memory
 
 Press **F8** from the bench or drawing. Select the XOR row **1 0** and probe **P**. Which three package pins see that signal? Now switch to **Counter** and press **Space**. Watch the clock edge move the four-bit output from 8 to 9. A project can also hold your own Boolean expressions, nested blocks and test vectors.
 
@@ -44,7 +54,7 @@ For the original fixed demonstration only, launch with `-- --legacy` and press *
 
 [Development roadmap](ROADMAP.md) · [First build](docs/labs.md#rc-bench) · [Architecture](docs/architecture.md) · [AI and automation](docs/automation.md)
 
-## Future board inspection
+## Board inspection study
 
 ![One XOR output mapped from a schematic to a chip, a four-layer PCB and a via cross-section](docs/figures/xor-route.svg)
 
@@ -75,6 +85,7 @@ The reward is a circuit you understand and can reuse. All tools are available fr
 | [Working project commands](docs/projects.md) | How do I connect an assistant, preview edits, save a blueprint and recover a file? |
 | [Projects and blueprint library](docs/blueprints.md) | How do we save, find, adapt and safely upgrade thousands of reusable circuits? |
 | [AI and automation](docs/automation.md) | How can a human and an assistant edit the same bench without losing work? |
+| [PCB studio](docs/pcb.md) | Which pins connect, what happens inside a via and how does a package change affect placement? |
 | [Logic lab](docs/logic.md) | How do I follow a glitch, step a clock or save and test my own gates? |
 | [Simulation, instruments and programming](docs/simulation.md) | How do we handle electrical time, logic, waveforms, firmware and a home-built CPU? |
 | [Reference labs](docs/labs.md) | What should the first physical fault, XOR truth table, board route and CPU test demonstrate? |
@@ -84,9 +95,9 @@ The reward is a circuit you understand and can reuse. All tools are available fr
 
 ## Development status
 
-The first end-to-end demonstration is a **loaded resistor–capacitor circuit with a misplaced jumper**. It exercises schematic drafting, a 3D breadboard, analog simulation, a two-channel scope, AI-assisted diagnosis, undo and blueprint replay. It is deliberately small enough to check by hand. The four-gate XOR now maps its logical nets to chip pins. The next step follows those pins through real package geometries and PCB layers.
+The first end-to-end demonstration is a **loaded resistor–capacitor circuit with a misplaced jumper**. It exercises schematic drafting, a 3D breadboard, analog simulation, a two-channel scope, AI-assisted diagnosis, undo and blueprint replay. It is deliberately small enough to check by hand. The four-gate XOR now maps its logical nets to chip pins. PCB studio connects the same signals to three land patterns and two- or four-layer boards.
 
-See [M0](docs/m0-results.md), [M1](docs/m1-results.md), [M2](docs/m2-results.md), [M3](docs/m3-results.md), [M4](docs/m4-results.md) and [M5](docs/m5-results.md) for completed work. [M6](ROADMAP.md#m6) covers packages and multilayer boards. The roadmap defines delivery order and acceptance tests. It makes no release-date promises. Hardware control, industrial manufacturing validation and arbitrary processor emulation are outside the first release.
+See [M0](docs/m0-results.md), [M1](docs/m1-results.md), [M2](docs/m2-results.md), [M3](docs/m3-results.md), [M4](docs/m4-results.md), [M5](docs/m5-results.md) and [M6](docs/m6-results.md) for completed work. [M7](ROADMAP.md#m7) expands the circuit library and interchange. The roadmap defines delivery order and acceptance tests. It makes no release-date promises. Hardware control, industrial manufacturing validation and arbitrary processor emulation are outside the first release.
 
 ## Reading the plan
 

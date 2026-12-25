@@ -2,7 +2,7 @@
 
 [Project overview](README.md) · [Acceptance suite](docs/verification.md) · [Reference circuits](docs/labs.md)
 
-**Baseline · 25 December 2026.** Godot is decided. The [M5 logic lab](docs/logic.md), M4 instruments, 3D bench and schematic editor are available in [getting started](docs/getting-started.md). Milestones describe observable outcomes and dependencies. A later phase can have an early experiment, but an experiment alone does not complete that phase. Checked items refer to the scope in [M0 results](docs/m0-results.md), [M1 results](docs/m1-results.md), [M2 results](docs/m2-results.md), [M3 results](docs/m3-results.md) and [M4 results](docs/m4-results.md), with the digital checks in [M5 results](docs/m5-results.md). Production GPU performance and desktop interaction budgets still need measurement on physical hardware.
+**Baseline · 25 December 2026.** Godot is decided. The [M6 PCB studio](docs/pcb.md), [M5 logic lab](docs/logic.md), M4 instruments, 3D bench and schematic editor are available in [getting started](docs/getting-started.md). Milestones describe observable outcomes and dependencies. A later phase can have an early experiment, but an experiment alone does not complete that phase. Checked items refer to the scope in [M0 results](docs/m0-results.md), [M1 results](docs/m1-results.md), [M2 results](docs/m2-results.md), [M3 results](docs/m3-results.md) and [M4 results](docs/m4-results.md), with digital checks in [M5 results](docs/m5-results.md) and PCB checks in [M6 results](docs/m6-results.md). Production GPU performance and desktop interaction budgets still need measurement on physical hardware.
 
 ## Delivery map
 
@@ -115,12 +115,14 @@ The first electronic load is resistive with a timed step. The tester and DC curv
 <a id="m6"></a>
 ## M6 · Connect the schematic to real board geometry
 
-- [ ] **6.1** Map symbols and multi-unit ICs to package pins, footprints, pads, 3D assets and datasheets. Show PDIP, SOIC and TSSOP alternatives for one IC without silently changing a placed board.
-- [ ] **6.2** Implement top and bottom copper, placement, tracks, holes and net checking before extending to the four-layer fixture. Separate physical stack order from visual grouping.
-- [ ] **6.3** Add visibility, locks, isolation, opacity, saved views, flips, rotation, depth scrolling, explosion and cross-sections. Preserve selected nets and probe bindings across views.
-- [ ] **6.4** Model through vias, plane isolation and explicit layer contacts. Add blind and buried spans only with rule checks. Check pad clearances, missing connections, via spans and obvious geometry conflicts.
-- [ ] **6.5** Prototype KiCad interchange for a documented subset. Run external electrical/design checks on exported examples. Compare pin/net membership and layers after round-trip. Report unsupported constructs and lossy conversions.
-- [ ] **6.6** Compare legal placement and route alternatives for area, length, via count and accessibility. Make constraints and trade-offs visible before accepting a proposal.
+[Try the Lab B board](docs/pcb.md) · [Verification scope and KiCad reports](docs/m6-results.md). This milestone uses a routed XOR teaching board. Blind and buried spans are rejected. KiCad import compares a documented subset without replacing the project.
+
+- [x] **6.1** Map symbols and multi-unit ICs to package pins, footprints, pads, 3D assets and datasheets. Show PDIP, SOIC and TSSOP alternatives for one IC without silently changing a placed board.
+- [x] **6.2** Implement top and bottom copper, placement, tracks, holes and net checking before extending to the four-layer fixture. Separate physical stack order from visual grouping.
+- [x] **6.3** Add visibility, locks, isolation, opacity, saved views, flips, rotation, depth scrolling, explosion and cross-sections. Preserve selected nets and probe bindings across views.
+- [x] **6.4** Model through vias, plane isolation and explicit layer contacts. Add blind and buried spans only with rule checks. Check pad clearances, missing connections, via spans and obvious geometry conflicts.
+- [x] **6.5** Prototype KiCad interchange for a documented subset. Run external electrical/design checks on exported examples. Compare pin/net membership and layers after round-trip. Report unsupported constructs and lossy conversions.
+- [x] **6.6** Compare legal placement and route alternatives for area, length, via count and accessibility. Make constraints and trade-offs visible before accepting a proposal.
 
 **Exit** — Trace U1 pin 11 to TP1 through the [four-layer board](docs/labs.md#xor-and-four-layer-board). A flip changes the view only. A deliberate plane short is detectable. An incompatible footprint change invalidates placement. Report external validation scope explicitly.
 

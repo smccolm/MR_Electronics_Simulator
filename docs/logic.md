@@ -56,7 +56,7 @@ Open the **F7** rack and run **RC filter**. After acquisition, press **F8**. In 
 
 The converter works from raw samples. Its default teaching thresholds are 0.8 V and 2 V. Values at or below the low threshold are 0. Values at or above the high threshold are 1. The interval between them is X. The initial level appears at 0 ns. For later changes, linearly interpolate adjacent samples, take the first integer ns in the new region and add the selected delay (default 1 ns). Only the final state at a given ns survives. Settings and cursors are view controls. For reproducibility keep the study and the settings together.
 
-This is a one-way classification of an existing waveform. It cannot recover a pulse absent from the samples. It models no output drive, analog feedback, hysteresis or package-specific thresholds. The 74HC00 pin map is a teaching reference. Physical IC placement and PCB layer routing belong to [M6](../ROADMAP.md#m6).
+This is a one-way classification of an existing waveform. It cannot recover a pulse absent from the samples. It models no output drive, analog feedback, hysteresis or package-specific thresholds. Select a signal in the four-NAND XOR and press **F9** to trace it through the [PCB studio](pcb.md). Copper diagnostics and the intended digital result are reported separately.
 
 <a id="automation"></a>
 ## Automation

@@ -2,6 +2,10 @@
 
 On a fresh 3D bench choose **Start Lab A → Apply all → Run build**. Press **Tab** to see the drawing. Press **F5** in either workspace to measure that target. A project with only a drawing opens in the schematic editor. A populated assembly opens on the board. See the [assembly exercise](assembly.md) or [drawing exercise](drawing.md).
 
+## Open PCB studio
+
+Choose **PCB** or press **F9** from the bench, drawing or four-NAND XOR. Try the [Lab B board](pcb.md) without installing KiCad. **F** flips the view, **R** rotates it, and the wheel changes the depth of focus. Choose **Via section** to inspect the plated hole. Return with **F9** or **Esc**.
+
 ## Open the logic lab
 
 Press **F8** from the bench or schematic for the [logic lab](logic.md). On a fresh project, the four-NAND XOR opens immediately. No wiring, ngspice installation or external service is required. Use **F8** from a completed instrument capture to inspect its thresholds. Return with **F8** or **Esc**.
@@ -85,7 +89,7 @@ JSON contains the before and after states, sample times in milliseconds, expecte
 
 ## Scope
 
-A schematic can contain resistors, capacitors, one grounded step, wires, junctions, named labels, bus lanes and compatible project blocks. The editable bench supports top-level steps, resistors, capacitors, jumpers and probe clips on one board. Blocks have no physical package yet. Switching tabs keeps both targets and one undo history. PCB design and a programmable computer come later. No hardware is controlled.
+A schematic can contain resistors, capacitors, one grounded step, wires, junctions, named labels, bus lanes and compatible project blocks. The editable bench supports top-level steps, resistors, capacitors, jumpers and probe clips on one board. F9 opens the separate Lab B XOR board with three package choices. Its layout shares project history. General schematic-to-PCB conversion and a programmable computer come later. No hardware is controlled.
 
 
 ## Render benchmark
