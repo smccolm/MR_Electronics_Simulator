@@ -14,7 +14,7 @@ public partial class PanelView
     private string? benchId,firstHole,clip,dragHole,dragClip;
     private string? lastSnap;
     private Vector2 dragPoint;
-    private bool panning,orbiting,movingBody,placing;
+    private bool boardPanning,orbiting,movingBody,placing;
     private float pulse;
     private bool valid;
     private int shelf;
@@ -41,7 +41,7 @@ public partial class PanelView
 
     private void CancelBoardDrag()
     {
-        panning=orbiting=movingBody=placing=cursorDrag=false;
+        boardPanning=orbiting=movingBody=placing=cursorDrag=false;
         firstHole=clip=dragHole=dragClip=null;
     }
 
@@ -265,7 +265,7 @@ public partial class PanelView
         if(EditingField)return;
         if(e is InputEventMouseMotion motion)
         {
-            if(panning)
+            if(boardPanning)
             {
                 var cam=Board.Orientation;
                 Camera(cam with {PanX=cam.PanX+motion.Relative.X,PanY=cam.PanY+motion.Relative.Y},false);
@@ -282,8 +282,8 @@ public partial class PanelView
         if(e is not InputEventMouseButton b)return;
         if(b.ButtonIndex==MouseButton.Middle)
         {
-            if(!b.Pressed && panning)Camera(Board.Orientation);
-            panning=b.Pressed && Canvas.HasPoint(p);
+            if(!b.Pressed && boardPanning)Camera(Board.Orientation);
+            boardPanning=b.Pressed && Canvas.HasPoint(p);
             return;
         }
         if(b.ButtonIndex==MouseButton.Right && b.Pressed){BoardAction("cancel");return;}
