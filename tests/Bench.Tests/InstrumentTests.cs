@@ -42,6 +42,22 @@ public class InstrumentTests
     }
 
     [Fact]
+    public void PreTriggerAndCounterKeepTheRawTimeAcrossZoomAndProbeSettings()
+    {
+        var normal=Take(new(Fixture.Signal,new(Hz:256,Phase:30),new(Level:.25,PrePercent:25,MsDiv:1)));
+        var adjusted=Take(normal.Setup with {Scope=normal.Setup.Scope! with
+            {A=new(.1,.5,10),B=new(.2,-1,1,false),MsDiv=.5}});
+        Near(normal.TriggerMs!.Value,adjusted.TriggerMs);
+        Near(.25,Acquisition.At(normal.Raw.A,normal.Setup.Rate,normal.TriggerMs.Value));
+        Assert.Equal(normal.Raw.A,adjusted.Raw.A);
+        Assert.True(normal.TriggerMs.Value>=2.5);
+        Near(256,adjusted.A.Hz);
+        var shortGate=Take(normal.Setup with {Scope=normal.Setup.Scope! with {GateMs=.5}});
+        Assert.Null(shortGate.A.Hz);
+        Assert.Throws<DomainError>(()=>Studies.Sweep(View,normal.Setup,SweepAxis.Part,[.9,1.1],null));
+    }
+
+    [Fact]
     public void MillionSampleSinglePointPulseSurvivesEveryView()
     {
         var raw=new double[1_000_000];raw[527911]=4;raw[527912]=-3;

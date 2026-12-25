@@ -8,7 +8,7 @@ public record SweepPoint(double Setting,double Vpp,double Output,double PeakMa,d
     string? Record);
 public record Study(string Operation="run",Setup? Setup=null,long? Revision=null,bool Save=false,
     string? Id=null,string? Baseline=null,SweepAxis Axis=SweepAxis.Frequency,double[]? Values=null,
-    int Start=0,int Length=128,Guid? ProjectId=null);
+    int Start=0,int Length=128,Guid? ProjectId=null,double TimeMs=0);
 public record RecordFile(string Id,string? Baseline,Run Data);
 
 public static class Studies
@@ -88,6 +88,23 @@ public static class Studies
         triggerAligned=before.TriggerMs!=null && after.TriggerMs!=null
     };
 
+    public static SweepAxis[] Axes(Setup setup)
+    {
+        var axes=new List<SweepAxis>();
+        var kind=setup.Target;
+        bool isolated=kind is Fixture.Tester or Fixture.Curve;
+        bool dc=setup.Drive!.Shape is ShapeKind.Dc or ShapeKind.Step;
+        if(!isolated && !dc)axes.AddRange([SweepAxis.Frequency,SweepAxis.Amplitude]);
+        if(isolated || dc || kind==Fixture.Amplifier)axes.Add(SweepAxis.Supply);
+        if(kind is Fixture.Led or Fixture.Filter or Fixture.Amplifier || isolated && setup.Device==Specimen.Resistor)
+            axes.Add(SweepAxis.Resistance);
+        if(kind==Fixture.Filter || kind==Fixture.Tester && setup.Device==Specimen.Capacitor)
+            axes.Add(SweepAxis.Capacitance);
+        if(!isolated)axes.Add(SweepAxis.Load);
+        if(kind is Fixture.Drawing or Fixture.Assembly)axes.Add(SweepAxis.Part);
+        return [..axes];
+    }
+
     public static Setup Set(Setup c,SweepAxis axis,double value)
     {
         var d=c.Drive!;
@@ -108,6 +125,7 @@ public static class Studies
     {
         if(values is not {Length:>=2 and <=32})throw new DomainError("SWEEP_LIMIT","Choose 2–32 values.");
         var c=setup.Resolve();
+        if(!Axes(c).Contains(axis))throw new DomainError("UNSUPPORTED_AXIS",axis.ToString());
         var configs=values.Select(v=>Set(c,axis,v).Resolve()).ToArray();
         var points=new List<SweepPoint>();
         for(int i=0;i<values.Length;i++)
@@ -138,7 +156,7 @@ public static class Studies
                 var points=Sweep(view,setup,q.Axis,q.Values,q.Save?path:null,token);
                 return(true,Wire.Encode(new{ok=true,view.ProjectId,view.Revision,setup=setup.Resolve(),q.Axis,points}));
             }
-            if(q.Operation is not ("run" or "read" or "export" or "samples" or "spectrum" or "compare" or "replay"))
+            if(q.Operation is not ("run" or "read" or "export" or "samples" or "spectrum" or "cursor" or "compare" or "replay"))
                 throw new DomainError("UNKNOWN_OPERATION");
             var file=q.Operation=="run"?null:Read(path,project,q.Id);
             if(file!=null && q.Revision.HasValue && q.Revision!=file.Data.Revision)throw new DomainError("REVISION_CONFLICT");
@@ -148,6 +166,14 @@ public static class Studies
                 setup=file.Data.Setup;
             }
             var run=q.Operation is "run" or "replay"?Experiment.Capture(view,setup,token):file!.Data;
+            if(q.Operation=="cursor")
+            {
+                double t=(run.TriggerMs??0)+q.TimeMs;
+                double? Sample(double[] y)=>Acquisition.At(y,run.Setup.Rate,t);
+                if(Sample(run.Raw.A)==null)throw new DomainError("OUTSIDE_RECORD");
+                return(true,Wire.Encode(new{ok=true,q.Id,run.ProjectId,run.Revision,absoluteMs=t,q.TimeMs,
+                    a=Sample(run.Raw.A),b=Sample(run.Raw.B),ma=Sample(run.Raw.Ma),terminal=Sample(run.Raw.Terminal)}));
+            }
             if(q.Operation is "samples" or "spectrum")
             {
                 bool fft=q.Operation=="spectrum";

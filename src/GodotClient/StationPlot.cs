@@ -108,7 +108,7 @@ public partial class PanelView
         LabelText(47,600,341,Cursor("X",xTime),14,Ink);
         LabelText(381,600,340,Cursor("Y",yTime),14,Ink);
         LabelText(716,600,213,clipped?"Display clipped":showOverlay && baseline!=null?
-            "ΔB   "+Number(Shot.Raw.B[^1]-baseline.Raw.B[^1]," V"):"Δt   "+Number(Math.Abs(yTime-xTime)," ms"),15,clipped?Amber:Ice);
+            "ΔB end   "+Number(Shot.Raw.B[^1]-baseline.Raw.B[^1]," V"):"Δt   "+Number(Math.Abs(yTime-xTime)," ms"),15,clipped?Amber:Ice);
         Text(77,251,"A   "+Number(Scope.A!.Volts*Scope.A.Probe," V/div"),13,Amber,true);
         Text(210,251,"B   "+Number(Scope.B!.Volts*Scope.B.Probe," V/div"),13,Teal,true);
         if(showOverlay && baseline!=null)

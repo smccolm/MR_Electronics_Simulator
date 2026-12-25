@@ -86,12 +86,12 @@ public partial class PanelView
         var view=Desk.View;
         var setup=config.Resolve();
         stationNote="";reveal=false;hintLevel=0;
-        if(!sweep)points=null;
+        if(!sweep){points=null;if(chart=="Sweep")chart="Trace";}
+        double[] values=sweep?sweepValues.Split(',').Select(v=>double.Parse(v,NumberStyles.Float,Invariant)).ToArray():[];
         stationStop=new();
         var token=stationStop.Token;
         if(sweep)
         {
-            var values=sweepValues.Split(',').Select(v=>double.Parse(v,Invariant)).ToArray();
             var path=Desk.File;
             var parameter=axis;
             sweepTask=Task.Run(()=>Studies.Sweep(view,setup,parameter,values,path,token),token);
@@ -119,7 +119,13 @@ public partial class PanelView
             stationStop!.Token.ThrowIfCancellationRequested();
             if(shotTask!=null)
             {
+                bool resetCursors=Shot==null;
                 Shot=shotTask.GetAwaiter().GetResult();
+                if(resetCursors)
+                {
+                    xTime=PlotStart+SpanMs*.32;
+                    yTime=PlotStart+SpanMs*.64;
+                }
                 saved=null;history=0;stationNote="";
             }
             else
@@ -153,7 +159,9 @@ public partial class PanelView
         history%=ids.Length;
         var item=Studies.Read(Desk.File,Desk.View.ProjectId.Value,ids[history]);
         history++;
-        Shot=item.Data;config=Shot.Setup.Resolve();saved=item;tracking=false;reveal=false;hintLevel=0;
+        Shot=item.Data;config=Shot.Setup.Resolve();
+        axis=Studies.Axes(config)[0];sweepValues=AxisDefaults();
+        saved=item;tracking=false;reveal=false;hintLevel=0;
         chart=config.Target==Fixture.Curve?"I–V":"Trace";points=null;
         stationNote=$"History   {history} / {ids.Length}     ·     {item.Id}";
         showOverlay=false;
@@ -167,6 +175,8 @@ public partial class PanelView
     private void ApplyConfig(Setup next)
     {
         config=next.Resolve();stationNote="";
+        var available=Studies.Axes(config);
+        if(!available.Contains(axis)){axis=available[0];sweepValues=AxisDefaults();}
         if(tracking)StartShot();
     }
 
@@ -275,7 +285,7 @@ public partial class PanelView
                     _=>Fault.None
                 };
                 ApplyConfig(config with {Fault=fault});break;
-            case "axis":axis=NextOption(axis);sweepValues=AxisDefaults();break;
+            case "axis":axis=NextOption(axis,Studies.Axes(config));sweepValues=AxisDefaults();points=null;if(chart=="Sweep")chart="Trace";break;
             case "sweep":StartShot(true);break;
             case "hint":hintLevel=hintLevel%3+1;reveal=false;break;
             case "answer":reveal=!reveal;break;

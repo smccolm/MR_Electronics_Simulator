@@ -281,6 +281,9 @@ with tempfile.TemporaryDirectory() as tmp:
         assert instrument_tool(operation="compare",id=changed["record"])["comparison"]==changed["comparison"]
         raw=instrument_tool(operation="samples",id=changed["record"],start=64,length=2)["rows"]
         assert len(raw)==2 and abs(raw[0]["a"]-1)<1e-7 and abs(raw[0]["b"]-1)<1e-7
+        cursor=instrument_tool(operation="cursor",id=before["record"],timeMs=1.953125)
+        assert abs(cursor["a"]-1)<1e-8
+        assert instruments(operation="cursor",id=before["record"],timeMs=200)["code"]=="OUTSIDE_RECORD"
         spectrum=instruments(operation="spectrum",id=before["record"],start=8,length=1)["rows"][0]
         assert abs(spectrum["hz"]-128)<1e-8 and abs(spectrum["volts"]-1)<1e-8
         exported=instrument_tool(operation="export",id=before["record"])
@@ -293,6 +296,41 @@ with tempfile.TemporaryDirectory() as tmp:
         points=instrument_tool(operation="sweep",axis="frequency",values=[64,128,256])["points"]
         assert points[0]["vpp"]>points[1]["vpp"]>points[2]["vpp"]
         assert command("inspect")["revision"]==old["revision"]
+        if not packaged:
+            # Same sine drive, an independent ngspice operating point per frequency.
+            import math
+            deck=folder/"filter.cir"
+            deck.write_text("""M4 low-pass reference
+Vin a 0 AC 1
+R1 a b 1k
+C1 b 0 1u
+.control
+set wr_singlescale
+set numdgt=15
+ac lin 3 64 192
+wrdata filter.dat mag(v(b))
+quit
+.endc
+.end
+""",encoding="ascii")
+            subprocess.run(["ngspice","-n","-b",deck.name],cwd=folder,check=True,timeout=15)
+            for row in (folder/"filter.dat").read_text(encoding="ascii").splitlines():
+                hz,reference=map(float,row.split())
+                expected=1/math.sqrt(1+(math.tau*hz*.001)**2)
+                assert abs(expected-reference)<1e-8
+                for rate in [32768,131072]:
+                    setup=dict(target="filter",drive=dict(hz=hz),rate=rate,count=rate//16)
+                    snap=instruments(operation="run",setup=setup,save=True)
+                    length=min(512,math.ceil(2*rate/hz))
+                    tail=instruments(operation="samples",id=snap["record"],start=rate//16-length,length=length)["rows"]
+                    # Measure one full steady cycle at both sample rates.
+                    if length<math.ceil(rate/hz):
+                        start=rate//16-math.ceil(rate/hz)
+                        tail=[point for p in range(start,rate//16,512)
+                              for point in instruments(operation="samples",id=snap["record"],start=p,length=512)["rows"]]
+                    gain=(max(t["b"] for t in tail)-min(t["b"] for t in tail))/2
+                    print("RACK_GAIN",hz,rate,reference,gain,abs(reference-gain),flush=True)
+                    assert abs(reference-gain)<(0.007 if rate==32768 else 0.002)
         print("INSTRUMENT_ARCHIVE_CLI_MCP_OK",flush=True)
         rack_file=folder/"Instrument trial.mrlab"
         rack_log=folder/"rack.log"

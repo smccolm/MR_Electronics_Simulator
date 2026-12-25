@@ -34,6 +34,21 @@ Each numbered row contains two independent strips, A to E and F to J.
 The four long rails P, N, Q and S each break between 15 and 16. The
 experiment uses only the left halves of P and N.
 
+INSTRUMENTS    /    F7
+
+From either workspace choose Rack or press F7. Select RC filter, Pin ref,
+then Study. Enter a hypothesis and click Inject fault. With the capacitor
+removed, B should follow A. Inspect the dashed original, then choose
+Diagnose. Use CSV to export the raw measurements.
+
+Auto reruns when a control changes. Hold freezes the record. Single
+captures once with the pending settings. History cycles through saved
+runs. Save and CSV write to the .studies directory beside your project.
+Keep that directory with the .mrlab file to retain your evidence.
+
+See guides/instruments.md for the meter, generator, scope, spectrum,
+load, LED, transistor, tester and curve tracer. These are simulated.
+
 SAVED EXAMPLES
 
 In PowerShell in this folder, open the ready-made faulty project with

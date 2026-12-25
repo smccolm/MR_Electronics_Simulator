@@ -114,8 +114,10 @@ public partial class PanelView
             Field("Source impedance",d.Ohms,"z"," Ω");
             if(!isolated)
             {
-                Field("Load at B",config.LoadOhms,"load"," Ω");
-                Field("Load at halfway",config.StepLoadOhms,"stepLoad"," Ω");
+                if(config.LoadOhms==0)Row("Load at B","Off","edit/load/0");
+                else Field("Load at B",config.LoadOhms,"load"," Ω");
+                if(config.StepLoadOhms==0)Row("Load at halfway","No change","edit/stepLoad/0");
+                else Field("Load at halfway",config.StepLoadOhms,"stepLoad"," Ω");
             }
             if(config.Target is Fixture.Filter or Fixture.Amplifier or Fixture.Led || isolated && config.Device==Specimen.Resistor)
                 Field(config.Target==Fixture.Amplifier?"Collector resistance":"Resistance",config.Ohms,"ohm"," Ω");
@@ -147,7 +149,11 @@ public partial class PanelView
         else
         {
             Heading("CONTROLLED EXPERIMENT",Ice);
-            if(!isolated)Row("Inject fault",config.Fault.ToString(),"fault",config.Fault!=Fault.None);
+            if(!isolated)Row("Inject fault",config.Fault switch
+            {
+                Fault.BypassedResistor=>"Resistor bypassed",Fault.OpenLoad=>"Open load",Fault.MissingCap=>"Missing capacitor",
+                Fault.DoubleFrequency=>"Double frequency",Fault.DoubleValue=>"Double value",_=>config.Fault.ToString()
+            },"fault",config.Fault!=Fault.None);
             if(project)
             {
                 Row("Component",config.Part??(config.Fault==Fault.OpenLoad?"R2":"R1"),"edit/part/"+config.Part);
@@ -171,7 +177,7 @@ public partial class PanelView
             "Study"=>("Faults affect this run only.","Sweep points share the same tolerance seed."),
             _ when isolated=>("The device is isolated from the project.","The tester drives it through a known resistor."),
             _ when config.Target==Fixture.Amplifier=>("Bias and peak drive the base via 10 kΩ.","Collector supply limit applies to VCC."),
-            _=>("DC and step use the supply voltage.","Load 0 Ω disables the load or load step.")
+            _=>("DC and step use the supply voltage.","Enter 0 to disable the load or load step.")
         };
         Text(1004,812,note.Item1,15,Muted);Text(1004,841,note.Item2,15,Muted);
     }
@@ -211,7 +217,13 @@ public partial class PanelView
         Button(630,736,122,hintLevel==0?"Hint   H":"Next hint","hint");
         Button(760,736,178,reveal?"Hide diagnosis":"Diagnose","answer",reveal);
         LabelText(48,794,885,reveal?run.Diagnosis.Evidence:hintLevel>0?run.Diagnosis.Hints[hintLevel-1]:description,16,Muted);
-        string flags=string.Join("   ·   ",run.Warnings);
+        string flags=string.Join("   ·   ",run.Warnings.Select(w=>w switch
+        {
+            "NO_TRIGGER"=>"No edge in record", "CURRENT_LIMIT"=>"Current limited",
+            "PARTIAL_WINDOW"=>"Partial trigger window", "GATE_TRUNCATED"=>"Counter gate shortened",
+            "LOW_SAMPLES_PER_CYCLE"=>"Few samples per cycle","ALIASED_FUNDAMENTAL"=>"Aliasing at this sample rate",
+            "HARMONICS_MAY_ALIAS"=>"Harmonics may alias",_=>w
+        }));
         var status=stationNote!=""?stationNote:flags!=""?flags:
             $"Gate   {Number(stats.GateMs)} ms     ·     {stats.Edges} edges     ·     Period   {Number(stats.PeriodMs)} ms     ·     RMS   {Number(stats.Rms)} V";
         Box(43,812,899,46,RackInk,6);
