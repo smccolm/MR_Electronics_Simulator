@@ -17,7 +17,7 @@ var host=Host.CreateApplicationBuilder(new HostApplicationBuilderSettings { Disa
 host.Logging.ClearProviders();
 host.Logging.AddConsole(o=>o.LogToStandardErrorThreshold=LogLevel.Trace).SetMinimumLevel(LogLevel.Error);
 host.Services.AddSingleton(new ProjectLocation(path));
-host.Services.AddMcpServer().WithStdioServerTransport().WithTools<LabTools>();
+host.Services.AddMcpServer().WithStdioServerTransport().WithTools<LabTools>(Wire.Options);
 await host.Build().RunAsync();
 return 0;
 
@@ -38,13 +38,9 @@ public sealed class LabTools(ProjectLocation location)
     [McpServerTool(Name="project_compare"), Description("Compare intended nets and actual contact groups. Report opens, shorts and missing models.")]
     public string Compare() => Run(new(Operation.Compare));
 
-    [McpServerTool(Name="project_edit"), Description("Preview or apply one atomic edit group. Supply the observed project and revision. Use a fresh requestId per change. Example editsJson is [{\"kind\":\"set\",\"target\":\"R1\",\"value\":1500,\"unit\":\"ohm\"}]. Kinds include set, rename, move, rewire, lock, unlock, unresolved, extract, fork, place, override and upgrade.")]
-    public string Edit(Guid projectId,long baseRevision,string requestId,string editsJson,bool preview=true)
-    {
-        try { return Run(new(preview ? Operation.Preview : Operation.Apply,baseRevision,requestId,
-            Wire.Decode<Edit[]>(editsJson),projectId)); }
-        catch (System.Text.Json.JsonException) { return Wire.Encode(new Reply(false,"INVALID_EDIT")); }
-    }
+    [McpServerTool(Name="project_edit"), Description("Preview or apply one atomic edit group. Supply the observed project and revision. Use a fresh requestId per change. Example edits array is [{\"kind\":\"set\",\"target\":\"R1\",\"value\":1500,\"unit\":\"ohm\"}]. Kinds include set, rename, move, rewire, lock, unlock, unresolved, extract, fork, place, override and upgrade.")]
+    public string Edit(Guid projectId,long baseRevision,string requestId,Edit[] edits,bool preview=true)
+        => Run(new(preview ? Operation.Preview : Operation.Apply,baseRevision,requestId,edits,projectId));
 
     [McpServerTool(Name="project_save"), Description("Checkpoint the current revision. Accepted edits are also saved automatically.")]
     public string Save(Guid projectId,long baseRevision) => Run(new(Operation.Save,baseRevision,ProjectId:projectId));

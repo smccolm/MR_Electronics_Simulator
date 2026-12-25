@@ -10,3 +10,6 @@ artifacts/
 *.raw
 *.log
 .DS_Store
+*.mrlab.lock
+*.mrlab.bak
+.mr-catalogue.sqlite*

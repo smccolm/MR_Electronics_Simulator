@@ -155,6 +155,42 @@ public sealed class ProjectTests : IDisposable
     }
 
     [Fact]
+    public async Task OnlyOneWriterWinsAtTheSameBase()
+    {
+        using var owner=new Owner(PathA);
+        var created=owner.Dispatch(Create);
+        var commands=Enumerable.Range(1,12).Select(i=>new Request(Operation.Apply,0,"change-"+i,
+            [new(Change.Rename,"R2",Text:"Load "+i)],created.ProjectId)).ToArray();
+        var replies=await Task.WhenAll(commands.Select(q=>Task.Run(()=>owner.Dispatch(q))));
+        Assert.Single(replies,r=>r.Ok);
+        Assert.Equal(11,replies.Count(r=>r.Code=="REVISION_CONFLICT"));
+        Assert.Equal(1,owner.Revision);
+        Assert.Single(ProjectFile.Read(PathA).Events);
+        var undone=owner.Dispatch(new(Operation.Undo,1,"undo",ProjectId:created.ProjectId));
+        Assert.Equal("R2",undone.Circuit!.Parts["R2"].Label);
+        Assert.True(undone.CanRedo);
+        var branch=owner.Dispatch(new(Operation.Apply,2,"fork",[ChangeR],created.ProjectId));
+        Assert.False(branch.CanRedo);
+        Assert.Equal("HISTORY_EMPTY",owner.Dispatch(new(Operation.Redo,3,"redo",ProjectId:created.ProjectId)).Code);
+        Assert.NotEqual("R2",owner.Dispatch(new(Operation.Replay,AtRevision:1)).Circuit!.Parts["R2"].Label);
+    }
+
+    [Fact]
+    public void MalformedRequestsAndFailedIndexLeaveDataIntact()
+    {
+        Assert.True(Bridge.Invoke(PathA,Create).Ok);
+        var data=File.ReadAllBytes(PathA);
+        foreach(var json in new[]{"{}","null","{\"operation\":8}","{\"operation\":\"apply\",\"edits\":[{}]}",
+            "{\"operation\":\"save\",\"path\":\"other\"}","{\"operation\":\"create\",\"operation\":\"apply\"}"})
+            Assert.Equal("INVALID_REQUEST",Bridge.Invoke(PathA,json).Code);
+        Assert.Equal(data,File.ReadAllBytes(PathA));
+        Assert.Equal(1,Index.Rebuild(dir.FullName));
+        File.WriteAllText(Path.Combine(dir.FullName,"broken.mrlab"),"{");
+        Assert.Throws<DomainError>(()=>Index.Rebuild(dir.FullName));
+        Assert.Single(Index.Search(dir.FullName,"Integrator"));
+    }
+
+    [Fact]
     public async Task ChangedValuesReachSolver()
     {
         var b=session.Dispatch(Group(ChangeR,new(Change.Set,"C1",4.7m,"uF"))).Build!;

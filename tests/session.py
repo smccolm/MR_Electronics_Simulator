@@ -78,28 +78,37 @@ with tempfile.TemporaryDirectory() as tmp:
                                      clientInfo=dict(name="workshop-test", version="1.0")))
         assert "tools" in info["capabilities"], info
         rpc("notifications/initialized", {}, True)
-        names = {x["name"] for x in rpc("tools/list", {})["tools"]}
+        tools = rpc("tools/list", {})["tools"]
+        names = {x["name"] for x in tools}
+        schema = next(t["inputSchema"] for t in tools if t["name"] == "project_edit")
+        assert schema["properties"]["edits"]["type"] == "array" and "kind" in json.dumps(schema), schema
         assert all("project_"+x in names for x in ["create", "inspect", "compare", "edit", "undo", "redo", "save", "replay"]), names
         print("MCP_HANDSHAKE_OK", info["protocolVersion"], sorted(names), flush=True)
-        wait_for_marker("INSPECTOR_EDIT_OK")
+        # Release builds can buffer their Godot log until exit. Watch the
+        # durable edit without opening a competing session during startup.
+        for _ in range(300):
+            if json.loads(lab.read_text(encoding="utf-8"))["events"] or app.poll() is not None:
+                break
+            time.sleep(.1)
         visible = command("inspect")
         assert visible["ok"] and visible["revision"] == 1, visible
         observed = tool("compare")
         for key in ["circuit", "comparison", "build", "canUndo", "canRedo"]:
             assert observed[key] == visible[key] == reference[key], key
         assert command("apply", requestId="stale", edits=edit, **base)["code"] == "REVISION_CONFLICT"
-        assert tool("edit", requestId="ai-stale", editsJson=json.dumps(edit), preview=False, **base)["code"] == "REVISION_CONFLICT"
+        assert tool("edit", requestId="ai-stale", edits=edit, preview=False, **base)["code"] == "REVISION_CONFLICT"
         assert tool("inspect")["revision"] == 1 and app.poll() is None
         print("LIVE_EQUIVALENCE_AND_STALE_REJECTION_OK", flush=True)
         undo = dict(baseRevision=1, projectId=pid, requestId="assistant-undo")
         restored = tool("undo", **undo)
         assert restored["revision"] == 2 and restored["build"]["r1Ohm"] == 1000, restored
         assert app.wait(timeout=30) == 0
+        wait_for_marker("INSPECTOR_EDIT_OK")
         wait_for_marker("INSPECTOR_UNDO_OK")
         assert tool("undo", **undo) == restored
         assert tool("replay", atRevision=1)["circuit"] == reference["circuit"]
         print("MCP_UNDO_SEEN_BY_GODOT_AND_REPLAY_OK", flush=True)
-        proposal = dict(projectId=pid, baseRevision=2, requestId="ai-demo", editsJson=json.dumps(edit))
+        proposal = dict(projectId=pid, baseRevision=2, requestId="ai-demo", edits=edit)
         assert tool("edit", **proposal)["code"] == "PREVIEW"
         assert command("inspect")["revision"] == 2
         applied = tool("edit", **proposal, preview=False)

@@ -9,7 +9,7 @@ public sealed record Instance(string Id, string Definition,
     ImmutableSortedDictionary<string,string> Bindings, ImmutableSortedDictionary<string,Part> Members);
 
 public enum Change { Set, Rename, Rewire, Move, Lock, Unlock, Unresolved, Extract, Fork, Place, Override, Upgrade }
-public sealed record Edit([property:System.Text.Json.Serialization.JsonRequired] Change Kind, string Target, decimal? Value = null, string? Unit = null,
+public sealed record Edit([property:System.Text.Json.Serialization.JsonRequired] Change Kind, [property:System.Text.Json.Serialization.JsonRequired] string Target, decimal? Value = null, string? Unit = null,
     string? Text = null, string? Member = null, string? Definition = null, int Version = 1,
     string[]? Selection = null, Dictionary<string,string>? Ports = null, string[]? Dependencies = null,
     string? Source = null);

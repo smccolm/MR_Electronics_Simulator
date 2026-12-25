@@ -61,9 +61,11 @@ jobs:
           LIBGL_ALWAYS_SOFTWARE: '1'
         run: |
           mkdir -p artifacts
+          lab="$RUNNER_TEMP/inspection.mrlab"
+          echo '{"operation":"create","title":"Lab A   /   Loaded RC circuit"}' | dotnet src/Cli/bin/Debug/net10.0/Cli.dll project "$lab" > created.json
           for scene in bench fault; do
             export BENCH_SCREENSHOT="$PWD/artifacts/$scene.png"
-            flags="--spice"
+            flags="--spice --lab-file $lab"
             if [ "$scene" = fault ]; then flags="--fault --capture-back"; fi
             timeout 60 xvfb-run -a "$GODOT" --path src/GodotClient --rendering-method gl_compatibility --audio-driver Dummy -- --capture $flags
             test -s "$BENCH_SCREENSHOT"

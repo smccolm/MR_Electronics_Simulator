@@ -41,7 +41,7 @@ public partial class Lab : Node3D
         {
             int at=Array.IndexOf(args,"--lab-file");
             bool temporary=Has("--capture") || Has("--smoke") || Has("--fault");
-            if (at>=0 && (at+1>=args.Length || temporary || !System.IO.Path.IsPathFullyQualified(args[at+1])))
+            if (at>=0 && (at+1>=args.Length || Has("--smoke") || Has("--fault") || !System.IO.Path.IsPathFullyQualified(args[at+1])))
                 throw new DomainError("INVALID_LAB_FILE");
             if (Has("--session-test") && at<0) throw new DomainError("TEST_FILE_REQUIRED");
             Session = new Inspector(at>=0 ? args[at+1] : temporary ? null :

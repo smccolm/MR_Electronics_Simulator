@@ -67,8 +67,7 @@ public partial class PanelView : Control
         Text(82,46,"MR Electronics",23);
         Line(264,22,264,54,"3f535c");
         var session=OwnerLab.Session;
-        var title=session.Title.Length>26 ? session.Title[..25]+"…" : session.Title;
-        Text(287,46,title,20);
+        DrawString(font,new(287,46),session.Title,HorizontalAlignment.Left,308,20,new Color(Ink));
         var notice=session.Status ?? (session.Persistent ? "Auto-save on" : "Scratch");
         Text(614,44,notice,14,notice==notice.ToUpperInvariant() ? Amber : Muted);
         if (session.Persistent) Button(805,21,78,"Save","save");
@@ -241,7 +240,7 @@ public partial class PanelView : Control
     {
         Box(895,597,521,280,Face,12,Rule);
         var session=OwnerLab.Session;
-        if (session.Findings>0) Text(1160,638,$"{session.Findings} finding(s)   /   {session.Issue}",14,Amber);
+        if (session.Findings>0) Text(1160,638,$"{session.Findings} {(session.Findings==1?"finding":"findings")}   /   {session.Issue}",14,Amber);
         Dot(926,632,5,Status);
         Text(943,639,Healthy?"Load connected":"Open load",21,Status);
         Text(919,679,Healthy?"J1 bridges row 10 to row 12 through B10.":"B11 leaves row 10 isolated from the load.",16);
