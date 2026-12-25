@@ -59,7 +59,7 @@ public partial class Lab
             case 13:Press(Key.R);break;
             case 14:Press(Key.R);break;
             case 15:
-                Same();
+                PcbImage("underside");Same();
                 if(!lens.Back || lens.Net!="Y" || lens.Gap!=100 || lens.Turns!=2 || lens.Alpha(1)!=0 || lens.Alpha(3)!=90)
                     throw new Exception("Wrong exploded stack");
                 ClickControl("store:B");break;

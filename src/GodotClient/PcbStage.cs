@@ -65,6 +65,23 @@ internal sealed class PcbStage
         targets.OrderBy(t=>eye.GlobalPosition.DistanceSquaredTo(parts.ToGlobal(t.At)))
             .Select(t=>(Project(t.At),t.Net,t.Name));
 
+    public Vector2 CopperPoint(PcbPoint p,int layer)=>Project(Pos(p,Level(layer)+(layer==1?.145f:layer==4?-.145f:0)));
+
+    public string? TrackAt(Vector2 position)
+    {
+        if(package || !Window.HasPoint(position))return null;
+        var candidates=board.Tracks.Where(t=>view.Alpha(t.Layer)>0)
+            .OrderBy(t=>t.Net==view.Net?0:t.Layer==(view.Back?4:1)?1:2);
+        foreach(var t in candidates)
+        {
+            var a=CopperPoint(t.Start,t.Layer);
+            var b=CopperPoint(t.End,t.Layer);
+            var ab=b-a;
+            float f=Math.Clamp(ab.Dot(position-a)/Math.Max(.0001f,ab.LengthSquared()),0,1);
+            if(position.DistanceTo(a+ab*f)<=6)return t.Net;
+        }
+        return null;
+    }
     public Vector2 LayerPoint(int n)=>Project(new(-M(board.Width)*.5f,Level(n),0));
     private static float M(long n)=>n/1000000f;
     private float Level(int n)
@@ -113,7 +130,7 @@ internal sealed class PcbStage
     private void Plane(Foil f,int alpha,BoardCheck check)
     {
         float w=M(board.Width),h=M(board.Height);
-        string hex=f.Layer switch{1=>"126256",2=>"22618e",3=>"a0523d",_=>"234d72"};
+        string hex=f.Layer switch{1=>"0e5148",2=>"1f5073",3=>"81432f",_=>"253f5d"};
         var holes=new Vector3[32];int count=0;
         void Bore(PcbPoint p,float diameter,string id)
         {

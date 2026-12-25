@@ -4,6 +4,16 @@ Extract the whole archive into a writable folder. Keep MRLab.exe, the PCK,
 the data directory and tools together. The application is unsigned. The
 built-in RC solver works offline without an editor, SDK or ngspice.
 
+PCB STUDIO   /   F9
+
+Open PCB from the bench, the drawing or the XOR logic lab. Choose Y and
+follow U1 pin 11 through VY to TP1. F flips the board. R turns it. Try Via
+section, then Build and Ground to create a plane short. Undo repairs it.
+
+Save A and Save B store views. Build selects a package separately from
+placing it. Routes compares three layouts before you apply a proposal.
+See guides/pcb.md for the controls and guides/m6-results.md for limits.
+
 DIGITAL LOGIC   /   F8
 
 Open Logic from the 3D bench or drawing. Select the XOR row with A high and

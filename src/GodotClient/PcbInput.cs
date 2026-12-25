@@ -129,6 +129,8 @@ public partial class PanelView
                 var stored=arg=="A"?Desk.View.Views?.First:Desk.View.Views?.Second;
                 if(stored!=null)ViewPcb(stored);
                 break;
+            case "datasheet":
+                DisplayServer.ClipboardSet(Pcb.Datasheet);pcbNote="TI datasheet link copied.";break;
             case "net":ViewPcb(v with {Net=arg});break;
             case "sku":StepPcb(new("package",arg));break;
             case "place":StepPcb(new("place"));break;
@@ -158,8 +160,9 @@ public partial class PanelView
         {
             if(mouse.ButtonIndex==MouseButton.Left)
             {
-                foreach(var (rect,command) in Buttons)if(rect.HasPoint(mouse.Position))
-                {PcbAction(command);break;}
+                string? hit=Buttons.FirstOrDefault(b=>b.Zone.HasPoint(mouse.Position)).Command;
+                if(hit!=null)PcbAction(hit);
+                else if(Lens.Mode!="Section" && stage!.TrackAt(mouse.Position) is {} net)PcbAction("net:"+net);
             }
             else if(mouse.ButtonIndex is MouseButton.WheelUp or MouseButton.WheelDown)
                 ChangeDepth(mouse.ButtonIndex==MouseButton.WheelUp?-1:1);

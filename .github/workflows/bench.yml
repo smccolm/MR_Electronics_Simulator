@@ -125,7 +125,8 @@ jobs:
             timeout 60 xvfb-run -a "$GODOT" --path src/GodotClient --rendering-method gl_compatibility --audio-driver Dummy -- --capture $flags
             test -s "$BENCH_SCREENSHOT"
             if [ "$scene" = pcb ]; then
-              for v in pcb tracks pdip package section short routes; do
+              for view in pdip short; do test -s "artifacts/$view.png"; done
+              for v in pcb tracks package section underside routes; do
                 test -s "artifacts/$v.png"
                 echo "::group::Review $v"
                 echo "THUMB-$v"

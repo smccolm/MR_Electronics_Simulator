@@ -46,7 +46,10 @@ for name,preview in base:
     print("PCB_DRC",name,problem,"library notices",len(violations)-len(problem))
     if problem: print(data[-1500:])
     if name=="Open": assert "unconnected_items" in problem,problem
-    elif name in ("Ground","Power"): assert any(v in ("shorting_items","clearance") for v in problem),problem
+    elif name in ("Ground","Power"):
+        assert any(v in ("shorting_items","clearance") for v in problem),problem
+        plane="Track [GND] on In1.Cu" if name=="Ground" else "Track [VCC] on In2.Cu"
+        assert "Via [Y]" in data and plane in data and "actual 0.0000 mm" in data,data
     else: assert not problem and "Found 0 unconnected pads" in data,data
     imported=query("pcb",operation="import",preview=preview,document=reopened.read_text())
     print("KICAD_ROUNDTRIP",name,imported["matches"],imported["data"]["unsupported"])
@@ -59,4 +62,5 @@ for name,preview in base:
     assert len(b.GetFootprints())==8
     assert b.GetCopperLayerCount()==(2 if name.endswith("2") else 4)
     assert exported["ok"]==(name not in ("Ground","Power","Open"))
+print("PCB_METRICS",[(p["layout"]["route"],p["lengthMm"],p["viaCount"]) for p in query("pcb",operation="plans")])
 print("KICAD_RUN_OK")

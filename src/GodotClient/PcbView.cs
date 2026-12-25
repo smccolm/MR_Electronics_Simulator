@@ -54,7 +54,7 @@ public partial class PanelView
         Box(24,147,972,584,Face,12,Rule);
         Text(47,182,"Lab B   /   SN74HC00",19);
         Text(295,181,previewPackage?"Package preview":copper.Land.Name+"    ·    "+MmText(copper.Width)+" × 26 mm",15,Muted);
-        Text(670,181,v.Mode=="Section"?"Through via    /    VY":(v.Back?"Back":"Front")+"    /    "+v.Turns*90+"°",15,Ice);
+        Text(670,181,v.Mode=="Section"?(Layout.Route=="Front"?"Front access":"Through via    /    VY"):(v.Back?"Back":"Front")+"    /    "+v.Turns*90+"°",15,Ice);
         Text(863,181,Layout.Locked==0?"U1    ·    XOR":"Locked",15,Layout.Locked==0?Muted:Amber);
         Box(35,200,950,516,RackInk,6);
         if(v.Mode=="Section")DrawCut();
@@ -132,7 +132,7 @@ public partial class PanelView
         i=0;
         foreach(var name in new[]{"None","Ground","Power","Open"})
         {
-            bool ok=free && placed && (name=="None" || Layout.Route!="Front" && (Layout.Layers==4 || name=="Open"));
+            bool ok=free && (name=="None" || placed && Layout.Route!="Front" && (Layout.Layers==4 || name=="Open"));
             Button(1032+i++*92,614,86,name=="None"?"Repair":name,"fault:"+name,Layout.Fault==name,ok,36);
         }
         Text(1033,681,"Ground and Power bridge a plane to Y.",14,Muted);

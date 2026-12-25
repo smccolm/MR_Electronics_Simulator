@@ -8,11 +8,64 @@ namespace Workshop;
 
 public partial class PanelView
 {
+    // Project the selected copper route over the stack. Dashes indicate the
+    // far face and a thin ring indicates an isolated internal plane crossing.
+    private void TraceSelection()
+    {
+        var v=Lens;
+        foreach(var t in copper.Tracks.Where(t=>t.Net==v.Net && v.Alpha(t.Layer)>0))
+        {
+            Vector2 a=stage!.CopperPoint(t.Start,t.Layer),b=stage.CopperPoint(t.End,t.Layer);
+            bool far=t.Layer!=(v.Back?4:1);
+            void Stroke(Vector2 start,Vector2 end)
+            {
+                DrawLine(start,end,new Color("3b291cad"),6,true);
+                DrawLine(start,end,new Color(far?"ffcf85":"ffc05c"),3,true);
+            }
+            if(far)
+            {
+                var d=a.DirectionTo(b);
+                float len=a.DistanceTo(b);
+                for(float at=0;at<len;at+=13)Stroke(a+d*at,a+d*Math.Min(len,at+8));
+            }
+            else Stroke(a,b);
+        }
+        foreach(var via in copper.Vias.Where(t=>t.Net==v.Net))
+        {
+            var layers=copper.Stack.Where(f=>v.Alpha(f.Layer)>0).ToArray();
+            if(layers.Length==0)continue;
+            if(v.Mode=="Stack" && layers.Length>1)
+            {
+                var first=stage!.CopperPoint(via.At,layers[0].Layer);
+                var last=stage.CopperPoint(via.At,layers[^1].Layer);
+                DrawLine(first,last,new Color("533820"),7,true);
+                DrawLine(first,last,new Color(Amber),3.5f,true);
+            }
+            foreach(var f in layers)
+            {
+                var pt=stage!.CopperPoint(via.At,f.Layer);
+                bool outer=f.Plane==null;
+                if(!outer && (v.Mode=="Plan" || v.Gap<24))continue;
+                bool shorted=CheckBoard.Planes.Any(c=>c.Id==via.Id && c.Layer==f.Layer && c.Connected);
+                if(outer || shorted)
+                {
+                    Dot(pt,8,"412d19");Dot(pt,6,shorted?Unknown:Amber);Dot(pt,3,Dark);
+                }
+                else
+                {
+                    DrawArc(pt,11,0,Mathf.Tau,36,new Color(Dark),4,true);
+                    DrawArc(pt,11,0,Mathf.Tau,36,new Color(LayerColor(f.Layer)),2,true);
+                }
+            }
+        }
+    }
+
     private void DrawPcbTags()
     {
         var v=Lens;
         var picks=stage!.Picks.Where(p=>PcbStage.Window.HasPoint(p.At)).ToArray();
         bool package=v.Mode=="Package";
+        if(!package)TraceSelection();
         if(package)
         {
             var d=Pcb.Package(Layout.Package);
@@ -35,7 +88,7 @@ public partial class PanelView
                 }
             }
             Text(60,681,previewPackage?"Preview only   /   Copper still uses "+copper.Land.Name:"Exploded land pattern",15,previewPackage?Amber:Muted);
-            Text(761,681,"TI   ·   SN74HC00   Rev H",14,Ice);
+            Button(727,656,228,"Copy TI datasheet link","datasheet");
         }
         bool under=v.Back;
         foreach(var pick in picks)
@@ -51,7 +104,7 @@ public partial class PanelView
             {
                 Vector2 pt=stage.LayerPoint(f.Layer);
                 if(pt.X<60 || pt.X>535)continue;
-                float x=Math.Max(46,pt.X-75);
+                float x=47;
                 Line(x+41,pt.Y,pt.X,pt.Y,LayerColor(f.Layer),1.6f);
                 Box(x,pt.Y-12,40,24,"152a32",5,LayerColor(f.Layer));
                 Center(x,pt.Y+5,40,"L"+f.Layer,14,LayerColor(f.Layer));
@@ -62,20 +115,21 @@ public partial class PanelView
         foreach(var p in picks)
         {
             if(!printed.Add(p.Name))continue;
-            if(p.Name=="U1" && !under)
+            if(p.Name=="U1" && !under && package)
             {
                 Box(p.At.X-20,p.At.Y-13,40,26,"223141",4);
                 Center(p.At.X-20,p.At.Y+5,40,"U1",15,Ink);continue;
             }
-            if(package || p.Name.StartsWith("T") && !p.Name.StartsWith("TP"))continue;
+            if(package || p.Name=="U1" || p.Name.StartsWith("T") && !p.Name.StartsWith("TP"))continue;
             bool selected=p.Net==v.Net;
             if(!selected && !p.Name.StartsWith("TP"))continue;
             if(under && v.Mode=="Plan" && p.Name.StartsWith("U1.") && copper.Land.Drill==0 && v.Alpha(4)==100)continue;
             float x=p.At.X,y=p.At.Y;
             string label=p.Name;
             bool left=x<490;
+            if(p.Name=="TPB" && v.Mode=="Stack" && left)left=false;
             float end=Math.Clamp(x+(left?-52:52),124,897);
-            float cy=Math.Clamp(y+(p.Name=="VY"?-38:p.Name=="TP1"?35:-23),225,687);
+            float cy=Math.Clamp(y+(p.Name=="VY"?-38:p.Name=="TP1"?35:p.Name=="TPB"?19:-23),225,687);
             float w=label.Length>4?72:57;
             string color=selected?Amber:Muted;
             Line(x,y,end,cy,color,1.5f);Dot(x,y,selected?4:2.5f,color);
@@ -83,7 +137,16 @@ public partial class PanelView
             Center(end-(left?w:0),cy+5,w,label,14,color);
             Zone(end-(left?w:0),cy-13,w,26,"net:"+p.Net);
         }
-        if(!package && v.Mode=="Plan")Text(51,695,"Top projection    /    Select a pad or track to follow its net",14,Muted);
+        if(!package)
+        {
+            Box(51,675,284,31,"0d202a",5,Rule);
+            Line(64,690,91,690,Amber,2);
+            Text(100,696,"Near",14,Ink);
+            for(int x=157;x<191;x+=12)Line(x,690,x+7,690,Amber,2);
+            Text(201,696,"Far",14,Ink);
+            DrawArc(new Vector2(256,690),7,0,Mathf.Tau,24,new Color(Ice),2,true);
+            Text(271,696,"Clear",14,Ink);
+        }
     }
 
     // Detail through the selected signal barrel. Widths use one horizontal
