@@ -42,6 +42,25 @@ public class LogicTests
     }
 
     [Fact]
+    public void FlatAdderAndTheTwoNanosecondXorHazard()
+    {
+        // Alternative full-adder built directly from XOR2, AND and OR primitives.
+        var flat=new LogicBlock("Flat",["A","B","Cin"],["S","Cout"],[
+            new("X1","Xor2",["A","B","P"]),new("X2","Xor2",["P","Cin","S"]),
+            new("G1","And",["A","B","G"]),new("G2","And",["P","Cin","H"]),
+            new("O","Or",["G","H","Cout"])]);
+        var c=circuit.Apply(new(Change.DefineLogic,"Flat",Block:flat));
+        var nested=LogicTables.Generate(c,"Full").Rows;
+        Assert.Equal(nested,LogicTables.Generate(c,"Flat").Rows);
+        var pulse=Example("Xor");
+        Assert.Equal("010",new string(new long[]{203,204,206}.Select(t=>pulse.At("Y",t)).ToArray()));
+        var ideal=DigitalEngine.Run(c,LogicDesign.Demo(c,"Xor") with {Timed=false});
+        Assert.Equal('0',ideal.At("Y",204));
+        Assert.Equal("1000",DigitalEngine.Run(c,new("Counter")).Samples[^1].Outputs);
+        Assert.Equal("XXXX",DigitalEngine.Run(c,new("Counter",[new(0,"10")])).Samples[0].Outputs);
+    }
+
+    [Fact]
     public void ClockMemoryAndAllNextStates()
     {
         Assert.Equal("001110",string.Concat(Example("Latch").Samples.Select(s=>s.Outputs)));

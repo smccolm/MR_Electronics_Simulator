@@ -4,6 +4,17 @@ Extract the whole archive into a writable folder. Keep MRLab.exe, the PCK,
 the data directory and tools together. The application is unsigned. The
 built-in RC solver works offline without an editor, SDK or ngspice.
 
+DIGITAL LOGIC   /   F8
+
+Open Logic from the 3D bench or drawing. Select the XOR row with A high and
+B low. Click P to see the three connected chip pins. Try Counter and press
+Space once per clock pulse. Click Vectors to edit the stimulus and expected
+outputs. My blocks cycles through expressions saved in this project.
+
+Press F8 from a completed F7 capture to convert channel A or B into logic.
+Drag a cursor on the lower trace and press F8 to see its time on the scope.
+See guides/logic.md for timing assumptions and CLI and MCP examples.
+
 FIRST BUILD
 
 1. Launch MRLab.exe. A fresh profile opens on an empty 3D bench.

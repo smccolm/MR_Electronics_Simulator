@@ -31,9 +31,9 @@ public partial class PanelView
         var shown=rows.Skip(signalOffset).Take(6).ToArray();
         Text(46,605,"Logic analyser",20);
         Text(216,604,analogMode?"Thresholds":program.Timed?"Timed":"Ideal",15,Muted);
-        Text(335,604,"X   "+TickLabel(xTime*1e6),15,Amber,true);
-        Text(479,604,"Y   "+TickLabel(yTime*1e6),15,Violet,true);
-        Text(625,604,"Δ   "+TickLabel(Math.Abs(yTime-xTime)*1e6),15,Ice,true);
+        Text(335,604,"X   "+TickLabel(MarkerX*1e6),15,Amber,true);
+        Text(479,604,"Y   "+TickLabel(MarkerY*1e6),15,Violet,true);
+        Text(625,604,"Δ   "+TickLabel(Math.Abs(MarkerY-MarkerX)*1e6),15,Ice,true);
         if(rows.Count>6)
         {
             Button(863,583,37,"‹","signals:-6",false,signalOffset>0,30);
@@ -110,7 +110,7 @@ public partial class PanelView
             }
             Segment(948);
         }
-        foreach(var (ms,color) in new[]{(xTime,Amber),(yTime,Violet)})
+        foreach(var (ms,color) in new[]{(MarkerX,Amber),(MarkerY,Violet)})
         {
             float x=TraceX(ms*1e6);
             if(x>=159 && x<=948){Line(x,629,x,830,color,1.4f);Dot(x,629,4,color);}
@@ -123,49 +123,50 @@ public partial class PanelView
         var raw=analogChannel==Channel.A?run.Raw.A:run.Raw.B;
         Text(47,185,"Analog to digital",21);
         Text(294,184,"Linear interpolation    /    raw samples",15,Muted);
-        Button(735,163,153,"Channel   "+analogChannel,"adcInput");
-        Box(42,211,848,322,RackInk,8,Rule);
+        Button(796,163,153,"Channel   "+analogChannel,"adcInput");
+        Box(42,211,910,322,RackInk,8,Rule);
         double min=Math.Min(raw.Min(),lowV),max=Math.Max(raw.Max(),highV);
         float Y(double v)=>490-(float)((v-min)/(max-min))*242;
-        for(int i=0;i<=8;i++)Line(145+90*i,222,145+90*i,514,"20353e");
-        for(int i=0;i<=4;i++)Line(145,248+60.5f*i,865,248+60.5f*i,"20353e");
+        for(int i=0;i<=8;i++)Line(159+789*i/8f,222,159+789*i/8f,514,"20353e");
+        for(int i=0;i<=4;i++)Line(159,248+60.5f*i,948,248+60.5f*i,"20353e");
         var strip=new List<Vector2>();
-        foreach(var c in Acquisition.Envelope(raw,run.Setup.Rate,0,LastNs*1e-6,720))
+        foreach(var c in Acquisition.Envelope(raw,run.Setup.Rate,0,LastNs*1e-6,789))
         {
-            strip.Add(new(145+c.X,Y(c.First)));
-            if(Y(c.Low)-Y(c.High)>1)Line(145+c.X,Y(c.Low),145+c.X,Y(c.High),Teal,1.5f);
+            strip.Add(new(159+c.X,Y(c.First)));
+            if(Y(c.Low)-Y(c.High)>1)Line(159+c.X,Y(c.Low),159+c.X,Y(c.High),Teal,1.5f);
         }
         if(strip.Count>1)DrawPolyline(strip.ToArray(),new Color(Teal),2,true);
         foreach(var (v,color) in new[]{(highV,Ice),(lowV,Unknown)})
         {
             float y=Y(v);
             Text(55,y+5+(v==lowV && Y(lowV)-Y(highV)<20?16:0),Number(v," V"),14,color,true);
-            for(float x=145;x<865;x+=12)Line(x,y,x+7,y,color,1.5f);
+            for(float x=159;x<948;x+=12)Line(x,y,Math.Min(948,x+7),y,color,1.5f);
         }
-        foreach(var (ms,color) in new[]{(xTime,Amber),(yTime,Violet)})
+        foreach(var (ms,color) in new[]{(MarkerX,Amber),(MarkerY,Violet)})
         {
-            float x=145+720*(float)(ms*1e6/LastNs);
-            if(x>=145 && x<=865)Line(x,222,x,514,color,1.5f);
+            float x=TraceX(ms*1e6);
+            if(x>=159 && x<=948)Line(x,222,x,514,color,1.5f);
         }
-        Text(948,185,"Threshold crossings",21);
-        Text(1280,183,trace.Events.Length+" states",14,Muted);
-        Text(967,227,"Time   /   ns",15,Muted);Text(1215,227,"ADC",15,Muted);
-        for(int i=0;i<Math.Min(8,trace.Events.Length);i++)
+        Text(1008,185,"Threshold crossings",21);
+        Button(1316,161,37,"‹","edges:-8",false,edgeOffset>0,31);
+        Button(1361,161,37,"›","edges:8",false,edgeOffset+8<trace.Events.Length,31);
+        Text(1024,227,"Time   /   ns",15,Muted);Text(1215,227,"ADC",15,Muted);
+        for(int i=0;i<Math.Min(8,trace.Events.Length-edgeOffset);i++)
         {
-            var edge=trace.Events[i];int y=239+32*i;
-            Box(947,y,448,30,i%2==0?"0e2028":"12222a",4);
-            Text(967,y+21,edge.Ns.ToString(),16,Ink,true);
+            var edge=trace.Events[edgeOffset+i];int y=239+32*i;
+            Box(1008,y,387,30,i%2==0?"0e2028":"12222a",4);
+            Text(1024,y+21,edge.Ns.ToString(),16,Ink,true);
             Text(1220,y+21,edge.Value.ToString(),16,BitColor(edge.Value),true);
             Text(1280,y+21,edge.Value=='X'?"Unknown":edge.Value=='1'?"High":"Low",15,BitColor(edge.Value));
         }
-        Text(949,526,(trace.Events.Length>8?"First 8 states    /    ":"")+"Initial level at 0 ns",15,Muted);
+        Text(1009,526,$"{edgeOffset+1}–{Math.Min(trace.Events.Length,edgeOffset+8)} of {trace.Events.Length} states    /    Initial level at 0 ns",15,Muted);
         DrawAnalyser();
         Text(1008,605,"Scope cursors",20);
         Text(1008,647,$"Channel {analogChannel}    /    Capture r{run.Revision}    /    Delay {bridgeNs} ns",16,Ice);
         Text(1008,685,"0   ≤   "+Number(lowV," V")+"        X        1   ≥   "+Number(highV," V"),17);
         Line(1008,703,1394,703);
         int row=0;
-        foreach(var (label,ms,color) in new[]{("X",xTime,Amber),("Y",yTime,Violet)})
+        foreach(var (label,ms,color) in new[]{("X",MarkerX,Amber),("Y",MarkerY,Violet)})
         {
             long n=(long)Math.Round(ms*1e6);
             string s=n>=0 && n<=LastNs?$"{n} ns    /    ADC  {trace.At(n)}":"Outside capture";

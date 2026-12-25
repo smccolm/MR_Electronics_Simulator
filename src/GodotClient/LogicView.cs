@@ -44,8 +44,8 @@ public partial class PanelView
         }
         Button(x,91,120,"My blocks","custom",!analogMode && Design.LogicLibrary.ContainsKey(program.Module),Design.LogicLibrary.Count>0,39);
         Button(x+127,91,139,"Thresholds","analog",analogMode,Shot!=null,39);
-        Box(24,147,885,406,Face,12,Rule);
-        Box(925,147,491,406,Face,12,Rule);
+        Box(24,147,analogMode?948:885,406,Face,12,Rule);
+        Box(analogMode?988:925,147,analogMode?428:491,406,Face,12,Rule);
         Box(24,569,948,307,Face,12,Rule);
         Box(988,569,428,307,Face,12,Rule);
         if(analogMode)DrawAnalogLogic();
@@ -112,8 +112,7 @@ public partial class PanelView
             float y=239+n*(truth.Total<=4?48:31);
             float h=truth.Total<=4?43:29;
             var area=new Rect2(947,y,448,h);
-            bool active=(state?program.Initial==row.Before && string.Concat(Pattern[^1].Bits.Where((_,j)=>schema.Root.Inputs[j]!=truth.Clock))==row.Inputs:
-                Pattern[^1].Bits==row.Inputs);
+            bool active=activeRow==tableOffset+n;
             Box(947,y,448,h,active?"163f3d":area.HasPoint(OwnerLab.Mouse)?"29404a":n%2==0?"0e2028":"12222a",5,active?"43887c":"");
             Zone(947,y,448,h,"row:"+n);
             string[] cells=xor?(row.Inputs+row.Intermediate+row.Outputs).Select(c=>c.ToString()).ToArray():
@@ -197,7 +196,9 @@ public partial class PanelView
         Button(1197,701,194,"Vectors   "+Pattern.Length,"view:Vectors",false,true,37);
         Line(1009,753,1392,753);
         var alert=HistoryTrace.Diagnostics.FirstOrDefault();
-        LabelText(1009,782,374,"Probe    "+PinNet+"    /    "+ValueOf(PinNet),18,BitColor(ValueOf(PinNet)));
+        char ReadAt(double ms)=>HistoryTrace.At(PinNet,Math.Clamp((long)Math.Round(ms*1e6),0,HistoryTrace.EndNs));
+        LabelText(1009,782,231,"Probe    "+PinNet+"    /    "+ValueOf(PinNet),18,BitColor(ValueOf(PinNet)));
+        Text(1254,782,"X  "+ReadAt(logicX),15,Amber,true);Text(1330,782,"Y  "+ReadAt(logicY),15,Violet,true);
         string pins=schema.PinMap.TryGetValue(PinNet,out var map)?"U1    ·    Pins "+string.Join(", ",map):"";
         string equation=LogicTables.Equations(schema).Where((_,n)=>schema.Gates[n].Output==PinNet).FirstOrDefault()??"External drive";
         LabelText(1009,811,382,alert!=null?$"{alert.Code}    /    {alert.Net}    ·    {alert.Ns} ns":equation,15,alert!=null?Unknown:Ink);

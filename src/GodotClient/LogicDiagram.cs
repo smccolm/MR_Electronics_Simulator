@@ -43,8 +43,9 @@ public partial class PanelView
             DrawPolyline([..pts,pts[0]],new Color("74919b"),2,true);
             Dot(x+46,y,7.5f,"9ab6be");Dot(x+46,y,5,RackInk);
             Center(x-48,y+6,80,id,17,Ink);
-            Text(x-43,y-15,a,11,Muted,true);Text(x-43,y+24,b,11,Muted,true);
-            Text(x+19,y-6,c,11,Muted,true);
+            bool Lit(string pin)=>schema.PinMap[PinNet].Contains(pin);
+            Text(x-43,y-15,a,12,Lit(a)?Amber:Muted,true);Text(x-43,y+24,b,12,Lit(b)?Amber:Muted,true);
+            Text(x+19,y-6,c,12,Lit(c)?Amber:Muted,true);
         }
         Tag("A",103,273,0);Tag("B",103,465,1);
         Tag("P",365,369);Tag("Q",587,273);Tag("R",587,465);Tag("Y",821,369);

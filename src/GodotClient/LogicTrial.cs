@@ -58,7 +58,7 @@ public partial class Lab
                 if(trace.Samples[^1].Outputs!="1000")throw new Exception("Counter demo");
                 KeyPress(Key.Space);break;
             case 9:
-                if(trace.Samples[^1].Outputs!="1001")throw new Exception("Clock step");
+                if(trace.Samples[^1].Outputs!="1001" || panel.SelectedLogicRow!=17)throw new Exception("Clock step or active state");
                 GD.Print("LOGIC_HISTORY "+Wire.Encode(trace.Events));
                 LogicImage("counter");ClickControl("kit:Drivers");break;
             case 10:
@@ -88,8 +88,13 @@ public partial class Lab
                 if(Math.Abs(sharedCursor-panel.Boundary.EndNs*545.0/789*1e-6)>.000002)
                     throw new Exception("Digital cursor");
                 break;
-            case 20:LogicImage("thresholds");ClickControl("return");break;
-            case 21:
+            case 20:LogicImage("thresholds");ClickControl("edges:8");break;
+            case 21:ClickControl("edges:-8");break;
+            case 22:ClickControl("kit:Counter");break;
+            case 23:ClickControl("undo");break;
+            case 24:ClickControl("analog");break;
+            case 25:ClickControl("return");break;
+            case 26:
                 if(panel.DigitalOpen || !panel.StationOpen || panel.CursorY!=sharedCursor)
                     throw new Exception("Scope cursor synchronization");
                 GD.Print("LOGIC_INPUT_OK");GetTree().Quit();break;

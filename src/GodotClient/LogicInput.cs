@@ -14,6 +14,10 @@ public partial class PanelView
     internal bool DigitalOpen {get;private set;}
     internal bool CanOpenLogic=>!EditingField && !Busy && editKey==null;
     internal double CursorY=>yTime;
+    internal int SelectedLogicRow=>activeRow;
+    private double logicX,logicY;
+    private double MarkerX{get=>analogMode?xTime:logicX;set{if(analogMode)xTime=value;else logicX=value;}}
+    private double MarkerY{get=>analogMode?yTime:logicY;set{if(analogMode)yTime=value;else logicY=value;}}
     private long computedAt=-1;
     private LogicPage program=null!;
     private LogicNetlist schema=null!;
@@ -22,10 +26,10 @@ public partial class PanelView
     private string logicView="Circuit",digitalNote="",tableNote="",digitalText="";
     private string? digitalField;
     private bool digitalFresh,digitalDrag,markerY,analogMode;
-    private int tableOffset,gateOffset,vectorOffset,signalOffset,editVector;
+    private int activeRow=-1,tableOffset,gateOffset,vectorOffset,signalOffset,editVector;
     private Channel analogChannel=Channel.A;
     private double lowV=.8,highV=2;
-    private int bridgeNs=1;
+    private int bridgeNs=1,edgeOffset;
     internal ThresholdTrace? Boundary {get;private set;}
     private string PinNet=>program.Probe??schema.Root.Outputs[0];
     private LogicVector[] Pattern=>program.Vectors!;
@@ -55,11 +59,12 @@ public partial class PanelView
 
     private void SetLogicCursors()
     {
-        xTime=LastNs*.25e-6;yTime=LastNs*.75e-6;
+        logicX=HistoryTrace.EndNs*.25e-6;logicY=HistoryTrace.EndNs*.75e-6;
     }
 
     private void ConvertShot()
     {
+        edgeOffset=0;
         Boundary=Threshold.Convert(Threshold.SamplesOf(Shot!,analogChannel),lowV,highV,bridgeNs);
     }
 
@@ -67,20 +72,43 @@ public partial class PanelView
     {
         if(computedAt==State.Revision)return;
         var next=Design.Digital??LogicDesign.Demo(Design,"Xor");
-        if(program==null || program.Module!=next.Module)
+        bool different=program==null || program.Module!=next.Module;
+        if(different)
         {
             tableOffset=gateOffset=vectorOffset=signalOffset=0;logicView="Circuit";
         }
         program=next;
         schema=LogicDesign.Flatten(Design,program.Module);
         HistoryTrace=DigitalEngine.Run(Design,program);
+        if(different || Math.Max(logicX,logicY)>HistoryTrace.EndNs*1e-6)SetLogicCursors();
         vectorOffset=Math.Clamp(vectorOffset,0,(Pattern.Length-1)/6*6);
         computedAt=State.Revision;
+        activeRow=ActiveRow();
+        if(activeRow>=0)tableOffset=activeRow/8*8;
         LoadTable();
     }
+    // A trailing low clock releases the button. The preceding edge is the
+    // transition the learner just performed, including its prior memory word.
+    private int ActiveRow()
+    {
+        if(!HistoryTrace.Complete)return -1;
+        int drive=Pattern.Length-1;
+        int clk=schema.Gates.Any(g=>g.Type=="Dff")?Array.IndexOf(schema.Root.Inputs,"CLK"):-1;
+        if(clk>=0)
+        {
+            while(drive>0 && (Pattern[drive].Bits[clk]!='1' || Pattern[drive-1].Bits[clk]!='0'))drive--;
+            if(drive==0)return -1;
+        }
+        var before=drive==0?program.Initial:HistoryTrace.Samples[drive-1].State;
+        string binary=before+string.Concat(Pattern[drive].Bits.Where((_,j)=>j!=clk));
+        return binary.Length is 0 or >10 || binary.Any(c=>c is not ('0' or '1'))?-1:Convert.ToInt32(binary,2);
+    }
+
     private void LoadTable()
     {
         truth=null;tableNote="";
+        if(!HistoryTrace.Complete)
+        {tableNote="Run stopped before settling. See the diagnostic.";return;}
         try{truth=LogicTables.Generate(Design,program.Module,PinNet,tableOffset,8);}
         catch(DomainError ex){tableNote=ex.Message;}
     }
@@ -161,7 +189,7 @@ public partial class PanelView
                 double low=double.Parse(parts[0],NumberStyles.Float,Invariant),high=double.Parse(parts[1],NumberStyles.Float,Invariant);
                 int delay=int.Parse(parts[2],Invariant);
                 var converted=Threshold.Convert(Threshold.SamplesOf(Shot!,analogChannel),low,high,delay);
-                lowV=low;highV=high;bridgeNs=delay;Boundary=converted;break;
+                lowV=low;highV=high;bridgeNs=delay;Boundary=converted;edgeOffset=0;break;
             case "vector":
                 var entries=text.ToUpperInvariant().Split(' ',StringSplitOptions.RemoveEmptyEntries);
                 if(entries.Length is <2 or >3)throw new FormatException();
@@ -194,8 +222,11 @@ public partial class PanelView
             case "page":tableOffset+=value;LoadTable();break;
             case "gates":gateOffset+=value;break;
             case "vectors":vectorOffset+=value;break;
+            case "edges":edgeOffset+=value;break;
             case "signals":signalOffset+=value;break;
-            case "probe":CommitLogic(program with {Probe=key[1]});signalOffset=0;break;
+            case "probe":
+                if(PinNet!=key[1])CommitLogic(program with {Probe=key[1]});
+                signalOffset=0;break;
             case "bit":
                 var word=Pattern[^1].Bits.ToCharArray();
                 word[value]=alternate?NextOption(word[value],'0','1','X','Z'):word[value]=='1'?'0':'1';
@@ -217,7 +248,7 @@ public partial class PanelView
     private void PlaceMarker(float x)
     {
         double ms=Math.Round(Math.Clamp((x-TimingRect.Position.X)/TimingRect.Size.X,0,1)*(double)LastNs)*1e-6;
-        if(markerY)yTime=ms;else xTime=ms;
+        if(markerY)MarkerY=ms;else MarkerX=ms;
     }
 
     internal void LogicInput(InputEvent e)
@@ -265,7 +296,7 @@ public partial class PanelView
             if(TimingRect.HasPoint(p))
             {
                 double t=(p.X-159)/789*LastNs*1e-6;
-                markerY=b.ShiftPressed || b.ButtonIndex==MouseButton.Right || Math.Abs(t-yTime)<Math.Abs(t-xTime);
+                markerY=b.ShiftPressed || b.ButtonIndex==MouseButton.Right || Math.Abs(t-MarkerY)<Math.Abs(t-MarkerX);
                 digitalDrag=true;PlaceMarker(p.X);
             }
         }
