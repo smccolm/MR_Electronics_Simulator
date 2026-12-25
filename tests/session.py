@@ -372,6 +372,51 @@ quit
         restored=json.loads(data)
         assert restored["ok"] and restored["warning"]=="BASELINE_MISSING"
         print("RACK_RAW_AND_CSV_OK",flush=True)
+
+        def logic(**request):
+            data=subprocess.check_output([*cli,"logic",lab],input=json.dumps(request),text=True,timeout=20)
+            reply=rpc("tools/call",dict(name="logic_lab",arguments=dict(request=request)))
+            assert not reply.get("isError"),reply
+            result=json.loads(reply["content"][0]["text"])
+            assert result==json.loads(data) and result["ok"],result
+            return result["result"]
+
+        assert "logic_lab" in names
+        names_digital=logic(operation="catalog")["kits"]
+        assert "Full" in names_digital and "Register" in names_digital
+        for block,n in [("Xor",4),("Half",4),("Full",8)]:
+            table=logic(operation="table",page=dict(module=block))
+            assert len(table["rows"])==n
+            for row in table["rows"]:
+                ones=row["inputs"].count("1")
+                assert row["outputs"]==str(ones%2)+("" if block=="Xor" else str(ones//2))
+        signals=logic(operation="bridge",record=before["record"],channel="a",low=-0.3,high=0.3,
+                      timeNs=1953125)
+        assert signals["sample"]=="1" and signals["measuredRevision"]==old["revision"]
+        with_points=logic(operation="bridge",points=[dict(ns=t,volts=v) for t,v in
+            [(0,0),(1000,0),(4000,3),(5000,3),(8000,0),(10000,0),(10006,3),(10026,3),(10032,0),(11000,0)]])
+        if not packaged:
+            adc=json.loads(pathlib.Path("xspice-events.json").read_text())
+            assert len(adc)==len(with_points["events"])
+            for (time_ns,bit),edge in zip(adc,with_points["events"]):
+                assert bit==edge["value"] and abs(time_ns-edge["ns"])<=1.01,(edge,time_ns)
+            print("LOGIC_XSPICE_MATCH_OK",flush=True)
+        page=dict(module="Parity",probe="Y",vectors=[dict(ns=0,bits="000",expect="0"),
+                  dict(ns=40,bits="111",expect="1")])
+        proposal=[dict(kind="defineLogic",target="Parity",text="A ^ B ^ C"),
+                  dict(kind="logic",target="workspace",logic=page)]
+        preview=tool("edit",projectId=pid,baseRevision=old["revision"],edits=proposal,requestId="digital-preview")
+        assert preview["ok"] and preview["circuit"]["digital"]["module"]=="Parity"
+        assert "Parity" not in logic(operation="catalog")["custom"]
+        written=tool("edit",projectId=pid,baseRevision=old["revision"],edits=proposal,requestId="digital-commit",preview=False)
+        assert written["ok"] and written["circuit"]["board"]==old["circuit"]["board"]
+        parity=logic(operation="run",timeNs=50)
+        assert parity["sample"]["Y"]=="1" and all(v["passed"] for v in parity["samples"])
+        assert logic(operation="run",revision=written["revision"],timeNs=50)==parity
+        rolled=tool("undo",projectId=pid,baseRevision=written["revision"],requestId="digital-undo")
+        assert rolled["circuit"]==old["circuit"]
+        assert logic(operation="run",revision=written["revision"],timeNs=50)==parity
+        print("LOGIC_MCP_REPLAY_OK",flush=True)
     finally:
         mcp.stdin.close()
         for child in [mcp, app]:

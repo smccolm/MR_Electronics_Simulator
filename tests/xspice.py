@@ -1,4 +1,5 @@
 """Compare a small mixed-mode reference against the declared three-region input."""
+import json
 from pathlib import Path
 import subprocess
 import tempfile
@@ -22,4 +23,5 @@ expected=[(0,"0"),(1801,"X"),(3001,"1"),(6001,"X"),(7201,"0"),
 assert len(changes)==len(expected),changes
 for (t,s),(want,bit) in zip(changes,expected):
     assert s==bit and abs(t-want)<=0.51,(t,s,want,bit)
+Path("xspice-events.json").write_text(json.dumps(changes),encoding="ascii")
 print("XSPICE_BRIDGE_OK")
