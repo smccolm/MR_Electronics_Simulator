@@ -4,6 +4,12 @@
 
 **Review date · 25 December 2026.** The links below document upstream capabilities and precedents. The initial review preceded implementation. The [first technical results](m0-results.md) document the subsequently tested subset. Stable and latest documentation links can change. Capture the release identifier, matching versioned documentation and test results when a dependency is pinned.
 
+## M4 instrument review · 25 December 2026
+
+- The [Tektronix TBS2000 manual](https://download.tek.com/manual/TBS2000-User-RevC-EN-077114701.pdf#page=45) describes the roles of slope, level and pre-trigger history. We search for a crossing with enough samples on both sides first. A partial record receives a warning.
+- [SciPy's Hann window reference](https://docs.scipy.org/doc/scipy/reference/generated/scipy.signal.windows.hann.html) distinguishes periodic analysis windows from symmetric filter windows. The rack uses the periodic definition and normalizes by the weight sum for a one-sided peak-voltage spectrum. [SciPy's periodogram documentation](https://docs.scipy.org/doc/scipy/reference/generated/scipy.signal.periodogram.html) also distinguishes power and density. The display reports neither of those quantities.
+- Walt Kester's [tutorial on sampled systems](https://www.analog.com/media/en/training-seminars/tutorials/MT-002.pdf) explains spectral folding. In the [test cases](m4-results.md), a 20 kHz tone sampled at 32,768 Sa/s appears at 12,768 Hz. The warning refers to the requested source frequency. An unknown signal cannot be uniquely reconstructed from an aliased record.
+
 ## M3 socket placement and projection · 25 December 2026
 
 [SparkFun's breadboard guide](https://learn.sparkfun.com/tutorials/how-to-use-a-breadboard/all?print=1) illustrates the metal strips under groups of five holes and separate power connections. Our board has a specified split in each rail. Do not infer that layout from rail color or assume every commercial board has the same breaks. The test moves a supply lead across a split, then rejoins the two halves with a jumper.

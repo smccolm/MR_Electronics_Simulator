@@ -79,6 +79,7 @@ From source after a Debug build, use `dotnet` as the command, followed by the ab
 | `assembly_measure` | Same options, uses the physical clips | `measure --assembly` |
 | `assembly_plan` | Project ID and base revision | `plan` |
 | `assembly_view` | Project ID, base revision and camera | `orient` |
+| `instrument_study` | One [study request](instruments.md#automation), including its operation | `instruments FILE.mrlab` |
 
 Try asking an assistant to inspect the revision, preview R2 at 2.2 kΩ and explain the change in final voltage. Give it permission to apply the change, then undo that group from the bench. An example `project_edit` argument object follows. Replace the sample project ID and revision.
 
@@ -128,6 +129,8 @@ Use this array as `edits` on a new project. Extraction leaves the original intac
 Check `circuit.instances` and `comparison.intended`. The two input pins are `X1/R2.1` and `X2/R2.1`. Internal nets are instance-qualified too. The pins have no breadboard placements yet, so comparison reports `UNMAPPED`. The legacy scope and verifier measure the original RC circuit. The Schematic tab can place compatible definitions as blocks and measure them independently. Logical copies, additional intended wiring and unresolved parts do not acquire a physical model automatically. M1 stores pinned dependency references and checks for cycles. A graphical hierarchy editor and simulation of arbitrary networks come later.
 
 ## Persistence and recovery
+
+For M4 studies, keep the adjacent `.studies` folder with the `.mrlab` file. Each record carries a project UUID, revision, settings and raw evidence. The independent F5 and F6 traces use `.captures`.
 
 The portable source is one UTF-8 `.mrlab` file. Schema 4 records a project UUID, title, tags, source, camera and accepted operations from Lab A and its initially empty drawing and assembly. Camera changes persist independently of electrical history. Replaying reconstructs every revision and undo boundary. Save a copy to preserve private experiments before sharing. The file includes earlier edits even after undo. Schema 1 held the identity, title and jumper position. Schema 2 held the M1 bench journal. Schema 3 added the M2 drawing. All three earlier versions migrate in memory and the next successful write saves schema 4. Keep a copy before upgrading if you need to return to an older build. Future schemas fail closed.
 

@@ -2,6 +2,10 @@
 
 On a fresh 3D bench choose **Start Lab A → Apply all → Run build**. Press **Tab** to see the drawing. Press **F5** in either workspace to measure that target. A project with only a drawing opens in the schematic editor. A populated assembly opens on the board. See the [assembly exercise](assembly.md) or [drawing exercise](drawing.md).
 
+## Open the instruments
+
+Choose **Rack** or press **F7** from the schematic or 3D bench. On a blank project, the rack opens the [RC filter exercise](instruments.md). On a connected project, it can drive the selected drawing or physical assembly. Press **F7** again to return. Saved studies live beside the project in a separate `.studies` directory.
+
 ## Windows x64
 
 Download **MRLab-windows-x64** from a successful [Workshop run](https://github.com/smccolm/MR_Electronics_Simulator/actions/workflows/bench.yml) while its artifacts are available. Extract the entire archive and keep the executable, PCK and data directory together. Launch `MRLab.exe`. This is an unsigned prototype. Godot Editor is unnecessary for the packaged application.

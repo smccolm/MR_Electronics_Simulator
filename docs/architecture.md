@@ -99,7 +99,11 @@ The coordinator compiles an immutable snapshot. Workers own native solver or too
 
 ## Planned repository layout
 
-The workshop implements Core, Projects, Catalogue, Instruments, GodotClient, Cli, Mcp, the built-in linear solver, an ngspice worker and tests. Remaining boundaries are planned as their responsibilities grow. See [project design](projects.md) and [current evidence](m3-results.md)
+The workshop implements Core, Projects, Catalogue, Instruments, GodotClient, Cli, Mcp, the built-in linear solver, an ngspice worker and tests. Remaining boundaries are planned as their responsibilities grow. See [project design](projects.md) and [current evidence](m4-results.md)
+
+### Instrument rack in M4
+
+The [instrument workspace](instruments.md) acquires a frozen project reply or a dedicated fixture. `DrivenNetwork` factors the passive conductance matrix once per load state. Each sample combines capacitor history and a unit-voltage solution. This gives an affine current response at the driven port, allowing a source-resistance drop and a current clamp without a new matrix factorization per sample. `Acquisition` derives statistics, crossings, spectral bins and display envelopes from the same uniform samples. `Studies` owns project-relative evidence files and the operation contract for both automation clients. The original drawing and assembly solvers remain available with F5 and F6 outside the rack.
 
 ### Editable assembly in M3
 

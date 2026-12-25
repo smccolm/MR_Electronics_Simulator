@@ -4,6 +4,10 @@
 
 The values below are calculated expectations under stated assumptions. Compare [Lab A solver evidence](m0-results.md) or [run the bench](getting-started.md). Labs B and C are future specifications. No physical measurement is claimed.
 
+## Instrument exercises
+
+Open [the F7 rack](instruments.md#exercises) for an LED with and without series resistance, an RC filter with a missing capacitor and a transistor stage driven into clipping. Each exercise supports a written prediction, three hints, a diagnosis and export. Use the project targets for the separate misplaced-jumper circuit below.
+
 <a id="rc-bench"></a>
 ## Lab A · A loaded RC circuit and a misplaced jumper
 

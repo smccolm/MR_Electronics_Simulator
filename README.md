@@ -2,7 +2,17 @@
 
 **A virtual electronics workshop for learning by building.** Draw a circuit, assemble it on a breadboard, probe it, find a fault and save the working design as a reusable blueprint. The long-term goal is to build a computer from those blueprints, then write and debug software on it.
 
-**M3 · Draw it, build it and find the fault.** Draw a circuit or start with Lab A. Switch between the schematic and a 420-socket 3D breadboard with **Tab**. Place the parts yourself or preview a layout. The scope reads the contacts you actually wired. A misplaced jumper stays where you put it until you move it or accept a repair.
+**M4 · Measure and diagnose.** Press **F7** in the schematic editor or on the 3D bench. Measure the circuit you built, or try the RC filter, LED and transistor exercises. Pin a reference trace, change one thing, compare the captures and export the samples. The CLI and MCP server can run the same experiments.
+
+[Get the Windows build](docs/getting-started.md) · [Instrument guide](docs/instruments.md) · [Experiments via MCP](docs/instruments.md#automation) · [M4 evidence](docs/m4-results.md)
+
+![Godot instrument rack with input and output waveforms of a low-pass filter](docs/figures/rack.jpg)
+
+**First experiment.** Select **RC filter → Pin ref → Study → Inject fault**. The capacitor is now disconnected for this capture. Which trace changed? Choose **Hint** for a clue or **Diagnose** to see the evidence. The original circuit remains editable.
+
+## Draw it, build it and find the fault
+
+Draw a circuit or start with Lab A. Switch between the schematic and a 420-socket 3D breadboard with **Tab**. Place the parts yourself or preview a layout. The scope reads the contacts you actually wired. A misplaced jumper stays where you put it until you move it or accept a repair.
 
 [Run the Windows build](docs/getting-started.md) · [Assembly guide](docs/assembly.md) · [Drawing guide](docs/drawing.md) · [Projects and MCP](docs/projects.md) · [M3 evidence](docs/m3-results.md) · [Builds and CI](https://github.com/smccolm/MR_Electronics_Simulator/actions/workflows/bench.yml)
 
@@ -65,7 +75,7 @@ The reward is a circuit you understand and can reuse. All tools are available fr
 
 The first end-to-end demonstration is a **loaded resistor–capacitor circuit with a misplaced jumper**. It exercises schematic drafting, a 3D breadboard, analog simulation, a two-channel scope, AI-assisted diagnosis, undo and blueprint replay. It is deliberately small enough to check by hand. The next reference build connects a four-gate XOR circuit to its package pins and PCB layers.
 
-See [M0](docs/m0-results.md), [M1](docs/m1-results.md), [M2](docs/m2-results.md) and [M3](docs/m3-results.md) for completed work. [M4](ROADMAP.md#m4) expands the instruments and repeatable investigations. The roadmap defines delivery order and acceptance tests. It makes no release-date promises. Hardware control, industrial manufacturing validation and arbitrary processor emulation are outside the first release.
+See [M0](docs/m0-results.md), [M1](docs/m1-results.md), [M2](docs/m2-results.md), [M3](docs/m3-results.md) and [M4](docs/m4-results.md) for completed work. [M5](ROADMAP.md#m5) adds digital logic, timing and truth tables. The roadmap defines delivery order and acceptance tests. It makes no release-date promises. Hardware control, industrial manufacturing validation and arbitrary processor emulation are outside the first release.
 
 ## Reading the plan
 

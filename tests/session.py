@@ -231,7 +231,8 @@ with tempfile.TemporaryDirectory() as tmp:
                                          ("Open-load", "Lab A   /   Open load", True)]:
             if packaged:
                 dest = root/"examples"/(filename+".mrlab")
-                for guide in ("START-HERE.txt","guides/drawing.md","guides/assembly.md","guides/figures/assembly.jpg"):
+                for guide in ("START-HERE.txt","guides/drawing.md","guides/assembly.md","guides/figures/assembly.jpg",
+                              "guides/instruments.md","guides/m4-results.md","guides/figures/rack.jpg"):
                     assert (root/guide).stat().st_size > 0
             else:
                 dest = folder/(filename+".mrlab")
@@ -263,6 +264,14 @@ with tempfile.TemporaryDirectory() as tmp:
             return json.loads(reply["content"][0]["text"])
 
         assert "instrument_study" in names
+        fixed_study=instrument_tool(operation="run",setup=dict(target="assembly"),revision=fine["revision"],save=True)
+        open_study=instruments(operation="run",setup=dict(target="assembly"),revision=old["revision"],
+                               save=True,baseline=fixed_study["record"])
+        assert fixed_study["result"]["revision"]==fine["revision"]
+        assert 2.4 < open_study["comparison"]["deltaB"] < 2.5
+        assert open_study["comparison"]["before"]==fine["revision"]
+        assert open_study["comparison"]["after"]==old["revision"]
+        assert instruments(operation="replay",id=fixed_study["record"])["result"]==fixed_study["result"]
         presets = instrument_tool(operation="presets")["setups"]
         assert len(presets) == 8
         settings = next(s for s in presets if s["target"]=="filter")

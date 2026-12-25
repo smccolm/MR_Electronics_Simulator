@@ -2,7 +2,7 @@
 
 [Project overview](README.md) · [Acceptance suite](docs/verification.md) · [Reference circuits](docs/labs.md)
 
-**Baseline · 25 December 2026.** Godot is decided. The M3 workshop and its schematic editor are available in [getting started](docs/getting-started.md). Milestones describe observable outcomes and dependencies. A later phase can have an early experiment, but an experiment alone does not complete that phase. Checked items refer to the scope in [M0 results](docs/m0-results.md), [M1 results](docs/m1-results.md), [M2 results](docs/m2-results.md) and [M3 results](docs/m3-results.md). Production GPU performance and desktop interaction budgets still need measurement on physical hardware.
+**Baseline · 25 December 2026.** Godot is decided. The M4 instruments, 3D bench and schematic editor are available in [getting started](docs/getting-started.md). Milestones describe observable outcomes and dependencies. A later phase can have an early experiment, but an experiment alone does not complete that phase. Checked items refer to the scope in [M0 results](docs/m0-results.md), [M1 results](docs/m1-results.md), [M2 results](docs/m2-results.md), [M3 results](docs/m3-results.md) and [M4 results](docs/m4-results.md). Production GPU performance and desktop interaction budgets still need measurement on physical hardware.
 
 ## Delivery map
 
@@ -89,11 +89,15 @@ A milestone closes when its exit demonstration works from a clean checkout with 
 <a id="m4"></a>
 ## M4 · Make instruments useful for diagnosis
 
-- [ ] **4.1** Expand the scope with timebase, independent channel settings, trigger source, slope, level and pre-trigger capture, single-shot, hold, capture comparison and export.
-- [ ] **4.2** Add configurable DC supplies, current limiting, multimeter modes, function generator and frequency counter. Document ideal versus loading models and instrument connection rules.
-- [ ] **4.3** Add an initial spectrum view with explicit sample rate, window, units and aliasing warnings. Add electronic load, component tester and curve tracer in separately validated increments.
-- [ ] **4.4** Support parameter sweeps, tolerances, named fault injection, seeded experiments, saved hypotheses and before/after evidence. Keep every run linked to a specific project revision.
-- [ ] **4.5** Introduce an LED current-limiting exercise, an RC filter and a transistor stage with controlled clipping. Provide optional hints of increasing specificity and fully automated diagnosis.
+[Instrument guide and limits](docs/instruments.md) · [Measured results](docs/m4-results.md)
+
+The first electronic load is resistive with a timed step. The tester and DC curve tracer use isolated sockets. LED and common-emitter transistor exercises use dedicated piecewise models. General nonlinear parts in the drawing and a continuous hardware stream remain outside this increment.
+
+- [x] **4.1** Expand the scope with timebase, independent channel settings, trigger source, slope, level and pre-trigger capture, single-shot, hold, capture comparison and export.
+- [x] **4.2** Add configurable DC supplies, current limiting, multimeter modes, function generator and frequency counter. Document ideal versus loading models and instrument connection rules.
+- [x] **4.3** Add an initial spectrum view with explicit sample rate, window, units and aliasing warnings. Add electronic load, component tester and curve tracer in separately validated increments.
+- [x] **4.4** Support parameter sweeps, tolerances, named fault injection, seeded experiments, saved hypotheses and before/after evidence. Keep every run linked to a specific project revision.
+- [x] **4.5** Introduce an LED current-limiting exercise, an RC filter and a transistor stage with controlled clipping. Provide optional hints of increasing specificity and fully automated diagnosis.
 
 **Exit** — Measure a known signal, compare it with an independent calculation and diagnose a fault from raw evidence. Test trigger stability and preserved narrow pulses at different zoom levels. Publish the supported modes and limitations for each instrument.
 

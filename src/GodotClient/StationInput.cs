@@ -60,7 +60,6 @@ public partial class PanelView
                 setup=setup with {Drive=setup.Drive! with {Supply=(double)supply.Value},
                     Scope=setup.Scope! with {Level=(double)supply.Value/2}};
         }
-        if(target==Fixture.Curve)setup=setup with {Device=Specimen.Led};
         config=setup;
         xTime=SpanMs*.1;yTime=SpanMs*.3;
         chart=target==Fixture.Curve?"I–V":"Trace";

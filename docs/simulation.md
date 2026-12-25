@@ -39,6 +39,8 @@ Use a detailed model for a small subsystem and faster models for the rest only a
 
 ## Virtual workbench
 
+The [M4 guide](instruments.md) lists implemented modes, connection rules and fixture boundaries. The table below includes longer-term goals. Dedicated teaching fixtures are separate from the programmable source that drives a project.
+
 Each instrument has a physical control surface, a programmatic interface and a saved configuration. Each measurement carries terminal or probe references, units, time interval, target revision and uncertainty or resolution where applicable.
 
 | Instrument | Essential controls and observations |

@@ -29,7 +29,8 @@ public record Setup(Fixture Target=Fixture.Filter,Source? Drive=null,ScopeSetup?
         Fixture.Led=>new(target,new(ShapeKind.Dc),new(Level:2.5,MsDiv:5,A:new(1,2),B:new(.5,1)),
             MeterMode.Current,Ohms:330),
         Fixture.Amplifier=>new(target,new(Peak:.1,Offset:.95),new(Level:.95,A:new(.2,.95),B:new(1,2.5))),
-        Fixture.Tester or Fixture.Curve=>new(target,new(ShapeKind.Step),new(Level:.5,MsDiv:5,A:new(1,2),B:new(1,2))),
+        Fixture.Tester or Fixture.Curve=>new(target,new(ShapeKind.Step),new(Level:.5,MsDiv:5,A:new(1,2),B:new(1,2)),
+            Device:target==Fixture.Curve?Specimen.Led:Specimen.Resistor),
         _=>new(target,new(),new())
     };
 
