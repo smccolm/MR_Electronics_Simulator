@@ -2,7 +2,7 @@
 
 [Project overview](README.md) · [Acceptance suite](docs/verification.md) · [Reference circuits](docs/labs.md)
 
-**Baseline · 25 December 2026.** Godot is decided. Implementation has not started. Milestones describe observable outcomes and dependencies. A later phase can have an early experiment, but an experiment alone does not complete that phase. All checklist items are initially open.
+**Baseline · 25 December 2026.** Godot is decided. A working M0 bench is available in [getting started](docs/getting-started.md). Milestones describe observable outcomes and dependencies. A later phase can have an early experiment, but an experiment alone does not complete that phase. Checked items refer to the scope in [M0 results](docs/m0-results.md). Production GPU performance and desktop interaction budgets still need measurement on physical hardware.
 
 ## Delivery map
 
@@ -19,7 +19,7 @@
 | [M8](#m8) | Write and debug firmware against simulated hardware | M4, M5, M7 for distribution |
 | [M9](#m9) | Build a computer, run a program and explain its execution | M5, M7, M8 |
 
-The milestone numbers give the preferred order. Basic saving, reusable subcircuits and assistant control start in M1. The first scope arrives in M2. Library scale, advanced instruments and processor support build on these foundations.
+The milestone numbers give the preferred order. The small Lab A preview implements selected later interactions for risk reduction. It does not meet the general editor and assembly specifications. Basic saving, reusable subcircuits and assistant control start in M1. The first scope arrives in M2. Library scale, advanced instruments and processor support build on these foundations.
 
 **First playable workshop** is M0–M3. **Electronics workbench** is M4–M7. **Programmable machines** is M8–M9. The names describe delivery boundaries. Users never unlock equipment by completing lessons.
 
@@ -34,12 +34,12 @@ A milestone closes when its exit demonstration works from a clean checkout with 
 
 **Question.** Can the selected engine keep precise drawing, 3D interaction and a separate simulator responsive at the same time?
 
-- [ ] **0.1** Pin a stable Godot .NET build and compatible SDK. Establish a Windows desktop build, headless test command and CI smoke run. Document reproducible setup and dependency notices.
-- [ ] **0.2** Create the Godot client and an engine-independent .NET library. Enforce the dependency direction in the build. Run a tiny circuit query without loading Godot.
-- [ ] **0.3** Compare cached vector drawing against per-object rendering on identical pan, zoom and selection traces. Compare repeated 3D holes and pins with spatially grouped instances. Log exact picking errors as well as frame times.
-- [ ] **0.4** Demonstrate a coherent transition from overhead view to orbit, flip and separated layers. Check that the selected pad stays selected and board coordinates survive the round trip.
-- [ ] **0.5** Run the [RC reference](docs/labs.md#rc-bench) through an isolated ngspice process. Capture model version, generated netlist, sample data and diagnostics. Force a timeout and verify the client recovers.
-- [ ] **0.6** Publish the results and choose rendering batches, worker transport and initial test hardware profiles. Retain sources and dates for decisions.
+- [x] **0.1** Pin a stable Godot .NET build and compatible SDK. Establish a Windows desktop build, headless test command and CI smoke run. Document reproducible setup and dependency notices.
+- [x] **0.2** Create the Godot client and an engine-independent .NET library. Enforce the dependency direction in the build. Run a tiny circuit query without loading Godot.
+- [x] **0.3** Compare cached vector drawing against per-object rendering on identical pan, zoom and selection traces. Compare repeated 3D holes and pins with spatially grouped instances. Log exact picking errors as well as frame times.
+- [x] **0.4** Demonstrate a coherent transition from overhead view to orbit, flip and separated layers. Check that the selected pad stays selected and board coordinates survive the round trip.
+- [x] **0.5** Run the [RC reference](docs/labs.md#rc-bench) through an isolated ngspice process. Capture model version, generated netlist, sample data and diagnostics. Force a timeout and verify the client recovers.
+- [x] **0.6** Publish the results and choose rendering batches, worker transport and initial test hardware profiles. Retain sources and dates for decisions.
 
 **Exit** — An interactive scene stays usable during the RC calculation. A headless command reproduces the expected values. A failed worker leaves the design unchanged. Attach [performance evidence](docs/verification.md#performance) before setting hard budgets.
 

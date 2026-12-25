@@ -1,0 +1,37 @@
+TRIAL device=llvmpipe (LLVM 20.1.2, 256 bits) viewport=(1440, 900)
+BUILD case=0 ms=45.63
+RESULT run=1 case=0 flat=True batched=False count=1000 median=36.17 p95=37.80 maxCellError=0.02169 misses=0
+BUILD case=1 ms=0.96
+RESULT run=1 case=1 flat=True batched=True count=1000 median=8.22 p95=9.90 maxCellError=0.02169 misses=0
+BUILD case=2 ms=10.86
+RESULT run=1 case=2 flat=False batched=False count=1000 median=20.04 p95=21.62 maxCellError=0.02247 misses=0
+BUILD case=3 ms=3.41
+RESULT run=1 case=3 flat=False batched=True count=1000 median=19.14 p95=22.12 maxCellError=0.02247 misses=0
+BUILD case=4 ms=36.77
+RESULT run=1 case=4 flat=False batched=False count=10000 median=49.05 p95=50.61 maxCellError=0.07104 misses=0
+BUILD case=5 ms=5.42
+RESULT run=1 case=5 flat=False batched=True count=10000 median=37.00 p95=38.28 maxCellError=0.07104 misses=0
+BUILD case=0 ms=30.26
+RESULT run=2 case=0 flat=True batched=False count=1000 median=21.56 p95=24.39 maxCellError=0.02169 misses=0
+BUILD case=1 ms=0.88
+RESULT run=2 case=1 flat=True batched=True count=1000 median=8.02 p95=8.63 maxCellError=0.02169 misses=0
+BUILD case=2 ms=4.72
+RESULT run=2 case=2 flat=False batched=False count=1000 median=20.08 p95=22.66 maxCellError=0.02247 misses=0
+BUILD case=3 ms=0.62
+RESULT run=2 case=3 flat=False batched=True count=1000 median=19.22 p95=21.41 maxCellError=0.02247 misses=0
+BUILD case=4 ms=26.61
+RESULT run=2 case=4 flat=False batched=False count=10000 median=57.52 p95=68.77 maxCellError=0.07104 misses=0
+BUILD case=5 ms=1.98
+RESULT run=2 case=5 flat=False batched=True count=10000 median=44.32 p95=52.08 maxCellError=0.07104 misses=0
+BUILD case=0 ms=41.98
+RESULT run=3 case=0 flat=True batched=False count=1000 median=26.20 p95=29.36 maxCellError=0.02169 misses=0
+BUILD case=1 ms=0.66
+RESULT run=3 case=1 flat=True batched=True count=1000 median=7.91 p95=8.64 maxCellError=0.02169 misses=0
+BUILD case=2 ms=3.27
+RESULT run=3 case=2 flat=False batched=False count=1000 median=20.00 p95=21.32 maxCellError=0.02247 misses=0
+BUILD case=3 ms=0.46
+RESULT run=3 case=3 flat=False batched=True count=1000 median=18.88 p95=19.86 maxCellError=0.02247 misses=0
+BUILD case=4 ms=25.31
+RESULT run=3 case=4 flat=False batched=False count=10000 median=47.26 p95=50.18 maxCellError=0.07104 misses=0
+BUILD case=5 ms=1.25
+RESULT run=3 case=5 flat=False batched=True count=10000 median=35.74 p95=37.12 maxCellError=0.07104 misses=0

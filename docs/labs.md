@@ -2,7 +2,7 @@
 
 [Overview](../README.md) · [Roadmap](../ROADMAP.md) · [Verification](verification.md)
 
-These are reproducible specifications for future fixtures. Numerical values below are calculated expectations under stated assumptions. No simulator run or hardware measurement is claimed.
+The values below are calculated expectations under stated assumptions. Compare [Lab A solver evidence](m0-results.md) or [run the bench](getting-started.md). Labs B and C are future specifications. No physical measurement is claimed.
 
 <a id="rc-bench"></a>
 ## Lab A · A loaded RC circuit and a misplaced jumper

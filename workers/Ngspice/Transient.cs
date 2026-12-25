@@ -5,7 +5,20 @@ using Workshop.Core;
 
 namespace Workshop.Ngspice;
 
-public sealed record Capture(long Revision, string Netlist, string Log, double[] Samples, double TauMs);
+public sealed record Capture(long Revision, string Netlist, string Log, double[] Samples, double TauMs)
+{
+    // Run the same oracle for the app, automation, and CI. A historical capture cannot
+    // verify a newer revision even if it happens to have the same electrical response.
+    public bool Matches(Build build)
+    {
+        if (Revision != build.Revision || Samples.Length != 3) return false;
+        var model = build.Response;
+        return Math.Abs(TauMs / model.TauMs - 1) <= .01 &&
+               Math.Abs(Samples[0] - model.At(5)) <= .005 &&
+               Math.Abs(Samples[1] - model.At(10)) <= .005 &&
+               Math.Abs(Samples[2] - model.At(50)) <= .005;
+    }
+}
 
 public static class Transient
 {

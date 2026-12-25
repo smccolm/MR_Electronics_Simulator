@@ -84,6 +84,8 @@ public partial class Lab : Node3D
             {
                 Measurement = result;
                 SolverState = "ngspice points";
+                if (!result.Matches(Session.Current)) Failure = "ngspice outside tolerance · check log";
+                GD.Print($"SPICE_MATCH {result.Matches(Session.Current)} {result.Log}");
             }
         }
         catch (OperationCanceledException) { SolverState = "Analytical model"; }
@@ -193,10 +195,16 @@ public partial class Lab : Node3D
                 }
                 if (Session.Current != original) throw new Exception("View edit changed circuit");
                 Command("reset");
-                Command("fault");
+                var hole = Board.Screen("B11");
+                _Input(new InputEventMouseButton { ButtonIndex = MouseButton.Left, Position = hole, Pressed = true });
+                _Input(new InputEventMouseButton { ButtonIndex = MouseButton.Left, Position = hole, Pressed = false });
                 if (Session.Current.Connected) throw new Exception("Missing fault");
                 Command("undo");
                 if (!Session.Current.Connected) throw new Exception("Undo failed");
+                _Input(new InputEventKey { Keycode = Key.J, Pressed = true });
+                if (Session.Current.Connected) throw new Exception("J shortcut did not move the lead");
+                _Input(new InputEventKey { Keycode = Key.Z, Pressed = true });
+                if (!Session.Current.Connected) throw new Exception("Z shortcut did not repair the circuit");
                 GD.Print("BENCH_SMOKE_OK");
                 GetTree().Quit();
             }
@@ -208,7 +216,7 @@ public partial class Lab : Node3D
             var path = OS.GetEnvironment("BENCH_SCREENSHOT");
             var status = image.SavePng(path);
             GD.Print($"BENCH_CAPTURE {path} {status}");
-            GetTree().Quit(status == Error.Ok && (!Has("--spice") || Measurement != null) ? 0 : 1);
+            GetTree().Quit(status == Error.Ok && (!Has("--spice") || Measurement?.Matches(Session.Current) == true) ? 0 : 1);
         }
     }
 

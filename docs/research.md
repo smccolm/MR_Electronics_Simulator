@@ -2,7 +2,7 @@
 
 [Architecture decision](architecture.md) · [Roadmap](../ROADMAP.md) · [Benchmark plan](verification.md#performance)
 
-**Review date · 25 December 2026.** The links below document upstream capabilities and precedents. The project has not yet benchmarked a Godot build or qualified a simulator integration. Stable and latest documentation links can change. Capture the release identifier, matching versioned documentation and test results when a dependency is pinned.
+**Review date · 25 December 2026.** The links below document upstream capabilities and precedents. The initial review preceded implementation. The [first technical results](m0-results.md) document the subsequently tested subset. Stable and latest documentation links can change. Capture the release identifier, matching versioned documentation and test results when a dependency is pinned.
 
 ## Application and authoring
 

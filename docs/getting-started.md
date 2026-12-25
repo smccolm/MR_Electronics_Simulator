@@ -57,3 +57,10 @@ JSON contains the before and after states, sample times in milliseconds, expecte
 ## Scope
 
 Only the documented RC fixture is editable. Moving J1 is constrained to two sockets. Contact separation is an inspection view of the breadboard. Free schematic drawing, a PCB editor, library persistence and the programmable computer are future milestones. No physical hardware is controlled.
+
+
+## Render benchmark
+
+Use `godot --path src/GodotClient --disable-vsync -- --benchmark` to run the fixed camera paths. Add `--large` after the separator for the optional 100,000-object case. Use the same renderer and display size when comparing variants. Output includes setup duration, frame intervals and projected selection errors. A headless dummy renderer cannot measure graphical performance. See [results](https://github.com/smccolm/MR_Electronics_Simulator/blob/main/docs/m0-results.md) for the CI environment.
+
+The Linux packaging script uses a scratch directory, the pinned .NET export templates, a prebuilt project and a Godot editor path. See the [hosted workflow](https://github.com/smccolm/MR_Electronics_Simulator/blob/main/.github/workflows/bench.yml) for exact commands.

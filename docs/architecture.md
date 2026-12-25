@@ -99,7 +99,7 @@ The coordinator compiles an immutable snapshot. Workers own native solver or too
 
 ## Planned repository layout
 
-These directories are proposed for implementation. Only the documentation exists today.
+The first bench implements Core, GodotClient, Cli, the ngspice worker, tests and an RC fixture. The remaining boundaries are planned as their responsibilities grow. See [current build evidence](m0-results.md).
 
 ~~~text
 src/

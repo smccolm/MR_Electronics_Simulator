@@ -8,7 +8,7 @@ Every tool needs a reliable programmatic path for control and observation. An as
 
 **Proposed implementation.** Define typed C# commands, queries and events. Use local interprocess communication for clients outside the session, with named pipes as the initial Windows candidate. Offer a scriptable CLI and a local standard I/O MCP adapter using the official C# SDK. A dependable API or CLI can support an external tool directly. Reserve an MCP wrapper for useful assistant-facing operations.
 
-The names and payloads below describe a proposed contract. They are not installed commands.
+The names and payloads below describe a proposed contract. The [initial CLI](getting-started.md#use-without-a-window) currently implements isolated Lab A runs. It does not attach to an open Godot session.
 
 ## Capabilities
 

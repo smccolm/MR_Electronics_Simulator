@@ -2,9 +2,17 @@
 
 **A virtual electronics workshop for learning by building.** Draw a circuit, assemble it on a breadboard, probe it, find a fault and save the working design as a reusable blueprint. The long-term goal is to build a computer from those blueprints, then write and debug software on it.
 
-**Project status** · Design and planning. Godot is the chosen engine. This repository currently contains the specifications and development plan. There is no runnable simulator yet.
+**First playable experiment · Lab A**. Move a jumper, compare the measured and expected RC response and inspect the underside of a breadboard. This is a working Godot 4.8 .NET prototype with one constrained circuit. General schematic authoring, project storage, the complete blueprint library and live MCP control are upcoming.
+
+[Run Lab A](docs/getting-started.md) · [Windows builds and CI](https://github.com/smccolm/MR_Electronics_Simulator/actions/workflows/bench.yml) · [Engineering evidence](docs/m0-results.md)
+
+![Running Godot Lab A with a 3D breadboard, two-channel scope, schematic and three independent solver samples](docs/figures/rc-bench.jpg)
+
+Press **J** to move the orange jumper to B11. The lower resistor disconnects from the output, the time constant doubles and the capacitor charges toward 5 V. Press **Z** to undo. The colored curve is analytical. The white rings are independent ngspice samples when the optional solver is available.
 
 [Development roadmap](ROADMAP.md) · [First build](docs/labs.md#rc-bench) · [Architecture](docs/architecture.md) · [AI and automation](docs/automation.md)
+
+## Future board inspection
 
 ![One XOR output mapped from a schematic to a chip, a four-layer PCB and a via cross-section](docs/figures/xor-route.svg)
 
@@ -44,7 +52,7 @@ The reward is a circuit you understand and can reuse. All tools are available fr
 
 The first end-to-end demonstration is a **loaded resistor–capacitor circuit with a misplaced jumper**. It exercises schematic drafting, a 3D breadboard, analog simulation, a two-channel scope, AI-assisted diagnosis, undo and blueprint replay. It is deliberately small enough to check by hand. The next reference build connects a four-gate XOR circuit to its package pins and PCB layers.
 
-Start with [M0 in the roadmap](ROADMAP.md#m0). The roadmap defines proposed delivery order and acceptance tests. It makes no release-date promises. Hardware control, industrial manufacturing validation and arbitrary processor emulation are outside the first release.
+See the [M0 results](docs/m0-results.md) and the [next engineering work](ROADMAP.md#m1). The roadmap defines delivery order and acceptance tests. It makes no release-date promises. Hardware control, industrial manufacturing validation and arbitrary processor emulation are outside the first release.
 
 ## Reading the plan
 

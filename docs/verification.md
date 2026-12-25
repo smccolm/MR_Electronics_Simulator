@@ -2,7 +2,7 @@
 
 [Roadmap](../ROADMAP.md) · [Reference labs](labs.md) · [Architecture](architecture.md)
 
-**Status.** This is a test plan. It records no measured solver accuracy, performance or release qualification. The initial thresholds are proposed starting points for M0.
+**Status.** This is the full test plan. See [M0 evidence](m0-results.md) for the measured subset and its limits. Thresholds are provisional until checked on representative hardware.
 
 <a id="acceptance"></a>
 ## Acceptance matrix

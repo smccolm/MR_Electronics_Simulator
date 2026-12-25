@@ -57,8 +57,23 @@ public class LabTests
         Assert.DoesNotContain("R2 out 0", deck);
         var result = Transient.Parse(7, deck, "v5 = 1.967347\nv10 = 3.160603\nv50 = 4.96631");
         Assert.Equal(7, result.Revision);
+        Assert.True(result.Matches(input));
+        Assert.False(result.Matches(input with { Revision = 8 }));
+        Assert.False((result with { Samples = [1.7,3.16,4.96] }).Matches(input));
         Assert.Equal(10, result.TauMs, 3);
         Assert.Throws<InvalidDataException>(() => Transient.Parse(7, deck, "v5 = NaN"));
+    }
+
+    [Fact]
+    public async Task FaultsAndCancellationLeaveNoFalseCapture()
+    {
+        var build = new Build(1, Socket.B11);
+        using var cancel = new CancellationTokenSource();
+        cancel.Cancel();
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() =>
+            Transient.RunAsync(build,TimeSpan.FromSeconds(2),cancel.Token));
+        await Assert.ThrowsAsync<System.ComponentModel.Win32Exception>(() =>
+            Transient.RunAsync(build,TimeSpan.FromSeconds(2),program:"mr-lab-missing-solver-test"));
     }
 
     [Fact]
@@ -76,7 +91,7 @@ public class LabTests
             await Assert.ThrowsAsync<TimeoutException>(() =>
                 Transient.RunAsync(bench.Current, TimeSpan.FromMilliseconds(250), program: stub));
             Assert.Equal(new Build(0, Socket.B10), bench.Current);
-            Assert.True(bench.Apply(new(0, Socket.B11)).Revision == 1);
+            Assert.Equal(1, bench.Apply(new(0, Socket.B11)).Revision);
         }
         finally { dir.Delete(true); }
     }

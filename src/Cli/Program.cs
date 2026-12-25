@@ -33,9 +33,7 @@ try
 {
     var capture = args.Contains("--spice")
         ? await Transient.RunAsync(build, TimeSpan.FromSeconds(10)) : null;
-    bool? withinTolerance = capture == null ? null :
-        capture.Samples.Zip(expectedVolts).All(p => Math.Abs(p.First - p.Second) <= .005)
-        && Math.Abs(capture.TauMs / build.Response.TauMs - 1) <= .01;
+    bool? withinTolerance = capture?.Matches(build);
     Emit(new
     {
         fixture = "rc-bench", before, build, timesMs, expectedVolts,
