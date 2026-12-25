@@ -1,0 +1,10 @@
+MR Electronics Lab A - loaded divider with discharged capacitor
+Vstep vin 0 PULSE(0 5 0 1u 1u 100m 200m)
+R1 vin out 1k
+R2 out 0 1k
+C1 out 0 10u
+.tran 10u 50m 0 10u
+.meas tran v5 FIND v(out) AT=5m
+.meas tran v10 FIND v(out) AT=10m
+.meas tran v50 FIND v(out) AT=50m
+.end

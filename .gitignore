@@ -1,0 +1,12 @@
+.godot/
+**/bin/
+**/obj/
+.vs/
+.idea/
+artifacts/
+*.user
+*.suo
+*.tmp
+*.raw
+*.log
+.DS_Store

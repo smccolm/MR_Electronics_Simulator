@@ -1,0 +1,39 @@
+name: Workshop
+on:
+  push:
+    branches: [main, "workshop/**"]
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          global-json-file: global.json
+      - name: Prepare headless Godot 4.8 .NET
+        run: |
+          set -eu
+          dotnet --version
+          cd "$RUNNER_TEMP"
+          curl -fsSL --retry 3 'https://github.com/godotengine/godot-builds/releases/download/4.8-stable/Godot_v4.8-stable_mono_linux_x86_64.zip' -o engine.zip
+          echo 'f470bda737ca82c46049b8a94886f56242652b3d65e3dae40606a34a53d60324  engine.zip' | sha256sum -c -
+          unzip -q engine.zip
+          engine="$RUNNER_TEMP/Godot_v4.8-stable_mono_linux_x86_64/Godot_v4.8-stable_mono_linux.x86_64"
+          chmod +x "$engine"
+          "$engine" --headless --version
+          echo "GODOT=$engine" >> "$GITHUB_ENV"
+      - name: Check the independent RC fixture
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y ngspice
+          ngspice --version
+          ngspice -n -b fixtures/rc/healthy.cir > baseline.log
+          cat baseline.log
+          awk '/^v5[[:space:]]*=/ {ok = ($3 > 1.5753 && $3 < 1.5853)} END {exit !ok}' baseline.log
