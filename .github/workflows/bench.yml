@@ -31,9 +31,18 @@ jobs:
           echo "GODOT=$engine" >> "$GITHUB_ENV"
       - name: Check the independent RC fixture
         run: |
-          sudo apt-get update -qq
-          sudo apt-get install -y ngspice
+          sudo apt-get install -y --no-install-recommends ngspice || { sudo apt-get update -qq && sudo apt-get install -y ngspice; }
           ngspice --version
           ngspice -n -b fixtures/rc/healthy.cir > baseline.log
           cat baseline.log
           awk '/^v5[[:space:]]*=/ {ok = ($3 > 1.5753 && $3 < 1.5853)} END {exit !ok}' baseline.log
+
+      - name: Build and test engineering libraries
+        run: |
+          dotnet build Workshop.slnx
+          dotnet test tests/Bench.Tests --no-build
+      - name: Simulate healthy, faulty and repaired builds
+        run: |
+          dotnet run --no-build --project src/Cli -- --spice
+          dotnet run --no-build --project src/Cli -- --fault --spice
+          dotnet run --no-build --project src/Cli -- --fault --repair --spice

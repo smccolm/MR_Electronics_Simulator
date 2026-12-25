@@ -1,0 +1,6 @@
+<Solution>
+  <Project Path="src/Core/Core.csproj" />
+  <Project Path="src/Cli/Cli.csproj" />
+  <Project Path="workers/Ngspice/Ngspice.csproj" />
+  <Project Path="tests/Bench.Tests/Bench.Tests.csproj" />
+</Solution>
