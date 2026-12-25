@@ -13,6 +13,7 @@ public partial class PanelView
 {
     internal bool DigitalOpen {get;private set;}
     internal bool CanOpenLogic=>!EditingField && !Busy && editKey==null;
+    internal double CursorY=>yTime;
     private long computedAt=-1;
     private LogicPage program=null!;
     private LogicNetlist schema=null!;

@@ -417,6 +417,21 @@ quit
         assert rolled["circuit"]==old["circuit"]
         assert logic(operation="run",revision=written["revision"],timeNs=50)==parity
         print("LOGIC_MCP_REPLAY_OK",flush=True)
+        histories=[]
+        for cadence in (30,120):
+            logic_file=folder/f"Logic {cadence}.mrlab"
+            logic_log=folder/f"logic-{cadence}.log"
+            assert command("create", file=logic_file, title="Logic lab")["ok"]
+            trial=subprocess.run([*game,"--headless","--fixed-fps",str(cadence),"--log-file",logic_log,
+                                  "--","--logic-test","--test-project","--lab-file",logic_file],timeout=45)
+            report=logic_log.read_text(encoding="utf-8",errors="replace")
+            assert trial.returncode==0 and "LOGIC_INPUT_OK" in report and "ERROR:" not in report,report[-1800:]
+            histories.append(json.loads(report.split("LOGIC_HISTORY ",1)[1].splitlines()[0]))
+            restored=command("inspect",file=logic_file)
+            assert restored["circuit"]["digital"]["module"]=="Parity"
+            assert restored["circuit"]["digital"]["vectors"][-1]["expect"]=="1"
+        assert histories[0]==histories[1] and len(histories[0])>50
+        print("LOGIC_CADENCE_OK",len(histories[0]),"events at 30 and 120 FPS",flush=True)
     finally:
         mcp.stdin.close()
         for child in [mcp, app]:
