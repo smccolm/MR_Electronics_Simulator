@@ -1,0 +1,117 @@
+using System.Globalization;
+using Workshop.Core;
+
+namespace Workshop.Ngspice;
+
+public sealed record Plan(string OperatingPoint,string Transient,
+    SortedDictionary<string,string> Symbols,SortedDictionary<string,string> Nodes);
+
+public sealed record Trace(double[] Ms,double[] A,double[] B,double DcA,double DcB)
+{
+    public double At(double ms,bool first=false)
+    {
+        var channel=first?A:B;
+        if (ms<=Ms[0]) return channel[0];
+        if (ms>=Ms[^1]) return channel[^1];
+        int i=Array.BinarySearch(Ms,ms);
+        if (i>=0) return channel[i];
+        i=~i;
+        return channel[i-1]+(channel[i]-channel[i-1])*(ms-Ms[i-1])/(Ms[i]-Ms[i-1]);
+    }
+
+    public double? Crossing(bool first,double level,bool rising=true)
+    {
+        var v=first?A:B;
+        for(int i=1;i<v.Length;i++)
+            if (rising ? v[i-1]<level && v[i]>=level : v[i-1]>level && v[i]<=level)
+                return Ms[i-1]+(level-v[i-1])*(Ms[i]-Ms[i-1])/(v[i]-v[i-1]);
+        return null;
+    }
+}
+
+public sealed record Measurement(Guid ProjectId,long Revision,string Engine,string ChannelA,string ChannelB,
+    string Reference,Plan Plan,Trace Raw,double Threshold,double? TriggerMs,double? T63Ms)
+{
+    public object Summary() => new { ProjectId,Revision,Engine,ChannelA,ChannelB,Reference,
+        Raw.DcA,Raw.DcB,TriggerMs,Threshold,T63Ms,points=Raw.Ms.Length,
+        samples=new[]{5,10,50}.Select(t=>new{ms=t,a=Raw.At(t,true),b=Raw.At(t)}),Plan };
+}
+
+public static class Analysis
+{
+    public static Plan Compile(Network n)
+    {
+        if (n.Issues.Length>0) throw new DomainError(n.Issues[0].Code,n.Issues[0].Target+" · "+n.Issues[0].Advice);
+        var nodes=new SortedDictionary<string,string>(StringComparer.Ordinal) { [n.Ground!]="0" };
+        var symbols=new SortedDictionary<string,string>(StringComparer.Ordinal);
+        var dc=new List<string>{"MR schematic / DC"};
+        var tr=new List<string>{"MR schematic / step"};
+        foreach(var net in n.Devices.SelectMany(d=>new[]{d.A,d.B}).Distinct().Order(StringComparer.Ordinal))
+            if (!nodes.ContainsKey(net)) nodes[net]="n"+nodes.Count;
+        if (nodes.Count>66 || n.Devices.Length>256) throw new DomainError("MODEL_LIMIT","Maximum 64 unknown nodes and 256 devices.");
+        string vin=nodes[n.Devices.Single(d=>d.Model=="step").A];
+        foreach(var d in n.Devices)
+        {
+            var type=d.Model switch { "step"=>"V","capacitor"=>"C","resistor"=>"R",_=>throw new DomainError("MODEL_MISSING",d.Id) };
+            var name=type+(symbols.Count+1);
+            symbols.Add(name,d.Id);
+            string value=d.Value.ToString(CultureInfo.InvariantCulture)+(type=="C" ? "u":"");
+            string start=$"{name} {nodes[d.A]} {nodes[d.B]} ";
+            dc.Add(start+value);
+            tr.Add(start+(type=="V" ? $"PULSE(0 {value} 0 1u 1u 100m 200m)" : value));
+        }
+        string V(string pin) => nodes[pin]=="0" ? $"(0*v({vin}))" : $"v({nodes[pin]})";
+        string Finish(List<string> lines,string run) => string.Join('\n',
+            lines.Concat([".control","set wr_singlescale","set numdgt=15",run,
+                $"let chan_a = {V(n.A!)} - {V(n.Reference!)}",
+                $"let chan_b = {V(n.B!)} - {V(n.Reference!)}",
+                "wrdata samples.txt chan_a chan_b","quit",".endc",".end",""]));
+        return new(Finish(dc,"op"),Finish(tr,"tran 10u 50.01m 0 10u"),symbols,nodes);
+    }
+
+    public static async Task<Measurement> RunAsync(Guid project,long revision,Circuit c,bool spice=false,
+        double? threshold=null,CancellationToken cancel=default)
+    {
+        cancel.ThrowIfCancellationRequested();
+        var n=Network.Resolve(c);
+        var plan=Compile(n);
+        var trace=spice ? await Independent(plan,cancel).ConfigureAwait(false)
+            : await Task.Run(()=>Linear.Solve(n,cancel),cancel).ConfigureAwait(false);
+        var gate=threshold ?? (double)n.Devices.Single(d=>d.Model=="step").Value/2;
+        var trigger=trace.Crossing(true,gate);
+        var t63=trace.Crossing(false,trace.DcB*(1-Math.Exp(-1)),trace.DcB>=0);
+        var s=c.Drawing;
+        return new(project,revision,spice?"ngspice":"RC",s.ChannelA!,s.ChannelB!,s.Reference!,plan,trace,gate,trigger,
+            t63>=trigger ? t63-trigger : null);
+    }
+
+    private static async Task<Trace> Independent(Plan plan,CancellationToken token)
+    {
+        async Task<double[][]> Read(string deck)
+        {
+            var result=await Transient.Execute(deck,TimeSpan.FromSeconds(12),token,"ngspice").ConfigureAwait(false);
+            if (result.Data==null) throw new InvalidDataException(result.Log);
+            var rows=result.Data.Split('\n',StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+                .Select(line=>line.Split((char[]?)null,StringSplitOptions.RemoveEmptyEntries)
+                    .Select(t=>double.Parse(t,CultureInfo.InvariantCulture)).ToArray()).ToArray();
+            if (rows.Length==0 || rows.Any(r=>r.Length!=3 || r.Any(x=>!double.IsFinite(x))))
+                throw new InvalidDataException(result.Log);
+            return rows;
+        }
+        try
+        {
+            var dc=(await Read(plan.OperatingPoint))[0];
+            var data=await Read(plan.Transient);
+            if (data.Length<2 || data[^1][0]<.050) throw new InvalidDataException("Incomplete transient");
+            return new(data.Select(r=>r[0]*1000).ToArray(),data.Select(r=>r[1]).ToArray(),
+                data.Select(r=>r[2]).ToArray(),dc[1],dc[2]);
+        }
+        catch (System.ComponentModel.Win32Exception) { throw new DomainError("SPICE_UNAVAILABLE","Install ngspice on PATH or use RC."); }
+        catch (Exception e) when (e is InvalidDataException or FormatException or IOException or TimeoutException)
+        {
+            var targets=plan.Symbols.Where(p=>e.Message.Contains(p.Key,StringComparison.OrdinalIgnoreCase)).Select(p=>p.Value).ToArray();
+            throw new DomainError("SOLVER_FAILED",string.Join(", ",targets.Length>0 ? targets : plan.Symbols.Values.ToArray())+
+                " · Check component values, grounding and the solver installation.");
+        }
+    }
+}

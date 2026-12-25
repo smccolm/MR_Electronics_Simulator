@@ -39,6 +39,13 @@ public static class Transient
         CancellationToken cancel = default, string program = "ngspice")
     {
         string deck = Deck(snapshot);
+        var result = await Execute(deck,limit,cancel,program);
+        return Parse(snapshot.Revision,deck,result.Log);
+    }
+
+    internal static async Task<(string Log,string? Data)> Execute(string deck,TimeSpan limit,
+        CancellationToken cancel,string program)
+    {
         var dir = Directory.CreateTempSubdirectory("mr-rc-");
         try
         {
@@ -73,7 +80,8 @@ public static class Transient
             }
             string log = await stdout + "\n" + await stderr;
             if (process.ExitCode != 0) throw new InvalidDataException(log);
-            return Parse(snapshot.Revision, deck, log);
+            var output=Path.Combine(dir.FullName,"samples.txt");
+            return (log,File.Exists(output) ? await File.ReadAllTextAsync(output,cancel) : null);
         }
         finally
         {
