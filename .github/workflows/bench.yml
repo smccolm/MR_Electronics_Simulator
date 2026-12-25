@@ -53,7 +53,7 @@ jobs:
           "$GODOT" --headless --path src/GodotClient --import
           timeout 40 "$GODOT" --headless --path src/GodotClient -- --smoke 2>&1 | tee smoke.log
           grep -q BENCH_SMOKE_OK smoke.log
-          if grep -E '(ERROR:|EXCEPTION:)' smoke.log; then exit 1; fi
+          if grep -E '(ERROR:|EXCEPTION:|ObjectDB instances were leaked)' smoke.log; then exit 1; fi
       - name: Start with a fresh profile in an isolated network namespace
         run: |
           set -eo pipefail

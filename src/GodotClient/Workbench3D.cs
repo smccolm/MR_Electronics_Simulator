@@ -11,7 +11,7 @@ namespace Workshop;
 // material helpers. All editable socket positions come from the contact map.
 internal sealed partial class Breadboard
 {
-    private readonly Node3D tray=new(), rails=new(), fitted=new(), ghost=new();
+    private Node3D tray=null!, rails=null!, fitted=null!, ghost=null!;
     public bool IsWorkbench { get; private set; }
     public float Zoom { get; private set; }=1;
     private Vector2 pan;
@@ -59,6 +59,8 @@ internal sealed partial class Breadboard
     {
         deck.Visible=strips.Visible=false;
         IsWorkbench=true;
+        // Only the editable bench needs these scene-owned nodes.
+        tray=new();rails=new();fitted=new();ghost=new();
         scene.AddChild(tray);scene.AddChild(rails);
         tray.AddChild(fitted);tray.AddChild(ghost);
         Box(tray,new(0,-.34f,0),new(23.48f,.45f,14.3f),"8d9b9d");

@@ -4,6 +4,8 @@
 
 **25 December 2026.** The workshop uses Godot 4.8 stable .NET and .NET 10. The [workflow](../.github/workflows/bench.yml) builds on Ubuntu 24.04, runs the electrical suite with ngspice, renders the actual Godot scene on software OpenGL and exports a Windows x64 application. A Windows Server 2025 runner downloads the archive and exercises the app, CLI and MCP adapter headlessly.
 
+The [cross-platform verification run](https://github.com/smccolm/MR_Electronics_Simulator/actions/runs/51786295740) passed 30 library tests and both hosted jobs. The Linux solver check used ngspice 42. Review of the legacy demo log also identified four unused workshop nodes allocated at startup. These are now created only when entering the editable workshop. The legacy smoke test checks for leaked Godot objects at shutdown.
+
 ## One circuit, two possible assemblies
 
 The [input trial](../src/GodotClient/AssemblyTrial.cs) drives mouse events through the visible controls. It loads Lab A, cancels the first suggestion, inserts C1 manually, fits one edit, applies the rest and runs the 3D bench. A missed drop leaves the revision unchanged. A second drag moves J1 from B10 to B11. R2 loses its connection to OUT. The source stays at 5 V. The drawing still gives 2.5 V at OUT.
