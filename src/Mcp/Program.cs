@@ -63,6 +63,10 @@ public sealed class LabTools(ProjectLocation location)
     public string Orient(Guid projectId,long baseRevision,BenchView camera) =>
         Run(new(Operation.Orient,baseRevision,ProjectId:projectId,Camera:camera));
 
+    [McpServerTool(Name="instrument_study"), Description("Instrument workspace. Send request.operation presets, run, sweep, list, read, replay, compare, samples, spectrum or export. For run use a setup from presets, optional revision and save. For sweep provide axis and values. For saved captures pass id. Optional baseline is a saved ID. Samples or spectrum pages use start and length up to 512. Export creates CSV beside the configured project.")]
+    public string Instruments(Study request,CancellationToken cancellationToken) =>
+        Studies.Execute(location.Path,Wire.Encode(request),cancellationToken).Json;
+
     [McpServerTool(Name="project_save"), Description("Checkpoint the current revision. Accepted edits are also saved automatically.")]
     public string Save(Guid projectId,long baseRevision) => Run(new(Operation.Save,baseRevision,ProjectId:projectId));
 

@@ -13,6 +13,15 @@ var options = new JsonSerializerOptions(JsonSerializerDefaults.Web)
 };
 void Emit(object result) => Console.WriteLine(JsonSerializer.Serialize(result, options));
 
+if (args.Length is 2 or 3 && args[0]=="instruments")
+{
+    using var abort=new CancellationTokenSource();
+    Console.CancelKeyPress+=(_,e)=>{e.Cancel=true;abort.Cancel();};
+    var reply=Studies.Execute(args[1],args.Length==3?args[2]:Console.In.ReadToEnd(),abort.Token);
+    Console.WriteLine(reply.Json);
+    return reply.Ok?0:2;
+}
+
 if (args.Length>=2 && args[0]=="measure")
 {
     long? revision=null;
@@ -54,7 +63,7 @@ if (args.Any(a => a is not ("--fault" or "--repair" or "--spice" or "--help")))
 }
 if (args.Contains("--help"))
 {
-    Emit(new { usage = "project FILE.mrlab [JSON or stdin] | measure FILE.mrlab [--assembly --revision=N --trigger=V --spice --save] | index DIR | search DIR TERM", fixture = "rc-bench", flags = new[] { "--fault", "--repair", "--spice" },
+    Emit(new { usage = "instruments FILE.mrlab [JSON or stdin] | project FILE.mrlab [JSON or stdin] | measure FILE.mrlab [--assembly --revision=N --trigger=V --spice --save] | index DIR | search DIR TERM", fixture = "rc-bench", flags = new[] { "--fault", "--repair", "--spice" },
         note = "Move J1 to B11, optionally repair to B10, then measure. --spice needs ngspice on PATH." });
     return 0;
 }
