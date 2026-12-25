@@ -4,6 +4,7 @@ using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using ModelContextProtocol.Server;
 using Workshop.Projects;
+using Workshop.Instruments;
 using Workshop.Core;
 
 if (args is not ["--file",var path] || !Path.IsPathFullyQualified(path) ||
@@ -38,9 +39,17 @@ public sealed class LabTools(ProjectLocation location)
     [McpServerTool(Name="project_compare"), Description("Compare intended nets and actual contact groups. Report opens, shorts and missing models.")]
     public string Compare() => Run(new(Operation.Compare));
 
-    [McpServerTool(Name="project_edit"), Description("Preview or apply one atomic edit group. Supply the observed project and revision. Use a fresh requestId per change. Example edits array is [{\"kind\":\"set\",\"target\":\"R1\",\"value\":1500,\"unit\":\"ohm\"}]. Kinds include set, rename, move, rewire, lock, unlock, unresolved, extract, fork, place, override and upgrade.")]
+    [McpServerTool(Name="project_edit"), Description("Preview or apply one atomic edit group. Supply the observed project and revision. Use a fresh requestId per change. Example edits array is [{\"kind\":\"set\",\"target\":\"R1\",\"value\":1500,\"unit\":\"ohm\"}]. Kinds include set, rename, move, rewire, lock, unlock, unresolved, extract, fork, place, override and upgrade. For a schematic use draw with symbol, route with link, layout, rate, erase, probe, focus, protect or release. Probe A, B or Ref by member pin. Focus places a marker on the given member pin.")]
     public string Edit(Guid projectId,long baseRevision,string requestId,Edit[] edits,bool preview=true)
         => Run(new(preview ? Operation.Preview : Operation.Apply,baseRevision,requestId,edits,projectId));
+
+    [McpServerTool(Name="schematic_example"), Description("Return the exact draw, route and probe edits for the loaded RC exercise. Use project_edit on an empty sheet to preview or apply them.")]
+    public string Example() => Wire.Encode(Exercise.LoadedRc());
+
+    [McpServerTool(Name="schematic_measure"), Description("Run a frozen drawing at the requested revision or current head. Return DC volts, transient samples, trigger, 63 percent time and generated SPICE decks. Optional save writes raw samples next to the configured project.")]
+    public async Task<string> Measure(CancellationToken cancellationToken,long? revision=null,bool spice=false,
+        bool save=false,double? threshold=null) =>
+        (await Readings.Measure(location.Path,revision,spice,save,threshold,cancellationToken)).Json;
 
     [McpServerTool(Name="project_save"), Description("Checkpoint the current revision. Accepted edits are also saved automatically.")]
     public string Save(Guid projectId,long baseRevision) => Run(new(Operation.Save,baseRevision,ProjectId:projectId));

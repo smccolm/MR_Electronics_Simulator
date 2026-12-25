@@ -81,7 +81,8 @@ public sealed record Link(string A,string B,bool VerticalFirst=false)
 
 public sealed record Sheet(ImmutableSortedDictionary<string,Symbol> Symbols,
     ImmutableSortedDictionary<string,Link> Links, ImmutableSortedSet<string> Locked,
-    string? ChannelA=null,string? ChannelB=null,string? Reference=null,string? Focus=null)
+    string? ChannelA=null,string? ChannelB=null,string? Reference=null,string? Focus=null,
+    string? Prediction=null,string? Explanation=null)
 {
     public static readonly Sheet Empty=new(
         ImmutableSortedDictionary.Create<string,Symbol>(StringComparer.Ordinal),
@@ -94,6 +95,13 @@ public sealed record Sheet(ImmutableSortedDictionary<string,Symbol> Symbols,
     public Sheet Apply(Edit e,IReadOnlyDictionary<string,Blueprint> library)
     {
         string id=e.Target;
+        if (e.Kind==Change.Note)
+            return id switch
+            {
+                "Prediction"=>this with {Prediction=Editing.Label(e.Text)},
+                "Explanation"=>this with {Explanation=Editing.Label(e.Text)},
+                _=>throw new DomainError("INVALID_NOTE")
+            };
         var symbol=Symbols.GetValueOrDefault(id);
         bool exists=symbol!=null || Links.ContainsKey(id);
         void Check(string pin)

@@ -2,6 +2,7 @@ using System.Text.Json;
 using System.Text.Json.Serialization;
 using Workshop.Core;
 using Workshop.Projects;
+using Workshop.Instruments;
 using Library = Workshop.Catalogue.Index;
 using Workshop.Ngspice;
 
@@ -11,6 +12,24 @@ var options = new JsonSerializerOptions(JsonSerializerDefaults.Web)
     WriteIndented = true
 };
 void Emit(object result) => Console.WriteLine(JsonSerializer.Serialize(result, options));
+
+if (args.Length>=2 && args[0]=="measure")
+{
+    long? revision=null;
+    double? threshold=null;
+    foreach(var option in args.Skip(2))
+    {
+        if (option.StartsWith("--revision=") && long.TryParse(option[11..],out long rev)) revision=rev;
+        else if (option.StartsWith("--trigger=") && double.TryParse(option[10..],
+            System.Globalization.CultureInfo.InvariantCulture,out double t) && double.IsFinite(t)) threshold=t;
+        else if (option is not ("--spice" or "--save")) { Emit(new {error="INVALID_ARGUMENT"}); return 2; }
+    }
+    using var stop=new CancellationTokenSource();
+    Console.CancelKeyPress+=(_,e)=>{e.Cancel=true;stop.Cancel();};
+    var output=await Readings.Measure(args[1],revision,args.Contains("--spice"),args.Contains("--save"),threshold,stop.Token);
+    Console.WriteLine(output.Json);
+    return output.Ok ? 0 : 2;
+}
 
 if (args.Length is 2 or 3 && args[0]=="project")
 {
@@ -35,7 +54,7 @@ if (args.Any(a => a is not ("--fault" or "--repair" or "--spice" or "--help")))
 }
 if (args.Contains("--help"))
 {
-    Emit(new { usage = "project FILE.mrlab [JSON or stdin] | index DIR | search DIR TERM", fixture = "rc-bench", flags = new[] { "--fault", "--repair", "--spice" },
+    Emit(new { usage = "project FILE.mrlab [JSON or stdin] | measure FILE.mrlab [--revision=N --trigger=V --spice --save] | index DIR | search DIR TERM", fixture = "rc-bench", flags = new[] { "--fault", "--repair", "--spice" },
         note = "Move J1 to B11, optionally repair to B10, then measure. --spice needs ngspice on PATH." });
     return 0;
 }

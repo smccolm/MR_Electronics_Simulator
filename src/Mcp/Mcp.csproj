@@ -10,5 +10,6 @@
     <ProjectReference Include="../Projects/Projects.csproj" />
     <PackageReference Include="ModelContextProtocol" Version="2.5.0" />
     <PackageReference Include="Microsoft.Extensions.Hosting" Version="10.0.16" />
+    <ProjectReference Include="../Instruments/Instruments.csproj" />
   </ItemGroup>
 </Project>

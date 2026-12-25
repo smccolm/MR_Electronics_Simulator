@@ -11,6 +11,8 @@ internal sealed class Inspector : IDisposable
     private readonly Workshop.Projects.Owner? owner;
     private readonly Session? scratch;
     private Reply visible;
+    public Reply View => visible;
+    public string? File { get; }
     public Build Current => visible.Build!;
     public bool CanUndo => visible.CanUndo;
     public bool CanRedo => visible.CanRedo;
@@ -23,6 +25,7 @@ internal sealed class Inspector : IDisposable
 
     public Inspector(string? path,bool createDefault)
     {
+        File=path;
         if (path==null)
         {
             scratch=new Session(Session.New(new(Operation.Create)));

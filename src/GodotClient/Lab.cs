@@ -40,9 +40,10 @@ public partial class Lab : Node3D
         try
         {
             int at=Array.IndexOf(args,"--lab-file");
-            bool temporary=Has("--capture") || Has("--smoke") || Has("--fault");
+            bool temporary=Has("--draw-test") || Has("--capture") || Has("--smoke") || Has("--fault");
             if (at>=0 && (at+1>=args.Length || Has("--smoke") || Has("--fault") || !System.IO.Path.IsPathFullyQualified(args[at+1])))
                 throw new DomainError("INVALID_LAB_FILE");
+            if (Has("--draw-test") && at>=0 && !Has("--test-project")) throw new DomainError("TEST_FILE_REQUIRED");
             if (Has("--session-test") && at<0) throw new DomainError("TEST_FILE_REQUIRED");
             Session = new Inspector(at>=0 ? args[at+1] : temporary ? null :
                 ProjectSettings.GlobalizePath("user://LabA.mrlab"),at<0);
@@ -54,13 +55,14 @@ public partial class Lab : Node3D
                 "\nClose other copies or inspect this file with the CLI. Your project has not been replaced." });
             SetProcess(false);
             SetProcessInput(false);
-            if (Has("--session-test")) GetTree().Quit(1);
+            if (Has("--session-test") || Has("--draw-test") || Has("--capture")) GetTree().Quit(1);
             return;
         }
         Board = new Breadboard(this);
         panel = new PanelView { OwnerLab = this, MouseFilter = Control.MouseFilterEnum.Ignore };
         AddChild(panel);
         panel.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect);
+        if (Has("--draw") || Has("--draw-test")) panel.ToggleSheet();
         if (Has("--fault")) SetLead(Socket.B11);
         else Changed();
         if (Has("--capture-back")) Board.SetView(14, -43, 1);
@@ -74,7 +76,7 @@ public partial class Lab : Node3D
         Changed();
     }
 
-    private void Changed()
+    internal void Changed()
     {
         cancel?.Cancel();
         Measurement = null;
@@ -82,6 +84,7 @@ public partial class Lab : Node3D
         SolverState = "Analytical model";
         Board.SetLead(Session.Current.Lead);
         Board.SetValues(Session.Current);
+        panel.RefreshDrawing();
         panel.QueueRedraw();
     }
 
@@ -134,6 +137,7 @@ public partial class Lab : Node3D
     {
         switch (action)
         {
+            case "editor": panel.ToggleSheet(); break;
             case "fault": SetLead(Socket.B11); break;
             case "repair": SetLead(Socket.B10); break;
             case "undo": if (Session.CanUndo) { Session.Send(Operation.Undo); Changed(); } break;
@@ -164,6 +168,14 @@ public partial class Lab : Node3D
 
     public override void _Input(InputEvent e)
     {
+        if (e is InputEventKey { Pressed:true,Echo:false,Keycode:Key.Tab } && !panel.EditingField)
+        { panel.ToggleSheet(); return; }
+        if (panel.Drawing)
+        {
+            if (e is InputEventMouse motion) Mouse=motion.Position;
+            panel.HandleDrawing(e);
+            return;
+        }
         if (e is InputEventKey { Pressed:true, Echo:false } key)
         {
             if (key.Keycode is Key.Left or Key.Right)
@@ -205,7 +217,14 @@ public partial class Lab : Node3D
     {
         if (Session.Refresh()) Changed();
         PollSolver();
+        panel.PollMeasurement();
         frames++;
+        if (Has("--draw-test"))
+        {
+            try { TestDrawing(); }
+            catch (Exception e) { GD.PrintErr(e);GetTree().Quit(1); }
+            return;
+        }
         if (Has("--session-test"))
         {
             if (frames==6)
@@ -255,7 +274,7 @@ public partial class Lab : Node3D
             }
             catch (Exception error) { GD.PrintErr(error); GetTree().Quit(1); }
         }
-        if (frames > 8 && Has("--capture") && job == null)
+        if (frames > 8 && Has("--capture") && job == null && !Has("--draw-test"))
         {
             using var image = GetViewport().GetTexture().GetImage();
             var path = OS.GetEnvironment("BENCH_SCREENSHOT");
@@ -268,6 +287,7 @@ public partial class Lab : Node3D
     public override void _ExitTree()
     {
         cancel?.Cancel();
+        panel?.StopMeasurement();
         Session?.Dispose();
     }
 }

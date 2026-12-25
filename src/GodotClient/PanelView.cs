@@ -59,6 +59,7 @@ public partial class PanelView : Control
     {
         if (OwnerLab == null) return;
         Buttons.Clear();
+        if (Drawing) { DrawEditor(); return; }
         Box(0,0,1440,77,"102029");
         Line(0,76,1440,76);
         Box(25,17,43,43,"183f3e",9,"38766e");
@@ -67,7 +68,8 @@ public partial class PanelView : Control
         Text(82,46,"MR Electronics",23);
         Line(264,22,264,54,"3f535c");
         var session=OwnerLab.Session;
-        DrawString(font,new(287,46),session.Title,HorizontalAlignment.Left,308,20,new Color(Ink));
+        Button(282,21,134,"Schematic   ⇥","editor");
+        DrawString(font,new(430,46),session.Title,HorizontalAlignment.Left,172,16,new Color(Ink));
         var notice=session.Status ?? (session.Persistent ? "Auto-save on" : "Scratch");
         Text(614,44,notice,14,notice==notice.ToUpperInvariant() ? Amber : Muted);
         if (session.Persistent) Button(805,21,78,"Save","save");

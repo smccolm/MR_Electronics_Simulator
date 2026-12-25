@@ -1,0 +1,302 @@
+using System;
+using System.Linq;
+using System.Collections.Generic;
+using Godot;
+using Workshop.Core;
+
+namespace Workshop;
+
+public partial class PanelView
+{
+    private const string Copper="5cdac5", PinColor="9ebabf",Paper="0a171e";
+
+    private void LabelText(float x,float y,float width,string caption,int pixels,string hex) =>
+        DrawString(font,new(x,y),caption,HorizontalAlignment.Left,width,pixels,new Color(hex));
+
+    private static string Rating(Symbol s)=>s.Shape switch
+    {
+        Shape.Resistor=>s.Value>=1000?$"{s.Value/1000:0.###} kΩ":$"{s.Value:0.###} Ω",
+        Shape.Step=>$"{s.Value:0.###} V",Shape.Capacitor=>$"{s.Value:0.###} µF",
+        Shape.Ground=>"GND",Shape.Bus=>$"{s.Name}[0…{s.Width-1}]",
+        _=>s.Name??""
+    };
+
+    private void PaintSymbol(string id,Symbol s,bool ghost=false)
+    {
+        var p=Screen(s.At);
+        bool mark=selected.Contains(id);
+        var ink=ghost?"709999":mark?Teal:Ink;
+        if(!Canvas.Grow(850).HasPoint(p))return;
+        float x=p.X,y=p.Y;
+        bool vertical=s.Turns%2!=0;
+        float f=pitch;
+        void Segment(float a,float b,float c,float d)
+        { Line(a*f,b*f,c*f,d*f,ink,2.2f); }
+        if(mark)
+        {
+            var r=vertical?new Vector2(1.3f,2.4f):new Vector2(2.4f,1.25f);
+            if(s.Shape is Shape.Dot or Shape.Ground) r=Vector2.One;
+            var rect=new Rect2(p-r*f,r*f*2);
+            DrawRect(rect,new Color("68ebd31a"));DrawRect(rect,new Color("39857e"),false,1.25f);
+        }
+        DrawSetTransform(p,s.Turns*Mathf.Pi/2,new Vector2(s.Mirror?-1:1,1));
+        switch(s.Shape)
+        {
+            case Shape.Step:
+                Segment(-3,0,-1,0);Segment(1,0,3,0);
+                Dot(0,0,f,Paper);DrawArc(Vector2.Zero,f,0,Mathf.Tau,48,new Color(ink),2.3f,true);
+                Segment(-.42f,-.24f,-.42f,.24f);Segment(-.66f,0,-.18f,0);Segment(.43f,-.24f,.43f,.24f);
+                break;
+            case Shape.Resistor:
+                Segment(-3,0,-1.7f,0);Segment(1.7f,0,3,0);
+                Box(-1.7f*f,-.54f*f,3.4f*f,1.08f*f,Paper,2,ink);
+                Segment(-1.7f,-.54f,1.7f,-.54f);Segment(-1.7f,.54f,1.7f,.54f);
+                Segment(-1.7f,-.54f,-1.7f,.54f);Segment(1.7f,-.54f,1.7f,.54f);
+                break;
+            case Shape.Capacitor:
+                Segment(-3,0,-.21f,0);Segment(.21f,0,3,0);
+                Segment(-.21f,-1,-.21f,1);Segment(.21f,-1,.21f,1);
+                break;
+            case Shape.Ground:
+                Segment(0,0,0,.65f);Segment(-.85f,.65f,.85f,.65f);
+                Segment(-.55f,.96f,.55f,.96f);Segment(-.27f,1.27f,.27f,1.27f);
+                break;
+            case Shape.Label:
+                Segment(0,0,.65f,-.65f);Segment(.65f,-.65f,2,-.65f);break;
+            case Shape.Bus:
+                Line(0,0,0,(s.Width-1)*2*f,"739eee",5);
+                for(int i=0;i<s.Width;i++)Segment(0,i*2,1,i*2);
+                break;
+            case Shape.Block:
+                int count=Design.Library.TryGetValue(s.Name!,out var def)?def.Ports.Count:2;
+                Box(-2*f,-f,5*f,2*count*f,"18353d",6,ink);
+                for(int i=0;i<count;i++)Segment(-3,i*2,-2,i*2);
+                break;
+            case Shape.Dot: Dot(0,0,5,Copper);break;
+            case Shape.Missing:Box(-2*f,-f,4*f,2*f,Paper,4,Amber);break;
+        }
+        DrawSetTransform(Vector2.Zero);
+        if(pitch<13 && !mark)return;
+        if(s.Shape is Shape.Bus or Shape.Block)
+        {
+            if(s.Shape==Shape.Block && !Design.Library.ContainsKey(s.Name!))return;
+            foreach(var (k,pt) in s.Pins(id,Design.Library))
+            {
+                var q=Screen(pt);
+                string label=k.Split('.')[1];
+                Text(q.X+9,q.Y-6,s.Shape==Shape.Bus?s.Name+label:label,13,Muted);
+            }
+            Text(x-34,y-1.45f*pitch,id+"   "+Rating(s),14,ink);
+        }
+        else if(s.Shape==Shape.Label)Text(x+8,y-21,s.Name!,14,Teal);
+        else if(s.Shape==Shape.Ground)Text(x+26,y+25,"GND",13,Muted,true);
+        else if(s.Shape!=Shape.Dot)
+        {
+            string text=id+"   "+Rating(s);
+            if(vertical)
+            {
+                float tx=s.Shape==Shape.Step?x-90:x+1.45f*f;
+                Text(tx,y-4,id,16,ink,true);
+                Text(tx,y+18,Rating(s),15,Muted);
+            }
+            else Center(x-76,y-.54f*f-13,152,text,15,ink);
+        }
+        if(Page.Locked.Contains(id))Text(x+8,y+39,"LOCK",11,Amber,true);
+    }
+
+    private void PathLine(Grid a,Grid corner,Grid b,string hex,float width)
+    {
+        var u=Screen(a);var v=Screen(corner);var w=Screen(b);
+        if(a!=corner)DrawLine(u,v,new Color(hex),width,true);
+        if(b!=corner)DrawLine(v,w,new Color(hex),width,true);
+    }
+
+    private void PaperView()
+    {
+        Box(24,149,948,505,Paper,8);
+        for(float x=origin.X%pitch;x<975;x+=pitch)
+        for(float y=origin.Y%pitch;y<656;y+=pitch)
+            if(x>25 && y>150)
+            {
+                var g=Snap(new(x,y));
+                bool major=g.X%5==0 && g.Y%5==0;
+                Dot(x,y,major?1.65f:1,major?"3d5b64":"1c323d");
+            }
+        var display=new Dictionary<string,Grid>(pins);
+        if(dragging)foreach(var pin in pins.Keys)
+            if(selected.Contains(pin.Split('.')[0]))display[pin]+=offset;
+        var hovered=PickPin(OwnerLab.Mouse);
+        var focus=hovered??Page.Focus;
+        foreach(var (id,w) in Page.Links)
+        {
+            var a=display[w.A];var b=display[w.B];
+            var color=selected.Contains(id)?Amber:Net.Nets.GetValueOrDefault(w.A)==Net.Ground?"79a4ba":
+                Net.Nets.GetValueOrDefault(w.A)==Net.A?Amber:Copper;
+            bool light=focus!=null && Net.Nets.GetValueOrDefault(w.A)==Net.Nets.GetValueOrDefault(focus);
+            PathLine(a,w.Corner(a,b),b,Paper,7);
+            PathLine(a,w.Corner(a,b),b,light?Ink:color,light?3.6f:2.5f);
+        }
+        if(startPin!=null)
+        {
+            var a=display[startPin];var b=Snap(OwnerLab.Mouse);
+            PathLine(a,new Link("","",bend).Corner(a,b),b,Amber,2);
+        }
+        foreach(var (id,s) in Page.Symbols)
+            PaintSymbol(id,dragging && selected.Contains(id)?s with { At=s.At+offset }:s);
+        var dangling=Net.Issues.Where(i=>i.Code=="DANGLING").Select(i=>i.Target).ToHashSet();
+        foreach(var (id,pos) in display)
+        {
+            var p=Screen(pos);
+            bool loose=dangling.Contains(id);
+            Dot(p.X,p.Y,loose?4.5f:3.6f,loose?"ff8f77":PinColor);
+            if(loose)Dot(p.X,p.Y,2,Paper);
+            if(id==focus || id==startPin)
+                DrawArc(p,11,0,Mathf.Tau,30,new Color(Teal),2,true);
+        }
+        void Badge(string? pin,string letter,string color,bool below)
+        {
+            if(pin==null || !display.TryGetValue(pin,out var pos))return;
+            var p=Screen(pos);
+            float dx=letter=="A"?-17:17,dy=below?19:-17;
+            Line(p.X,p.Y,p.X+dx,p.Y+dy,color,1.6f);
+            Dot(p.X,p.Y,4,color);Dot(p.X+dx,p.Y+dy,10,color);
+            Center(p.X+dx-10,p.Y+dy+4,20,letter,12,Dark);
+        }
+        Badge(Page.ChannelA,"A",Amber,false);Badge(Page.ChannelB,"B",Teal,false);
+        Badge(Page.Reference,"⏚","9abad4",true);
+        if(Canvas.HasPoint(OwnerLab.Mouse) && Enum.TryParse<Shape>(tool,out var shape))
+            PaintSymbol(Prefix(shape),NewSymbol(shape,Snap(OwnerLab.Mouse)),true);
+        if(boxSelect)
+        {
+            var box=new Rect2(press,OwnerLab.Mouse-press).Abs();
+            DrawRect(box,new Color("68ebd31a"));DrawRect(box,new Color(Teal),false,1);
+        }
+        // Mask the surrounding chrome after zoom and pan.
+        DrawRect(new Rect2(0,0,1440,149),new Color(Dark));
+        DrawRect(new Rect2(0,654,1440,246),new Color(Dark));
+        DrawRect(new Rect2(0,149,24,505),new Color(Dark));
+        DrawRect(new Rect2(972,149,468,505),new Color(Dark));
+        DrawRect(Canvas,new Color(Rule),false,1);
+        if(Page.Symbols.Count==0)
+        {
+            Center(24,355,948,"Draw your first circuit",25,Ink);
+            Center(24,390,948,"Pick a component above, then click the grid.   W starts a wire.",16,Muted);
+            Button(395,418,206,"Load RC example","example",true,true,41);
+        }
+        var here=Snap(OwnerLab.Mouse);
+        var position=hovered??(Canvas.HasPoint(OwnerLab.Mouse)?$"X {here.X}   Y {here.Y}":"");
+        LabelText(42,176,370,position,14,Muted);
+        Text(808,176,$"{pitch/23*100:0}%",13,Muted,true);
+        Button(874,157,87,"Recenter","home",false,true,26);
+        LabelText(42,636,900,message!=""?message:Hint(),15,message!=""?Amber:Muted);
+    }
+
+    private string Hint() => tool switch
+    {
+        "Select"=>"Drag to select or move   ·   Double-click to edit   ·   Wheel zoom   ·   Middle drag to pan",
+        "Wire"=>startPin==null?"Click the first terminal. Crossings stay separate unless you place a junction.":
+            "Click a terminal to finish or the grid to bend   ·   Space flips the elbow   ·   Esc cancels",
+        "Dot"=>"Click a wire or crossing to join every passing segment. Undo removes the whole junction.",
+        "A" or "B" or "Ref"=>"Click a terminal to bind "+tool+". Probe references follow the terminal when it moves.",
+        "Block"=>"Place "+BlockName()+"   ·   Press 9 again to cycle through pinned definitions",
+        _=>"Click the grid to place   ·   R rotate   ·   M mirror   ·   Esc cancel"
+    };
+
+    private void DrawLesson()
+    {
+        Box(24,668,948,208,Face,12,Rule);
+        string[] title=["Predict the output","Draw the divider","Set up the probes","Change one value","Explain the difference"];
+        string[] first=[
+            "A 5 V step drives two equal resistors. C1 starts empty and sits across the load.",
+            "Place a 5 V step, two 1 kΩ resistors, a 10 µF capacitor and ground. Use R to rotate.",
+            "A goes on V1.1, B on C1.1, Ref on ground. F5 starts a run and F6 checks with ngspice.",
+            "Read B at 5 ms and compare the DC meter. Double-click R1, enter 1500 Ω and run again.",
+            "Why did the final voltage fall while the charge time grew? Check your prediction."];
+        string[] secondLine=[
+            "Predict the final output voltage and how long it takes to reach 63% of that value.",
+            "Join R1, C1 and R2 at a junction. Wire the source return, C1 and R2 to ground.",
+            "A rising edge starts the scope. Drag the two cursors to compare times.",
+            "The steady output changes from 2.5 V to 2 V. The 63% time grows from 5 to 6 ms.",
+            "The divider sets the final voltage. R1 in parallel with R2 sets the resistance seen by C1."];
+        Text(45,699,$"LAB A    /    {lesson+1} OF 5",13,Teal,true);
+        Text(45,731,title[lesson],21);
+        Button(759,683,85,"Back","back",false,lesson>0);
+        Button(852,683,99,lesson==4?"Restart":"Next","next",true);
+        Text(45,766,first[lesson],16);
+        Text(45,794,secondLine[lesson],15,Muted);
+        Line(44,810,951,810);
+        if(lesson is 0 or 4)
+        {
+            Button(45,824,185,lesson==0?"Write prediction":"Write explanation","note");
+            LabelText(249,847,692,(lesson==0?Page.Prediction:Page.Explanation)??"Optional notes are saved with the drawing.",15,Muted);
+        }
+        else
+        {
+            LabelText(45,847,694,lesson==1?"1 Step    2 Resistor    3 Capacitor    4 Ground    5 Junction    W Wire":
+                "A    Input probe       B    Output probe       G    Reference       F5    Run",15,Muted);
+            if(Page.Symbols.Count==0) Button(765,824,184,"Load example","example");
+        }
+    }
+
+    private void DrawEditor()
+    {
+        Box(0,0,1440,900,Dark);
+        PaperView();
+        Box(0,0,1440,76,"102029");
+        Box(25,17,43,43,"183f3e",9,"38766e");
+        Line(33,39,40,39,Teal,2); Line(40,39,44,27,Teal,2); Line(44,27,50,49,Teal,2);
+        Line(50,49,54,39,Teal,2);Line(54,39,60,39,Teal,2);
+        Text(82,46,"Schematic",23);
+        Button(237,21,112,"Bench   ⇥","bench");
+        LabelText(372,45,247,Desk.Title,17,Muted);
+        Text(630,44,"REV "+State.Revision.ToString("D3"),14,Muted,true);
+        Button(729,21,74,"Undo","undo",false,Desk.CanUndo);
+        Button(812,21,74,"Redo","redo",false,Desk.CanRedo);
+        Button(895,21,76,"Save","save",false,Desk.Persistent);
+        Button(989,18,201,running==null?"▶    Run circuit    F5":"Stop","run",true,true,40);
+        Button(1199,18,217,"Verify ngspice    F6","spice",false,running==null,40);
+        string[] tools=["Select","Step","Resistor","Capacitor","Ground","Dot","Wire","Label","Bus","Block"];
+        int[] sizes=[84,77,99,107,96,99,76,80,70,90];
+        int x=24;
+        for(int i=0;i<tools.Length;i++)
+        {
+            string name=tools[i];
+            Button(x,92,sizes[i],name=="Dot"?"Junction":name,name,tool==name,true,39);
+            x+=sizes[i]+7;
+        }
+        Button(989,92,133,"Probe A","A",tool=="A",true,39);
+        Button(1131,92,133,"Probe B","B",tool=="B",true,39);
+        Button(1273,92,143,"Reference","Ref",tool=="Ref",true,39);
+        DrawInstruments();
+        if(selected.Count==0) DrawLesson();
+        else DrawSelection();
+        if(field!=null)
+        {
+            DrawRect(new Rect2(0,0,1440,900),new Color("041117ac"));
+            Box(310,324,820,220,Face,13,"497373");
+            var unit=Page.Symbols.GetValueOrDefault(field)?.Unit??"";
+            Text(341,370,field+(unit!=""?"   /   "+unit:""),22);
+            Box(340,391,760,63,Paper,6,Teal);
+            LabelText(359,431,724,(buffer.Length>54?"…"+buffer[^54..]:buffer)+"│",19,replaceText?Teal:Ink);
+            LabelText(341,498,754,message!=""?message:"Enter saves    ·    Esc cancels    ·    Type to replace",16,message!=""?Amber:Muted);
+        }
+    }
+
+    private void DrawSelection()
+    {
+        Box(24,668,948,208,Face,12,Rule);
+        var id=selected.First();
+        var s=Page.Symbols.GetValueOrDefault(id);
+        bool single=selected.Count==1;
+        Text(45,705,"INSPECTOR",14,Teal,true);
+        LabelText(45,742,853,single?id+"    /    "+(s==null?"Wire":s.Shape+"     "+Rating(s)):$"{selected.Count} items",21,Ink);
+        bool editable=single && s!=null && (s.Value>0 || s.Shape is Shape.Label or Shape.Bus);
+        Button(45,757,148,"Edit value   E","value",editable,editable);
+        Button(202,757,128,"Rotate   R","rotate",false,s!=null);
+        Button(339,757,128,"Mirror   M","mirror",false,s!=null);
+        Button(476,757,125,Page.Locked.Contains(id)?"Unlock":"Lock","lock");
+        Button(610,757,125,"Delete","delete");
+        Button(744,757,190,"Back to lab   Esc","SelectLab");
+        LabelText(45,839,896,"Ctrl + C / X / V    Copy, cut, paste       ·       Shift + click    Add or remove selection",16,Muted);
+    }
+}

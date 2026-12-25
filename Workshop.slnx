@@ -7,4 +7,5 @@
   <Project Path="src/Projects/Projects.csproj" />
   <Project Path="src/Catalogue/Catalogue.csproj" />
   <Project Path="src/Mcp/Mcp.csproj" />
+  <Project Path="src/Instruments/Instruments.csproj" />
 </Solution>

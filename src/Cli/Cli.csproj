@@ -10,5 +10,6 @@
     <ProjectReference Include="../../workers/Ngspice/Ngspice.csproj" />
     <ProjectReference Include="../Projects/Projects.csproj" />
     <ProjectReference Include="../Catalogue/Catalogue.csproj" />
+    <ProjectReference Include="../Instruments/Instruments.csproj" />
   </ItemGroup>
 </Project>

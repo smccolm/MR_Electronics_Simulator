@@ -1,0 +1,81 @@
+using System;
+using Godot;
+using Workshop.Core;
+using Workshop.Projects;
+using Workshop.Instruments;
+
+namespace Workshop;
+
+public partial class Lab
+{
+    private int drawFinish;
+    private void TestDrawing()
+    {
+        var sheet=Session.View.Circuit!.Drawing;
+        void Stroke(Key k,bool ctrl=false,uint c=0) =>
+            _Input(new InputEventKey{Keycode=k,Pressed=true,CtrlPressed=ctrl,Unicode=c});
+        void Click(int x,int y)
+        {
+            var p=new Vector2(498+23*x,397+23*y);
+            _Input(new InputEventMouseButton{Position=p,ButtonIndex=MouseButton.Left,Pressed=true});
+            _Input(new InputEventMouseButton{Position=p,ButtonIndex=MouseButton.Left,Pressed=false});
+        }
+        if(frames==6)
+        {
+            if(sheet.Symbols.Count!=0 || (Session.Persistent && Session.Title!="Automation fixture"))
+                throw new Exception("The input test requires a fresh drawing");
+            Stroke(Key.Key1);Click(-14,0);
+            Stroke(Key.Key2);Click(-7,-6);
+            Stroke(Key.Key3);Click(0,0);
+            Stroke(Key.Key2);Stroke(Key.R);Click(13,0);
+            Stroke(Key.Key4);Click(0,6);
+            Stroke(Key.Key5);Click(0,-6);
+            Stroke(Key.W);
+            Click(-10,-6);Click(-14,-3);
+            Click(-4,-6);Click(0,-6);
+            Click(0,-6);Click(0,-3);
+            Click(0,-6);Click(13,-3);
+            Click(0,6);Click(13,3);
+            Click(0,6);Click(0,3);
+            Click(0,6);Click(-14,3);
+            Stroke(Key.A);Click(-14,-3);
+            Stroke(Key.B);Click(0,-3);
+            Stroke(Key.G);Click(0,6);
+            var network=Session.View.Schematic!;
+            if(network.Issues.Length!=0 || network.Devices.Length!=4)
+                throw new Exception("Invalid drawing: "+Wire.Encode(network));
+            Stroke(Key.Escape); Click(-7,-6); Stroke(Key.E);
+            foreach(char digit in "1500") Stroke(Key.None,false,digit);
+            Stroke(Key.Enter);
+            if(Session.View.Circuit!.Drawing.Symbols["R1"].Value!=1500) throw new Exception("Value entry failed");
+            Stroke(Key.Z);
+            if(Session.View.Circuit!.Drawing.Symbols["R1"].Value!=1000) throw new Exception("Undo failed");
+            Stroke(Key.Escape);
+            Stroke(Key.F5);
+            GD.Print("HAND_DRAW_OK");
+        }
+        if(frames<=6 || panel.Measuring)return;
+        var result=panel.Displayed ?? throw new Exception("Solver: "+panel.Notice);
+        if(drawFinish==0)
+        {
+            if(Math.Abs(result.Raw.At(5)-1.580301)>.005 || Math.Abs(result.Raw.DcB-2.5)>.00001 ||
+                result.T63Ms==null || Math.Abs(result.T63Ms.Value-5)>.05)
+                throw new Exception("Incorrect step response");
+            if(Session.File!=null)
+            {
+                Readings.Save(Session.File,result);
+                var restored=Readings.Latest(Session.File,result.ProjectId);
+                if(Wire.Encode(restored)!=Wire.Encode(result))throw new Exception("Capture mismatch");
+            }
+            GD.Print($"DRAW_SCOPE_OK revision={result.Revision} dc={result.Raw.DcB} t63={result.T63Ms}");
+            drawFinish=frames+5;
+        }
+        if(frames<drawFinish)return;
+        if(Has("--capture"))
+        {
+            using var image=GetViewport().GetTexture().GetImage();
+            if(image.SavePng(OS.GetEnvironment("BENCH_SCREENSHOT"))!=Error.Ok) throw new Exception("Screenshot failed");
+        }
+        GetTree().Quit();
+    }
+}
