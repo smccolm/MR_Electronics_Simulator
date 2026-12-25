@@ -40,10 +40,10 @@ public partial class Lab : Node3D
         try
         {
             int at=Array.IndexOf(args,"--lab-file");
-            bool temporary=Has("--draw-test") || Has("--capture") || Has("--smoke") || Has("--fault");
+            bool temporary=Has("--assembly-test") || Has("--draw-test") || Has("--capture") || Has("--smoke") || Has("--fault");
             if (at>=0 && (at+1>=args.Length || Has("--smoke") || Has("--fault") || !System.IO.Path.IsPathFullyQualified(args[at+1])))
                 throw new DomainError("INVALID_LAB_FILE");
-            if (Has("--draw-test") && at>=0 && !Has("--test-project")) throw new DomainError("TEST_FILE_REQUIRED");
+            if ((Has("--draw-test")||Has("--assembly-test")) && at>=0 && !Has("--test-project")) throw new DomainError("TEST_FILE_REQUIRED");
             if (Has("--session-test") && at<0) throw new DomainError("TEST_FILE_REQUIRED");
             Session = new Inspector(at>=0 ? args[at+1] : temporary ? null :
                 ProjectSettings.GlobalizePath("user://LabA.mrlab"),at<0);
@@ -55,7 +55,7 @@ public partial class Lab : Node3D
                 "\nClose other copies or inspect this file with the CLI. Your project has not been replaced." });
             SetProcess(false);
             SetProcessInput(false);
-            if (Has("--session-test") || Has("--draw-test") || Has("--capture")) GetTree().Quit(1);
+            if (Has("--session-test") || Has("--draw-test") || Has("--assembly-test") || Has("--offline-test") || Has("--capture")) GetTree().Quit(1);
             return;
         }
         Board = new Breadboard(this);
@@ -240,6 +240,12 @@ public partial class Lab : Node3D
         panel.PollMeasurement();
         panel.Pulse(delta);
         frames++;
+        if(Has("--assembly-test") || Has("--offline-test"))
+        {
+            try {TestAssembly();}
+            catch(Exception e){GD.PrintErr("Assembly stage "+assemblyStage+": "+e);GetTree().Quit(1);}
+            return;
+        }
         if (Has("--draw-test"))
         {
             try { TestDrawing(); }

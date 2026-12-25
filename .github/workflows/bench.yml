@@ -31,7 +31,7 @@ jobs:
           echo "GODOT=$engine" >> "$GITHUB_ENV"
       - name: Check the independent RC fixture
         run: |
-          sudo apt-get install -y --no-install-recommends ngspice xvfb xauth || { sudo apt-get update -qq && sudo apt-get install -y ngspice xvfb xauth; }
+          sudo apt-get install -y --no-install-recommends ngspice xvfb xauth imagemagick || { sudo apt-get update -qq && sudo apt-get install -y ngspice xvfb xauth imagemagick; }
           ngspice --version
           ngspice -n -b fixtures/rc/healthy.cir > baseline.log
           cat baseline.log
@@ -55,7 +55,7 @@ jobs:
           grep -q BENCH_SMOKE_OK smoke.log
           if grep -E '(ERROR:|EXCEPTION:)' smoke.log; then exit 1; fi
       - name: Share a project between Godot, CLI and MCP
-        run: timeout 90 python3 -u tests/session.py
+        run: timeout 150 python3 -u tests/session.py
       - name: Render reference views on software OpenGL
         env:
           LIBGL_ALWAYS_SOFTWARE: '1'
@@ -65,14 +65,24 @@ jobs:
           echo '{"operation":"create","title":"Lab A   /   Loaded RC circuit"}' | dotnet src/Cli/bin/Debug/net10.0/Cli.dll project "$lab" > created.json
           trial="$RUNNER_TEMP/editor.mrlab"
           echo '{"operation":"create","title":"Lab A   /   RC response"}' | dotnet src/Cli/bin/Debug/net10.0/Cli.dll project "$trial" > trial.json
-          for scene in bench fault empty schematic; do
+          for scene in bench fault empty schematic assembly; do
             export BENCH_SCREENSHOT="$PWD/artifacts/$scene.png"
             flags="--spice --lab-file $lab"
+            if [ "$scene" = assembly ]; then flags="--assembly-test"; fi
             if [ "$scene" = empty ]; then flags="--draw --lab-file $lab"; fi
             if [ "$scene" = schematic ]; then flags="--draw-test --test-project --lab-file $trial"; fi
             if [ "$scene" = fault ]; then flags="--fault --capture-back"; fi
             timeout 60 xvfb-run -a "$GODOT" --path src/GodotClient --rendering-method gl_compatibility --audio-driver Dummy -- --capture $flags
             test -s "$BENCH_SCREENSHOT"
+            if [ "$scene" = assembly ]; then
+              for v in proposal assembly misplaced contacts; do
+                echo "::group::Review $v"
+                echo "THUMB-$v"
+                convert "artifacts/$v.png" -resize 1152x720 -quality 84 jpg:- | base64 -w 140
+                echo "END-$v"
+                echo "::endgroup::"
+              done
+            fi
           done
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
@@ -126,5 +136,5 @@ jobs:
             throw "Windows smoke test failed"
           }
       - name: Test live project and bundled tools on Windows
-        timeout-minutes: 2
+        timeout-minutes: 3
         run: python -u source/tests/session.py

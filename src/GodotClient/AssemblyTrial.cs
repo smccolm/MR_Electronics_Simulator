@@ -1,0 +1,140 @@
+using Godot;
+using System;
+using System.Linq;
+using Workshop.Core;
+using Workshop.Projects;
+
+namespace Workshop;
+
+public partial class Lab
+{
+    private int assemblyStage;
+    private long assemblyRevision;
+    private int readyFrame;
+    private void PressAt(Vector2 pos,bool down)=>_Input(new InputEventMouseButton
+        {ButtonIndex=MouseButton.Left,Position=pos,Pressed=down});
+    private void ClickAt(Vector2 pos){PressAt(pos,true);PressAt(pos,false);}
+    private void ClickControl(string name)
+    {
+        var rect=panel.Buttons.FirstOrDefault(p=>p.Command==name).Zone;
+        if(rect.Size.X==0)throw new Exception("Missing control "+name+" / "+panel.Notice);
+        ClickAt(rect.GetCenter());
+    }
+    private void DragTo(string socket,Vector2 pos)
+    {
+        var a=Board.ProjectSocket(socket);
+        PressAt(a,true);
+        _Input(new InputEventMouseMotion{Position=pos,Relative=pos-a});
+        PressAt(pos,false);
+    }
+    private void CheckReadout(bool connected)
+    {
+        var result=panel.Displayed ?? throw new Exception("Missing capture / "+panel.Notice);
+        var expected=new RcResponse(connected);
+        if(result.Target!="assembly" || result.Revision!=Session.Current.Revision ||
+            Math.Abs(result.Raw.DcB-expected.FinalVolts)>.00001 || result.T63Ms==null ||
+            Math.Abs(result.T63Ms.Value/expected.TauMs-1)>.01 || Math.Abs(result.Raw.At(5)-expected.At(5))>.005)
+            throw new Exception("Wrong contact measurement: "+Wire.Encode(result.Summary()));
+        GD.Print("PHYSICAL_CAPTURE "+Wire.Encode(new{connected,result.Revision,result.Raw.DcB,result.T63Ms,v5=result.Raw.At(5)}));
+    }
+
+    private void CaptureAssembly(string name)
+    {
+        if(!Has("--capture"))return;
+        using var image=GetViewport().GetTexture().GetImage();
+        var path=OS.GetEnvironment("BENCH_SCREENSHOT");
+        if(!path.EndsWith("assembly.png",StringComparison.Ordinal))throw new Exception("Test output must end in assembly.png");
+        if(image.SavePng(path[..^12]+name+".png")!=Error.Ok)throw new Exception("Cannot capture "+name);
+    }
+
+    private void TestAssembly()
+    {
+        if(frames<6 || panel.Measuring)return;
+        if(readyFrame==0){readyFrame=frames+3;return;}
+        if(frames<readyFrame)return;
+        readyFrame=0;
+        var view=Session.View;
+        var placed=view.Circuit!.Board;
+        var report=view.Assembly!;
+        if(Has("--offline-test"))
+        {
+            if(!Session.Persistent || !Board.IsWorkbench || view.Revision!=0 || panel.Drawing ||
+                !panel.Buttons.Any(x=>x.Command=="lab"))throw new Exception("Fresh launch failed");
+            GD.Print("FRESH_LAUNCH_OK");GetTree().Quit();return;
+        }
+        switch(assemblyStage++)
+        {
+            case 0:
+                if(Session.Persistent && Session.Title!="Lab A   /   RC assembly" || view.Revision!=0)
+                    throw new Exception("Must start with an empty test project");
+                foreach(var angle in new[]{-7,0,90,180,270})
+                foreach(var tilt in new[]{35,56,90})
+                {
+                    Board.Frame(new(angle,tilt,0));
+                    foreach(var hole in BoardMap.Holes)
+                        if(Board.SocketAt(Board.ProjectSocket(hole.Id))!=hole.Id)
+                            throw new Exception("Socket drift "+hole.Id);
+                }
+                Board.Frame(Breadboard.DefaultView);
+                ClickControl("lab");break;
+            case 1:CaptureAssembly("proposal");ClickControl("cancel");break;
+            case 2:ClickControl("part:C1");break;
+            case 3:
+                ClickAt(Board.ProjectSocket("C10"));
+                ClickAt(Board.ProjectSocket("N8"));
+                break;
+            case 4:
+                if(placed.Seats["C1"].Second!="N8")throw new Exception("Manual placement");
+                ClickControl("guide");break;
+            case 5:ClickControl("nextFit");break;
+            case 6:ClickControl("accept");break;
+            case 7:
+                if(!report.Matches)throw new Exception(Wire.Encode(report));
+                ClickControl("cancel");break;
+            case 8:ClickControl("run");break;
+            case 9:
+                CheckReadout(true);
+                CaptureAssembly("assembly");
+                assemblyRevision=view.Revision;
+                DragTo("B10",new Vector2(45,220));
+                if(Session.Current.Revision!=assemblyRevision)throw new Exception("Near miss changed the circuit");
+                DragTo("B10",Board.ProjectSocket("B11"));
+                break;
+            case 10:
+                if(placed.Seats["J1"].First!="B11" || !report.Differences.Any(d=>d.Code=="OPEN"))throw new Exception("Missing fault");
+                ClickControl("run");break;
+            case 11:
+                CheckReadout(false);CaptureAssembly("misplaced");ClickControl("guide");break;
+            case 12:DragTo("D12",Board.ProjectSocket("E12"));break;
+            case 13:ClickControl("fix");break;
+            case 14:
+                if(!placed.Locked.Contains("R2"))throw new Exception("Part did not lock");
+                ClickControl("accept");
+                if(Session.Current.Revision!=view.Revision || Session.View.Assembly!.Matches)throw new Exception("Stale placement applied");
+                ClickControl("part:R1");break;
+            case 15:ClickControl("fix");break;
+            case 16:ClickControl("part:C1");break;
+            case 17:ClickControl("fix");break;
+            case 18:ClickControl("keep");break;
+            case 19:ClickControl("guide");break;
+            case 20:ClickControl("accept");break;
+            case 21:
+                if(!report.Matches || placed.Seats["R2"].First!="E12" || placed.Locked.Count!=3)
+                    throw new Exception("Locked repair changed a pin");
+                ClickControl("run");break;
+            case 22:CheckReadout(true);ClickControl("restore");break;
+            case 23:
+                if(report.Matches || placed.Seats["J1"].First!="B11")throw new Exception("Exercise missing");
+                ClickControl("undo");break;
+            case 24:
+                if(!report.Matches)throw new Exception("Restore undo failed");
+                ClickControl("explode");break;
+            case 25:
+                CaptureAssembly("contacts");
+                ClickControl("planView");break;
+            case 26:
+                GD.Print("ASSEMBLY_INPUT_OK");
+                GetTree().Quit();break;
+        }
+    }
+}

@@ -158,6 +158,67 @@ with tempfile.TemporaryDirectory() as tmp:
         assert abs(after["result"]["t63Ms"]-6) <= .06
         assert json.loads(subprocess.check_output([*cli, "measure", lab, "--revision="+str(rev)])) == measured
         print("DRAW_REPLAY_AND_ASSISTED_RERUN_OK", flush=True)
+        # Assemble the same schematic using visible Godot controls and a
+        # separate CLI/MCP journal. Compare the resulting pin partitions.
+        ui_file = folder/"Visible controls.mrlab"
+        ui_log = folder/"assembly.log"
+        assert command("create", file=ui_file, title="Lab A   /   RC assembly")["ok"]
+        result = subprocess.run([*game, "--headless", "--log-file", ui_log, "--",
+                                 "--lab-file", ui_file, "--assembly-test", "--test-project"], timeout=40)
+        evidence = ui_log.read_text(encoding="utf-8", errors="replace")
+        print(evidence)
+        assert result.returncode == 0 and "ASSEMBLY_INPUT_OK" in evidence
+        ui = command("inspect", file=ui_file)
+        assert ui["assembly"]["matches"] and ui["camera"]["tilt"] == 90
+        markers = [json.loads(s.split("PHYSICAL_CAPTURE ")[1]) for s in evidence.splitlines() if "PHYSICAL_CAPTURE " in s]
+        assert len(markers) == 3
+
+        def physical(name, **args):
+            reply = rpc("tools/call", dict(name="assembly_"+name, arguments=args))
+            assert not reply.get("isError"), reply
+            return json.loads(reply["content"][0]["text"])
+
+        def apply_edits(head, edits, tag):
+            r = command("apply", projectId=pid, baseRevision=head["revision"], requestId=tag, edits=edits)
+            assert r["ok"], r
+            return r
+
+        def measure_and_compare(head, mark):
+            actual = physical("measure")["result"]
+            cli_result = json.loads(subprocess.check_output([*cli, "measure", lab, "--assembly"], timeout=20))["result"]
+            assert actual == cli_result
+            drawing_result = json.loads(subprocess.check_output([*cli, "measure", lab], timeout=15))["result"]
+            assert abs(drawing_result["dcB"]-2.5)<1e-6
+            original = command("replay", file=ui_file, atRevision=mark["revision"])
+            assert head["assembly"] == original["assembly"]
+            assert abs(actual["dcB"]-mark["dcB"])<1e-6
+            assert abs(actual["samples"][0]["b"]-mark["v5"])<1e-6
+            assert abs(actual["t63Ms"]-mark["t63Ms"])<1e-6
+            assert head["assembly"]["matches"] == mark["connected"]
+
+        restored = tool("undo", projectId=pid, baseRevision=rev+1, requestId="undo-adjustment")
+        plan = physical("plan", projectId=pid, baseRevision=restored["revision"])
+        assert plan["proposal"]["complete"] and plan["assembly"]["matches"] is False
+        healthy = apply_edits(restored,plan["proposal"]["edits"],"initial-bench")
+        measure_and_compare(healthy,markers[0])
+        defect = apply_edits(healthy,[dict(kind="jumper",target="J1",first="B11",second="C12")],"misplace")
+        measure_and_compare(defect,markers[1])
+        pending = physical("plan",projectId=pid,baseRevision=defect["revision"])
+        moved = apply_edits(defect,[dict(kind="fit",target="R2",first="E12",second="N15"),
+            *[dict(kind="clamp",target=k) for k in ["R2","R1","C1"]],dict(kind="keepBuild",target="lesson")],"manual-adjustment")
+        refused = tool("edit",projectId=pid,baseRevision=defect["revision"],requestId="outdated-repair",
+                       edits=pending["proposal"]["edits"],preview=False)
+        assert refused["code"] == "REVISION_CONFLICT"
+        updated = command("plan",projectId=pid,baseRevision=moved["revision"])
+        repair = updated["proposal"]["edits"]
+        assert len(repair) == 1 and repair[0]["target"] == "J1"
+        fine = tool("edit",projectId=pid,baseRevision=moved["revision"],requestId="repaired",edits=repair,preview=False)
+        measure_and_compare(fine,markers[2])
+        assert fine["circuit"]["board"] == ui["circuit"]["board"]
+        assert fine["circuit"]["exerciseCopy"] == ui["circuit"]["exerciseCopy"]
+        old = apply_edits(fine,[dict(kind="recallBuild",target="lesson")],"restore-exercise")
+        assert old["assembly"] == moved["assembly"]
+        print("PHYSICAL_PARITY_AND_REPLAN_OK", flush=True)
     finally:
         mcp.stdin.close()
         for child in [mcp, app]:
