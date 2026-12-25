@@ -270,12 +270,12 @@ public partial class PanelView
         DrawInstruments();
         if(selected.Count==0) DrawLesson();
         else DrawSelection();
-        if(field!=null)
+        if(activeEntry!=null)
         {
             DrawRect(new Rect2(0,0,1440,900),new Color("041117ac"));
             Box(310,324,820,220,Face,13,"497373");
-            var unit=Page.Symbols.GetValueOrDefault(field)?.Unit??"";
-            Text(341,370,field+(unit!=""?"   /   "+unit:""),22);
+            var unit=Page.Symbols.GetValueOrDefault(activeEntry)?.Unit??"";
+            Text(341,370,activeEntry+(unit!=""?"   /   "+unit:""),22);
             Box(340,391,760,63,Paper,6,Teal);
             LabelText(359,431,724,(buffer.Length>54?"…"+buffer[^54..]:buffer)+"│",19,replaceText?Teal:Ink);
             LabelText(341,498,754,message!=""?message:"Enter saves    ·    Esc cancels    ·    Type to replace",16,message!=""?Amber:Muted);

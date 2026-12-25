@@ -24,6 +24,11 @@ public partial class Lab
         {
             if(sheet.Symbols.Count!=0 || (Session.Persistent && Session.Title!="Lab A   /   RC response"))
                 throw new Exception("The input test requires a fresh drawing");
+            var initial=Session.Current;
+            Stroke(Key.Tab);
+            if(panel.Drawing)throw new Exception("Tab did not return to the bench");
+            Stroke(Key.Tab);
+            if(!panel.Drawing || initial!=Session.Current)throw new Exception("Workspace switch changed the project");
             Stroke(Key.Key1);Click(-14,0);
             Stroke(Key.Key2);Click(-7,-6);
             Stroke(Key.Key3);Click(0,0);
@@ -45,6 +50,9 @@ public partial class Lab
             if(network.Issues.Length!=0 || network.Devices.Length!=4)
                 throw new Exception("Invalid drawing: "+Wire.Encode(network));
             Stroke(Key.Escape); Click(-7,-6); Stroke(Key.E);
+            Stroke(Key.Tab);
+            if(!panel.Drawing || !panel.EditingField)throw new Exception("Tab left an active value entry");
+            GD.Print("WORKSPACE_SWITCH_OK");
             foreach(char digit in "1500") Stroke(Key.None,false,digit);
             Stroke(Key.Enter);
             if(Session.View.Circuit!.Drawing.Symbols["R1"].Value!=1500) throw new Exception("Value entry failed");

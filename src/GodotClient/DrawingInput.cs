@@ -19,7 +19,7 @@ public partial class PanelView
     private Vector2 origin=new(498,397);
     private float pitch=23;
     private string tool="Select",message="";
-    private string? startPin,field;
+    private string? startPin,activeEntry;
     private string buffer="";
     private bool replaceText;
     private int facing,lesson,blockIndex;
@@ -31,7 +31,7 @@ public partial class PanelView
     private readonly List<Link> copiedLinks=new();
     private Dictionary<string,Grid> pins=new();
     private string? observedFocus;
-    internal bool EditingField => field!=null;
+    internal bool EditingField => activeEntry!=null;
 
     private Vector2 Screen(Grid p) => origin+new Vector2(p.X,p.Y)*pitch;
     private Grid Snap(Vector2 p) => new(Mathf.RoundToInt((p.X-origin.X)/pitch),Mathf.RoundToInt((p.Y-origin.Y)/pitch));
@@ -59,7 +59,7 @@ public partial class PanelView
 
     private void CancelGesture()
     {
-        startPin=field=null;
+        startPin=activeEntry=null;
         dragging=boxSelect=panning=cursorDrag=false;
         offset=default;
     }
@@ -232,7 +232,7 @@ public partial class PanelView
         .Select(id=>new Edit(Change.Erase,id)).ToArray());
 
     private void BeginField(string name,string value)
-    { field=name; buffer=value; replaceText=true; message=""; }
+    { activeEntry=name; buffer=value; replaceText=true; message=""; }
 
     private void EditSelected()
     {
@@ -243,15 +243,15 @@ public partial class PanelView
 
     private void Type(InputEventKey key)
     {
-        if(key.Keycode==Key.Escape) {field=null;return;}
+        if(key.Keycode==Key.Escape) {activeEntry=null;return;}
         if(key.Keycode is Key.Enter or Key.KpEnter)
         {
-            var id=field!;
+            var id=activeEntry!;
             if(id is "Prediction" or "Explanation") Send(new Edit(Change.Note,id,Text:buffer));
             else if(id=="Trigger")
             {
                 if(double.TryParse(buffer,NumberStyles.Float,CultureInfo.InvariantCulture,out double t) && double.IsFinite(t))
-                { trigger=t;field=null; BeginRun(false); }
+                { trigger=t;activeEntry=null; BeginRun(false); }
                 else message="Enter a trigger level in volts.";
             }
             else if (Page.Symbols.TryGetValue(id,out var s))
@@ -319,7 +319,7 @@ public partial class PanelView
 
     private void Shortcut(InputEventKey key)
     {
-        if(field!=null){Type(key);return;}
+        if(activeEntry!=null){Type(key);return;}
         if(key.CtrlPressed)
         {
             switch(key.Keycode)
@@ -366,7 +366,7 @@ public partial class PanelView
             if(!key.Echo || key.Keycode is Key.Left or Key.Right or Key.Up or Key.Down or Key.Backspace) Shortcut(key);
             return;
         }
-        if(field!=null)return;
+        if(activeEntry!=null)return;
         var p=OwnerLab.Mouse;
         if(e is InputEventMouseMotion motion)
         {

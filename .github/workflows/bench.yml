@@ -39,7 +39,7 @@ jobs:
 
       - name: Build and test engineering libraries
         run: |
-          dotnet build Workshop.slnx
+          dotnet build Workshop.slnx -warnaserror:CS9258,CS0472
           dotnet test tests/Bench.Tests --no-build
       - name: Simulate healthy, faulty and repaired builds
         run: |
