@@ -66,10 +66,25 @@ public sealed record Circuit(
         Parts["J1"].Pins[0].Contact == "B10" ? Socket.B10 : Socket.B11,
         (int)Parts["R1"].Value,(int)Parts["R2"].Value,Parts["C1"].Value);
 
+    // Instance member IDs and private nets are scoped to their placement.
+    // A bound port resolves to its parent's net. There are no implied contacts.
+    public IEnumerable<Terminal> Terminals()
+    {
+        foreach (var p in Parts.Values)
+            foreach (var t in p.Pins) yield return t;
+        foreach (var (id,instance) in Instances)
+        {
+            var ports=Library[instance.Definition].Ports.ToDictionary(k=>k.Value,k=>instance.Bindings[k.Key]);
+            foreach (var part in instance.Members.Values)
+                foreach (var t in part.Pins)
+                    yield return new(id+"/"+t.Id,ports.GetValueOrDefault(t.Net,id+"/"+t.Net),null);
+        }
+    }
+
     public Graph Compare()
     {
         // Compare partitions of terminal IDs. Component models are not conductors.
-        var pins = Parts.Values.SelectMany(p=>p.Pins).ToArray();
+        var pins = Terminals().ToArray();
         static string Strip(string s) => s.Contains('.') ? s.Split('.')[0] : "row."+Build.Strip(s);
         var bridge = Parts["J1"].Pins;
         string mobile = Strip(bridge[0].Contact!), fixedEnd = Strip(bridge[1].Contact!);
@@ -91,6 +106,9 @@ public sealed record Circuit(
             if (g.Select(p=>p.Net).Distinct().Count()>1) faults.Add(new("SHORT",g.Select(p=>p.Id).ToArray()));
         foreach (var p in Parts.Values.Where(p=>p.Model=="unresolved"))
             faults.Add(new("MODEL_MISSING",[p.Id]));
+        foreach (var (id,instance) in Instances)
+            foreach (var p in instance.Members.Values.Where(p=>p.Model=="unresolved"))
+                faults.Add(new("MODEL_MISSING",[id+"/"+p.Id]));
         return new(Groups(pins,p=>p.Net),Groups(mapped,Actual),faults.ToArray());
     }
 

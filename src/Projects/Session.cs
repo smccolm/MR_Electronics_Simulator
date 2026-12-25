@@ -94,8 +94,8 @@ public sealed class Session
         var frame = preview ?? frames[index];
         var c = frame.State;
         var from = frames[preview==null ? Math.Max(index-1,0) : index].State;
-        var before = from.Parts.Values.SelectMany(p=>p.Pins).ToDictionary(t=>t.Id,t=>t.Net);
-        var remaps = c.Parts.Values.SelectMany(p=>p.Pins)
+        var before = from.Terminals().ToDictionary(t=>t.Id,t=>t.Net);
+        var remaps = c.Terminals()
             .Where(t=>before.TryGetValue(t.Id,out var net) && net!=t.Net)
             .Select(t=>new Remap(t.Id,before[t.Id],t.Net)).ToArray();
         return new(true,code,index,Id,null,c,c.Compare(),c.Snapshot(index),remaps,

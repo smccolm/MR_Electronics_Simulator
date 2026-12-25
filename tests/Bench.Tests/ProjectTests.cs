@@ -86,6 +86,9 @@ public sealed class ProjectTests : IDisposable
         Assert.Equal(10,design.Instances["X2"].Members["C1"].Value);
         Assert.Equal(22,design.Instances["X1"].Members["C1"].Value);
         Assert.Equal(2200,design.Instances["X1"].Members["R2"].Value);
+        Assert.Contains("X1/R2.1",snapshot.Comparison!.Intended["out"]);
+        Assert.Contains("X2/R2.1",snapshot.Comparison.Intended["out"]);
+        Assert.Contains(snapshot.Comparison.Findings,f=>f.Code=="UNMAPPED" && f.Pins.Contains("X2/R2.1"));
         Assert.Null(design.Instances["X1"].Members["C1"].Pins[0].Contact);
         Assert.Equal("RECURSIVE_BLUEPRINT",session.Dispatch(Group(Extract with {Target="copy",Version=2,Dependencies=["pair@2"]})).Code);
         Assert.Equal("RECURSIVE_BLUEPRINT",session.Dispatch(Group(Extract with {Version=3,Dependencies=["pair@3"]})).Code);

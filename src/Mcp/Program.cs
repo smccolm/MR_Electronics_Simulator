@@ -15,15 +15,18 @@ if (args is not ["--file",var path] || !Path.IsPathFullyQualified(path) ||
 
 var host=Host.CreateApplicationBuilder(new HostApplicationBuilderSettings { DisableDefaults=true });
 host.Logging.ClearProviders();
-host.Services.AddSingleton(new LabTools(path));
+host.Logging.AddConsole(o=>o.LogToStandardErrorThreshold=LogLevel.Trace).SetMinimumLevel(LogLevel.Error);
+host.Services.AddSingleton(new ProjectLocation(path));
 host.Services.AddMcpServer().WithStdioServerTransport().WithTools<LabTools>();
 await host.Build().RunAsync();
 return 0;
 
+public sealed record ProjectLocation(string Path);
+
 [McpServerToolType]
-public sealed class LabTools(string path)
+public sealed class LabTools(ProjectLocation location)
 {
-    private string Run(Request q) => Wire.Encode(Bridge.Invoke(path,q));
+    private string Run(Request q) => Wire.Encode(Bridge.Invoke(location.Path,q));
 
     [McpServerTool(Name="project_create"), Description("Create Lab A at the configured path. Existing files are protected.")]
     public string Create(string title="Lab A",string[]? tags=null,string? source=null) =>
