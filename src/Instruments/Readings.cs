@@ -39,15 +39,17 @@ public static class Readings
     }
 
     public static async Task<(bool Ok,string Json)> Measure(string file,long? revision=null,bool spice=false,
-        bool save=false,double? threshold=null,CancellationToken token=default)
+        bool save=false,double? threshold=null,CancellationToken token=default,bool physical=false)
     {
         var view=Bridge.Invoke(file,new Request(Operation.Replay,AtRevision:revision));
         if (!view.Ok) return (false,Wire.Encode(view));
-        if (view.Schematic!.Issues.Length>0)
+        if (physical && view.Assembly!.Actual.Issues.Length>0)
+            return (false,Wire.Encode(new{ok=false,code="CHECK_ASSEMBLY",view.Revision,view.Assembly.Actual.Issues}));
+        if (!physical && view.Schematic!.Issues.Length>0)
             return (false,Wire.Encode(new{ok=false,code="CHECK_DRAWING",view.Revision,view.Schematic.Issues}));
         try
         {
-            var m=await Analysis.RunAsync(view.ProjectId!.Value,view.Revision,view.Circuit!,spice,threshold,token);
+            var m=await Analysis.RunAsync(view.ProjectId!.Value,view.Revision,view.Circuit!,spice,threshold,token,physical);
             return (true,Wire.Encode(new{ok=true,result=m.Summary(),capture=save ? Save(file,m) : null}));
         }
         catch (DomainError e) { return (false,Wire.Encode(new { ok=false, code=e.Code,detail=e.Message })); }

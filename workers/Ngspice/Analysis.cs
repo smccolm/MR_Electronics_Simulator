@@ -30,9 +30,9 @@ public sealed record Trace(double[] Ms,double[] A,double[] B,double DcA,double D
 }
 
 public sealed record Measurement(Guid ProjectId,long Revision,string Engine,string ChannelA,string ChannelB,
-    string Reference,Plan Plan,Trace Raw,double Threshold,double? TriggerMs,double? T63Ms)
+    string Reference,Plan Plan,Trace Raw,double Threshold,double? TriggerMs,double? T63Ms,string Target="drawing")
 {
-    public object Summary() => new { ProjectId,Revision,Engine,ChannelA,ChannelB,Reference,
+    public object Summary() => new { ProjectId,Revision,Engine,Target,ChannelA,ChannelB,Reference,
         Raw.DcA,Raw.DcB,TriggerMs,Threshold,T63Ms,points=Raw.Ms.Length,
         samples=new[]{5,10,50}.Select(t=>new{ms=t,a=Raw.At(t,true),b=Raw.At(t)}),Plan };
 }
@@ -70,10 +70,10 @@ public static class Analysis
     }
 
     public static async Task<Measurement> RunAsync(Guid project,long revision,Circuit c,bool spice=false,
-        double? threshold=null,CancellationToken cancel=default)
+        double? threshold=null,CancellationToken cancel=default,bool physical=false)
     {
         cancel.ThrowIfCancellationRequested();
-        var n=Network.Resolve(c);
+        var n=physical?Continuity.Inspect(c).Actual:Network.Resolve(c);
         var plan=Compile(n);
         var trace=spice ? await Independent(plan,cancel).ConfigureAwait(false)
             : await Task.Run(()=>Linear.Solve(n,cancel),cancel).ConfigureAwait(false);
@@ -81,8 +81,10 @@ public static class Analysis
         var trigger=trace.Crossing(true,gate);
         var t63=trace.Crossing(false,trace.DcB*(1-Math.Exp(-1)),trace.DcB>=0);
         var s=c.Drawing;
-        return new(project,revision,spice?"ngspice":"RC",s.ChannelA!,s.ChannelB!,s.Reference!,plan,trace,gate,trigger,
-            t63>=trigger ? t63-trigger : null);
+        return new(project,revision,spice?"ngspice":"RC",
+            physical?c.Board.Clips["A"]:s.ChannelA!,physical?c.Board.Clips["B"]:s.ChannelB!,
+            physical?c.Board.Clips["Ref"]:s.Reference!,plan,trace,gate,trigger,
+            t63>=trigger ? t63-trigger : null,physical?"assembly":"drawing");
     }
 
     private static async Task<Trace> Independent(Plan plan,CancellationToken token)

@@ -42,9 +42,11 @@ public sealed record Circuit(
     ImmutableSortedDictionary<string,Blueprint> Library,
     ImmutableSortedDictionary<string,Instance> Instances)
 {
-    // A free drawing and the original wired teaching fixture are independent
-    // targets in one journal. M3 adds arbitrary physical implementations.
+    // A sheet and its physical build share symbol IDs. The original
+    // fixed bench is retained for older journals and regression tests.
     public Sheet Drawing { get; init; } = Sheet.Empty;
+    public Placement Board { get; init; } = Placement.Empty;
+    public SavedBuild? ExerciseCopy { get; init; }
 
     public static readonly ImmutableArray<Instrument> Instruments = [
         new("scope.ch1","V1.1","V1.2"), new("scope.ch2","C1.1","V1.2")];
