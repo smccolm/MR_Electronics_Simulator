@@ -138,6 +138,14 @@ with tempfile.TemporaryDirectory() as tmp:
         assert at["edge"]==8 and at["slice"]["cout"]==1 and at["registers"]["a"]==16
         assert "computer" not in tool("inspect")["circuit"]
         print("BYTE_LIVE_MAP_OK",flush=True)
+        link=computer(operation="link",source="print(key())")["result"]
+        assert link["program"]["revision"]==2 and link["image"]["client"]["map"][0]["address"]==link["image"]["clientStart"]
+        assert computer(operation="link",source="out(999)")["result"]["error"]["code"]=="BYTE_RANGE"
+        system=computer(operation="preview",projectId=pid,revision=1,commands=[
+            dict(action="boot",source="print(key())"),dict(action="launch",name="Byte",text="Z")])["result"]
+        assert system["capture"]["system"]["prompt"] and ">Z" in system["capture"]["current"]["display"]
+        assert "computer" not in tool("inspect")["circuit"]
+        print("OS_LIVE_PREVIEW_OK",flush=True)
         live=firmware(operation="preview",projectId=pid,revision=1,commands=[
             dict(action="build"),dict(action="break",file="main.s",line=6),dict(action="run")])
         assert live["result"]["capture"]["current"]["tick"]==3 and live["result"]["capture"]["stop"]=="BREAKPOINT"
@@ -363,6 +371,27 @@ with tempfile.TemporaryDirectory() as tmp:
             assert page["language"]=="byte" and page["live"]["board"]["compiled"]["source"]==page["source"]
             assert page["live"]["stop"]==stop and restored["result"]["capture"]["current"]["display"].strip()==screen
         print("BYTE_PORTABLE_OK",flush=True)
+        if packaged:
+            system_file=root/"examples"/"Bench-OS.mrlab"
+        else:
+            system_file=directory/"Bench-OS.mrlab"
+            init=command("create",file=system_file,title="Bench OS",tags=["CPU","OS"],source="Workshop / System")
+            steps=[dict(action="example",name="Carry"),dict(action="run"),dict(action="cursor",edge=8),
+                   dict(action="boot"),dict(action="launch",name="Echo",text="Z"),
+                   dict(action="launch",name="Byte"),dict(action="store",slot=1),
+                   dict(action="launch",name="Landing",text="AA"),dict(action="store",slot=2),
+                   dict(action="reboot"),dict(action="launch",name="Overflow"),dict(action="store",slot=3),
+                   dict(action="recall",slot=1)]
+            ready=command("apply",file=system_file,baseRevision=0,projectId=init["projectId"],requestId="system-slots",
+                          edits=[dict(kind="computer",target="workspace",cpu=step) for step in steps])
+            assert ready["ok"],str(ready)[:310]
+        saved=json.loads(subprocess.check_output([*cli,"computer",system_file,"{}"],text=True,timeout=20))
+        assert saved["result"]["capture"]["system"]["prompt"]
+        for slot,app,stop,depth in [(1,"Shell","WAIT_KEY",1),(2,"Landing","WAIT_KEY",1),(3,"Overflow","STACK_OVERFLOW",8)]:
+            query=dict(operation="preview",projectId=saved["projectId"],revision=saved["revision"],commands=[dict(action="recall",slot=slot)])
+            cap=json.loads(subprocess.check_output([*cli,"computer",system_file],input=json.dumps(query),text=True,timeout=20))["result"]["capture"]
+            assert cap["system"]["program"]==app and cap["stop"]==stop and len(cap["system"]["frames"])==depth,(slot,cap["stop"],cap["system"]["program"])
+        print("OS_PORTABLE_OK",flush=True)
         print("BUNDLED_EXERCISES_OK", flush=True)
 
         def instruments(**request):
@@ -630,6 +659,18 @@ quit
         assert computer(revision=start+1)["result"]==built["result"]
         print("BYTE_CLI_MCP_OK",flush=True)
         start=tool("inspect")["revision"]
+        running=computer(operation="apply",projectId=pid,revision=start,requestId="os-boot",commands=[
+            dict(action="boot",source="out(15+1)"),dict(action="launch",name="Monitor",text="WXPQ"),dict(action="launch",name="Echo",text="Z")])
+        trace=running["result"]["capture"]["system"]
+        assert trace["prompt"] and any(e["depth"]==2 and e["name"]=="Put" and e["a"]==90 for e in trace["events"])
+        assert computer(operation="compare",count=4096)["result"]["matched"]
+        fault=computer(operation="preview",projectId=pid,revision=start+1,commands=[dict(action="launch",name="Underflow")])
+        assert fault["result"]["capture"]["stop"]=="STACK_UNDERFLOW"
+        recovered=computer(operation="apply",projectId=pid,revision=start+1,requestId="os-back",commands=[dict(action="recover")])
+        assert recovered["result"]==diagnostic["result"]
+        assert computer(revision=start+1)["result"]==running["result"]
+        print("OS_CLI_MCP_OK",flush=True)
+        start=tool("inspect")["revision"]
         boot=firmware(operation="apply",projectId=pid,revision=start,requestId="fw-start",commands=[
             dict(action="example",name="Blink"),dict(action="build"),
             dict(action="break",address=0x2001000c),dict(action="run"),dict(action="step")])
@@ -693,6 +734,17 @@ quit
         assert reopened["page"]["live"]["board"]["compiled"]["map"][1]["at"]["column"]==8
         assert reopened["capture"]["cursor"]["edge"]==8 and reopened["capture"]["current"]["edge"]==16
         print("BYTE_EXPORT_REOPEN_OK",flush=True)
+        os_file=folder/"OS view.mrlab"
+        os_log=folder/"os.log"
+        assert command("create",file=os_file,title="System lab")["ok"]
+        os_trial=subprocess.run([*game,"--headless","--log-file",os_log,"--","--system-test",
+                                 "--test-project","--lab-file",os_file],timeout=60)
+        output=os_log.read_text(encoding="utf-8",errors="replace")
+        assert os_trial.returncode==0 and "OS_INPUT_OK" in output and "ERROR:" not in output,output[-820:]
+        resume=json.loads(subprocess.check_output([*cli,"computer",os_file,"{}"],text=True,timeout=20))["result"]
+        assert resume["capture"]["system"]["program"]=="Landing" and resume["capture"]["current"]["registers"]["leds"]==4
+        assert resume["page"]["suspended"]["live"]["edge"]==16
+        print("OS_EXPORT_REOPEN_OK",flush=True)
         board_file=folder/"Board view.mrlab"
         board_log=folder/"board.log"
         assert command("create",file=board_file,title="Board lab")["ok"]

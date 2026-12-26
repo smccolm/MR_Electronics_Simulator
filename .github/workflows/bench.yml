@@ -92,7 +92,7 @@ jobs:
           echo "GODOT=$engine" >> "$GITHUB_ENV"
       - name: Check the independent RC fixture
         run: |
-          sudo apt-get install -y --no-install-recommends ngspice xvfb xauth || { sudo apt-get update -qq && sudo apt-get install -y ngspice xvfb xauth; }
+          sudo apt-get install -y --no-install-recommends ngspice xvfb xauth imagemagick || { sudo apt-get update -qq && sudo apt-get install -y ngspice xvfb xauth imagemagick; }
           ngspice --version
           ngspice -n -b fixtures/rc/healthy.cir > baseline.log
           cat baseline.log
@@ -137,6 +137,9 @@ jobs:
           run_isolated --assembly-test 2>&1 | tee isolated.log
           grep -q SEPARATE_TRACES_OK isolated.log
           grep -q ASSEMBLY_INPUT_OK isolated.log
+          run_isolated --system-test 2>&1 | tee system.log
+          grep -q OS_INPUT_OK system.log
+          if grep -E '(ERROR:|EXCEPTION:|ObjectDB instances were leaked)' system.log; then exit 1; fi
           run_isolated --compiler-test 2>&1 | tee compiler.log
           grep -q BYTE_INPUT_OK compiler.log
           if grep -E '(ERROR:|EXCEPTION:|ObjectDB instances were leaked)' compiler.log; then exit 1; fi
@@ -159,7 +162,7 @@ jobs:
           grep -q RACK_INPUT_OK instruments.log
           if grep -E '(ERROR:|EXCEPTION:|ObjectDB instances were leaked)' instruments.log; then exit 1; fi
       - name: Share a project between Godot, CLI and MCP
-        run: EXAMPLE_DIR="$RUNNER_TEMP/workshop-examples" timeout 220 python3 -u tests/session.py
+        run: EXAMPLE_DIR="$RUNNER_TEMP/workshop-examples" timeout 260 python3 -u tests/session.py
       - name: Render reference views on software OpenGL
         env:
           LIBGL_ALWAYS_SOFTWARE: '1'
@@ -169,10 +172,11 @@ jobs:
           echo '{"operation":"create","title":"Lab A   /   Loaded RC circuit"}' | dotnet src/Cli/bin/Debug/net10.0/Cli.dll project "$lab" > created.json
           trial="$RUNNER_TEMP/editor.mrlab"
           echo '{"operation":"create","title":"Lab A   /   RC response"}' | dotnet src/Cli/bin/Debug/net10.0/Cli.dll project "$trial" > trial.json
-          for scene in compiler computer firmware bench fault empty schematic assembly rack logic pcb library; do
+          for scene in system compiler computer firmware bench fault empty schematic assembly rack logic pcb library; do
             export BENCH_SCREENSHOT="$PWD/artifacts/$scene.png"
             flags="--spice --lab-file $lab"
             if [ "$scene" = assembly ]; then flags="--assembly-test"; fi
+            if [ "$scene" = system ]; then flags="--system-test"; fi
             if [ "$scene" = compiler ]; then flags="--compiler-test"; fi
             if [ "$scene" = computer ]; then flags="--computer-test"; fi
             if [ "$scene" = firmware ]; then flags="--firmware-test"; fi
@@ -185,6 +189,14 @@ jobs:
             if [ "$scene" = fault ]; then flags="--fault --capture-back"; fi
             timeout 60 xvfb-run -a "$GODOT" --path src/GodotClient --rendering-method gl_compatibility --audio-driver Dummy -- --capture $flags
             test -s "$BENCH_SCREENSHOT"
+            if [ "$scene" = system ]; then
+              for view in system os-landing os-fault; do
+                test -s "artifacts/$view.png"
+                echo "THUMB-$view"
+                convert "artifacts/$view.png" -resize 1152x720 -quality 90 jpg:- | base64 -w 140
+                echo "END-$view"
+              done
+            fi
             if [ "$scene" = compiler ]; then
               for view in compiler byte-counter compiler-error; do test -s "artifacts/$view.png"; done
             fi
@@ -292,5 +304,5 @@ jobs:
           if (!$guide.Contains($example)) { throw 'Byte example and guide disagree' }
           & ./examples/Byte.ps1
       - name: Test live project and bundled tools on Windows
-        timeout-minutes: 4
+        timeout-minutes: 5
         run: python -u source/tests/session.py

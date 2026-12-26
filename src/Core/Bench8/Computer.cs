@@ -103,8 +103,9 @@ public static class Computer
                 return result.Image==null?draft with {Error=result.Error}:
                     draft with {Live=new(new(board.Hardware,result.Image))};
             case "seek":
-                if(page.Dirty || board.Compiled==null)throw new DomainError("COMPILE_FIRST");
-                int address=board.Compiled.Resolve(command.Line??0,command.Column);
+                var mapping=board.Os?.Client??board.Compiled;
+                if(page.Dirty || mapping==null)throw new DomainError("COMPILE_FIRST");
+                int address=mapping.Resolve(command.Line??0,command.Column);
                 return page with {Live=new Clock(board,run.Keys,run.Arrivals).Seek(run,address)};
             case "reset":return WithBoard(board);
             case "adder":

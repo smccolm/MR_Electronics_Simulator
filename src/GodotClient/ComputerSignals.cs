@@ -92,6 +92,8 @@ public partial class PanelView
             Text(914,510,"S   "+slice.Sum,14,Ink,true);
             Text(914,534,"Co  "+slice.Cout,14,Ink,true);
         }
+        else if(OsMode && at.Edge==RunCpu.Edge && (keyWait || RunCpu.Stop is "STACK_OVERFLOW" or "STACK_UNDERFLOW"))
+            DrawOsPause(at);
         else if(keyWait)
         {
             Text(428,479,"Waiting for keyboard input",17,Teal);
@@ -185,7 +187,8 @@ public partial class PanelView
         }
         float cursor=X(RunCpu.Cursor);
         Line(cursor,693,cursor,844,Amber,2);Dot(cursor,693,4,Amber);
-        string hint=ByteMode?"F1   Follow source     ·     F4   Build     ·     Ctrl S   Save draft     ·     Click a trace edge to inspect its values.":
+        string hint=OsMode?"Click a service event to inspect the stack. Reboot restarts the OS. Recover restores your previous workspace.":
+            ByteMode?"F1   Follow source     ·     F4   Build     ·     Ctrl S   Save draft     ·     Click a trace edge to inspect its values.":
             CpuBoard.Program.Source==Cpu.Programs.Get("Monitor")?"W + key writes RAM[X]    ·    P reads    ·    < > move X    ·    C clears the display":
             CpuBoard.Program.Source==Cpu.Programs.Get("Landing")?"Land on LED 4    ·    A left, D right, R restart    ·    + docked, − missed":
             "Click an edge to inspect it. Select a bit for the adder probe and a lamp for the output trace.";

@@ -40,10 +40,10 @@ public partial class Lab : Node3D
         try
         {
             int at=Array.IndexOf(args,"--lab-file");
-            bool temporary=Has("--compiler-test") || Has("--computer-test") || Has("--firmware-test") || Has("--library-test") || Has("--pcb-test") || Has("--logic-test") || Has("--rack-test") || Has("--assembly-test") || Has("--draw-test") || Has("--capture") || Has("--smoke") || Has("--fault");
+            bool temporary=Has("--system-test") || Has("--compiler-test") || Has("--computer-test") || Has("--firmware-test") || Has("--library-test") || Has("--pcb-test") || Has("--logic-test") || Has("--rack-test") || Has("--assembly-test") || Has("--draw-test") || Has("--capture") || Has("--smoke") || Has("--fault");
             if (at>=0 && (at+1>=args.Length || Has("--smoke") || Has("--fault") || !System.IO.Path.IsPathFullyQualified(args[at+1])))
                 throw new DomainError("INVALID_LAB_FILE");
-            if ((Has("--compiler-test")||Has("--computer-test")||Has("--firmware-test")||Has("--library-test")||Has("--draw-test")||Has("--assembly-test")||Has("--pcb-test")||Has("--logic-test")||Has("--rack-test")) && at>=0 && !Has("--test-project")) throw new DomainError("TEST_FILE_REQUIRED");
+            if ((Has("--system-test")||Has("--compiler-test")||Has("--computer-test")||Has("--firmware-test")||Has("--library-test")||Has("--draw-test")||Has("--assembly-test")||Has("--pcb-test")||Has("--logic-test")||Has("--rack-test")) && at>=0 && !Has("--test-project")) throw new DomainError("TEST_FILE_REQUIRED");
             if (Has("--resume-test") && (at<0 || !Has("--test-project"))) throw new DomainError("TEST_FILE_REQUIRED");
             if (Has("--session-test") && at<0) throw new DomainError("TEST_FILE_REQUIRED");
             Session = new Inspector(at>=0 ? args[at+1] : temporary ? null :
@@ -56,12 +56,12 @@ public partial class Lab : Node3D
                 "\nClose other copies or inspect this file with the CLI. Your project has not been replaced." });
             SetProcess(false);
             SetProcessInput(false);
-            if (Has("--compiler-test") || Has("--computer-test") || Has("--firmware-test") || Has("--library-test") || Has("--session-test") || Has("--draw-test") || Has("--assembly-test") || Has("--offline-test") || Has("--resume-test") || Has("--pcb-test") || Has("--logic-test") || Has("--rack-test") || Has("--capture")) GetTree().Quit(1);
+            if (Has("--system-test") || Has("--compiler-test") || Has("--computer-test") || Has("--firmware-test") || Has("--library-test") || Has("--session-test") || Has("--draw-test") || Has("--assembly-test") || Has("--offline-test") || Has("--resume-test") || Has("--pcb-test") || Has("--logic-test") || Has("--rack-test") || Has("--capture")) GetTree().Quit(1);
             return;
         }
         Board = new Breadboard(this);
         bool reference=Has("--legacy") || Has("--fault") || Has("--session-test") || Has("--smoke") ||
-            (Has("--capture") && !Has("--compiler-test") && !Has("--computer-test") && !Has("--firmware-test") && !Has("--library-test") && !Has("--pcb-test") && !Has("--logic-test") && !Has("--rack-test") && !Has("--assembly") && !Has("--assembly-test") && !Has("--draw-test") && !Has("--draw"));
+            (Has("--capture") && !Has("--system-test") && !Has("--compiler-test") && !Has("--computer-test") && !Has("--firmware-test") && !Has("--library-test") && !Has("--pcb-test") && !Has("--logic-test") && !Has("--rack-test") && !Has("--assembly") && !Has("--assembly-test") && !Has("--draw-test") && !Has("--draw"));
         if(!reference)Board.EnableWorkbench(this,Session.View.Camera??Breadboard.DefaultView);
         panel = new PanelView { OwnerLab = this, MouseFilter = Control.MouseFilterEnum.Ignore };
         AddChild(panel);
@@ -289,6 +289,12 @@ public partial class Lab : Node3D
         if(panel.ComputerOpen)panel.SyncComputer();
         panel.Pulse(delta);
         frames++;
+        if(Has("--system-test"))
+        {
+            try{TestSystem();}
+            catch(Exception e){GD.PrintErr("System stage "+osStage+": "+panel.CpuNote+" / "+e);GetTree().Quit(1);}
+            return;
+        }
         if(Has("--compiler-test"))
         {
             try{TestCompiler();}

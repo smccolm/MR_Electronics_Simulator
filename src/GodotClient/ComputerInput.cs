@@ -18,7 +18,8 @@ public partial class PanelView
     private string cpuTab="Source",cpuDraft="";
     private bool cpuPainting,cpuConflict;
     private string draftLanguage="asm",draftProfile="learn";
-    private bool ByteMode=>draftLanguage=="byte";
+    private bool OsMode=>CpuBoard.Os!=null;
+    private bool ByteMode=>draftLanguage=="byte" && !OsMode;
     private Cpu.ByteCheck? byteCheck;
     private int valuePage;
     private bool watchValues=true;
@@ -89,13 +90,14 @@ public partial class PanelView
         {
             bool active=cpuTab=="Active",assembly=cpuTab=="ASM";
             var built=CpuBoard.Compiled;
-            bool byteText=active?built!=null:ByteMode && !assembly;
-            CpuEditor.Visible=cpuTab=="Source" || active || assembly;
+            bool client=cpuTab=="Client" && OsMode;
+            bool byteText=client || (active?built!=null:ByteMode && !assembly);
+            CpuEditor.Visible=client || cpuTab=="Source" || active || assembly;
             CpuEditor.Size=new(332,ByteMode && !assembly?151:298);
-            CpuEditor.Editable=!active && !assembly;
+            CpuEditor.Editable=!active && !assembly && !OsMode;
             var syntax=byteText?cpuByteSyntax:cpuAssemblySyntax;
             if(CpuEditor.SyntaxHighlighter!=syntax)CpuEditor.SyntaxHighlighter=syntax;
-            string text=assembly?CpuBoard.Program.Source:active?CpuBoard.SourceText():cpuDraft;
+            string text=client?CpuBoard.Os!.Client.Source:assembly?CpuBoard.Program.Source:active?CpuBoard.SourceText():cpuDraft;
             if(CpuEditor.Text!=text)
             {
                 CpuEditor.Text=text;
@@ -112,7 +114,14 @@ public partial class PanelView
             }
             else if((assembly || active || !CpuDirty && !cpuPage.Dirty) && pc<CpuBoard.Program.Words.Length)
             {
-                if(byteText && built!=null)
+                if(client)
+                {
+                    if(cpuTrace.System?.Source?.At is {} location)
+                    {
+                        row=location.Line-1;column=location.Column-1;length=location.Length;
+                    }
+                }
+                else if(byteText && built!=null)
                 {
                     var site=built.Map[pc].At;
                     row=site.Line-1;column=site.Column-1;length=site.Length;
@@ -154,6 +163,8 @@ public partial class PanelView
             }
         }
         if(cpuConflict)cpuTab="Source";
+        if(next.Live.Board.Os!=null && cpuTab=="Source"){cpuTab="Desk";watchValues=true;}
+        if(next.Live.Board.Os==null && cpuTab is "Desk" or "Client")cpuTab="Source";
         cpuPage=next;cpuRevision=State.Revision;
         assemblyLines=CpuBoard.Program.Source.Split('\n');
         valuePage=Math.Min(valuePage,Math.Max(0,((CpuBoard.Compiled?.Variables.Count??0)-1)/4));
@@ -186,10 +197,23 @@ public partial class PanelView
             cpuOutput=int.Parse(id[7..]);
             cpuTrace=Cpu.Computer.Inspect(cpuPage,cpuBit,cpuOutput);QueueRedraw();return;
         }
+        if(id=="boot")
+        {
+            if(CpuDirty || cpuConflict){CpuNote="Save or reload the draft before booting.";return;}
+            CpuSend(new Cpu.Command("boot"));return;
+        }
+        if(OsMode)
+        {
+            if(id is "recover" or "reboot"){CpuSend(new Cpu.Command(id));return;}
+            if(cpuConflict && id=="closeCpu"){CpuNote="Recover the workspace to resolve the local draft.";return;}
+            if(id.StartsWith("launch/")){CpuSend(new Cpu.Command("launch",Name:id[7..]));return;}
+            if(id is "saveCpu" or "assemble" or "reloadCpu" || id.StartsWith("language/"))
+            {CpuNote="The operating system is read only. Recover to edit the original source.";return;}
+        }
         if(id.StartsWith("key/"))
         {
-            if(RunCpu.Stop is "DIVERGED" or "HALT" or "TRACE_LIMIT"){CpuNote="Reset before sending more keys.";return;}
-            CpuSend(new("keys",Text:id[4..]),new("run"));return;
+            if(RunCpu.Stop is "DIVERGED" or "HALT" or "TRACE_LIMIT" or "STACK_OVERFLOW" or "STACK_UNDERFLOW"){CpuNote="Reset before sending more keys.";return;}
+            CpuSend(new("keys",Text:id[4..]),new("run",Count:OsMode?Cpu.Computer.MaxInstructions:null));return;
         }
         if(id.StartsWith("edge/")){CpuSend(new Cpu.Command("cursor",Edge:int.Parse(id[5..])));return;}
         if(id=="saveCpu" && cpuTab is "ASM" or "Active")return;
@@ -214,10 +238,10 @@ public partial class PanelView
         {
             CpuSend(new Cpu.Command("compile",Source:cpuDraft,Profile:cpuPage.Profile=="learn"?"compact":"learn"));return;
         }
-        if(id=="byteSeek" && ByteMode)
+        if(id=="byteSeek" && (ByteMode || OsMode))
         {
             if(CpuDirty || cpuPage.Dirty){CpuNote="Build your source before tracing.";return;}
-            if(cpuTab is not ("Source" or "Active")){CpuNote="Select a token in Source first.";return;}
+            if(cpuTab is not ("Source" or "Active" or "Client")){CpuNote="Select a token in Source first.";return;}
             int line=CpuEditor.HasSelection()?CpuEditor.GetSelectionFromLine():CpuEditor.GetCaretLine();
             int col=CpuEditor.HasSelection()?CpuEditor.GetSelectionFromColumn():CpuEditor.GetCaretColumn();
             CpuSend(new Cpu.Command("seek",Line:line+1,Column:col+1));
@@ -267,7 +291,7 @@ public partial class PanelView
         {
             string cmd=key.Keycode switch
             {
-                Key.F1 when ByteMode=>"byteSeek",Key.F12 or Key.Escape=>"closeCpu",Key.F4=>"assemble",Key.F2=>"clock",Key.F3=>"cycle",
+                Key.F1 when ByteMode || OsMode && cpuTab=="Client"=>"byteSeek",Key.F12 or Key.Escape=>"closeCpu",Key.F4=>"assemble",Key.F2=>"clock",Key.F3=>"cycle",
                 Key.F5=>"run",Key.F6=>"step",Key.S when key.CtrlPressed=>"saveCpu",_=>""
             };
             if(cmd=="" && !CpuEditor.HasFocus() && !key.CtrlPressed && !key.AltPressed && !key.MetaPressed)

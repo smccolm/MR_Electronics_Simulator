@@ -14,7 +14,7 @@ public partial class PanelView
         var at=cpuTrace.Cursor;
         var board=CpuBoard;
         bool halted=RunCpu.Stop is "HALT" or "DIVERGED" or "TRACE_LIMIT" or "FETCH_FAULT"
-            or "ILLEGAL_OPCODE" or "RESERVED_OPERAND" or "INVALID_PORT";
+            or "ILLEGAL_OPCODE" or "RESERVED_OPERAND" or "INVALID_PORT" or "STACK_OVERFLOW" or "STACK_UNDERFLOW";
         Box(0,0,1440,900,"09151e");Box(0,0,1440,77,"10222c");Line(0,76,1440,76);
         Box(25,16,44,44,"143e40",8,"366d6e");
         for(int i=0;i<3;i++)
@@ -23,9 +23,10 @@ public partial class PanelView
             Line(39+i*8,25,39+i*8,51,Teal,2);
         }
         Box(37,28,20,20,"1b4647",3,Teal);Dot(43,34,2,Teal);
-        Text(84,46,"Bench-8",25);Line(202,20,202,57);
-        Button(211,21,56,"ASM","language/asm",!ByteMode,!CpuDirty);
-        Button(273,21,61,"Byte","language/byte",ByteMode,!CpuDirty);
+        Text(80,46,"Bench-8",22);
+        Button(182,21,48,"ASM","language/asm",!ByteMode && !OsMode,!CpuDirty && !OsMode);
+        Button(235,21,52,"Byte","language/byte",ByteMode,!CpuDirty && !OsMode);
+        Button(292,21,42,"OS",OsMode?"tab/Desk":"boot",OsMode,!CpuDirty || OsMode);
         Button(343,21,112,"Clock   F2","clock",false,!halted);
         Button(464,21,110,"Cycle   F3","cycle",false,!halted);
         Button(583,18,123,"Step   F6","step",!halted,!halted,40);
@@ -36,7 +37,13 @@ public partial class PanelView
         Text(1154,43,"r"+State.Revision,14,Muted,true);
         Button(1246,21,170,"Return    F12","closeCpu");
 
-        for(int i=0;i<3;i++)
+        if(OsMode)
+        {
+            Text(26,116,"Bench OS",19,Teal);
+            Button(140,94,112,"Reboot","reboot");
+            Button(260,94,118,"Recover","recover");
+        }
+        else for(int i=0;i<3;i++)
         {
             string name=ByteMode?Cpu.ByteCompiler.Examples[i]:Cpu.Programs.Names[i];
             Button(24+i*121,94,113,name,"program/"+name,cpuDraft==(ByteMode?Cpu.ByteCompiler.Example(name):Cpu.Programs.Get(name)),!CpuDirty);
@@ -48,9 +55,9 @@ public partial class PanelView
         var slot=cpuPage.Slots.FirstOrDefault(s=>s.Number==cpuSlot);
         Button(731,94,113,"Slot "+cpuSlot+(slot!=null?"   ●":"   ○"),"slotCpu");
         Button(853,94,83,"Store","storeCpu",false,!CpuDirty && !cpuPage.Dirty);
-        Button(945,94,91,"Recall","recallCpu",false,slot!=null && !CpuDirty);
-        string status=RunCpu.Stop.Replace("_"," ");
-        string tone=RunCpu.Stop=="DIVERGED"?CpuRed:halted && RunCpu.Stop!="HALT"?Amber:Teal;
+        Button(945,94,91,"Recall","recallCpu",false,slot!=null && !CpuDirty && (!OsMode || slot.Run.Board.Os!=null));
+        string status=cpuTrace.System?.Prompt==true?"PROMPT":RunCpu.Stop.Replace("_"," ");
+        string tone=RunCpu.Stop is "DIVERGED" or "STACK_OVERFLOW" or "STACK_UNDERFLOW"?CpuRed:halted && RunCpu.Stop!="HALT"?Amber:Teal;
         Dot(1073,111,4,tone);LabelText(1087,117,167,status,16,tone);
         Text(1255,116,"PC "+current.Registers.Pc.ToString("X2")+"  ·  "+current.Retired+" ops",14,Muted,true);
 
@@ -61,8 +68,8 @@ public partial class PanelView
     private void DrawCpuSource()
     {
         Box(24,146,356,480,"12242e",9,"324a57");
-        string[] tabs=ByteMode?["Source","ASM","ROM","Trace","Active"]:["Source","ROM","Trace","Active"];
-        for(int i=0;i<tabs.Length;i++)Button(36+(ByteMode?67:84)*i,157,ByteMode?64:80,tabs[i],"tab/"+tabs[i],cpuTab==tabs[i],true,30);
+        string[] tabs=OsMode?["Desk","ASM","ROM","Trace","Client"]:ByteMode?["Source","ASM","ROM","Trace","Active"]:["Source","ROM","Trace","Active"];
+        for(int i=0;i<tabs.Length;i++)Button(36+(ByteMode || OsMode?67:84)*i,157,ByteMode || OsMode?64:80,tabs[i],"tab/"+tabs[i],cpuTab==tabs[i],true,30);
         Box(35,197,334,300,CpuDark,5);
         if(cpuTab is "ROM" or "Trace")
         {
@@ -94,6 +101,7 @@ public partial class PanelView
             }
             if(history && cpuTrace.History.Length==0)Center(42,345,322,"Step to record an instruction",15,Muted);
         }
+        if(OsMode){DrawOsDesk();return;}
         if(ByteMode){DrawByteSource();return;}
         Button(36,507,86,"Save","saveCpu",false,cpuTab!="Active",32);
         Button(129,507,89,"Reload","reloadCpu",false,CpuDirty || cpuConflict,32);
@@ -143,15 +151,15 @@ public partial class PanelView
             else Dot(x+6,y-6,1,"204139");
             if(state.Pen==i)Line(x,y+4,x+13,y+4,Teal,2);
         }
-        if(ByteMode)Button(1341,433,57,"LF","key/\n",RunCpu.Stop=="WAIT_KEY",true,26);
+        if(ByteMode || OsMode)Button(1341,433,57,"LF","key/\n",RunCpu.Stop=="WAIT_KEY",true,26);
         Text(1069,452,"KEYBOARD",14,CpuSky,true);
-        Text(ByteMode?1170:1211,452,$"{state.Consumed} / {RunCpu.Keys.Length} keys read",14,Muted,true);
+        Text(ByteMode || OsMode?1170:1211,452,$"{state.Consumed} / {RunCpu.Keys.Length} keys read",14,Muted,true);
         string[] keys=["1234567890","QWERTYUIOP","ASDFGHJKL?","ZXCVBNM<> "];
         for(int row=0;row<keys.Length;row++)
         for(int col=0;col<10;col++)
         {
             char k=keys[row][col];
-            bool hint=CpuBoard.Program.Source==Cpu.Programs.Get("Monitor")?"WP<>?C".Contains(k):
+            bool hint=OsMode?OsHints.Contains(k):CpuBoard.Program.Source==Cpu.Programs.Get("Monitor")?"WP<>?C".Contains(k):
                 CpuBoard.Program.Source==Cpu.Programs.Get("Landing") && "ADR".Contains(k);
             Button(1069+col*33,465+row*37,30,k==' '?"_":k.ToString(),"key/"+k,hint,true,32);
         }
@@ -160,6 +168,8 @@ public partial class PanelView
     private void DrawCpuRam(Cpu.Snapshot sample)
     {
         Box(24,641,445,236,"12242e",9,"324a57");
+        if(OsMode && watchValues){DrawServices(sample);return;}
+        if(OsMode)Button(190,652,108,"Services","valuePage",false,true,30);
         if(ByteMode && watchValues){DrawByteWatch(sample);return;}
         if(ByteMode)Button(199,652,92,"Values","valuePage",false,true,30);
         Text(42,674,"RAM   /   256 B",15,CpuSky,true);
