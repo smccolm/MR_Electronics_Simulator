@@ -62,6 +62,10 @@ while ch != 10 {
 
 The Windows example `examples\Byte.mrlab` stores Carry in slot 1, Counter in slot 2 and Echo waiting after `HI` in slot 3. Click **Slot** to choose, then **Recall**. Use **Store** to overwrite that slot with a built program, hardware, input and time cursor. Keep a copy of the example if you want the original three experiments.
 
+## Run a Byte client under Bench OS
+
+Save the draft, then choose **OS**. The [system lab](system.md#bring-your-own-byte-client) links a client of up to 126 words into the resident ROM and redirects device operations to guest calls. Choose **Byte** in Desk to launch it. Use **Client** and **F1** to follow relocated instructions. **Recover** restores your standalone Byte session.
+
 ## Write your own
 
 ~~~text
@@ -90,7 +94,7 @@ Try `A` and `D` in either order. Both light bits 0 and 1. Remove one assignment 
 | Resource | Bound |
 | --- | --- |
 | Program | 256 words including HALT. Branches use absolute ROM addresses |
-| Data | 192 named bytes at 00–BF, 32 compiler temporaries at C0–DF, E0–FF reserved for future system software |
+| Data | 192 named bytes at 00–BF, 32 compiler temporaries at C0–DF, E0–FF reserved for Bench OS |
 | Input | Up to 256 printable ASCII characters or line feeds |
 | Front end | 8,192 characters, 512 lines, 2,048 tokens including separators, 32 levels of parentheses or blocks, arithmetic tree height up to 64 |
 | Verification | 4,096 CPU instructions, 32,768 evaluator steps, 4,096 reference writes. A limit is inconclusive |

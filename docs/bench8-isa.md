@@ -4,6 +4,8 @@
 
 Bench-8 is an original teaching architecture. **One instruction occupies one ROM word.** Addresses, the data bus, accumulator, index, link and LED latch are eight bits. The instruction register and ROM bus are sixteen bits. The upper byte is the opcode, the lower byte is the operand. For example, `0x0201` adds one to A.
 
+This document specifies the original standalone CPU. The [Bench OS extension](system-abi.md) selects revision 2 only for a linked image. It adds a return stack and a ready port and leaves the revision 1 instruction words and behavior intact.
+
 ## State and reset
 
 | State | Meaning |

@@ -2,6 +2,12 @@
 
 [Overview](../README.md) · [Technical evidence](research.md) · [Automation contracts](automation.md) · [Verification](verification.md)
 
+## Bench OS
+
+The [static linker](https://github.com/smccolm/MR_Electronics_Simulator/blob/main/src/Core/Bench8/BenchOs.cs) combines guest assembly with a relocated Byte client before boot. A revision tag on the linked ROM selects the new stack and keyboard status hardware. The host starts a launch by queueing the named selector at an actual guest prompt. Guest instructions perform dispatch, console work, all device operations and return to the prompt. Each retirement is checked against the independent interpreter. A bounded view derives service events and caller addresses from those transfers.
+
+A boot retains one suspended standalone workspace. Recall of another OS slot preserves that recovery point. Reboot reconstructs reset state for the same image. Recovery restores the previous hardware, draft, diagnostic, input and cursor. The event journal reconstructs the stack and keyboard arrivals in edge order. See the [ABI](system-abi.md), [automation contract](system.md#automation) and [stack comparison](system-results.md).
+
 ## Byte compiler
 
 The [compiler](https://github.com/smccolm/MR_Electronics_Simulator/tree/main/src/Core/Bench8/Compiler) is a bounded in-process transformation in Core. A hand-written scanner and recursive descent parser keep original token spans and check definite assignment. Learn emits assembly directly. Compact lowers expressions to a postfix list and folds pure literal subtrees. Both preserve key order, reserve scratch bytes for live operands, generate symbolic branches and use the existing assembler. Only the virtual machine executes the resulting words.

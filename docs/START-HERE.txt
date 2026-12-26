@@ -4,6 +4,20 @@ Extract the whole archive into a writable folder. Keep MRLab.exe, the PCK,
 the data directory and tools together. The application is unsigned. The
 built-in RC solver works offline without an editor, SDK or ngspice.
 
+BENCH OS   /   F12
+
+Press F12 from the bench or drawing. Choose OS. Click Echo, then Z.
+Find the nested Put call in Services. Recover restores your old workspace.
+When booting from Byte, save the draft first. It becomes the Byte client.
+For three stored sessions, open PowerShell in this directory and run
+
+  .\MRLab.exe -- --lab-file "$PWD\examples\Bench-OS.mrlab"
+
+Press F12. Cycle Slot and click Recall. Slot 1 is at the prompt. Press A
+twice in slot 2 to dock. Inspect the full return stack in slot 3. Reboot
+starts a clean OS. See guides/system.md for controls and automation.
+Keep copies for older builds. This version writes schema 11.
+
 BYTE COMPILER   /   F12
 
 Choose Byte beside the logo, then Carry. Run with F5. Select the + and press
@@ -16,8 +30,7 @@ For the saved Byte examples, open PowerShell in this directory and run
   .\MRLab.exe -- --lab-file "$PWD\examples\Byte.mrlab"
 
 Press F12. Use Slot and Recall for Carry (1), Counter (2) and Echo (3).
-Save before switching languages. Keep an older copy of any project you
-also use with earlier builds. This version writes schema 10.
+Save before switching languages.
 
 BENCH-8 COMPUTER   /   F12
 

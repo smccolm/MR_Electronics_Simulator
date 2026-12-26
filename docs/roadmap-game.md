@@ -2,6 +2,8 @@
 
 [Return to the milestones](../ROADMAP.md#after-m9) · [Play the current program](computer.md#landing) · [Target](bench8-isa.md)
 
+**System integration.** [Bench OS](system.md) includes a linked Landing client that uses the shared keyboard, screen and output services. Q, success or a miss returns to the system prompt. The standalone M9 program retains its original restart behavior. The additional levels below remain future work.
+
 **Playable today.** Landing is an original keyboard puzzle written in [Bench-8 assembly](https://github.com/smccolm/MR_Electronics_Simulator/blob/main/src/Core/Bench8/Programs.cs). The LED register holds a single moving light. The target digit is on the screen. Shift left with A, right with D and restart with R. The machine itself recognizes docking and falling off the edge. The two implementations agree on winning, losing and restarting. A player can change the target by editing both the displayed digit and the comparison mask.
 
 ## G1 · Route puzzle

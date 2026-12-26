@@ -22,7 +22,7 @@ The first [compiler experiment](https://github.com/smccolm/MR_Electronics_Simula
 
 ## C2 · Values and control flow
 
-- [x] Shipped Counter, Echo, conditionals, deterministic allocation, overflow diagnostics and schema 10 with a replay-checked blueprint. The [upper RAM reservation](roadmap-system.md) is provisional.
+- [x] Shipped Counter, Echo, conditionals, deterministic allocation, overflow diagnostics and schema 10 with a replay-checked blueprint. The [Bench OS interface](system-abi.md) now uses the reserved range.
 
 Allocate fixed RAM locations for variables and a bounded spill area. Reserve system locations through the [monitor contract](roadmap-system.md). Add branch labels and a structured loop. Reject a program exceeding 256 words or its data budget before replacing the active ROM.
 

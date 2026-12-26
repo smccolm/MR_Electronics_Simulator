@@ -2,6 +2,16 @@
 
 **A virtual electronics workshop for learning by building.** Draw a circuit, assemble it on a breadboard, probe it, find a fault and save the working design as a reusable blueprint. Put logic blocks together into an eight-bit computer and trace its software all the way to a light.
 
+## Boot Bench OS
+
+Press **F12 → OS** from the bench or schematic. Choose **Echo** and press **Z**. The guest stores the letter in RAM, prints it, sends it to the lamps and returns to the prompt. Click a **Services** event to see how two nested calls get back to the right instruction. **Recover** restores the program and clock edge you started with.
+
+[Operating system lab](docs/system.md) · [Service calls and memory](docs/system-abi.md) · [CLI and MCP](docs/system.md#automation) · [Verification](docs/system-results.md) · [Windows build](docs/getting-started.md)
+
+![Bench OS program launcher, guest display, return stack and service history](docs/figures/system.jpg)
+
+The resident system runs one application at a time. Use Monitor to read and write RAM, run a linked Byte program or play Landing through the same services. All four programs and two stack fault exercises run inside the simulated machine. The Windows example `examples/Bench-OS.mrlab` has a ready prompt, a paused game and a stack overflow to inspect.
+
 ## Write a program and follow it into the circuit
 
 Press **F12 → Byte → Carry**. Run with **F5**, select the `+` in `out(15 + 1)` and press **F1**. The computer highlights the instruction that performed the addition. Select bit 3 and inspect the carry wire to bit 4. The sum is already 16. The lamp lights four edges later.
@@ -140,7 +150,7 @@ The reward is a circuit you understand and can reuse. All tools are available fr
 
 The first end-to-end demonstration is a **loaded resistor–capacitor circuit with a misplaced jumper**. It exercises schematic drafting, a 3D breadboard, analog simulation, a two-channel scope, AI-assisted diagnosis, undo and blueprint replay. It is deliberately small enough to check by hand. The four-gate XOR now maps its logical nets to chip pins. PCB studio connects the same signals to three land patterns and two- or four-layer boards.
 
-See [M0](docs/m0-results.md), [M1](docs/m1-results.md), [M2](docs/m2-results.md), [M3](docs/m3-results.md), [M4](docs/m4-results.md), [M5](docs/m5-results.md), [M6](docs/m6-results.md), [M7](docs/m7-results.md), [M8](docs/m8-results.md), [M9](docs/m9-results.md) and [Byte](docs/compiler-results.md) for completed work. The [follow-up roadmaps](ROADMAP.md#after-m9) cover compilers, system software and an original game. The roadmap defines delivery order and acceptance tests. It makes no release-date promises. Hardware control, industrial manufacturing validation and arbitrary processor emulation are outside the first release.
+See [M0](docs/m0-results.md), [M1](docs/m1-results.md), [M2](docs/m2-results.md), [M3](docs/m3-results.md), [M4](docs/m4-results.md), [M5](docs/m5-results.md), [M6](docs/m6-results.md), [M7](docs/m7-results.md), [M8](docs/m8-results.md), [M9](docs/m9-results.md), [Byte](docs/compiler-results.md) and [Bench OS](docs/system-results.md) for completed work. The [follow-up roadmaps](ROADMAP.md#after-m9) cover compilers, system software and an original game. The roadmap defines delivery order and acceptance tests. It makes no release-date promises. Hardware control, industrial manufacturing validation and arbitrary processor emulation are outside the first release.
 
 ## Reading the plan
 

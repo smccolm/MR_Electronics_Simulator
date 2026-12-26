@@ -15,6 +15,10 @@ internal partial class RenderTrial : Node
     private ulong last;
     private float maxError;
     private Node current = null!;
+    // Hold the C# resource wrappers through the measured frames. Release them
+    // after QueueFree has removed the last instance that uses them.
+    private readonly List<Resource> resources = new();
+    private bool retiring;
     private Camera3D camera = null!;
     private Node2D canvas = null!;
     private int width, rows;
@@ -93,8 +97,10 @@ internal partial class RenderTrial : Node
             RotationDegrees = new(-90,0,0), Far = 2000 };
         current.AddChild(camera);
         camera.Current = true;
-        var mesh = new BoxMesh { Size = new(.55f,.3f,.55f),
-            Material = new StandardMaterial3D { AlbedoColor=Copper, ShadingMode=BaseMaterial3D.ShadingModeEnum.Unshaded } };
+        var material = new StandardMaterial3D { AlbedoColor=Copper, ShadingMode=BaseMaterial3D.ShadingModeEnum.Unshaded };
+        var mesh = new BoxMesh { Size = new(.55f,.3f,.55f), Material = material };
+        resources.Add(material);
+        resources.Add(mesh);
         var groups = new Dictionary<(int,int),List<Transform3D>>();
         for (int i=0;i<count;i++)
         {
@@ -115,6 +121,7 @@ internal partial class RenderTrial : Node
                 Mesh=mesh,InstanceCount=tile.Count };
             for (int i=0;i<tile.Count;i++) mm.SetInstanceTransform(i,tile[i]);
             current.AddChild(new MultiMeshInstance3D { Multimesh=mm });
+            resources.Add(mm);
         }
     }
 
@@ -154,6 +161,14 @@ internal partial class RenderTrial : Node
 
     public override void _Process(double delta)
     {
+        if (retiring)
+        {
+            retiring=false;
+            for (int i=resources.Count-1;i>=0;i--) resources[i].Dispose();
+            resources.Clear();
+            FinishCase();
+            return;
+        }
         ulong now=Time.GetTicksUsec();
         var (count,flat,batched)=cases[test];
         if (frame>=Warmup) intervals.Add((now-last)/1000.0);
@@ -165,6 +180,11 @@ internal partial class RenderTrial : Node
         GD.Print(FormattableString.Invariant(
             $"RESULT run={run+1} case={test} flat={flat} batched={batched} count={count} median={intervals[Samples/2]:F2} p95={p95:F2} maxCellError={maxError:F5} misses={misses}"));
         current.QueueFree();
+        retiring=true;
+    }
+
+    private void FinishCase()
+    {
         if (misses>0) { SetProcess(false); GetTree().Quit(1); return; }
         if (++test>=cases.Count)
         {

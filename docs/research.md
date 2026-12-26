@@ -4,6 +4,17 @@
 
 **Review date · 26 December 2026.** The links below document upstream capabilities and precedents. The initial review preceded implementation. The [first technical results](m0-results.md) document the subsequently tested subset. Stable and latest documentation links can change. Capture the release identifier, matching versioned documentation and test results when a dependency is pinned.
 
+## Operating system review · 26 December 2026
+
+- [Nand2Tetris Project 12](https://www.nand2tetris.org/project12) presents system services through operations that programs can call. [Project 8](https://www.nand2tetris.org/project08) provides useful practice with calls, returns and nested execution. Bench OS makes each service a guest routine so a learner can see the jump, the device transfer and the return.
+- [MIT's Fall 2026 xv6 course](https://pdos.csail.mit.edu/6.S081/2026/xv6.html) points to a RISC-V teaching kernel and its accompanying text. Its larger scope makes it useful for a future study of scheduling, protection and storage. For this machine, one foreground program, read-only code and an inspectable service table fit the 256-word ROM.
+- [Microchip's hardware stack documentation](https://onlinedocs.microchip.com/oxy/GUID-D6FD9F43-8DC4-476E-A55E-AA21FA1CC865-en-US-4/GUID-C7EFC0D6-D0AC-4B1A-89E3-30AD6D91FEF3.html) describes saved return addresses and stack faults. Bench-8/2 uses its own eight-slot design and pauses before a failing instruction so the student can examine the cause. It does not emulate a PIC.
+- [Measured here](system-results.md) on identical nested output tasks, both the X-indexed guest stack and the hardware stack printed AB. The hardware path used fewer guest cycles and freed X. The tradeoff is a new ISA revision and dedicated storage. The older machine remains reproducible.
+
+### Godot benchmark teardown · 26 December 2026
+
+A [hosted run](https://github.com/smccolm/MR_Electronics_Simulator/actions/runs/51932913576/job/160565785789) completed all 18 render cases with zero missed picks, then reported leaked MultiMesh references during engine shutdown. Godot's [RefCounted notes for C#](https://docs.godotengine.org/en/4.8/classes/class_refcounted.html) explain delayed garbage collection. [Node lifetime](https://docs.godotengine.org/en/4.8/classes/class_node.html) describes deferred deletion. RenderTrial now keeps its own meshes and materials alive for each measurement, queues the instance tree for deletion, and disposes the resource wrappers on the next frame before starting a new case or quitting. The cleanup frame falls outside the timed samples. CI still checks both the process exit and engine error log.
+
 ## Bench-8 compiler review · 26 December 2026
 
 - LLVM's [parser tutorial](https://llvm.org/docs/tutorial/MyFirstLanguageFrontend/LangImpl02.html) and [IR chapter](https://llvm.org/docs/tutorial/MyFirstLanguageFrontend/LangImpl03.html) separate syntax, representation and code generation. Byte keeps its parser and evaluator independent of instruction selection. The [profile experiment](compiler-results.md) compared a direct emitter with a small postfix expression representation in this repository. Neither trial uses LLVM.

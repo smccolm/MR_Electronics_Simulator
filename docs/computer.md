@@ -69,6 +69,8 @@ The guest program performs the shifts, checks the result, drives the lamps and p
 
 ## Source, controls and blueprints
 
+**OS** boots the [Bench OS desk](system.md). The [revision 2 image](system-abi.md) uses an eight-entry return stack and scheduled input. **Recover** restores the standalone workspace. The assembly instructions and examples in this guide continue to use revision 1.
+
 The **ASM** and **Byte** buttons beside the logo select a language and load its Carry example when you switch. This guide uses ASM. The [Byte guide](compiler.md) covers programming with variables, loops, F1 source tracing, generated assembly and [source checks over CLI and MCP](compiler.md#automation). Both languages use the same adder, devices, trace and three slots. Saving a draft keeps the active ROM available.
 
 | Control | Effect |

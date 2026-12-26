@@ -21,12 +21,12 @@ for notice in LICENSE COPYRIGHT; do
 done
 cp docs/START-HERE.txt workers/Firmware/LICENSE.wasmtime.txt "$destination/"
 mkdir -p "$destination/guides" "$destination/examples"
-cp docs/*.md docs/m7-benchmark.csv "$destination/guides/"
+cp docs/*.md docs/*.asm docs/m7-benchmark.csv "$destination/guides/"
 # Keep the overview and roadmap links usable in the extracted offline copy.
 sed 's#(docs/#(guides/#g' README.md > "$destination/README.md"
 sed 's#(docs/#(guides/#g' ROADMAP.md > "$destination/ROADMAP.md"
 cp -r docs/figures "$destination/guides/"
-cp "$RUNNER_TEMP/workshop-examples/"*.mrlab fixtures/library/divider.cir scripts/Blink.ps1 scripts/Carry.ps1 scripts/Byte.ps1 "$destination/examples/"
+cp "$RUNNER_TEMP/workshop-examples/"*.mrlab fixtures/library/divider.cir scripts/Blink.ps1 scripts/Carry.ps1 scripts/Byte.ps1 scripts/Bench-OS.ps1 "$destination/examples/"
 git rev-parse HEAD > "$destination/REVISION.txt"
 
 for tool in Cli Mcp; do
