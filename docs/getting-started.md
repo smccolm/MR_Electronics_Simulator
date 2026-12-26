@@ -74,7 +74,7 @@ Follow the [misplaced jumper exercise](assembly.md) from the empty bench, or ope
 .\MRLab.exe -- --lab-file "$PWD\examples\Open-load.mrlab"
 ~~~
 
-Use `Loaded-RC.mrlab` for the working version. Try **Plan**, hover B11 and move the end of J1 to B10. Run the build and check the DC reading.
+Use `Loaded-RC.mrlab` for the working version. On the faulty board choose **Top view**, then **Plan** to see the blueprint. Move the end of J1 from B11 to B10 or choose **Propose repair** to preview a correction. Run the build and check the DC reading.
 
 ## Original fixed demonstration
 

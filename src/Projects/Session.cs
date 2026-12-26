@@ -6,7 +6,7 @@ using Bench8=Workshop.Core.Bench8;
 
 namespace Workshop.Projects;
 
-public enum Operation { Create, Inspect, Compare, Preview, Apply, Save, Undo, Redo, Replay, Recover, Plan, Orient, BoardView }
+public enum Operation { Create, Inspect, Compare, Preview, Apply, Save, Undo, Redo, Replay, Recover, Plan, Orient, BoardView, Blueprint }
 
 public sealed record Request([property:JsonRequired] Operation Operation, long? BaseRevision = null,
     string? RequestId = null, Edit[]? Edits = null, Guid? ProjectId = null, string? Title = null,
@@ -173,8 +173,10 @@ public sealed class Session
                     return Describe("REPLAY",(int)index);
                 case Operation.Preview: return Describe("PREVIEW",frames.Count-1,Prepare(q));
                 case Operation.Plan:
+                case Operation.Blueprint:
                     if(q.BaseRevision.HasValue && q.BaseRevision!=Revision)throw new DomainError("REVISION_CONFLICT");
-                    return Describe("PROPOSAL",frames.Count-1) with {Proposal=Planner.Propose(Head.State)};
+                    return Describe("PROPOSAL",frames.Count-1) with {Proposal=q.Operation==Operation.Blueprint
+                        ? Planner.Blueprint(Head.State) : Planner.Propose(Head.State)};
                 case Operation.BoardView:
                     if(q.ProjectId!=Id)throw new DomainError("PROJECT_CONFLICT");
                     if(q.BaseRevision!=Revision)throw new DomainError("REVISION_CONFLICT");

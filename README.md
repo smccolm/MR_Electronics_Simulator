@@ -88,7 +88,7 @@ Draw a circuit or start with Lab A. Switch between the schematic and a 420-socke
 
 ![Working 3D breadboard and measured response of the loaded RC circuit](docs/figures/assembly.jpg)
 
-**Try it.** On a fresh bench choose **Start Lab A → Apply all → Run build**. Channel B settles at 2.5 V. In **Plan**, drag J1 from B10 to B11 and run again. What stopped drawing current? Press **Tab** and run the schematic to compare. Save the faulty assembly as an exercise, lock the parts you want to keep, then preview a repair.
+**Try it.** On a fresh bench choose **Start Lab A → Apply all → Run build**. Channel B settles at 2.5 V. In **Top view**, drag J1 from B10 to B11 and run again. What stopped drawing current? Press **Tab** and run the schematic to compare. Return to the bench and choose **Plan** to see the blueprint. Save the faulty assembly as an exercise, lock the parts you want to keep, then choose **Propose repair**.
 
 ## Draw and measure
 

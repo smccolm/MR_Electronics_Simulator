@@ -16,6 +16,7 @@ public class AssemblyTests
         return r;
     }
     private Proposal Plan()=>session.Dispatch(new(Operation.Plan)).Proposal!;
+    private Proposal Blueprint()=>session.Dispatch(new(Operation.Blueprint,session.Revision,ProjectId:session.Id)).Proposal!;
     private Reply Build()
     {
         Do(Exercise.LoadedRc());
@@ -28,6 +29,48 @@ public class AssemblyTests
     }
     private static Edit WireAt(string a,string b,string id="J1")=>new(Change.Jumper,id,First:a,Second:b);
     private static Edit Fit(string id,string a,string b)=>new(Change.Fit,id,First:a,Second:b);
+
+    [Fact]
+    public void BlueprintFillsGapsWithoutMovingTheLearnersPartsOrClips()
+    {
+        Do(Exercise.LoadedRc());
+        var start=Blueprint();
+        Assert.True(start.Complete);
+        var partial=Do(Fit("R2","E12","N15"),new(Change.Clamp,"R2"),new(Change.Clip,"A",First:"P2"));
+        var plan=Blueprint();
+        Assert.True(plan.Complete);
+        Assert.Equal(Wire.Encode(start.Preview),Wire.Encode(plan.Preview));
+        Assert.DoesNotContain(plan.Edits,e=>e.Target is "R2" or "A" || e.Kind==Change.Unseat);
+        Assert.Equal(partial.Revision,session.Revision);
+        var built=Do(plan.Edits);
+        Assert.True(built.Assembly!.Matches);
+        Assert.Equal("E12",built.Circuit!.Board.Seats["R2"].First);
+        Assert.Equal("P2",built.Circuit.Board.Clips["A"]);
+        Assert.Empty(Blueprint().Edits);
+        Assert.Equal(Wire.Encode(start.Preview),Wire.Encode(Blueprint().Preview));
+        Assert.Equal("REVISION_CONFLICT",session.Dispatch(new(Operation.Blueprint,partial.Revision)).Code);
+    }
+
+    [Fact]
+    public void BlueprintStaysVisibleWhenBlockedAndNeverBecomesARepair()
+    {
+        Do(Exercise.LoadedRc());
+        var start=Blueprint();
+        Do(WireAt("P1","F2","Extra"));
+        var blocked=Blueprint();
+        Assert.False(blocked.Complete);
+        Assert.Empty(blocked.Edits);
+        Assert.Equal(Wire.Encode(start.Preview),Wire.Encode(blocked.Preview));
+        Do(new Edit(Change.Unseat,"Extra"));
+        Do(start.Edits);
+        var faulty=Do(WireAt("B11","C12"));
+        var plan=Blueprint();
+        Assert.Equal("PLAN_CONFLICT",Assert.Single(plan.Constraints).Code);
+        Assert.Equal("B10",plan.Preview!.Seats["J1"].First);
+        Assert.Empty(plan.Edits);
+        Assert.Equal(WireAt("B10","C12"),Assert.Single(Plan().Edits));
+        Assert.Equal(faulty.Revision,session.Revision);
+    }
 
     [Fact]
     public void TwoBanksFourSplitRailsAndPhysicalFit()

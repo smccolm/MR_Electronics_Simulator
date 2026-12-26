@@ -44,17 +44,19 @@ public partial class PanelView
         MaskCanvas();
         DrawWorkspaceHeader();
         DrawAt(Workspace.TopLeft);
-        Button(24,92,78,"Plan","planView",Board.Tilt==90,true,39);
-        Button(109,92,80,"Orbit","orbitView",Board.Tilt>0 && Board.Tilt<90,true,39);
-        Button(196,92,68,"Flip","invert",float.IsNegative(Board.Tilt),true,39);
-        Button(271,92,66,"90°","quarter",false,true,39);
-        Button(344,92,119,"Contacts","explode",Board.Separation>0,true,39);
+        Button(24,92,86,"Top view","topView",Board.Tilt==90,true,39);
+        Button(117,92,70,"Orbit","orbitView",Board.Tilt>0 && Board.Tilt<90,true,39);
+        Button(194,92,60,"Flip","invert",float.IsNegative(Board.Tilt),true,39);
+        Button(261,92,55,"90°","quarter",false,true,39);
+        Button(323,92,93,"Contacts","explode",Board.Separation>0,true,39);
         DrawAt(Workspace.TopRight);
-        string guide=Stale?"Replan":PreviewVisible?"Hide preview":Built.Seats.Count==0?"Show preview":"Propose repair";
-        Button(482,92,141,guide,PreviewVisible?"hidePreview":"guide",PreviewVisible,Page.Symbols.Count>0 && !overview,39);
-        Button(630,92,114,"Fit next","nextFit",false,PreviewVisible && !overview,39);
-        Button(751,92,126,"Apply all","accept",PreviewVisible && !overview,suggestion!=null && !overview,39);
-        Button(884,92,88,"Cancel","cancel",false,CanCancel,39);
+        bool canPlan=Page.Symbols.Count>0 && !overview;
+        bool hasWiring=Built.Seats.Count>0 || Built.Clips.Count>0;
+        Button(438,92,76,"Plan","blueprint",showingPlan,canPlan,39);
+        Button(521,92,142,"Propose repair","proposeRepair",PreviewVisible && !showingPlan,canPlan && hasWiring,39);
+        Button(670,92,99,"Fit next","nextFit",false,CanApply,39);
+        Button(776,92,106,"Apply all","accept",CanApply,CanApply,39);
+        Button(889,92,83,"Cancel","cancel",false,CanCancel,39);
         Button(989,92,133,"Clip A","clipA",clip=="A",true,39);
         Button(1131,92,133,"Clip B","clipB",clip=="B",true,39);
         Button(1273,92,143,"Reference","clipRef",clip=="Ref",true,39);
@@ -96,9 +98,11 @@ public partial class PanelView
             {
                 foreach(var (id,part) in ghost.Seats)
                 {
-                    if(Built.Seats.GetValueOrDefault(id)==part)continue;
+                    if(!showingPlan && Built.Seats.GetValueOrDefault(id)==part)continue;
                     Ring(part.First,"168474");Ring(part.Second,"168474");
                 }
+                foreach(var (name,at) in ghost.Clips)
+                    if(showingPlan || Built.Clips.GetValueOrDefault(name)!=at)Ring(at,"168474",7);
             }
             if(Item!=null)
             {
@@ -152,6 +156,12 @@ public partial class PanelView
             !Board.CanPick?"BELOW DECK   /   Drag down to reveal sockets":
             socket==null?"420 sockets    ·    2.54 mm pitch    ·    Rails split at 15 / 16":
             socket+"   /   "+BoardMap.Get(socket).Strip+"   /   "+(Built.Occupant(socket)??"empty");
+        if(socket!=null && showingPlan && suggestion?.Preview is { } plan)
+        {
+            if(plan.Occupant(socket) is string part)what+="   ·   Plan   "+part;
+            foreach(var (name,at) in plan.Clips)
+                if(at==socket)what+="   ·   Plan   "+name;
+        }
         DrawAt(Workspace.TopLeft);
         Box(24,147,467,28,"102029",5);
         LabelText(36,167,440,what,14,Muted);
@@ -198,19 +208,26 @@ public partial class PanelView
         DrawAt(Workspace.BottomRight);
         if(stock.Length>7)Button(743,679,73,"More","shelf",false,true,32);
         Button(824,679,127,"+ Jumper","jumper",false,true,32);
+        if(PreviewVisible)Button(824,731,127,"Hide preview","hidePreview",height:32);
         DrawAt(Workspace.BottomLeft);
         Line(45,723,951+Workspace.Offset.X*2,723);
         string detail;
         if(benchId==null)
         {
             bool fresh=Built.Seats.Count==0;
-            Text(45,754,PreviewVisible?"Placement preview":fresh?"Place parts on the board":"Inspect the wiring",20);
-            if(PreviewVisible)
+            Text(45,754,showingPlan?"Blueprint":PreviewVisible?"Repair preview":fresh?"Place parts on the board":"Inspect the wiring",20);
+            if(CanApply)
             {
                 var next=suggestion!.Edits[0];
-                detail=$"Green parts are suggestions.   Next   {next.Target}   {next.First}   {next.Second}     ·     Fit next or Apply all";
+                string action=next.Kind switch {
+                    Change.Unseat=>"Remove "+next.Target,
+                    Change.Clip=>$"Clip {next.Target} to {next.First}",
+                    _=>$"{next.Target}   {next.First}   {next.Second}"};
+                detail=$"Next   {action}     ·     Fit next or Apply all";
             }
-            else detail=fresh?"Select a part and click two sockets, or choose Show preview.":
+            else if(showingPlan)detail=suggestion!.Complete?"Wiring matches the drawing. Green rings mark the planned sockets.":
+                suggestion.Constraints[0].Advice;
+            else detail=fresh?"Select a part and click two sockets, or choose Plan to see the blueprint.":
                 Built.Seats.TryGetValue("J1",out var link) && link is {Model:"jumper",First:"B10",Second:"C12"}?
                 "Select a part to inspect or lock it. Drag J1 from B10 to B11 to try the fault.":
                 "Select a part to inspect or lock it. Hover over a socket to see its strip.";
@@ -221,10 +238,11 @@ public partial class PanelView
             LabelText(45,755,694,benchId+"    /    "+value+(Fixed?"    ·    Locked":""),19,Ink);
             detail=placing?$"Choose lead {(firstHole==null?1:2)} for {benchId}   ·   Esc cancels":
                 Item==null?"Not seated":$"1  {Item.First}       2  {Item.Second}       {BoardMap.Get(Item.First).Distance(BoardMap.Get(Item.Second))*2.54:0.00} mm span";
+            if(showingPlan && suggestion?.Preview?.Seats.GetValueOrDefault(benchId) is { } target)
+                detail+=$"     ·     Plan   {target.First}   {target.Second}";
         }
-        if(Stale)detail="Wiring changed. Choose Replan to update the preview.";
         if(message!="")detail=message;
-        LabelText(45,784,Canvas.Size.X-42,detail,16,Stale || pulse>0 && !valid?Amber:message!=""?Teal:Muted);
+        LabelText(45,784,Canvas.Size.X-42,detail,16,suggestion is {Complete:false} || pulse>0 && !valid?Amber:message!=""?Teal:Muted);
         var present=Item!=null;
         bool edit=present && !Fixed;
         Button(45,810,108,"Rotate","rotatePart",false,edit,40);

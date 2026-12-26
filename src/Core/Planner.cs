@@ -8,6 +8,28 @@ public static class Planner
 {
     public const int Budget=4096;
 
+    // The blueprint is a reference from the drawing alone. Its optional
+    // build steps may fill gaps, never reroute a lead or replace a clip.
+    public static Proposal Blueprint(Circuit c)
+    {
+        var plan=Propose(c with {Board=Placement.Empty});
+        if(!plan.Complete || c.Board.Seats.Count==0 && c.Board.Clips.Count==0)return plan;
+        if(Continuity.Inspect(c).Matches)return plan with {Edits=[]};
+
+        var additions=plan.Edits.Where(e=>e.Kind==Change.Clip
+            ? !c.Board.Clips.ContainsKey(e.Target) : !c.Board.Seats.ContainsKey(e.Target)).ToArray();
+        Proposal ReferenceOnly(string target)=>plan with {
+            Complete=false,Edits=[],Constraints=[new("PLAN_CONFLICT",target,
+                "The blueprint is for reference. Choose Propose repair to check the current wiring.")]};
+        var trial=c;
+        foreach(var edit in additions)
+        {
+            try {trial=Placement.Apply(trial,edit);}
+            catch(DomainError){return ReferenceOnly(edit.Target);}
+        }
+        return Continuity.Inspect(trial).Matches ? plan with {Edits=additions} : ReferenceOnly("board");
+    }
+
     public static Proposal Propose(Circuit c)
     {
         var n=Network.Resolve(c);

@@ -7,9 +7,9 @@
 1. On a fresh bench choose **Start Lab A**. The app draws a loaded RC circuit. Teal parts show a proposed layout. Hover over any hole to see its address, the other holes sharing its metal strip and the occupying lead.
 2. Choose **Apply all** or **Fit next**. The latter commits the first edit and plans again. To place everything manually, choose **Hide preview** and use the socket table below.
 3. Choose **Run build** or press **F5**. Channel A is the input. Channel B settles at 2.5 V and takes about 5 ms to cover 63% of the change. Choose **Save capture**.
-4. Choose **Plan** for a view from above. Drag the orange jumper's **B10** end to **B11**, keeping C12 in place. Read the **OPEN** diagnostic and press **F5**. B now settles at 5 V. **Tab** to the schematic and press **F5** there. It still settles at 2.5 V.
-5. Return to the board. Choose **Propose repair**. While the suggestion is pending, move R2's D12 lead to E12, then choose **Lock**. This changes the socket without changing the strip. The old proposal expires. Lock R1 and C1 too.
-6. Choose **Save exercise**, then **Replan**. The one change returns J1 to B10. **Apply all**, run again and check that R2 stayed at E12. **Restore** brings the fault back. **Undo** reverses the restore.
+4. Choose **Top view** to look down on the board. Drag the orange jumper's **B10** end to **B11**, keeping C12 in place. Read the **OPEN** diagnostic and press **F5**. B now settles at 5 V. **Tab** to the schematic and press **F5** there. It still settles at 2.5 V.
+5. Return to the board. Choose **Plan** and hover over B10 to see where J1 belongs. Switch to **Propose repair**. While the suggestion is pending, move R2's D12 lead to E12, then choose **Lock**. This changes the socket without changing the strip. The old proposal expires. Lock R1 and C1 too.
+6. Choose **Save exercise**, then **Propose repair** again. The one change returns J1 to B10. **Apply all**, run again and check that R2 stayed at E12. **Restore** brings the fault back. **Undo** reverses the restore.
 
 ![The actual open load and the two-channel response in Godot](figures/misplaced.jpg)
 
@@ -17,7 +17,11 @@
 
 ## Manual placement
 
-Green parts show suggested positions. **Right-click**, **Esc** and **Cancel** stop the current tool and keep the preview visible. Use **Hide preview** to clear the suggestions and **Show preview** to bring them back on an empty board. With parts in place, **Propose repair** checks the current wiring.
+**Plan** toggles the blueprint from the schematic at any stage of the build. Green rings mark the planned sockets. Hover over one to see the intended part or clip. The blueprint stays visible as you place parts by hand. **Fit next** and **Apply all** can add missing items when they fit without disturbing your work.
+
+**Propose repair** checks the actual wiring and previews changes, including moves. Review them before choosing **Fit next** or **Apply all**. Editing the wiring expires the repair. Either preview leaves the camera and wiring alone until you apply an edit.
+
+**Right-click**, **Esc** and **Cancel** stop the current tool and keep the preview visible. **Hide preview** clears either overlay.
 
 **Back** opens the exercise overview in the parts tray. **Resume exercise** returns to the build. Neither action changes the circuit or the undo history. If you reopen the original Lab A drawing before placing any parts or clips, the bench restores the green preview automatically.
 
@@ -50,10 +54,10 @@ The deck has 30 numbered rows. At each number, A–E form one conductor and F–
 | Shift + wheel | Make fine zoom adjustments around the pointer |
 | **Fit** or 0 | Bring the entire build into view at the current angle |
 | **Side** or V | Look along the board at exactly 0° tilt, centered at 100% zoom |
-| P, T, F, L, Home | Plan, quarter turn, inspect underside, expose contacts, reset view |
+| P, T, F, L, Home | Top view, quarter turn, inspect underside, expose contacts, reset view |
 | F5, F6 | Run the built-in solver or request the optional ngspice check |
 
-**Orbit** shows perspective and keeps the scale at the center of the board steady as you rotate. The ends of the board can move outside the work area. Press **0** to fit the current angle, **Home** to reset the camera, or **P** for an orthographic plan with uniform socket spacing.
+**Orbit** shows perspective and keeps the scale at the center of the board steady as you rotate. The ends of the board can move outside the work area. Press **0** to fit the current angle, **Home** to reset the camera, or **P** for an orthographic top view with uniform socket spacing.
 
 Drag upward to reduce tilt all the way to **0°**. Drag down to tilt back up. **Side** preserves the current rotation and contact separation. At 0° the sockets overlap, so the view is for inspection. Use **Flip** to choose which face to reveal on the next drag. Before opening a project with an older build that requires at least 20° tilt, press **Home**.
 
@@ -119,7 +123,7 @@ if ($fixed.ok) {
 
 Use `dotnet run --project src/Cli -- project FILE.mrlab` with JSON on stdin from a checkout. The `measure` command accepts `--revision=N`, `--trigger=V`, `--save` and `--spice`. Omit `--assembly` to measure the sheet.
 
-An assistant can start with `project_inspect`, then call `assembly_plan(projectId, baseRevision)`. Check `proposal.complete`, `constraints`, `attempts`, `preview` and the ordered `edits`. An empty successful list needs no commit. Preview or apply the edits through `project_edit`. On `REVISION_CONFLICT`, inspect and plan again. Never resubmit an old layout against a newer revision. Compare `assembly_measure` and `schematic_measure` for the same revision.
+After `project_inspect`, call `assembly_blueprint(projectId, baseRevision)` (JSON operation `blueprint`) for **Plan**. A `PLAN_CONFLICT` keeps the reference in `proposal.preview` with no applicable edits. For **Propose repair**, use the existing `assembly_plan(projectId, baseRevision)` (JSON operation `plan`). Check `proposal.complete`, `constraints`, `attempts`, `preview` and the ordered `edits`. An empty successful list needs no commit. Preview or apply the edits through `project_edit`. On `REVISION_CONFLICT`, inspect and plan again. Never resubmit an old layout against a newer revision. Compare `assembly_measure` and `schematic_measure` for the same revision.
 
 The project reply contains `circuit.board` for seats, clips and locks, `assembly.contacts` for pin, socket, actual group and intended net, `assembly.differences` for mismatches and `assembly.actual.issues` for run blockers. Physical jumper pins use the prefix `wire/`. A junction named J1 in a drawing never acts as an electrical connection on the board.
 

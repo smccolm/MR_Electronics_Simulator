@@ -19,10 +19,12 @@ public partial class PanelView
     private bool valid;
     private int shelf,issueIndex;
     private Proposal? suggestion;
+    private bool showingPlan;
     private long proposedAt;
     private bool overview;
     private bool EmptyBench=>Page.Symbols.Count==0 && Built.Seats.Count==0;
     private bool PreviewVisible=>suggestion!=null && !Stale;
+    private bool CanApply=>PreviewVisible && suggestion!.Edits.Length>0 && !overview;
     private bool CanCancel=>benchId!=null || clip!=null || dragClip!=null || orbiting || boardPanning || cursorDrag;
     private bool Stale=>suggestion!=null && proposedAt!=State.Revision;
     private Seat? Item=>benchId==null?null:Built.Seats.GetValueOrDefault(benchId);
@@ -67,7 +69,7 @@ public partial class PanelView
         if(!Page.Symbols.SequenceEqual(example.Symbols) || !Page.Links.SequenceEqual(example.Links) ||
            Page.ChannelA!=example.ChannelA || Page.ChannelB!=example.ChannelB || Page.Reference!=example.Reference)
             return false;
-        PlanBuild();
+        ShowPreview(blueprint:true);
         return true;
     }
 
@@ -76,7 +78,13 @@ public partial class PanelView
         CancelBoardDrag();
         issueIndex=0;
         if(EmptyBench){overview=false;ClosePlan();}
-        else if(Stale)Board.Hint(Design,null);
+        else if(Stale)
+        {
+            // The drawing stays available as the learner builds. A repair,
+            // however, only applies to the wiring it was requested for.
+            if(showingPlan)RefreshPreview(blueprint:true,automatic:true);
+            else ClosePlan();
+        }
         if(benchId!=null && Item==null && !Page.Symbols.ContainsKey(benchId))benchId=null;
         if(Desk.Status=="External edit")message="Updated by another client.";
     }
@@ -89,39 +97,53 @@ public partial class PanelView
         if(Desk.Status!=null)Feedback(false,Desk.Status);
     }
 
-    private void PlanBuild()
+    private void ShowPreview(bool blueprint)
     {
         overview=false;
         CancelTool();
-        suggestion=Planner.Propose(Design);
+        RefreshPreview(blueprint);
+    }
+
+    private void RefreshPreview(bool blueprint,bool automatic=false)
+    {
+        var proposal=blueprint?Planner.Blueprint(Design):Planner.Propose(Design);
+        showingPlan=blueprint && proposal.Preview!=null;
+        suggestion=showingPlan || proposal.Edits.Length>0 ? proposal : null;
         proposedAt=State.Revision;
-        Board.Hint(Design,suggestion.Preview);
-        if(!suggestion.Complete)
+        Board.Hint(Design,suggestion?.Preview);
+        if(suggestion!=null || automatic)return;
+        if(!proposal.Complete)
         {
-            var e=suggestion.Constraints[0];
+            var e=proposal.Constraints[0];
             Feedback(false,e.Code+"  /  "+e.Target+"  ·  "+e.Advice);
-            suggestion=null;
         }
-        else if(suggestion.Edits.Length==0){suggestion=null;Feedback(true,"All contacts match the drawing.");}
+        else Feedback(true,"All contacts match the drawing.");
     }
 
     private void ClosePlan()
     {
-        suggestion=null;Board.Hint(Design,null);
+        showingPlan=false;suggestion=null;Board.Hint(Design,null);
     }
 
     private void Accept(bool one)
     {
-        if(suggestion==null)return;
-        if(Stale){Feedback(false,"Revision conflict. Choose Replan to include the latest work.");return;}
-        var edits=suggestion.Edits;
+        if(!CanApply)return;
+        bool blueprint=showingPlan;
+        var edits=suggestion!.Edits;
         // Inspector.Send submits the displayed revision even if a pipe edit
         // reaches the owner after the check above. No implicit rebasing.
         if(Send(one?[edits[0]]:edits))
         {
-            ClosePlan();
-            if(one)PlanBuild();
-            else Feedback(true,"Placement applied as one undo step.");
+            if(one)
+            {
+                // SyncBoard already advanced the blueprint after the edit.
+                if(!blueprint)ShowPreview(blueprint:false);
+            }
+            else
+            {
+                ClosePlan();
+                Feedback(true,blueprint?"Placement applied as one undo step.":"Repair applied as one undo step.");
+            }
         }
     }
 
@@ -191,14 +213,19 @@ public partial class PanelView
             case "firmware":ToggleFirmware();break;
             case "nextIssue":issueIndex++;break;
             case "lab":
-                if(Page.Symbols.Count==0 && Send(Exercise.LoadedRc()))PlanBuild();
+                if(Page.Symbols.Count==0 && Send(Exercise.LoadedRc()))ShowPreview(blueprint:true);
                 break;
-            case "guide":PlanBuild();break;
+            case "blueprint":
+                if(showingPlan)ClosePlan();
+                else if(placing || clip!=null)RefreshPreview(blueprint:true);
+                else ShowPreview(blueprint:true);
+                break;
+            case "proposeRepair":ShowPreview(blueprint:false);break;
             case "hidePreview":ClosePlan();break;
             case "nextFit":Accept(true);break;
             case "accept":Accept(false);break;
             case "cancel" when CanCancel:CancelTool();break;
-            case "planView":Camera(cam with {Tilt=90,Yaw=0,Separation=0,PanX=0,PanY=0,Zoom=1});break;
+            case "topView":Camera(cam with {Tilt=90,Yaw=0,Separation=0,PanX=0,PanY=0,Zoom=1});break;
             case "sideView":Camera(new BenchView(cam.Yaw,0,cam.Separation));break;
             case "orbitView":Camera(Breadboard.DefaultView);break;
             case "fitBoard":Camera(Board.Fit());break;
@@ -304,7 +331,7 @@ public partial class PanelView
             BoardAction(k.Keycode switch
             {
                 Key.Escape=>"cancel",Key.F5=>"run",Key.F6=>"spice",Key.Home=>"orbitView",
-                Key.P=>"planView",Key.V when !k.CtrlPressed=>"sideView",Key.L=>"explode",Key.F=>"invert",
+                Key.P=>"topView",Key.V when !k.CtrlPressed=>"sideView",Key.L=>"explode",Key.F=>"invert",
                 Key.R=>"rotatePart",Key.T=>"quarter",Key.Key0=>"fitBoard",
                 Key.Z=>k.ShiftPressed?"redo":"undo",Key.Y=>"redo",Key.Delete=>"unseat",Key.K=>"fix",
                 Key.W=>"jumper",Key.A=>"clipA",Key.B=>"clipB",Key.G=>"clipRef",Key.S when k.CtrlPressed=>"save",_=>""

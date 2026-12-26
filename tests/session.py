@@ -226,7 +226,7 @@ with tempfile.TemporaryDirectory() as tmp:
                                  "--lab-file", ui_file, "--assembly-test", "--test-project"], timeout=40)
         evidence = ui_log.read_text(encoding="utf-8", errors="replace")
         print(evidence)
-        assert result.returncode == 0 and "ASSEMBLY_INPUT_OK" in evidence
+        assert result.returncode == 0 and "ASSEMBLY_INPUT_OK" in evidence and "BLUEPRINT_AND_REPAIR_OK" in evidence
         ui = command("inspect", file=ui_file)
         assert ui["assembly"]["matches"] and ui["camera"]["tilt"] == 90
         markers = [json.loads(s.split("PHYSICAL_CAPTURE ")[1]) for s in evidence.splitlines() if "PHYSICAL_CAPTURE " in s]
@@ -262,6 +262,9 @@ with tempfile.TemporaryDirectory() as tmp:
         measure_and_compare(healthy,markers[0])
         defect = apply_edits(healthy,[dict(kind="jumper",target="J1",first="B11",second="C12")],"misplace")
         measure_and_compare(defect,markers[1])
+        blueprint = physical("blueprint",projectId=pid,baseRevision=defect["revision"])
+        assert blueprint == command("blueprint",projectId=pid,baseRevision=defect["revision"])
+        assert blueprint["proposal"]["preview"] == plan["proposal"]["preview"] and not blueprint["proposal"]["edits"]
         pending = physical("plan",projectId=pid,baseRevision=defect["revision"])
         moved = apply_edits(defect,[dict(kind="fit",target="R2",first="E12",second="N15"),
             *[dict(kind="clamp",target=k) for k in ["R2","R1","C1"]],dict(kind="keepBuild",target="lesson")],"manual-adjustment")

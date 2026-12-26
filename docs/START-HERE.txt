@@ -103,7 +103,7 @@ FIRST BUILD
    Fit next to place one item or Apply all to accept the complete build.
 3. Press F5. Check the B meter for 2.500 V and the scope for about 5 ms
    to reach 63% of that value. A is the input. Ref is the negative rail.
-4. Click Plan. Drag the orange jumper's B10 lead one column to B11.
+4. Click Top view. Drag the orange jumper's B10 lead one column to B11.
    Hover over a hole to read its address. Run again. B now settles at 5 V.
 5. Choose Save exercise to remember the faulty state. Choose Propose
    repair, inspect the suggested sockets and click Apply all. Run again.
@@ -117,8 +117,10 @@ Drag empty space to orbit. Home
 restores the fitted view. Zoom with the wheel and pan with the middle
 button. Contacts reveals the strips.
 
-Use Hide preview to build manually. Show preview brings the green parts
-back on an empty board. Select each part in the tray for manual placement.
+Plan toggles the blueprint even when you have already placed parts.
+Green rings show the intended sockets. Propose repair checks your wiring
+and previews changes. Hide preview clears either overlay.
+Select each part in the tray for manual placement.
 Click its first socket, then its second. Select + Jumper for the final link.
 
   V1   P1   N1        R1   P5   A10       R2   D12  N15

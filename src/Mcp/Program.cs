@@ -51,7 +51,10 @@ public sealed class LabTools(ProjectLocation location)
         bool save=false,double? threshold=null) =>
         (await Readings.Measure(location.Path,revision,spice,save,threshold,cancellationToken)).Json;
 
-    [McpServerTool(Name="assembly_plan"), Description("Return a bounded physical build or repair proposal for this revision. No mutation. Apply proposal.edits with project_edit using the same projectId and baseRevision.")]
+    [McpServerTool(Name="assembly_blueprint"), Description("Show the bench Plan from the drawing, independent of wiring. Preview remains available on a conflict. Edits can only add missing parts or clips. No mutation.")]
+    public string Blueprint(Guid projectId,long baseRevision) => Run(new(Operation.Blueprint,baseRevision,ProjectId:projectId));
+
+    [McpServerTool(Name="assembly_plan"), Description("Propose repair against the current wiring, or a build on an empty board. No mutation. Apply proposal.edits with project_edit using the same projectId and baseRevision.")]
     public string Plan(Guid projectId,long baseRevision) => Run(new(Operation.Plan,baseRevision,ProjectId:projectId));
 
     [McpServerTool(Name="assembly_measure"), Description("Measure the actual occupied contacts and A, B, Ref clips, including open circuits. Returns the DC and transient responses. Runs the built-in solver unless spice is requested.")]

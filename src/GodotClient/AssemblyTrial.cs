@@ -187,7 +187,7 @@ public partial class Lab
                 RightClick();
                 break;
             case 1:
-                if(!Board.HasPreview || !Enabled("accept") || Enabled("cancel"))
+                if(!Board.HasPreview || !Enabled("accept") || Enabled("cancel") || Enabled("proposeRepair"))
                     throw new Exception("Right-click lost preview or left a placement active");
                 CaptureAssembly("proposal");
                 ClickControl("clipA");
@@ -198,17 +198,52 @@ public partial class Lab
                 ClickControl("hidePreview");break;
             case 3:
                 if(Board.HasPreview || Enabled("accept"))throw new Exception("Preview still active after hiding");
-                ClickControl("guide");break;
+                ClickControl("blueprint");break;
             case 4:
-                if(!Board.HasPreview)throw new Exception("Show preview failed");
+                if(!Board.HasPreview)throw new Exception("Plan did not restore the blueprint");
                 ClickControl("overview");break;
             case 5:
                 CaptureAssembly("overview");
                 ClickControl("resume");break;
             case 6:
                 if(!Board.HasPreview || !Enabled("nextFit"))throw new Exception("Resume lost the proposal");
-                ClickControl("hidePreview");
                 GD.Print("PREVIEW_NAVIGATION_OK");
+                assemblyStage++;
+                break;
+        }
+    }
+
+    private int repairStep;
+    private BenchView beforePlan=null!;
+    private void CheckBlueprintAndRepair()
+    {
+        bool Enabled(string command)=>panel.Buttons.Any(b=>b.Command==command);
+        if(Session.Current.Revision!=assemblyRevision || Board.Orientation!=beforePlan ||
+            Session.View.Circuit!.Board.Seats["J1"].First!="B11")
+            throw new Exception("Preview changed the wiring or camera");
+        if(!Enabled("blueprint") || !Enabled("proposeRepair"))
+            throw new Exception("Both controls must remain available");
+        switch(repairStep++)
+        {
+            case 0:
+                if(!Board.HasPreview || Enabled("accept") || Enabled("nextFit"))
+                    throw new Exception("A blueprint must not offer to reroute J1");
+                CaptureAssembly("blueprint");
+                ClickControl("blueprint");break;
+            case 1:
+                if(Board.HasPreview)throw new Exception("Plan did not toggle off");
+                ClickControl("proposeRepair");break;
+            case 2:
+                if(!Board.HasPreview || !Enabled("accept"))throw new Exception("Repair missing");
+                CaptureAssembly("repair");
+                ClickControl("blueprint");break;
+            case 3:
+                if(!Board.HasPreview || Enabled("accept"))throw new Exception("Repair leaked into Plan");
+                ClickControl("proposeRepair");break;
+            case 4:
+                if(!Enabled("accept"))throw new Exception("Could not switch directly to repair");
+                GD.Print("BLUEPRINT_AND_REPAIR_OK");
+                DragTo("D12",Board.ProjectSocket("E12"));
                 assemblyStage++;
                 break;
         }
@@ -257,6 +292,7 @@ public partial class Lab
             return;
         }
         if(assemblyStage==1){CheckPreviewNavigation();return;}
+        if(assemblyStage==18){CheckBlueprintAndRepair();return;}
         switch(assemblyStage++)
         {
             case 0:
@@ -273,10 +309,12 @@ public partial class Lab
                 break;
             case 4:
                 if(placed.Seats["C1"].First!="C10" || placed.Seats["C1"].Second!="N8")throw new Exception("Manual placement");
+                if(!Board.HasPreview || !panel.Buttons.Any(b=>b.Command=="blueprint") ||
+                    !panel.Buttons.Any(b=>b.Command=="proposeRepair"))
+                    throw new Exception("Manual placement lost the blueprint or repair control");
                 CaptureAssembly("placement");
                 GD.Print("CLOSE_PLACEMENT_OK");
-                ClickControl("orbitView");
-                ClickControl("guide");break;
+                ClickControl("orbitView");break;
             case 5:ClickControl("nextFit");break;
             case 6:ClickControl("accept");break;
             case 7:
@@ -315,19 +353,21 @@ public partial class Lab
             case 17:
                 if(panel.Displayed is not {Target:"assembly"} physical || Math.Abs(physical.Raw.DcB-5)>.00001 ||
                     physical.Revision!=view.Revision)throw new Exception("Switch lost the physical trace");
-                GD.Print("SEPARATE_TRACES_OK");ClickControl("guide");break;
-            case 18:DragTo("D12",Board.ProjectSocket("E12"));break;
+                GD.Print("SEPARATE_TRACES_OK");
+                assemblyRevision=view.Revision;
+                beforePlan=Board.Orientation;
+                ClickControl("blueprint");break;
             case 19:ClickControl("fix");break;
             case 20:
                 if(!placed.Locked.Contains("R2"))throw new Exception("Part did not lock");
-                ClickControl("accept");
-                if(Session.Current.Revision!=view.Revision || Session.View.Assembly!.Matches)throw new Exception("Stale placement applied");
+                if(panel.Buttons.Any(b=>b.Command=="accept") || Board.HasPreview || report.Matches)
+                    throw new Exception("Stale repair still available");
                 ClickControl("part:R1");break;
             case 21:ClickControl("fix");break;
             case 22:ClickControl("part:C1");break;
             case 23:ClickControl("fix");break;
             case 24:ClickControl("keep");break;
-            case 25:ClickControl("guide");break;
+            case 25:ClickControl("proposeRepair");break;
             case 26:ClickControl("accept");break;
             case 27:
                 if(!report.Matches || placed.Seats["R2"].First!="E12" || placed.Locked.Count!=3)
@@ -346,7 +386,7 @@ public partial class Lab
             case 32:
                 if(Board.Tilt!=0 || Board.Separation!=1)throw new Exception("Side view lost separated contacts");
                 CaptureAssembly("side");
-                ClickControl("planView");break;
+                ClickControl("topView");break;
             case 33:
                 var start=new Vector2(400,320);var delta=new Vector2(36,12);
                 var original=Board.ProjectSocket("B10");
