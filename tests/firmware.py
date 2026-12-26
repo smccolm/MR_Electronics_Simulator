@@ -37,6 +37,57 @@ def gnu(name,image):
     path.write_bytes(binary)
     return path
 
+# Check every remaining instruction family, including the arithmetic right
+# shift lane. This fixture is assembled only, never run on the host.
+isa="""
+start:
+    lui x1, 0x80000
+    auipc x2, 2
+    add x3, x4, x5
+    sub x4, x5, x6
+    sll x5, x6, x7
+    srl x6, x7, x8
+    sra x7, x8, x9
+    slt x8, x9, x10
+    sltu x9, x10, x11
+    xor x10, x11, x12
+    or x11, x12, x13
+    and x12, x13, x14
+    addi x13, x14, -2048
+    slli x14, x15, 31
+    srli x15, x16, 16
+    srai x16, x17, 1
+    slti x17, x18, -1
+    sltiu x18, x19, -1
+    ori x19, x20, 123
+    xori x20, x21, 0x101
+    andi x21, x22, 0x4ee
+    sw x22, -4(x23)
+    sb x23, 2047(x24)
+    lw x24, -8(x25)
+    lb x25, 9(x26)
+    lbu x26, 11(x27)
+    beq x27,x28,start
+    bne x28,x29,end
+    blt x29,x30,start
+    bge x30,x31,end
+    bltu x31,x0,start
+    bgeu x0,x1,end
+    jal x1,start
+    jalr x2, -12(x3)
+    j end
+    csrw mepc, x1
+    csrr x2, mcause
+    csrs mie, x3
+    csrc mstatus, x4
+    mret
+end:
+    nop
+    ebreak
+"""
+fixture=query("firmware",**first,commands=[dict(action="build",files=dict(main=isa))])
+gnu("Instructions",fixture["result"]["page"]["active"])
+
 def emulate(name,path):
     script=work/(name+".resc")
     tx=work/"uart.txt"

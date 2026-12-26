@@ -16,7 +16,7 @@ public sealed class FirmwareTests
             var source=Lessons.Example(name);
             var result=Assembler.Build(source);
             Assert.True(result.Image!=null,result.Error?.ToString());
-            Assert.Equal("c554a5b419e9328ef847c7ba369af4179ea782600851c80698a66b704d0f3b40",result.Tool.WorkerHash);
+            Assert.Equal("455bb3ae35bc4ae70fc0aa40b704c6cdb60ee7348c3edf24ed6fa84c0232f48b",result.Tool.WorkerHash);
             Assert.Equal(result.Image.Hash,Assembler.Build(source).Image!.Hash);
             Assert.Equal(result.Image.Code.Length/4,result.Image.Map.Length);
         }
@@ -126,6 +126,49 @@ public sealed class FirmwareTests
     {
         var p=Debugger.Apply(ProgramPage.New(),new("build",new(code)));
         Assert.Equal(expected,Debugger.Apply(p,new("run")).Control.Stop);
+    }
+
+    [Fact]
+    public void ShiftSignAndMemoryBoundariesAgreeWithRv32()
+    {
+        var source=new SourceFiles("""
+            li x1, -8
+            srai x2, x1, 2
+            srli x3, x1, 2
+            sra x4, x1, x3
+            li x5, 0x80003fff
+            sb x1, 0(x5)
+            lb x6, 0(x5)
+            lbu x7, 0(x5)
+            addi zero, zero, 1
+            ebreak
+            """);
+        var page=Debugger.Apply(ProgramPage.New(),new("build",source));
+        page=Debugger.Apply(page,new("run"));
+        var trace=Debugger.Inspect(page,0x80003fff,1);
+        var x=trace.Current.X;
+        Assert.Equal(0xfffffffeu,x[2]);
+        Assert.Equal(0x3ffffffeu,x[3]);
+        Assert.Equal(uint.MaxValue,x[4]);
+        Assert.Equal(0xfffffff8u,x[6]);
+        Assert.Equal(248u,x[7]);
+        Assert.Equal(0u,x[0]);
+        Assert.Equal(248,trace.Current.Memory[0]);
+        Assert.Equal("srai",trace.Listing[2].Mnemonic);
+        Assert.Equal("ASM06",Assembler.Build(new("srai x1,x2,32")).Error!.Code);
+    }
+
+    [Fact]
+    public void BadOrOversizedAssemblyNeverReachesAHostTool()
+    {
+        foreach(string source in new[]{"foo: nop\nfoo: nop","li x1,4294967296","csrw bad, x1",
+            ".include bad","addi x32,x1,0","lw x2,0(x1) trailing",new string('a',512),"nop\0"})
+        {
+            var report=Assembler.Build(new(source));
+            Assert.NotNull(report.Error);Assert.Null(report.Image);
+        }
+        var full=Assembler.Build(new(string.Concat(Enumerable.Repeat("nop\n",1025))));
+        Assert.Equal("ASM08",full.Error!.Code);
     }
 
     [Fact]
