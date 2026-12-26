@@ -4,6 +4,13 @@
 
 **Review date · 26 December 2026.** The links below document upstream capabilities and precedents. The initial review preceded implementation. The [first technical results](m0-results.md) document the subsequently tested subset. Stable and latest documentation links can change. Capture the release identifier, matching versioned documentation and test results when a dependency is pinned.
 
+## Bench-8 compiler review · 26 December 2026
+
+- LLVM's [parser tutorial](https://llvm.org/docs/tutorial/MyFirstLanguageFrontend/LangImpl02.html) and [IR chapter](https://llvm.org/docs/tutorial/MyFirstLanguageFrontend/LangImpl03.html) separate syntax, representation and code generation. Byte keeps its parser and evaluator independent of instruction selection. The [profile experiment](compiler-results.md) compared a direct emitter with a small postfix expression representation in this repository. Neither trial uses LLVM.
+- The [LLVM backend guide](https://llvm.org/docs/WritingAnLLVMBackend.html) describes target registers, instruction definitions, lowering and calling conventions. A single accumulator, one return link and a 256-word ROM favor a dedicated emitter for this exercise. Revisit a larger backend when a real calling convention, stack, relocation model and a second target justify it.
+- [ECMA-426](https://tc39.es/ecma426/) provides a useful precedent for tracking generated and original positions independently. Byte uses a project-specific mapping from word addresses to one-based source spans. It retains folded operands for inspection and keeps emitted assembly coordinates separate. There is no ECMA-426 import or export.
+- The [Godot 4.8 TextEdit reference](https://docs.godotengine.org/en/4.8/classes/class_textedit.html) informed selection handling across focus changes. The F12 input trial verifies the actual selected text after a source seek and after a rejected literal. Captures use the shipping CodeEdit control on the hosted runner.
+
 ## M9 teaching computer review · 26 December 2026
 
 - [Nand2Tetris Project 5](https://www.nand2tetris.org/project05) integrates a computer from smaller hardware units. [Project 6](https://www.nand2tetris.org/project06) connects assembly to machine words. Lab C starts from the existing eight-bit carry exercise. Its design uses an independent instruction set, two-phase transfers, an editable ripple adder, and dedicated input and output instructions. Two M5 adder implementations make a useful comparison on one program.

@@ -286,6 +286,8 @@ with tempfile.TemporaryDirectory() as tmp:
                               "guides/instruments.md","guides/m4-results.md","guides/figures/rack.jpg",
                               "guides/logic.md","guides/m5-results.md","guides/figures/logic.jpg",
                               "guides/computer.md","guides/bench8-isa.md","guides/m9-results.md","examples/Carry.ps1",
+                              "guides/compiler.md","guides/compiler-results.md","examples/Byte.ps1",
+                              "guides/figures/compiler.jpg","guides/figures/byte-counter.jpg","guides/figures/compiler-error.jpg",
                               "guides/figures/computer.jpg","guides/figures/monitor.jpg","guides/figures/output-latch.jpg",
                               "guides/figures/carry-fault.jpg","GODOT-LICENSE.txt","GODOT-COPYRIGHT.txt",
                               "guides/firmware.md","guides/m8-results.md","guides/figures/firmware.jpg",

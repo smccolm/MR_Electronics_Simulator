@@ -137,19 +137,65 @@ public sealed class CompilerTests
         var cut=Wiring.Bind(lab,"Full").Connect(4,false);
         var failed=ByteVerifier.Check("out(15+1)","learn",cut);
         Assert.False(failed.Matched);Assert.Equal("HARDWARE",failed.Difference);
+        var folded=ByteVerifier.Check("out(15+1)","compact",cut);
+        Assert.True(folded.Matched);
+        Assert.Equal(16,Assert.Single(folded.Actual!.Transcript).Value);
+    }
+
+    [Fact]
+    public void AFullRomIncludesTheFinalHaltAndEveryWordHasAnOrigin()
+    {
+        string source="out(1+1)\n"+string.Join('\n',Enumerable.Repeat("out(1)",126));
+        var checkedProgram=ByteVerifier.Check(source,"learn",Wiring.Bind(lab,"Full"));
+        Assert.True(checkedProgram.Matched);
+        Assert.Equal(256,checkedProgram.Retired);
+        var map=checkedProgram.Build.Info!.Map;
+        Assert.Equal(Enumerable.Range(0,256),map.Select(item=>item.Address));
+        Assert.Equal("halt",map[^1].Role);
+        Assert.Equal(127,checkedProgram.Actual!.Transcript.Length);
+    }
+
+    [Theory]
+    [InlineData("learn")]
+    [InlineData("compact")]
+    public void FollowTheGuideWithBothInputOrdersAndNestedComparisons(string profile)
+    {
+        var hw=Wiring.Bind(lab,"Full");
+        const string source="a=key()\r\nb=key()\r\nif a < b { gap=b-a } else { gap=a-b }\r\nout(gap)";
+        foreach(string keys in new[]{"AD","DA"})
+        {
+            var check=ByteVerifier.Check(source,profile,hw,keys);
+            Assert.True(check.Matched);
+            Assert.Equal(3,Assert.Single(check.Actual!.Transcript).Value);
+        }
+        const string program="if key() >= (key() + key()) { print(65) } else { print(66) }";
+        foreach(var (keys,value) in new[]{("z00",65),("A00",66)})
+        {
+            var check=ByteVerifier.Check(program,profile,hw,keys);
+            Assert.True(check.Matched);
+            Assert.Equal(new PortWrite(1,value),Assert.Single(check.Actual!.Transcript));
+        }
     }
 
     [Fact]
     public void MigrateAssemblyAndVerifyToolchainAndSourceOnReplay()
     {
-        var old=Session.New(new(Operation.Create)) with {Schema=9};
         Project stored=null!;
-        var session=new Session(ProjectFile.Parse(Wire.Encode(old)),p=>stored=p);
+        var assembly=new Session(Session.New(new(Operation.Create)),p=>stored=p);
+        var save=new Edit(Change.Computer,"workspace",Cpu:new("store",Slot:1));
+        Assert.True(assembly.Dispatch(new(Operation.Apply,0,"asm",[save],assembly.Id)).Ok);
+        var old=Wire.Encode(stored with {Schema=9});
+        var session=new Session(ProjectFile.Parse(old),p=>stored=p);
+        var prior=session.Dispatch(new(Operation.Inspect)).Circuit!.Computer!;
+        Assert.Equal("asm",prior.Language);
+        Assert.Null(prior.Live.Board.Compiled);
         var edit=new Edit(Change.Computer,"workspace",Cpu:new("compile",Source:"x=1\nout(x+1)",Profile:"compact"));
-        Assert.True(session.Dispatch(new(Operation.Apply,0,"test",[edit],session.Id)).Ok);
+        Assert.True(session.Dispatch(new(Operation.Apply,1,"test",[edit],session.Id)).Ok);
         Assert.Equal(10,stored.Schema);
         var reopened=new Session(ProjectFile.Parse(Wire.Encode(stored)));
-        var board=reopened.Dispatch(new(Operation.Inspect)).Circuit!.Computer!.Live.Board;
+        var migrated=reopened.Dispatch(new(Operation.Inspect)).Circuit!.Computer!;
+        Assert.Null(Assert.Single(migrated.Slots).Run.Board.Compiled);
+        var board=migrated.Live.Board;
         Assert.Equal(ByteCompiler.Version,board.Compiled!.Version);
         var altered=stored with {Machine=board with {Compiled=board.Compiled with {Source="out(2)"}}};
         Assert.Equal("COMPUTER_IMAGE_MISMATCH",Assert.Throws<DomainError>(()=>new Session(altered)).Code);

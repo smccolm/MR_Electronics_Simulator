@@ -4,6 +4,21 @@ Extract the whole archive into a writable folder. Keep MRLab.exe, the PCK,
 the data directory and tools together. The application is unsigned. The
 built-in RC solver works offline without an editor, SDK or ngspice.
 
+BYTE COMPILER   /   F12
+
+Choose Byte beside the logo, then Carry. Run with F5. Select the + and press
+F1. The sum is in A at edge 8. LED 4 lights at edge 12. Check compares your
+source with the circuit. Try Counter to see variables or Echo to type.
+Press LF on the virtual keyboard to finish Echo. See guides/compiler.md.
+
+For the saved Byte examples, open PowerShell in this directory and run
+
+  .\MRLab.exe -- --lab-file "$PWD\examples\Byte.mrlab"
+
+Press F12. Use Slot and Recall for Carry (1), Counter (2) and Echo (3).
+Save before switching languages. Keep an older copy of any project you
+also use with earlier builds. This version writes schema 10.
+
 BENCH-8 COMPUTER   /   F12
 
 Press F12 from the bench or drawing. Choose Carry. Step twice with F6.
@@ -27,8 +42,7 @@ it is active low. Click the trace to inspect earlier register values.
 
 Try Button, Timer or Serial. Click Active source to see the program that
 produced a trace after an edit. Ctrl+S saves source in the project. F11
-returns to the bench. Save before quitting. This version writes schema 9.
-Keep a copy before upgrading files you also use with earlier builds.
+returns to the bench. Save before quitting.
 Read guides/firmware.md for the assembly exercises,
 the shared debugger API and the limits of the HiFive1 model.
 

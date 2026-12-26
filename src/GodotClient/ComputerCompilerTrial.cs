@@ -1,5 +1,7 @@
 using System;
 using Godot;
+using Workshop.Core;
+using Workshop.Projects;
 using Cpu=Workshop.Core.Bench8;
 
 namespace Workshop;
@@ -78,9 +80,21 @@ public partial class Lab
                 if(page!.Error?.Code!="BYTE_RANGE" || !page.Dirty || Read().Current.Edge!=16 ||
                     panel.CpuEditor.GetSelectedText()!="256")throw new Exception("Bad draft replaced ROM");
                 ByteImage("compiler-error");ClickControl("recallCpu");break;
-            case 23:Press(Key.F12);break;
-            case 24:Press(Key.F12);break;
+            case 23:
+                panel.CpuEditor.SelectAll();panel.CpuEditor.InsertTextAtCaret("out(42)");break;
+            case 24:
+                Session.Send(Operation.Apply,new Edit(Change.Computer,"workspace",Cpu:new("example",Name:"Monitor")));
+                break;
             case 25:
+                if(page!.Language!="asm" || panel.CpuEditor.Text!="out(42)")throw new Exception("Draft lost to another editor");
+                ClickControl("saveCpu");break;
+            case 26:
+                if(page!.Language!="byte" || page.Source!="out(42)" || !page.Dirty ||
+                    page.Live.Board.Compiled!=null)throw new Exception("Draft lost language or replaced ROM");
+                ClickControl("recallCpu");break;
+            case 27:Press(Key.F12);break;
+            case 28:Press(Key.F12);break;
+            case 29:
                 if(!panel.ComputerOpen || page!.Dirty || page.Language!="byte" || Read().Cursor.Edge!=8 ||
                     panel.CpuEditor.Text!="out(15 + 1)")throw new Exception("Restore");
                 GD.Print("BYTE_INPUT_OK");GetTree().Quit();break;

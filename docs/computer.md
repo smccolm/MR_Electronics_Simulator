@@ -69,6 +69,8 @@ The guest program performs the shifts, checks the result, drives the lamps and p
 
 ## Source, controls and blueprints
 
+The **ASM** and **Byte** buttons beside the logo select a language and load its Carry example when you switch. This guide uses ASM. The [Byte guide](compiler.md) covers programming with variables, loops, F1 source tracing, generated assembly and [source checks over CLI and MCP](compiler.md#automation). Both languages use the same adder, devices, trace and three slots. Saving a draft keeps the active ROM available.
+
 | Control | Effect |
 | --- | --- |
 | **Source**, **Save** or **Ctrl+S** | Edit or save assembly. Saving a draft leaves the active ROM alone. **Reload** discards local typing. If another client saved different source, choose explicitly which version to keep. |

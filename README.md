@@ -2,6 +2,16 @@
 
 **A virtual electronics workshop for learning by building.** Draw a circuit, assemble it on a breadboard, probe it, find a fault and save the working design as a reusable blueprint. Put logic blocks together into an eight-bit computer and trace its software all the way to a light.
 
+## Write a program and follow it into the circuit
+
+Press **F12 → Byte → Carry**. Run with **F5**, select the `+` in `out(15 + 1)` and press **F1**. The computer highlights the instruction that performed the addition. Select bit 3 and inspect the carry wire to bit 4. The sum is already 16. The lamp lights four edges later.
+
+[Byte walkthrough](docs/compiler.md) · [CLI and MCP](docs/compiler.md#automation) · [Compiler results](docs/compiler-results.md) · [Windows build](docs/getting-started.md)
+
+![Following a Byte addition through emitted assembly to the carry gate in Bench-8](docs/figures/compiler.jpg)
+
+**Learn** keeps the arithmetic visible. **Compact** can evaluate constant expressions at build time. Open the C4 wire and try both. **Check** compares a separate source evaluator with your circuit, including repeated output writes. Try **Counter** for loops and RAM, then **Echo** for keyboard input. The Windows package includes all three experiments in `examples/Byte.mrlab`.
+
 ## M9 · Build and debug an eight-bit computer
 
 Press **F12** from the bench or drawing. In **Carry**, press **F6** twice. Why did adding one to `0F` change five bits, yet leave all the lamps dark? Select bit 3, follow the carry into bit 4 and step through the output write. Open the C4 wire and run again to see the first instruction that disagrees with the reference machine.
@@ -130,7 +140,7 @@ The reward is a circuit you understand and can reuse. All tools are available fr
 
 The first end-to-end demonstration is a **loaded resistor–capacitor circuit with a misplaced jumper**. It exercises schematic drafting, a 3D breadboard, analog simulation, a two-channel scope, AI-assisted diagnosis, undo and blueprint replay. It is deliberately small enough to check by hand. The four-gate XOR now maps its logical nets to chip pins. PCB studio connects the same signals to three land patterns and two- or four-layer boards.
 
-See [M0](docs/m0-results.md), [M1](docs/m1-results.md), [M2](docs/m2-results.md), [M3](docs/m3-results.md), [M4](docs/m4-results.md), [M5](docs/m5-results.md), [M6](docs/m6-results.md), [M7](docs/m7-results.md), [M8](docs/m8-results.md) and [M9](docs/m9-results.md) for completed work. The [follow-up roadmaps](ROADMAP.md#after-m9) cover compilers, system software and an original game. The roadmap defines delivery order and acceptance tests. It makes no release-date promises. Hardware control, industrial manufacturing validation and arbitrary processor emulation are outside the first release.
+See [M0](docs/m0-results.md), [M1](docs/m1-results.md), [M2](docs/m2-results.md), [M3](docs/m3-results.md), [M4](docs/m4-results.md), [M5](docs/m5-results.md), [M6](docs/m6-results.md), [M7](docs/m7-results.md), [M8](docs/m8-results.md), [M9](docs/m9-results.md) and [Byte](docs/compiler-results.md) for completed work. The [follow-up roadmaps](ROADMAP.md#after-m9) cover compilers, system software and an original game. The roadmap defines delivery order and acceptance tests. It makes no release-date promises. Hardware control, industrial manufacturing validation and arbitrary processor emulation are outside the first release.
 
 ## Reading the plan
 

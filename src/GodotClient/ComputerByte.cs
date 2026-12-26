@@ -31,7 +31,7 @@ public partial class PanelView
                 Zone(42,y-16,318,21,"tab/ASM");
             }
         }
-        Button(36,507,95,cpuPage.Profile=="learn"?"Learn  ↻":"Compact ↻","profile",false,source && !cpuConflict,32);
+        Button(36,507,95,draftProfile=="learn"?"Learn  ↻":"Compact ↻","profile",false,source && !cpuConflict,32);
         Button(137,507,110,"Trace   F1","byteSeek",false,(source || active) && !changed,32);
         Button(253,507,115,"Build   F4","assemble",changed,source && !cpuConflict,32);
         Box(36,548,332,66,error?"392727":CpuDark,6);
@@ -43,7 +43,7 @@ public partial class PanelView
         }
         else if(changed && !active)
         {
-            Text(47,572,CpuDirty?"UNSAVED DRAFT":"BUILD REQUIRED",14,Amber,true);
+            Text(47,572,cpuConflict?"REMOTE EDIT":CpuDirty?"UNSAVED DRAFT":"BUILD REQUIRED",14,Amber,true);
             Text(47,598,"Previous ROM active",14,Muted);
             Button(217,566,61,"Save","saveCpu",false,source && CpuDirty,30);
             Button(283,566,78,"Reload","reloadCpu",false,CpuDirty || cpuConflict,30);
@@ -70,7 +70,9 @@ public partial class PanelView
         {
             var word=info.Map[pc];
             var site=word.At;
-            Text(43,708,$"L{site.Line}:{site.Column}   →   PC {pc:X2}   ·   {word.Role}   ·   {info.Profile}",15,Teal,true);
+            string location=$"L{site.Line}:{site.Column}   →   PC {pc:X2}   ·   {word.Role}   ·   {info.Profile}";
+            if(location.Length>42)location=location.Replace("   "," ");
+            Text(43,708,location,15,Teal,true);
         }
         else Text(43,708,"Active ROM has no Byte mapping here",15,Amber);
         if(info!=null && count>0)
@@ -96,7 +98,10 @@ public partial class PanelView
         {
             bool pass=check.Matched==true;
             Text(43,839,pass?"MATCH   /   FROM RESET":"CHECK   /   "+check.Difference,14,pass?Teal:Amber,true);
-            Text(43,861,$"Writes   source {check.Expected?.Transcript.Length}   CPU {check.Actual?.Transcript.Length}    ·    {check.Retired} ops",14,Muted,true);
+            if(check.Build.Error is {} error)
+                LabelText(43,861,406,$"Line {error.Line}   {error.Detail}",14,Amber);
+            else
+                Text(43,861,$"Writes   source {check.Expected?.Transcript.Length}   CPU {check.Actual?.Transcript.Length}    ·    {check.Retired} ops",14,Muted,true);
         }
         else
         {

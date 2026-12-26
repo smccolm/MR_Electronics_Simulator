@@ -2,6 +2,8 @@
 
 [Return to the milestones](../ROADMAP.md#after-m9) · [Monitor exercise](computer.md#monitor) · [Target](bench8-isa.md)
 
+**RAM agreement with [Byte 1.0](compiler.md).** On Bench-8/1, the compiler owns 00–BF for named bytes and C0–DF for scratch use. E0–FF stays unused by generated code for a possible monitor. This is a provisional reservation. There are no resident services or reserved ROM entry points yet. A combined image will need a smaller code budget and a versioned service contract. Handwritten assembly can still use all 256 bytes.
+
 **Current baseline.** The monitor is ordinary guest code. It accepts commands, reads and writes RAM through X, drives the output latch and waits on the keyboard. It occupies the ROM as a standalone program. The [subroutine fixture](m9-results.md) exercises a single return address.
 
 The current machine has one LINK register and a read-only instruction space. A second CALL discards the first return address. A blocking IN cannot poll other devices. RAM contains data only. These constraints favor a small single-task service library linked with the application.

@@ -17,12 +17,13 @@ public partial class PanelView
     private int cpuBit=4,cpuOutput=4,cpuSlot=1,cpuRam,cpuOffset,cpuGate=-1;
     private string cpuTab="Source",cpuDraft="";
     private bool cpuPainting,cpuConflict;
-    private bool ByteMode=>cpuPage.Language=="byte";
+    private string draftLanguage="asm",draftProfile="learn";
+    private bool ByteMode=>draftLanguage=="byte";
     private Cpu.ByteCheck? byteCheck;
     private int valuePage;
     private bool watchValues=true;
     private string[] assemblyLines=[];
-    private bool CpuDirty=>cpuDraft!=cpuPage.Source;
+    private bool CpuDirty=>cpuDraft!=cpuPage.Source || draftLanguage!=cpuPage.Language || draftProfile!=cpuPage.Profile;
     private Cpu.RunState RunCpu=>cpuPage.Live;
     private Cpu.Blueprint CpuBoard=>RunCpu.Board;
     private const int WaveLeft=616,WaveLength=769;
@@ -69,7 +70,7 @@ public partial class PanelView
     {
         if(ComputerOpen)
         {
-            if(CpuDirty && (cpuConflict || !CpuSend(new Cpu.Command("save",Source:cpuDraft))))
+            if(CpuDirty && (cpuConflict || !CpuSend(new Cpu.Command("save",Source:cpuDraft,Language:draftLanguage,Profile:draftProfile))))
             {if(cpuConflict)CpuNote="Choose Save or Reload to resolve the draft.";return;}
             CpuEditor.ReleaseFocus();CpuEditor.Hide();ComputerOpen=false;QueueRedraw();return;
         }
@@ -92,7 +93,8 @@ public partial class PanelView
             CpuEditor.Visible=cpuTab=="Source" || active || assembly;
             CpuEditor.Size=new(332,ByteMode && !assembly?151:298);
             CpuEditor.Editable=!active && !assembly;
-            CpuEditor.SyntaxHighlighter=byteText?cpuByteSyntax:cpuAssemblySyntax;
+            var syntax=byteText?cpuByteSyntax:cpuAssemblySyntax;
+            if(CpuEditor.SyntaxHighlighter!=syntax)CpuEditor.SyntaxHighlighter=syntax;
             string text=assembly?CpuBoard.Program.Source:active?CpuBoard.SourceText():cpuDraft;
             if(CpuEditor.Text!=text)
             {
@@ -138,17 +140,20 @@ public partial class PanelView
     {
         if(!ComputerOpen || !force && cpuRevision==State.Revision)return;
         var next=Design.Computer??Cpu.Computer.New(Design);
-        if(next.Source!=cpuPage.Source || next.Language!=cpuPage.Language || next.Profile!=cpuPage.Profile)
+        if(force || next.Source!=cpuPage.Source || next.Language!=cpuPage.Language || next.Profile!=cpuPage.Profile)
         {
-            if(!force && CpuDirty && (cpuDraft!=next.Source || next.Language!=cpuPage.Language))
+            if(!force && CpuDirty && (cpuDraft!=next.Source || next.Language!=draftLanguage || next.Profile!=draftProfile))
             {
                 CpuNote="Source changed remotely. Choose Save to keep your draft or Reload to accept the saved source.";
                 cpuConflict=true;
             }
-            else{cpuDraft=next.Source;cpuConflict=false;}
+            else
+            {
+                if(next.Language!=draftLanguage){cpuTab="Source";watchValues=true;}
+                cpuDraft=next.Source;draftLanguage=next.Language;draftProfile=next.Profile;cpuConflict=false;
+            }
         }
-        if(force){cpuDraft=next.Source;cpuConflict=false;}
-        if(next.Language!=cpuPage.Language){cpuTab="Source";watchValues=true;}
+        if(cpuConflict)cpuTab="Source";
         cpuPage=next;cpuRevision=State.Revision;
         assemblyLines=CpuBoard.Program.Source.Split('\n');
         valuePage=Math.Min(valuePage,Math.Max(0,((CpuBoard.Compiled?.Variables.Count??0)-1)/4));
@@ -188,10 +193,10 @@ public partial class PanelView
         }
         if(id.StartsWith("edge/")){CpuSend(new Cpu.Command("cursor",Edge:int.Parse(id[5..])));return;}
         if(id=="saveCpu" && cpuTab is "ASM" or "Active")return;
-        if(id=="saveCpu"){CpuSend(new Cpu.Command("save",Source:cpuDraft));return;}
+        if(id=="saveCpu"){CpuSend(new Cpu.Command("save",Source:cpuDraft,Language:draftLanguage,Profile:draftProfile));return;}
         if(id=="reloadCpu")
         {
-            cpuConflict=false;cpuTab="Source";cpuDraft=cpuPage.Source;ShowCpuSource();return;
+            cpuTab="Source";SyncComputer(true);return;
         }
         if(cpuConflict){CpuNote="Save or reload to resolve the draft.";return;}
         if(id=="valuePage"){watchValues=!watchValues;return;}

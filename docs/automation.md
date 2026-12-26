@@ -6,7 +6,7 @@
 
 Every tool needs a reliable programmatic path for control and observation. An assistant must be able to diagnose an incorrect build without reading values from screenshots. The same operation also has to work when a learner uses the interface without an assistant.
 
-**Implemented through M9.** The [project commands](projects.md), [drawing API](drawing.md#automation), [assembly API](assembly.md#automation), [instrument API](instruments.md#automation), [logic API](logic.md#automation), [PCB API](pcb.md#automation), [library API](library.md#automation), [firmware API](firmware.md#automation) and [computer API](computer.md#automation) cover JSON, CLI and twenty standard I/O MCP tools. Both attach to the open Godot inspector over a current-user named pipe or acquire an exclusive file lease for a standalone command. The adapter uses the official C# SDK. The [legacy CLI](getting-started.md#use-without-a-window) still runs independent solver checks.
+**Implemented through the Byte compiler.** The [project commands](projects.md), [drawing API](drawing.md#automation), [assembly API](assembly.md#automation), [instrument API](instruments.md#automation), [logic API](logic.md#automation), [PCB API](pcb.md#automation), [library API](library.md#automation), [firmware API](firmware.md#automation) and [computer API](computer.md#automation) cover JSON, CLI and twenty standard I/O MCP tools. Both attach to the open Godot inspector over a current-user named pipe or acquire an exclusive file lease for a standalone command. The adapter uses the official C# SDK. The [legacy CLI](getting-started.md#use-without-a-window) still runs independent solver checks.
 
 The table and repair example below are a proposed extended vocabulary. Use the project and drawing guides for runnable examples. Previews submit the same edits again against the original revision when approved.
 
@@ -23,6 +23,7 @@ The table and repair example below are a proposed extended vocabulary. Use the p
 | Bench | `supply.configure`, `generator.configure`, `meter.measure`, `scope.capture`, `spectrum.analyse` | Units, terminal pairs, time range, raw sample references and measurement settings |
 | Logic | `logic.truth_table`, `logic.drive`, `logic.capture`, `logic.state_table` | Inputs, outputs, unknowns, timestamps and event history |
 | Diagnosis | `diagnostics.compare_connectivity`, `diagnostics.check_ratings`, `fault.inject`, `run.compare` | Violations, affected entities, assumptions, alternative explanations and evidence |
+| Byte | [`computer_lab`](compiler.md#automation) with `compile`, `check` and a preview or apply batch with `seek` | Diagnostics, assembly, word-to-source map, evaluator and device transcripts, selected clock edge and logic probes |
 | Computer | [`computer_lab`](computer.md#automation) with `clock`, `cycle`, `step`, `wire`, `keys`, `compare` and `fast` | Hardware and ROM identity, full register state, RAM, display, latch, adder gates and first mismatch |
 | Programming | [`firmware_lab`](firmware.md#automation) with `build`, `break`, `step`, `run`, `cursor` and `inspect` | Binary identity, build log, CPU state, simulated time and pin events |
 | Collaboration | `change.preview`, `change.apply`, `history.undo`, `history.redo`, `project.fork` | Diff, base revision, accepted operations, reversible transaction and conflict information |

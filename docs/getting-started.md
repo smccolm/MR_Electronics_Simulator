@@ -2,6 +2,16 @@
 
 On a fresh 3D bench choose **Start Lab A → Apply all → Run build**. Press **Tab** to see the drawing. Press **F5** in either workspace to measure that target. A project with only a drawing opens in the schematic editor. A populated assembly opens on the board. See the [assembly exercise](assembly.md) or [drawing exercise](drawing.md).
 
+## Follow a Byte program
+
+Press **F12**, choose **Byte** beside the logo and press **F5**. Select the plus sign in Carry and press **F1**. The [compiler exercise](compiler.md) explains how to follow the sum through the adder, watch variables and run an independent check. To open all three saved Byte programs from the extracted directory, run
+
+~~~powershell
+.\MRLab.exe -- --lab-file "$PWD\examples\Byte.mrlab"
+~~~
+
+Press **F12**. The computer has already halted and the cursor is on the addition. Use **Slot** and **Recall** for Counter or Echo. The [headless exercise](compiler.md#automation) uses `examples\Byte.ps1`.
+
 ## Build a computer
 
 Press **F12** on the bench or drawing. **F6** steps a Bench-8 instruction, **F3** finishes a clock cycle and **F2** advances one edge. Follow the [Carry exercise, RAM monitor and Landing](computer.md). The Windows example has all three stored as computer blueprints. From the extracted directory run
@@ -36,11 +46,11 @@ Choose **Rack** or press **F7** from the schematic or 3D bench. On a blank proje
 
 Download **MRLab-windows-x64** from a successful [Workshop run](https://github.com/smccolm/MR_Electronics_Simulator/actions/workflows/bench.yml) while its artifacts are available. Extract the entire archive and keep the executable, PCK and data directory together. Launch `MRLab.exe`. This is an unsigned prototype. Godot Editor is unnecessary for the packaged application.
 
-ngspice is optional. For the independent simulation check, install a console build of [ngspice](https://ngspice.sourceforge.io/download.html) and ensure `ngspice` is on PATH before starting the app. If absent, the built-in linear solver still works. The package includes a local `START-HERE.txt`, a `guides` folder, three editable projects, `examples/divider.cir` for the F10 import exercise and `examples/Blink.ps1` for a headless firmware trace.
+ngspice is optional. For the independent simulation check, install a console build of [ngspice](https://ngspice.sourceforge.io/download.html) and ensure `ngspice` is on PATH before starting the app. If absent, the built-in linear solver still works. The package includes a local `START-HERE.txt`, a `guides` folder, four editable projects, `examples/divider.cir` for the F10 import exercise and `examples/Blink.ps1` for a headless firmware trace.
 
 ## Project files
 
-A normal launch opens or creates `user://LabA.mrlab` in Godot's application data directory. On Windows the default is `%APPDATA%\Godot\app_userdata\MR Electronics Simulator\LabA.mrlab`. Accepted edits save automatically and preserve undo across launches. Firmware and computer source text stays in a draft until **Save source**, **Build** or **Return**. Save before quitting. Projects written by this build use schema 9. Keep a copy before upgrading if you need to reopen a file with an older release. To open another existing file, use `MRLab.exe -- --lab-file "C:\Labs\first.mrlab"`. An explicit missing file is an error. Add `--draw` or `--bench` after the separator to choose a starting workspace. To experiment without saving, launch with `-- --fault` and press J to reconnect the jumper.
+A normal launch opens or creates `user://LabA.mrlab` in Godot's application data directory. On Windows the default is `%APPDATA%\Godot\app_userdata\MR Electronics Simulator\LabA.mrlab`. Accepted edits save automatically and preserve undo across launches. Firmware and computer source text stays in a draft until **Save source**, **Build** or **Return**. Save before quitting. Projects written by this build use schema 10. Keep a copy before upgrading if you need to reopen a file with an older release. To open another existing file, use `MRLab.exe -- --lab-file "C:\Labs\first.mrlab"`. An explicit missing file is an error. Add `--draw` or `--bench` after the separator to choose a starting workspace. To experiment without saving, launch with `-- --fault` and press J to reconnect the jumper.
 
 The package includes the CLI and MCP adapter in `tools`. See the [project walkthrough](projects.md) for creating projects, sharing a session with an assistant, searching and recovery.
 

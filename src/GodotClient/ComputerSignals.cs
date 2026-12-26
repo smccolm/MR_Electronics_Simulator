@@ -96,7 +96,8 @@ public partial class PanelView
         {
             Text(428,479,"Waiting for keyboard input",17,Teal);
             Text(428,508,$"RAM[{r.X:X2}] = {at.Ram[r.X]:X2}     OUT = {r.Leds:X2}     Screen position {r.Pen}",15,Ink,true);
-            string prompt=CpuBoard.Program.Source==Cpu.Programs.Get("Monitor")?
+            string prompt=ByteMode?"Click a key to resume. LF sends a newline and finishes Echo.":
+                CpuBoard.Program.Source==Cpu.Programs.Get("Monitor")?
                 (r.Pc==18?"Write pending. The next key becomes a byte in RAM.":"Type W followed by a character to write. P reads it back."):
                 CpuBoard.Program.Source==Cpu.Programs.Get("Landing")?"Move the lamp to bit 4. A moves left and D moves right.":
                 "A key completes IN 1 and resumes the program.";
@@ -185,7 +186,7 @@ public partial class PanelView
         float cursor=X(RunCpu.Cursor);
         Line(cursor,693,cursor,844,Amber,2);Dot(cursor,693,4,Amber);
         string hint=ByteMode?"F1   Follow source     ·     F4   Build     ·     Ctrl S   Save draft     ·     Click a trace edge to inspect its values.":
-                        CpuBoard.Program.Source==Cpu.Programs.Get("Monitor")?"W + key writes RAM[X]    ·    P reads    ·    < > move X    ·    C clears the display":
+            CpuBoard.Program.Source==Cpu.Programs.Get("Monitor")?"W + key writes RAM[X]    ·    P reads    ·    < > move X    ·    C clears the display":
             CpuBoard.Program.Source==Cpu.Programs.Get("Landing")?"Land on LED 4    ·    A left, D right, R restart    ·    + docked, − missed":
             "Click an edge to inspect it. Select a bit for the adder probe and a lamp for the output trace.";
         LabelText(502,866,892,CpuNote!=""?CpuNote:hint,14,CpuNote!=""?Amber:Muted);

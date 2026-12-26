@@ -18,6 +18,7 @@
 | [M7](#m7) | Search, import, adapt and validate a large circuit collection | M1, M4, M5, M6 for board round trips |
 | [M8](#m8) | Write and debug firmware against simulated hardware | M4, M5, M7 for distribution |
 | [M9](#m9) | Build a computer, run a program and explain its execution | M5, M7, M8 |
+| [C1–C3](docs/roadmap-compiler.md) | Compile Byte, trace source to the circuit and compare emission strategies | M9 |
 
 The milestone numbers give the preferred order. The original Lab A preview remains available with `--legacy`. M1 introduced project history, subcircuits and assistant control. M2 added schematic editing and the first scope. M3 links the drawing to an editable assembly. Library scale, advanced instruments and processor support build on these foundations.
 
@@ -172,11 +173,11 @@ Bench-8 is a configurable eight-bit teaching computer with reusable adder cells,
 <a id="after-m9"></a>
 ## After M9 · Separate investigations
 
-These are scoped follow-ups. The M9 evidence includes code generation experiments, a working monitor and a first playable assembly program.
+The [Byte compiler](docs/compiler.md) now runs inside the M9 workshop. [Measurements and limits](docs/compiler-results.md) cover all three compiler milestones. The monitor and game tracks remain separate follow-ups.
 
-| Track | First milestone | Evidence for accepting it |
+| Track | Milestone | Acceptance evidence |
 | --- | --- | --- |
-| [Byte compiler](docs/roadmap-compiler.md) | Compile an expression with traceable source spans | Match the evaluator on both hardware designs and identify every emitted word |
+| [Byte compiler](docs/roadmap-compiler.md) | C1–C3 complete | [F1 source trace, evaluator across both adders, loops, saved projects and profile comparison](docs/compiler-results.md) |
 | [System software](docs/roadmap-system.md) | Define a resident monitor ABI and a safe program return | Inspect RAM, run a client, recover the prompt and replay deterministically |
 | [Landing](docs/roadmap-game.md) | Build a keyboard-driven route puzzle inside the machine | A saved input transcript solves the same level with matching screen and LED transitions |
 

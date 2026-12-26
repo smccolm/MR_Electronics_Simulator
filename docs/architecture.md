@@ -2,6 +2,12 @@
 
 [Overview](../README.md) · [Technical evidence](research.md) · [Automation contracts](automation.md) · [Verification](verification.md)
 
+## Byte compiler
+
+The [compiler](https://github.com/smccolm/MR_Electronics_Simulator/tree/main/src/Core/Bench8/Compiler) is a bounded in-process transformation in Core. A hand-written scanner and recursive descent parser keep original token spans and check definite assignment. Learn emits assembly directly. Compact lowers expressions to a postfix list and folds pure literal subtrees. Both preserve key order, reserve scratch bytes for live operands, generate symbolic branches and use the existing assembler. Only the virtual machine executes the resulting words.
+
+The compiler records a primary source location and related locations per ROM address. Assembly line numbers remain available independently. A source seek resolves an address, replays to the next matching retirement or stop and preserves a later live edge when selecting history. A separate statement evaluator supplies a second check above M9's per-instruction comparison. It shares the parser and evaluates the original tree independently of code generation. See [measured tradeoffs](compiler-results.md) and [project compatibility](projects.md).
+
 ## Computer implementation in M9
 
 [Bench-8](computer.md) lives in [Core](https://github.com/smccolm/MR_Electronics_Simulator/tree/main/src/Core/Bench8). A hardware revision pins a flattened M5 adder, its eight settled rows and the open carry links. The machine uses eight copies of the cell. Two four-bit register banks supply the output mux and flip-flop paths. The other registers, ROM, control and devices use register transfers. The [specification](bench8-isa.md) maps every visible signal to a clock phase.
