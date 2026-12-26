@@ -10,6 +10,23 @@ public record FirmwareRequest(string Operation="inspect",Guid? ProjectId=null,lo
 
 public static class FirmwareTools
 {
+    // A file from another author may be unreadable by the current compiler.
+    // Never start a Session, instantiate the assembler or execute journal entries here.
+    private static (bool Ok,string Json) Review(string path,FirmwareRequest q)
+    {
+        if(q.Commands!=null || q.Revision!=null)throw new DomainError("SAVED_FILE_ONLY");
+        if(!path.EndsWith(".mrlab",StringComparison.OrdinalIgnoreCase))throw new DomainError("PROJECT_EXTENSION");
+        var project=ProjectFile.Read(path);
+        if(q.ProjectId.HasValue && q.ProjectId!=project.ProjectId)throw new DomainError("PROJECT_CONFLICT");
+        var image=project.ActiveImage;
+        var last=(project.Events??[]).SelectMany(e=>e?.Edits??[])
+            .LastOrDefault(e=>e?.Kind==Change.Firmware && e.Program?.Files!=null)?.Program?.Files;
+        object? Source(Fw.SourceFiles? files)=>files==null?null:new{files.Main,files.Io,files.Profile};
+        var result=new{verified=false,declaredHash=image?.Hash,declaredTool=image?.Tool,
+            savedSource=Source(image?.Source),lastSubmitted=Source(last)};
+        return(true,Wire.Encode(new{ok=true,project.ProjectId,result}));
+    }
+
     public static (bool Ok,string Json) Execute(string path,string json)
     {
         try
@@ -18,6 +35,7 @@ public static class FirmwareTools
             var q=Wire.Decode<FirmwareRequest>(json);
             if(q.Address<0x80000000 || q.Length is <1 or >256 || q.Address-0x80000000>16384-q.Length)
                 throw new DomainError("MEMORY_RANGE");
+            if(q.Operation=="review")return Review(path,q);
             Request request;
             switch(q.Operation)
             {

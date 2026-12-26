@@ -24,7 +24,7 @@ jobs:
           sudo apt-get install -y --no-install-recommends clang-18 lld-18 verilator binutils-riscv64-unknown-elf
           bash scripts/build-assembler.sh "$RUNNER_TEMP/assembler.wasm"
           cmp workers/Firmware/assembler.wasm "$RUNNER_TEMP/assembler.wasm"
-          echo "455bb3ae35bc4ae70fc0aa40b704c6cdb60ee7348c3edf24ed6fa84c0232f48b  workers/Firmware/assembler.wasm" | sha256sum -c -
+          echo "a78203fb4310e6dee418057e1cf3febdb4d634fad1e78f1faf3b7da48edb71ec  workers/Firmware/assembler.wasm" | sha256sum -c -
       - name: Prepare the independent Renode FE310 model
         run: |
           curl -fsSL --retry 3 'https://github.com/renode/renode/releases/download/v1.17.1/renode-1.17.1.linux-portable.tar.gz' -o "$RUNNER_TEMP/renode.tgz"
@@ -41,13 +41,6 @@ jobs:
           verilator --version
           riscv64-unknown-elf-as --version
           python3 -u tests/firmware.py
-      - name: Generate candidate with exact token columns
-        run: |
-          sed -i 's/pos,line,begin,pass/pos,line,begin,pass,tokenStart/;s/output.column=pos-begin+1-(U)size/output.column=(size?tokenStart:pos)-begin+1/;s/space();size=0;/space();tokenStart=pos;size=0;/' workers/Firmware/assembler.c
-          bash scripts/build-assembler.sh "$RUNNER_TEMP/candidate.wasm"
-          echo ASM-CANDIDATE
-          base64 -w 120 "$RUNNER_TEMP/candidate.wasm"
-          echo END-CANDIDATE
   board:
     name: Compare the PCB with KiCad
     runs-on: ubuntu-24.04

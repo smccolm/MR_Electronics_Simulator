@@ -532,6 +532,9 @@ quit
         assert failed["page"]["failed"]["error"]["at"]["line"]==2
         assert failed["page"]["activeHash"]==boot["result"]["page"]["activeHash"]
         assert failed["capture"]["current"]["tick"]==5
+        raw=firmware(operation="review",projectId=pid)["result"]
+        assert raw["verified"] is False and raw["declaredHash"]==failed["page"]["activeHash"]
+        assert "notAnOp" in raw["lastSubmitted"]["main"] and "blink:" in raw["savedSource"]["main"]
         replay=firmware(revision=start+1)["result"]
         assert replay==boot["result"]
         print("FIRMWARE_CLI_MCP_OK",pin,flush=True)
@@ -547,6 +550,14 @@ quit
         trace=json.loads(subprocess.check_output([*cli,"firmware",firmware_file,"{}"],text=True,timeout=20))["result"]
         assert trace["capture"]["current"]["serial"]=="A"
         assert trace["page"]["activeHash"]==restored["activeHash"]
+        unverified=folder/"Unverified.mrlab"
+        altered=json.loads(firmware_file.read_text(encoding="utf-8-sig"))
+        altered["activeImage"]["hash"]="unverified"
+        unverified.write_text(json.dumps(altered),encoding="utf-8")
+        report=json.loads(subprocess.check_output([*cli,"firmware",unverified,'{"operation":"review"}'],text=True,timeout=20))
+        assert report["result"]["declaredHash"]=="unverified" and report["result"]["verified"] is False
+        assert command("inspect",file=unverified)["code"]=="FIRMWARE_IMAGE_MISMATCH"
+        unverified.unlink()
         print("FIRMWARE_EXPORT_REOPEN_OK",flush=True)
         board_file=folder/"Board view.mrlab"
         board_log=folder/"board.log"

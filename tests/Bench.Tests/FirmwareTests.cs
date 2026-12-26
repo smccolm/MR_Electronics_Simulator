@@ -16,12 +16,14 @@ public sealed class FirmwareTests
             var source=Lessons.Example(name);
             var result=Assembler.Build(source);
             Assert.True(result.Image!=null,result.Error?.ToString());
-            Assert.Equal("455bb3ae35bc4ae70fc0aa40b704c6cdb60ee7348c3edf24ed6fa84c0232f48b",result.Tool.WorkerHash);
+            Assert.Equal("a78203fb4310e6dee418057e1cf3febdb4d634fad1e78f1faf3b7da48edb71ec",result.Tool.WorkerHash);
             Assert.Equal(result.Image.Hash,Assembler.Build(source).Image!.Hash);
             Assert.Equal(result.Image.Code.Length/4,result.Image.Map.Length);
         }
         var bad=Assembler.Build(new("call missing"));
         Assert.Equal("ASM07",bad.Error!.Code);
+        Assert.Equal(new Location("io.s",2,4),Assembler.Build(new("nop","nop\n   badop    x1")).Error!.At);
+        Assert.Equal(new Location("main.s",1,1),Assembler.Build(new("badop lui x5,0x10012")).Error!.At);
         Assert.Equal("io.s",Assembler.Build(new("nop",".include bad")).Error!.At.File);
         Assert.Throws<FirmwareError>(()=>Assembler.Build(new(new string('a',20000))));
     }

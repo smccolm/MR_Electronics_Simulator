@@ -4,6 +4,18 @@ Extract the whole archive into a writable folder. Keep MRLab.exe, the PCK,
 the data directory and tools together. The application is unsigned. The
 built-in RC solver works offline without an editor, SDK or ngspice.
 
+FIRMWARE   /   F11
+
+Press F11 from the bench or drawing. Press F4 to build Blink. Click the
+gutter beside line 6 in main.s. Press F5 to run to the store, then F6 to
+step. GPIO19 goes high at 4 microseconds. The green LED turns off because
+it is active low. Click the trace to inspect earlier register values.
+
+Try Button, Timer or Serial. Click Active source to see the program that
+produced a trace after an edit. Ctrl+S saves source in the project. F11
+returns to the bench. Read guides/firmware.md for the assembly exercises,
+the shared debugger API and the limits of the HiFive1 model.
+
 BLUEPRINT LIBRARY   /   F10
 
 Open Library from the bench or schematic. Place the first loaded divider,

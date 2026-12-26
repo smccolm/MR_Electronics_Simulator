@@ -73,7 +73,7 @@ public partial class Lab
                 break;
             case 21:ClickControl("buildFw");break;
             case 22:
-                if(page?.Failed?.Error?.At.Line!=2 || page.ActiveHash!=workingImage || page.Control.Tick!=128)
+                if(page?.Failed?.Error?.At!=new Fw.Location("main.s",2,1) || page.ActiveHash!=workingImage || page.Control.Tick!=128)
                     throw new Exception("Lost previous image");
                 FirmwareImage("diagnostics");ClickControl("activeSource");break;
             case 23:

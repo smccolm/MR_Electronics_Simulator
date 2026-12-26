@@ -6,7 +6,7 @@ enum { MAX_WORDS=1024, MAX_NAMES=192, MAX_SOURCE=16384, WIDTH=48 };
 static char source[MAX_SOURCE+1];
 static struct { U error,line,column,count,words[MAX_WORDS],rows[MAX_WORDS]; } output;
 static char names[MAX_NAMES][WIDTH];
-static U labels[MAX_NAMES],nameCount,pos,line,begin,pass;
+static U labels[MAX_NAMES],nameCount,pos,line,begin,pass,tokenStart;
 static char token[WIDTH];
 static int size;
 static const U base=0x20010000;
@@ -18,7 +18,7 @@ static void fail(U code){
     if(!output.error){
         output.error=code;
         output.line=line;
-        output.column=pos-begin+1-(U)size;
+        output.column=(size?tokenStart:pos)-begin+1;
     }
 }
 static int alpha(char c){return (c>='a'&&c<='z')||(c>='A'&&c<='Z')||c=='_';}
@@ -38,7 +38,7 @@ static int accept(char c){
 }
 static void expect(char c){if(!accept(c)){size=0;fail(1);}}
 static void scan(void){
-    space();size=0;
+    space();tokenStart=pos;size=0;
     while(alpha(source[pos])||digit(source[pos])||source[pos]=='.'){
         if(size>=WIDTH-1){fail(2);break;}
         token[size++]=source[pos++];
