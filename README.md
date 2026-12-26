@@ -2,7 +2,17 @@
 
 **A virtual electronics workshop for learning by building.** Draw a circuit, assemble it on a breadboard, probe it, find a fault and save the working design as a reusable blueprint. The long-term goal is to build a computer from those blueprints, then write and debug software on it.
 
-## M7 · Build a blueprint library
+## M8 · Trace a line of code to a pin
+
+Press **F11** on the bench or drawing. Build **Blink** with **F4**, click the breakpoint gutter beside line 6, press **F5**, then **F6**. The store drives GPIO19 high at **4 µs**. The green LED goes dark. Can you find the instruction that turns it on again?
+
+[Windows build](docs/getting-started.md) · [Firmware lab](docs/firmware.md) · [CLI and MCP](docs/firmware.md#automation) · [Supported instructions and evidence](docs/m8-results.md)
+
+![Godot showing the store on line 6 with the matching GPIO19 edge and virtual LED](docs/figures/firmware.jpg)
+
+Write RV32 assembly for the virtual HiFive1 Rev B, connect a logic module, single-step a timer interrupt or loop a byte back through UART0. Inspect the pin capture at any completed instruction. The editor, assembler and debugger work offline.
+
+## Build a blueprint library
 
 Press **F10** from the bench or drawing. Place both versions of **Loaded divider** on the same sheet. Select **X1** to see what changing R1 from 1 kΩ to 1.5 kΩ would do to the output. Upgrade that block, then undo. Fork the circuit to try your own value.
 
@@ -93,6 +103,7 @@ The reward is a circuit you understand and can reuse. All tools are available fr
 | [Editors and workshop](docs/workspaces.md) | How do drawing, assembly, placement, layers, cameras and probes interact? |
 | [Architecture and engine decision](docs/architecture.md) | Why Godot and C#, where does authoritative state live and what can run without a window? |
 | [Working project commands](docs/projects.md) | How do I connect an assistant, preview edits, save a blueprint and recover a file? |
+| [Firmware lab](docs/firmware.md) | How do I build, step, inspect registers and memory and explain a pin change? |
 | [Blueprint library](docs/library.md) | How do I turn a drawing into a reusable block, inspect sources and pin a version? |
 | [Library design](docs/blueprints.md) | How do we save, find, adapt and safely upgrade thousands of reusable circuits? |
 | [AI and automation](docs/automation.md) | How can a human and an assistant edit the same bench without losing work? |
@@ -108,7 +119,7 @@ The reward is a circuit you understand and can reuse. All tools are available fr
 
 The first end-to-end demonstration is a **loaded resistor–capacitor circuit with a misplaced jumper**. It exercises schematic drafting, a 3D breadboard, analog simulation, a two-channel scope, AI-assisted diagnosis, undo and blueprint replay. It is deliberately small enough to check by hand. The four-gate XOR now maps its logical nets to chip pins. PCB studio connects the same signals to three land patterns and two- or four-layer boards.
 
-See [M0](docs/m0-results.md), [M1](docs/m1-results.md), [M2](docs/m2-results.md), [M3](docs/m3-results.md), [M4](docs/m4-results.md), [M5](docs/m5-results.md), [M6](docs/m6-results.md) and [M7](docs/m7-results.md) for completed work. [M8](ROADMAP.md#m8) covers programming and debugging virtual hardware. The roadmap defines delivery order and acceptance tests. It makes no release-date promises. Hardware control, industrial manufacturing validation and arbitrary processor emulation are outside the first release.
+See [M0](docs/m0-results.md), [M1](docs/m1-results.md), [M2](docs/m2-results.md), [M3](docs/m3-results.md), [M4](docs/m4-results.md), [M5](docs/m5-results.md), [M6](docs/m6-results.md), [M7](docs/m7-results.md) and [M8](docs/m8-results.md) for completed work. [M9](ROADMAP.md#m9) covers designing a programmable computer. The roadmap defines delivery order and acceptance tests. It makes no release-date promises. Hardware control, industrial manufacturing validation and arbitrary processor emulation are outside the first release.
 
 ## Reading the plan
 

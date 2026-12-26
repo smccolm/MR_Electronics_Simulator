@@ -13,7 +13,9 @@ it is active low. Click the trace to inspect earlier register values.
 
 Try Button, Timer or Serial. Click Active source to see the program that
 produced a trace after an edit. Ctrl+S saves source in the project. F11
-returns to the bench. Read guides/firmware.md for the assembly exercises,
+returns to the bench. Save before quitting. This version writes schema 8.
+Keep a copy before upgrading files you also use with earlier builds.
+Read guides/firmware.md for the assembly exercises,
 the shared debugger API and the limits of the HiFive1 model.
 
 BLUEPRINT LIBRARY   /   F10

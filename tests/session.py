@@ -261,6 +261,8 @@ with tempfile.TemporaryDirectory() as tmp:
                 for guide in ("START-HERE.txt","examples/divider.cir","guides/drawing.md","guides/assembly.md","guides/figures/assembly.jpg",
                               "guides/instruments.md","guides/m4-results.md","guides/figures/rack.jpg",
                               "guides/logic.md","guides/m5-results.md","guides/figures/logic.jpg",
+                              "guides/firmware.md","guides/m8-results.md","guides/figures/firmware.jpg",
+                              "guides/figures/interrupt.jpg","guides/figures/diagnostics.jpg","LICENSE.wasmtime.txt","examples/Blink.ps1",
                               "guides/library.md","guides/m7-results.md","guides/m7-benchmark.csv","guides/figures/library.jpg",
                               "guides/figures/variants.jpg","guides/figures/review.jpg",
                               "guides/pcb.md","guides/m6-results.md","guides/figures/pcb.jpg",

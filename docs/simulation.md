@@ -70,6 +70,8 @@ Introduce tolerances, leakage, ESR, internal resistance, parasitic elements, the
 
 ## Programming pathway
 
+The [F11 firmware lab](firmware.md) models a HiFive1 Rev B with a bounded RV32 program. Each retired instruction advances the selected teaching clock. The virtual timer uses a separate 32,768 Hz timebase. Input events arrive at instruction boundaries. An enabled timer interrupt redirects the next fetch to the handler. GPIO19 drives the active-low LED and, together with GPIO2, a frozen logic truth table that feeds GPIO3. Waveforms, memory, registers and the terminal share a cursor. The [tested scope](m8-results.md) covers digital levels. There is no analog or breadboard co-simulation for these pins yet.
+
 The application language and the languages used inside simulated machines are independent choices. Design targets around a versioned device interface supporting reset, time advance, I/O, state access, interrupts, memory and optional debug operations.
 
 | Level | Proposed capabilities |
@@ -82,9 +84,9 @@ The application language and the languages used inside simulated machines are in
 
 Provide an integrated Godot code editor with syntax services, file tree, build errors and, where useful, Language Server Protocol integrations. Support source, instruction and hardware breakpoints. Link disassembly, registers, memory, nets, code lines and waveforms through a common run timeline. If a backend exposes only instruction boundaries, show exactly that granularity.
 
-For existing devices, evaluate Renode with a supported board and debugger. Wokwi is an optional external integration with token and service requirements. Select a backend by verified peripheral behavior and automation support. For a processor designed in the workshop, the learner's logic and instruction definition supply the machine.
+For the FE310, Renode checks fixed binaries in CI. Wokwi would require an external service for automated use and does not list this target in the reviewed catalogue. Select a backend by verified peripheral behavior and automation support. For a processor designed in the workshop, the learner's logic and instruction definition supply the machine.
 
-Keep build tools and code execution isolated from authoring. Record binary and source hashes, toolchain version, options and required external libraries. Imported projects must remain inspectable without compiling or executing their contents.
+Keep build tools and code execution isolated from authoring. Record binary and source hashes, toolchain version, options and required external libraries. Use the firmware `review` operation to read an unfamiliar saved source before opening the project. Normal session replay recompiles recorded builds and advances the model.
 
 ## Later physical integration
 

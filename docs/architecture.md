@@ -2,6 +2,14 @@
 
 [Overview](../README.md) · [Technical evidence](research.md) · [Automation contracts](automation.md) · [Verification](verification.md)
 
+## Firmware implementation in M8
+
+Godot CodeEdit, the CLI and MCP send the same [firmware commands](firmware.md#automation) through the project lease and revision checks. A project stores the two source files, build profile, last successful image, diagnostic and debugger history through its journal and active image. The editor keeps a local draft until a save, build or normal return to the bench. A concurrent source edit requires an explicit reload or save. The passive `review` operation reads the saved file without creating a session.
+
+[Workshop.Firmware](https://github.com/smccolm/MR_Electronics_Simulator/tree/main/workers/Firmware) builds only with an embedded import-free WebAssembly assembler. A new metered Wasmtime store handles each source pair. The managed FE310 model executes the resulting little-endian words in bounded simulated memory. Opening a session replays build commands and verifies the saved image. Future compiler upgrades must preserve a compatible replay path or migrate these records explicitly.
+
+Run and inspect replay a prefix from reset with the recorded inputs, logic truth table and profile. A breakpoint pauses before execution. A cursor reads historical state without changing the live PC. Captures map word addresses to source and output changes. The [M8 checks](m8-results.md) compare fixed examples with GNU binutils, Renode and Verilator on hosted runners. These external tools receive no user projects.
+
 ## Library implementation in M7
 
 Godot, CLI and MCP use the Catalogue library. A directory-scoped [collection](library.md) supplies immutable manifests. The derived SQLite FTS5 index holds cards and filter columns. Queries return small pages and the client generates sketches only for visible cards. Content selection and sharing re-read the manifest and its dependency closure. They never execute source text.
@@ -71,7 +79,7 @@ A single local session owns writes for an open project. The client and CLI can h
 | Storage | Versioned JSON manifests, separate binary assets and traces, SQLite FTS5 | Source data survives a complete index rebuild |
 | Automation | Typed .NET operations, local IPC, CLI, official C# MCP SDK | No essential GUI-only editing or diagnostic path |
 | External engineering | KiCad formats and CLI, optional format adapters | Define supported subsets and surface losses explicitly |
-| Programming | Godot CodeEdit, language services, isolated toolchains, later Renode and Verilator | Separate source editing from executing supplied code |
+| Programming | Godot CodeEdit, restricted RV32 assembler, managed FE310 model, Renode and Verilator qualification | Separate source editing from executing supplied code |
 | Verification | xUnit, fixture-driven headless runs, Godot interaction tests and GitHub Actions | Keep fast domain tests independent of GPU or native solver availability |
 
 ## Domain model

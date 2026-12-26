@@ -142,11 +142,15 @@ Delivered for the [F10 library](docs/library.md), CLI and MCP. [Coverage and evi
 <a id="m8"></a>
 ## M8 · Program and debug virtual hardware
 
-- [ ] **8.1** Add project source files, Godot code editing, build profiles, compiler diagnostics and reproducible toolchain records. Run untrusted builds in a restricted worker with explicit resource limits.
-- [ ] **8.2** Choose one documented MCU target after checking emulator coverage. Evaluate Renode first. Define reset, memory, GPIO, serial, timers, interrupts and timing fidelity for that board.
-- [ ] **8.3** Connect firmware pins to simulated signals. Add register and memory inspection, source and instruction breakpoints, stepping, serial output, disassembly and synchronized waveform cursors.
-- [ ] **8.4** Test a blinking output, button input, timer interrupt and serial loopback. Evaluate an optional Wokwi adapter for unsupported devices and a Verilator worker for compatible HDL examples.
-- [ ] **8.5** Publish a capability matrix for instructions, peripherals, timing, unsupported devices and external service requirements.
+[Open the firmware lab](docs/firmware.md) · [Capability matrix and verification](docs/m8-results.md)
+
+The first target is a HiFive1 Rev B teaching model with a defined RV32 assembly subset and ideal instruction timing. The offline worker compiles project source. Renode and Verilator check fixed examples on hosted runners. Wokwi remains an external option for a future board.
+
+- [x] **8.1** Add project source files, Godot code editing, build profiles, compiler diagnostics and reproducible toolchain records. Run untrusted builds in a restricted worker with explicit resource limits.
+- [x] **8.2** Choose one documented MCU target after checking emulator coverage. Evaluate Renode first. Define reset, memory, GPIO, serial, timers, interrupts and timing fidelity for that board.
+- [x] **8.3** Connect firmware pins to simulated signals. Add register and memory inspection, source and instruction breakpoints, stepping, serial output, disassembly and synchronized waveform cursors.
+- [x] **8.4** Test a blinking output, button input, timer interrupt and serial loopback. Evaluate an optional Wokwi adapter for unsupported devices and a Verilator worker for compatible HDL examples.
+- [x] **8.5** Publish a capability matrix for instructions, peripherals, timing, unsupported devices and external service requirements.
 
 **Exit** — Build a program, step an output change and trace the instruction to a pin and captured edge. Reproduce the trace without the GUI. A build failure preserves the previous known-good binary and shows which binary is running.
 
