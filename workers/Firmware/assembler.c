@@ -152,7 +152,7 @@ static void instruction(void){
     static const char *const alu[]={"add","sll","slt","sltu","xor","srl","or","and"};
     for(fun=0;fun<8;fun++){
         int sub=fun==0&&is("sub"),shr=fun==5&&(is("sra")||is("srai"));
-        int literal=is(imm[fun])||is("srai");
+        int literal=is(imm[fun])||(fun==5&&is("srai"));
         if(!literal&&!is(alu[fun])&&!sub&&!shr)continue;
         rd=regno();expect(',');rs=regno();expect(',');
         if(literal && (fun==1||fun==5)){v=number();if(v>31)fail(6);}
