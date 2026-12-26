@@ -6,7 +6,8 @@ built-in RC solver works offline without an editor, SDK or ngspice.
 
 For Start menu and desktop shortcuts, open PowerShell in the extracted
 folder and run .\Install-Shortcuts.ps1. Repeat from the new folder after
-upgrading. Both shortcuts use the MR icon built into MRLab.exe.
+upgrading. This also updates an existing standard taskbar pin so it
+opens the same build. Shortcuts use the MR icon built into MRLab.exe.
 
 BENCH OS   /   F12
 
