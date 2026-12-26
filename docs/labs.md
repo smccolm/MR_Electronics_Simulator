@@ -2,7 +2,7 @@
 
 [Overview](../README.md) · [Roadmap](../ROADMAP.md) · [Verification](verification.md)
 
-The values below are calculated expectations under stated assumptions. Compare [Lab A solver evidence](m0-results.md) or [run the bench](getting-started.md). Labs B and C are future specifications. No physical measurement is claimed.
+The values below are calculated expectations under stated assumptions. Compare [Lab A solver evidence](m0-results.md) or [run the bench](getting-started.md). [Lab B](logic.md) and [Lab C](computer.md) include interactive and headless versions. No physical measurement is claimed.
 
 ## Instrument exercises
 
@@ -110,7 +110,7 @@ The package mapping is sourced. The route, layer choices and exercises are origi
 <a id="programmable-machine"></a>
 ## Lab C · Follow a program into hardware
 
-**Later specification.** Reserve a small eight-bit accumulator, an output latch and a visible indicator as the first custom CPU exercise. The exact instruction encoding remains open. The following is illustrative assembly.
+**Available in F12.** [Open Bench-8](computer.md) and choose Carry. The [word encoding](bench8-isa.md) assigns a byte each to the opcode and operand. The first program is
 
 ~~~text
 LOADI 0x0F

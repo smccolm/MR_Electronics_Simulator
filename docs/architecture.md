@@ -2,6 +2,14 @@
 
 [Overview](../README.md) · [Technical evidence](research.md) · [Automation contracts](automation.md) · [Verification](verification.md)
 
+## Computer implementation in M9
+
+[Bench-8](computer.md) lives in [Core](https://github.com/smccolm/MR_Electronics_Simulator/tree/main/src/Core/Bench8). A hardware revision pins a flattened M5 adder, its eight settled rows and the open carry links. The machine uses eight copies of the cell. Two four-bit register banks supply the output mux and flip-flop paths. The other registers, ROM, control and devices use register transfers. The [specification](bench8-isa.md) maps every visible signal to a clock phase.
+
+The independent interpreter decodes raw words using its own switch, arithmetic, flags, branch and device logic. At retirement the workshop compares every architectural register, all RAM and every display character. A mismatch stops on the first bad transfer. [Verification](m9-results.md) covers the full word space at reset, two hardware designs, interactive programs and deliberate divergence.
+
+A Bench-8 command uses the same project revision, preview and undo paths as firmware. Restoring a slot replays its stored inputs to its recorded edge. Cursor inspection does a separate prefix replay. Saving a project pins the active hardware and program together. The M8 board and Bench-8 can coexist in one project.
+
 ## Firmware implementation in M8
 
 Godot CodeEdit, the CLI and MCP send the same [firmware commands](firmware.md#automation) through the project lease and revision checks. A project stores the two source files, build profile, last successful image, diagnostic and debugger history through its journal and active image. The editor keeps a local draft until a save, build or normal return to the bench. A concurrent source edit requires an explicit reload or save. The passive `review` operation reads the saved file without creating a session.

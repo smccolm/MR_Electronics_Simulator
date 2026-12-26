@@ -26,7 +26,7 @@ cp docs/*.md docs/m7-benchmark.csv "$destination/guides/"
 sed 's#(docs/#(guides/#g' README.md > "$destination/README.md"
 sed 's#(docs/#(guides/#g' ROADMAP.md > "$destination/ROADMAP.md"
 cp -r docs/figures "$destination/guides/"
-cp "$RUNNER_TEMP/workshop-examples/"*.mrlab fixtures/library/divider.cir scripts/Blink.ps1 "$destination/examples/"
+cp "$RUNNER_TEMP/workshop-examples/"*.mrlab fixtures/library/divider.cir scripts/Blink.ps1 scripts/Carry.ps1 "$destination/examples/"
 git rev-parse HEAD > "$destination/REVISION.txt"
 
 for tool in Cli Mcp; do

@@ -92,7 +92,7 @@ jobs:
           echo "GODOT=$engine" >> "$GITHUB_ENV"
       - name: Check the independent RC fixture
         run: |
-          sudo apt-get install -y --no-install-recommends ngspice xvfb xauth imagemagick || { sudo apt-get update -qq && sudo apt-get install -y ngspice xvfb xauth imagemagick; }
+          sudo apt-get install -y --no-install-recommends ngspice xvfb xauth || { sudo apt-get update -qq && sudo apt-get install -y ngspice xvfb xauth; }
           ngspice --version
           ngspice -n -b fixtures/rc/healthy.cir > baseline.log
           cat baseline.log
@@ -178,12 +178,7 @@ jobs:
             timeout 60 xvfb-run -a "$GODOT" --path src/GodotClient --rendering-method gl_compatibility --audio-driver Dummy -- --capture $flags
             test -s "$BENCH_SCREENSHOT"
             if [ "$scene" = computer ]; then
-              for view in computer monitor carry-fault output-latch; do
-                test -s "artifacts/$view.png"
-                echo "THUMB-$view"
-                convert "artifacts/$view.png" -resize 1152x720 -quality 90 jpg:- | base64 -w 140
-                echo "END-$view"
-              done
+              for view in computer monitor carry-fault output-latch; do test -s "artifacts/$view.png"; done
             fi
             if [ "$scene" = firmware ]; then
               for view in firmware interrupt diagnostics; do test -s "artifacts/$view.png"; done
@@ -273,6 +268,14 @@ jobs:
           $example = (Get-Content -LiteralPath examples/Blink.ps1 -Raw).Replace("`r`n", "`n")
           if (!$guide.Contains($example)) { throw 'Blink example and guide disagree' }
           & ./examples/Blink.ps1
+      - name: Trace the carry from gate to lamp in the saved Lab C project
+        working-directory: lab
+        shell: pwsh
+        run: |
+          $guide = (Get-Content -LiteralPath guides/computer.md -Raw).Replace("`r`n", "`n")
+          $example = (Get-Content -LiteralPath examples/Carry.ps1 -Raw).Replace("`r`n", "`n")
+          if (!$guide.Contains($example)) { throw 'Carry example and guide disagree' }
+          & ./examples/Carry.ps1
       - name: Test live project and bundled tools on Windows
         timeout-minutes: 3
         run: python -u source/tests/session.py

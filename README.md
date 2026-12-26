@@ -1,8 +1,18 @@
 # MR Electronics Simulator
 
-**A virtual electronics workshop for learning by building.** Draw a circuit, assemble it on a breadboard, probe it, find a fault and save the working design as a reusable blueprint. The long-term goal is to build a computer from those blueprints, then write and debug software on it.
+**A virtual electronics workshop for learning by building.** Draw a circuit, assemble it on a breadboard, probe it, find a fault and save the working design as a reusable blueprint. Put logic blocks together into an eight-bit computer and trace its software all the way to a light.
 
-## M8 · Trace a line of code to a pin
+## M9 · Build and debug an eight-bit computer
+
+Press **F12** from the bench or drawing. In **Carry**, press **F6** twice. Why did adding one to `0F` change five bits, yet leave all the lamps dark? Select bit 3, follow the carry into bit 4 and step through the output write. Open the C4 wire and run again to see the first instruction that disagrees with the reference machine.
+
+[Windows build](docs/getting-started.md) · [Bench-8 lab](docs/computer.md) · [CLI and MCP](docs/computer.md#automation) · [Instruction set](docs/bench8-isa.md) · [Verification and limits](docs/m9-results.md)
+
+![Bench-8 tracing the addition through a full adder with the output write visible later on the timeline](docs/figures/computer.jpg)
+
+Swap the full adder for one you designed in the logic lab. Store a hardware and software revision together, try the RAM monitor, or play **Landing** on the engine you just inspected. The Windows package includes all three in `examples/Bench-8.mrlab`.
+
+## Trace a line of code to a pin
 
 Press **F11** on the bench or drawing. Build **Blink** with **F4**, click the breakpoint gutter beside line 6, press **F5**, then **F6**. The store drives GPIO19 high at **4 µs**. The green LED goes dark. Can you find the instruction that turns it on again?
 
@@ -103,6 +113,7 @@ The reward is a circuit you understand and can reuse. All tools are available fr
 | [Editors and workshop](docs/workspaces.md) | How do drawing, assembly, placement, layers, cameras and probes interact? |
 | [Architecture and engine decision](docs/architecture.md) | Why Godot and C#, where does authoritative state live and what can run without a window? |
 | [Working project commands](docs/projects.md) | How do I connect an assistant, preview edits, save a blueprint and recover a file? |
+| [Bench-8 computer](docs/computer.md) | What connects an instruction to a control wire, gate and output lamp? |
 | [Firmware lab](docs/firmware.md) | How do I build, step, inspect registers and memory and explain a pin change? |
 | [Blueprint library](docs/library.md) | How do I turn a drawing into a reusable block, inspect sources and pin a version? |
 | [Library design](docs/blueprints.md) | How do we save, find, adapt and safely upgrade thousands of reusable circuits? |
@@ -119,7 +130,7 @@ The reward is a circuit you understand and can reuse. All tools are available fr
 
 The first end-to-end demonstration is a **loaded resistor–capacitor circuit with a misplaced jumper**. It exercises schematic drafting, a 3D breadboard, analog simulation, a two-channel scope, AI-assisted diagnosis, undo and blueprint replay. It is deliberately small enough to check by hand. The four-gate XOR now maps its logical nets to chip pins. PCB studio connects the same signals to three land patterns and two- or four-layer boards.
 
-See [M0](docs/m0-results.md), [M1](docs/m1-results.md), [M2](docs/m2-results.md), [M3](docs/m3-results.md), [M4](docs/m4-results.md), [M5](docs/m5-results.md), [M6](docs/m6-results.md), [M7](docs/m7-results.md) and [M8](docs/m8-results.md) for completed work. [M9](ROADMAP.md#m9) covers designing a programmable computer. The roadmap defines delivery order and acceptance tests. It makes no release-date promises. Hardware control, industrial manufacturing validation and arbitrary processor emulation are outside the first release.
+See [M0](docs/m0-results.md), [M1](docs/m1-results.md), [M2](docs/m2-results.md), [M3](docs/m3-results.md), [M4](docs/m4-results.md), [M5](docs/m5-results.md), [M6](docs/m6-results.md), [M7](docs/m7-results.md), [M8](docs/m8-results.md) and [M9](docs/m9-results.md) for completed work. The [follow-up roadmaps](ROADMAP.md#after-m9) cover compilers, system software and an original game. The roadmap defines delivery order and acceptance tests. It makes no release-date promises. Hardware control, industrial manufacturing validation and arbitrary processor emulation are outside the first release.
 
 ## Reading the plan
 

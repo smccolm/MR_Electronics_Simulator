@@ -79,12 +79,12 @@ The application language and the languages used inside simulated machines are in
 | Lab automation | Repeatable command scripts, sweeps, stimuli, validation and exports without embedding an unrestricted shell in blueprints |
 | Microcontroller | Start with one validated virtual board. Compile firmware, load a binary, attach GPIO, LEDs and sensors, and capture serial traffic |
 | HDL | Use a compatible Verilog/SystemVerilog subset and a Verilator worker. Define supported timing and logic-state semantics. Evaluate VHDL separately |
-| Custom CPU | Define registers, encoding, instructions, addressing modes, buses and memory map. Implement an assembler, disassembler and reference interpreter |
+| Custom CPU | [Bench-8](computer.md) uses an eight-bit datapath, two clock cycles per instruction, a project-defined adder option, keyboard, display and latch. The [reference interpreter](m9-results.md) checks each retirement. |
 | System software | Add monitor, keyboard, screen, storage and interrupts. Later investigate compiler backends, a small operating system, filesystem and an original game |
 
 Provide an integrated Godot code editor with syntax services, file tree, build errors and, where useful, Language Server Protocol integrations. Support source, instruction and hardware breakpoints. Link disassembly, registers, memory, nets, code lines and waveforms through a common run timeline. If a backend exposes only instruction boundaries, show exactly that granularity.
 
-For the FE310, Renode checks fixed binaries in CI. Wokwi would require an external service for automated use and does not list this target in the reviewed catalogue. Select a backend by verified peripheral behavior and automation support. For a processor designed in the workshop, the learner's logic and instruction definition supply the machine.
+For the FE310, Renode checks fixed binaries in CI. Wokwi would require an external service for automated use and does not list this target in the reviewed catalogue. Select a backend by verified peripheral behavior and automation support. In Bench-8 a learner can substitute a three-input, two-output adder from the logic lab. [Clock edges](bench8-isa.md) model synchronous transfers. Physical delays, asynchronous hazards and metastability are outside this model.
 
 Keep build tools and code execution isolated from authoring. Record binary and source hashes, toolchain version, options and required external libraries. Use the firmware `review` operation to read an unfamiliar saved source before opening the project. Normal session replay recompiles recorded builds and advances the model.
 

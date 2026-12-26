@@ -157,13 +157,28 @@ The first target is a HiFive1 Rev B teaching model with a defined RV32 assembly 
 <a id="m9"></a>
 ## M9 · Design a programmable computer
 
-- [ ] **9.1** Specify a teaching CPU with an instruction encoding, register file, ALU, buses, clock, reset, memory map and observable I/O. Start with the [minimal output program](docs/labs.md#programmable-machine).
-- [ ] **9.2** Assemble the processor from reusable logic. Develop a small assembler, disassembler and independent instruction-level reference interpreter. Define how undefined operations are reported.
-- [ ] **9.3** Compare the gate or register-transfer model with the interpreter at instruction boundaries. Support clock, cycle and instruction stepping with an explicit state map.
-- [ ] **9.4** Add ROM, RAM, virtual keyboard and display. Deliver a monitor and a small interactive program. Save firmware and hardware revisions together.
-- [ ] **9.5** Investigate compiler targets, a simple operating system and an original game running on the designed machine. Split each into its own scoped roadmap after validating the CPU.
+[Open Lab C](docs/computer.md) · [Machine specification](docs/bench8-isa.md) · [Test results and gaps](docs/m9-results.md)
+
+Bench-8 is a configurable eight-bit teaching computer with reusable adder cells, a clocked datapath, independent interpreter, assembler, virtual I/O and three project blueprint slots. It can use a learner's own full adder. Fetch, control, memory and the instruction set are fixed by this architecture.
+
+- [x] **9.1** Specify a teaching CPU with an instruction encoding, register file, ALU, buses, clock, reset, memory map and observable I/O. Start with the [minimal output program](docs/labs.md#programmable-machine).
+- [x] **9.2** Assemble the processor from reusable logic. Develop a small assembler, disassembler and independent instruction-level reference interpreter. Define how undefined operations are reported.
+- [x] **9.3** Compare the gate or register-transfer model with the interpreter at instruction boundaries. Support clock, cycle and instruction stepping with an explicit state map.
+- [x] **9.4** Add ROM, RAM, virtual keyboard and display. Deliver a monitor and a small interactive program. Save firmware and hardware revisions together.
+- [x] **9.5** Investigate compiler targets, a simple operating system and an original game running on the designed machine. Split each into its own scoped roadmap after validating the CPU.
 
 **Exit** — A learner can explain a visible output change by following the executing program into a register, control signal and logic gate. A fast model agrees with the detailed reference over a published instruction and program suite. Document gaps in equivalence.
+
+<a id="after-m9"></a>
+## After M9 · Separate investigations
+
+These are scoped follow-ups. The M9 evidence includes code generation experiments, a working monitor and a first playable assembly program.
+
+| Track | First milestone | Evidence for accepting it |
+| --- | --- | --- |
+| [Byte compiler](docs/roadmap-compiler.md) | Compile an expression with traceable source spans | Match the evaluator on both hardware designs and identify every emitted word |
+| [System software](docs/roadmap-system.md) | Define a resident monitor ABI and a safe program return | Inspect RAM, run a client, recover the prompt and replay deterministically |
+| [Landing](docs/roadmap-game.md) | Build a keyboard-driven route puzzle inside the machine | A saved input transcript solves the same level with matching screen and LED transitions |
 
 ## Risks and sequencing choices
 
