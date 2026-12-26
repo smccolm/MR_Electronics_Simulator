@@ -1,0 +1,72 @@
+name: MRLab Windows package preflight
+on:
+  push:
+    branches: [diagnostics/mrlab-windows-d1e95ee]
+permissions:
+  actions: read
+  contents: read
+jobs:
+  windows:
+    name: Windows package, publisher and malware checks
+    runs-on: windows-2025
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Verify original archive and identify shipped components
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python -u diagnostics/inspect.py
+      - name: Check Windows signatures and execution levels
+        run: ./diagnostics/inventory.ps1
+      - name: Scan expanded files on hosted Windows
+        timeout-minutes: 7
+        run: ./diagnostics/defender.ps1
+  scan:
+    name: Linux independent antivirus and package advisories
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Verify original archive and identify shipped components
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 -u diagnostics/inspect.py
+      - name: Compare shipped packages against NuGet advisories
+        id: nuget
+        continue-on-error: true
+        shell: pwsh
+        run: ./diagnostics/nuget.ps1
+      - name: Install distribution antivirus and update signatures
+        timeout-minutes: 5
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -qq --no-install-recommends clamav clamav-freshclam
+          sudo freshclam --stdout --datadir=/var/lib/clamav
+          clamscan --version
+      - name: Scan the extracted package locally on the runner
+        run: |
+          clamscan --recursive --infected --max-filesize=512M --max-scansize=1024M bundle
+      - name: Require advisory scan
+        if: steps.nuget.outcome != 'success'
+        run: exit 1
+  restore:
+    name: Verify release dependency graph
+    runs-on: ubuntu-24.04
+    timeout-minutes: 7
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73
+        with:
+          global-json-file: global.json
+      - name: Audit direct and transitive packages
+        run: |
+          set -eo pipefail
+          dotnet --version
+          dotnet restore Workshop.slnx -p:NuGetAudit=true -p:NuGetAuditMode=all -p:NuGetAuditLevel=low -p:WarningsAsErrors=NU1900%3BNU1905
+          dotnet package list --project Workshop.slnx --include-transitive --vulnerable --no-restore
