@@ -1,7 +1,7 @@
 namespace Workshop.Core.Bench8;
 
 public record Retirement(int Number,int Edge,int Pc,int Word,int A,int X,bool Zero,bool Carry,int Leds,
-    bool WriteLed,int? Store,int? Printed,int? Key);
+    bool WriteLed,bool WriteA,int Carries,int? Store,int? Printed,int? Key);
 public record Transition(int Edge,int Pc,int Line,int Before,int After);
 public record Snapshot(int Edge,int Retired,int Clock,string Phase,int? Ir,Registers Registers,byte[] Ram,
     string Display,Bus? Bus,Probe? Slice,LatchProbe? Latch);
@@ -57,7 +57,7 @@ internal sealed class Clock(Blueprint board,string keys)
                 if(record)
                 {
                     var r=actual.R;
-                    log.Add(new(Count+1,Edge+1,pc,b.Word,r.A,r.X,r.Zero,r.Carry,r.Leds,b.WriteLed,
+                    log.Add(new(Count+1,Edge+1,pc,b.Word,r.A,r.X,r.Zero,r.Carry,r.Leds,b.WriteLed,b.WriteA,b.Adder.Carries,
                         b.WriteRam?b.Address:null,b.WriteDisplay?b.Data:null,b.ReadKey?b.Data:null));
                     if(b.OldLeds!=r.Leds)outputs.Add(new(Edge+1,pc,rom.Lines[pc],b.OldLeds,r.Leds));
                 }

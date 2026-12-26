@@ -105,15 +105,26 @@ with tempfile.TemporaryDirectory() as tmp:
         visible = command("inspect")
         assert visible["ok"] and visible["revision"] == 1, visible
         assert "firmware_lab" in names
-        def firmware(**request):
+        assert "computer_lab" in names
+        def model(tool_name,**request):
             # Apply the exact same request twice to exercise journal idempotency
             # across the CLI, named pipe and independent stdio process.
-            data=subprocess.run([*cli,"firmware",lab],input=json.dumps(request),text=True,capture_output=True,timeout=25)
-            reply=rpc("tools/call",dict(name="firmware_lab",arguments=dict(request=request)))
+            data=subprocess.run([*cli,tool_name,lab],input=json.dumps(request),text=True,capture_output=True,timeout=25)
+            reply=rpc("tools/call",dict(name=tool_name+"_lab",arguments=dict(request=request)))
             assert data.returncode==0 and not reply.get("isError"),(data.stderr[-800:],data.stdout[:350],str(reply)[:350])
             result=json.loads(reply["content"][0]["text"])
             assert result==json.loads(data.stdout) and result["ok"],str(result)[:500]
             return result
+        def firmware(**request):
+            return model("firmware",**request)
+        def computer(**request):
+            return model("computer",**request)
+        preview=computer(operation="preview",projectId=pid,revision=1,bit=3,commands=[
+            dict(action="example",name="Carry"),dict(action="step",count=2)])
+        sample=preview["result"]["capture"]["current"]
+        assert sample["edge"]==8 and sample["registers"]["a"]==16 and sample["slice"]["cout"]==1
+        assert "computer" not in tool("inspect")["circuit"]
+        print("COMPUTER_LIVE_PREVIEW_OK",flush=True)
         live=firmware(operation="preview",projectId=pid,revision=1,commands=[
             dict(action="build"),dict(action="break",file="main.s",line=6),dict(action="run")])
         assert live["result"]["capture"]["current"]["tick"]==3 and live["result"]["capture"]["stop"]=="BREAKPOINT"
@@ -521,6 +532,23 @@ quit
         assert saved["drawing"]["symbols"]["X1"]["name"]=="Divider@1"
         assert saved["drawing"]["symbols"]["X2"]["name"]=="Divider@2"
         print("LIBRARY_REOPEN_OK",flush=True)
+        start=tool("inspect")["revision"]
+        carry=computer(operation="apply",projectId=pid,revision=start,requestId="cpu-output",commands=[
+            dict(action="example",name="Carry"),dict(action="run"),dict(action="cursor",edge=11),dict(action="store",slot=1)])
+        cap=carry["result"]["capture"]
+        assert cap["cursor"]["bus"]["writeLed"] and cap["cursor"]["latch"]["selected"]==1
+        assert cap["cursor"]["registers"]["leds"]==0 and cap["current"]["registers"]["leds"]==16
+        assert cap["outputs"]==[dict(edge=12,pc=2,line=3,before=0,after=16)]
+        assert computer(operation="compare")["result"]["matched"] is True
+        assert computer(operation="fast")["result"]["registers"]["leds"]==16
+        fault=computer(operation="preview",projectId=pid,revision=start+1,commands=[
+            dict(action="wire",bit=4,enabled=False),dict(action="run")])
+        assert fault["result"]["capture"]["comparison"]["mismatch"]=="A"
+        keys=computer(operation="apply",projectId=pid,revision=start+1,requestId="cpu-keys",commands=[
+            dict(action="example",name="Monitor"),dict(action="keys",text="WA>WB<P"),dict(action="run",count=256)])
+        assert keys["result"]["capture"]["current"]["display"].startswith(">ABA")
+        assert computer(revision=start+1)["result"]==carry["result"]
+        print("COMPUTER_CLI_MCP_OK",cap["outputs"],flush=True)
         start=tool("inspect")["revision"]
         boot=firmware(operation="apply",projectId=pid,revision=start,requestId="fw-start",commands=[
             dict(action="example",name="Blink"),dict(action="build"),

@@ -106,6 +106,8 @@ jobs:
           dotnet test tests/Bench.Tests --no-build
           python3 -u tests/library_spice.py
           dotnet run --configuration Release --project tests/Scale
+      - name: Compare all Bench-8 words and instruction boundaries
+        run: dotnet run --configuration Release --project tests/Machine
       - name: Simulate healthy, faulty and repaired builds
         run: |
           dotnet run --no-build --project src/Cli -- --spice
