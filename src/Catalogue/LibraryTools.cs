@@ -65,6 +65,7 @@ public static class LibraryTools
         {
             case "search":return shelf.Search(q.Filter);
             case "rebuild":return shelf.Reindex();
+            case "preview":return Preview.Draw(Entry());
             case "inspect":return new {manifest=Entry(),report=shelf.Inspect(Entry())};
             case "compare":return Plans.Compare(Entry(),shelf.Get(Manifest.Pinned(q.Other)));
             case "review":return Draft(shelf,circuit,q);

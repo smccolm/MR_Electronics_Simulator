@@ -1,0 +1,6 @@
+* exercise
+.subckt stage IN OUT GND
+R1 IN OUT 1k
+R2 OUT GND 1000
+C1 OUT GND 10u
+.ends stage
