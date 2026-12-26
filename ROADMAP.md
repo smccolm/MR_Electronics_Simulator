@@ -2,7 +2,7 @@
 
 [Project overview](README.md) · [Acceptance suite](docs/verification.md) · [Reference circuits](docs/labs.md)
 
-**Baseline · 25 December 2026.** Godot is decided. The [M6 PCB studio](docs/pcb.md), [M5 logic lab](docs/logic.md), M4 instruments, 3D bench and schematic editor are available in [getting started](docs/getting-started.md). Milestones describe observable outcomes and dependencies. A later phase can have an early experiment, but an experiment alone does not complete that phase. Checked items refer to the scope in [M0 results](docs/m0-results.md), [M1 results](docs/m1-results.md), [M2 results](docs/m2-results.md), [M3 results](docs/m3-results.md) and [M4 results](docs/m4-results.md), with digital checks in [M5 results](docs/m5-results.md) and PCB checks in [M6 results](docs/m6-results.md). Production GPU performance and desktop interaction budgets still need measurement on physical hardware.
+**Baseline · 26 December 2026.** Godot is decided. The [M7 library](docs/library.md), [M6 PCB studio](docs/pcb.md), [M5 logic lab](docs/logic.md), M4 instruments, 3D bench and schematic editor are available in [getting started](docs/getting-started.md). Milestones describe observable outcomes and dependencies. A later phase can have an early experiment, but an experiment alone does not complete that phase. Checked items refer to the scope in [M0 results](docs/m0-results.md), [M1 results](docs/m1-results.md), [M2 results](docs/m2-results.md), [M3 results](docs/m3-results.md) and [M4 results](docs/m4-results.md), with digital checks in [M5 results](docs/m5-results.md), PCB checks in [M6 results](docs/m6-results.md) and import and scale checks in [M7 results](docs/m7-results.md). Production GPU performance and desktop interaction budgets still need measurement on physical hardware.
 
 ## Delivery map
 
@@ -129,11 +129,13 @@ The first electronic load is resistive with a timed step. The tester and DC curv
 <a id="m7"></a>
 ## M7 · Grow the library without losing trust
 
-- [ ] **7.1** Add machine-generated thumbnails, dependency browsing, reference designators, variant comparison, package aliases and search by function, component, tags, truth table and supported electrical ranges.
-- [ ] **7.2** Establish import review for original, third-party and adapted designs. Capture exact sources, authorship, licences, permitted reuse, model hashes and missing data. Keep unresolved material local.
-- [ ] **7.3** Import supported SPICE and KiCad examples, retain originals where permitted, map models and report conversion gaps. Evaluate tscircuit as a further interchange adapter.
-- [ ] **7.4** Add deduplication candidates, explicit forks, pinned upgrades and rollback. Compare behavior before and after upgrades. Support independently reusable bench layouts and experiments.
-- [ ] **7.5** Generate a large synthetic catalogue for cold and warm search, lazy preview generation, corruption recovery and rebuild tests. Publish coverage by import format.
+Delivered for the [F10 library](docs/library.md), CLI and MCP. [Coverage and evidence](docs/m7-results.md) distinguish editable passive blocks, inspection-only boards and the experimental Circuit JSON inventory. The catalogue scale test measures synthetic manifest indexing and queries on a hosted runner.
+
+- [x] **7.1** Add machine-generated thumbnails, dependency browsing, reference designators, variant comparison, package aliases and search by function, component, tags, truth table and supported electrical ranges.
+- [x] **7.2** Establish import review for original, third-party and adapted designs. Capture exact sources, authorship, licences, permitted reuse, model hashes and missing data. Keep unresolved material local.
+- [x] **7.3** Import supported SPICE and KiCad examples, retain originals where permitted, map models and report conversion gaps. Evaluate tscircuit as a further interchange adapter.
+- [x] **7.4** Add deduplication candidates, explicit forks, pinned upgrades and rollback. Compare behavior before and after upgrades. Support independently reusable bench layouts and experiments.
+- [x] **7.5** Generate a large synthetic catalogue for cold and warm search, lazy preview generation, corruption recovery and rebuild tests. Publish coverage by import format.
 
 **Exit** — Search a clean index, place two versions of a component, adapt one, reopen an older design unchanged and regenerate the entire catalogue. A missing dependency, uncertain licence or unsupported model is visible before sharing.
 

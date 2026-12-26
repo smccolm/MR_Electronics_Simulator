@@ -79,6 +79,7 @@ From source after a Debug build, use `dotnet` as the command, followed by the ab
 | `assembly_measure` | Same options, uses the physical clips | `measure --assembly` |
 | `assembly_plan` | Project ID and base revision | `plan` |
 | `assembly_view` | Project ID, base revision and camera | `orient` |
+| `library_lab` | One [library request](library.md#automation) for search, review, reuse, upgrades or sharing checks | `library FILE.mrlab` |
 | `pcb_lab` | One [board request](pcb.md#automation) for inspection, checks, proposals or KiCad data | `pcb FILE.mrlab` |
 | `pcb_view` | projectId, baseRevision, view and optional bookmark A or B | `boardView` |
 | `logic_lab` | One [logic request](logic.md#automation) for catalogue, probes, events, tables or thresholds | `logic FILE.mrlab` |
@@ -135,7 +136,7 @@ Check `circuit.instances` and `comparison.intended`. The two input pins are `X1/
 
 For M4 studies, keep the adjacent `.studies` folder with the `.mrlab` file. Each record carries a project UUID, revision, settings and raw evidence. The independent F5 and F6 traces use `.captures`.
 
-The portable source is one UTF-8 `.mrlab` file. Schema 6 records a project UUID, title, tags, source, camera and accepted operations from Lab A and its initially empty drawing, assembly and logic workspace. Camera changes persist independently of electrical history. Replaying reconstructs every revision and undo boundary. Save a copy to preserve private experiments before sharing. The file includes earlier edits even after undo. Schema 1 held the identity, title and jumper position. Schema 2 held the M1 bench journal. Schema 3 added the M2 drawing. Schema 4 added the assembly. Schema 5 added logic definitions and the active module, stimulus, probe, initial memory and delay model. Schema 6 adds the Lab B layout journal, active PCB view and two camera bookmarks. The views are independent of electrical revisions. All five earlier versions migrate in memory and the next successful write saves schema 6. Keep a copy before upgrading if you need to return to an older build. Future schemas fail closed.
+The portable source is one UTF-8 `.mrlab` file. Schema 7 records a project UUID, title, tags, source, camera and accepted operations from Lab A and its initially empty drawing, assembly and logic workspace. Camera changes persist independently of electrical history. Replaying reconstructs every revision and undo boundary. Save a copy to preserve private experiments before sharing. The file includes earlier edits even after undo. Schema 1 held the identity, title and jumper position. Schema 2 held the M1 bench journal. Schema 3 added the M2 drawing. Schema 4 added the assembly. Schema 5 added logic definitions and the active module, stimulus, probe, initial memory and delay model. Schema 6 adds the Lab B layout journal, active PCB view and two camera bookmarks. The views are independent of electrical revisions. Schema 7 adds self-contained passive block definitions (`install`) and upgrades on the schematic (`repin`). The latter requires an unlocked block, the expected old key, a higher version of the same family and matching named ports. A library proposal can group both operations into a single undo step. All six earlier versions migrate in memory and the next successful write saves schema 7. Keep a copy before upgrading if you need to return to an older build. Future schemas fail closed.
 
 Godot holds an exclusive lease on the adjacent `.lock` file and exposes a same-user named pipe. The lock file may remain on disk after exit. Ownership depends on the open handle. With Godot closed each CLI or MCP request briefly acquires that lease. Use a single canonical path on a local filesystem. External text edits, file aliases, network shares and concurrent sync clients are outside this coordination scheme.
 
@@ -144,5 +145,7 @@ Edits validate against the displayed project and revision. A write flushes a tem
 Use a fresh request ID for each apply, undo or redo. After a lost response or `BUSY`, retry the identical request including its ID. Using that ID for a different payload gives `REQUEST_ID_REUSED`. Replay reads a historical snapshot without moving the head. New edits after undo clear redo, while older revisions remain readable.
 
 ## Search the catalogue
+
+For versioned entries, imports, tags, behavior and packages, use the [F10 library](library.md). The older project file search remains available separately.
 
 Run `Cli.exe index DIRECTORY`, then `Cli.exe search DIRECTORY filter`. The index covers immediate `.mrlab` files and their blueprint versions. Titles, tags and source text are searchable as literal FTS5 phrases. Search returns up to 100 hits. The hidden `.mr-catalogue.sqlite` file is disposable. Rebuild it after edits or restores. The rebuild validates every journal in a temporary database before replacing the old index. Deleting the index never deletes a project.

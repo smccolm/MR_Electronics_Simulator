@@ -231,9 +231,11 @@ with tempfile.TemporaryDirectory() as tmp:
                                          ("Open-load", "Lab A   /   Open load", True)]:
             if packaged:
                 dest = root/"examples"/(filename+".mrlab")
-                for guide in ("START-HERE.txt","guides/drawing.md","guides/assembly.md","guides/figures/assembly.jpg",
+                for guide in ("START-HERE.txt","examples/divider.cir","guides/drawing.md","guides/assembly.md","guides/figures/assembly.jpg",
                               "guides/instruments.md","guides/m4-results.md","guides/figures/rack.jpg",
                               "guides/logic.md","guides/m5-results.md","guides/figures/logic.jpg",
+                              "guides/library.md","guides/m7-results.md","guides/m7-benchmark.csv","guides/figures/library.jpg",
+                              "guides/figures/variants.jpg","guides/figures/review.jpg",
                               "guides/pcb.md","guides/m6-results.md","guides/figures/pcb.jpg",
                               "guides/figures/package.jpg","guides/figures/section.jpg","guides/figures/routes.jpg"):
                     assert (root/guide).stat().st_size > 0

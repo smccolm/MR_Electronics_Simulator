@@ -2,7 +2,17 @@
 
 **A virtual electronics workshop for learning by building.** Draw a circuit, assemble it on a breadboard, probe it, find a fault and save the working design as a reusable blueprint. The long-term goal is to build a computer from those blueprints, then write and debug software on it.
 
-## M6 · Follow a signal through a board
+## M7 · Build a blueprint library
+
+Press **F10** from the bench or drawing. Place both versions of **Loaded divider** on the same sheet. Select **X1** to see what changing R1 from 1 kΩ to 1.5 kΩ would do to the output. Upgrade that block, then undo. Fork the circuit to try your own value.
+
+[Windows build](docs/getting-started.md) · [Library guide](docs/library.md) · [CLI and MCP](docs/library.md#automation) · [Import coverage and performance](docs/m7-results.md)
+
+![Godot library with generated circuit previews, a search bar and a model inspector](docs/figures/library.jpg)
+
+Try `truth:0110` to find the XOR circuit. Follow it into the half adder, then the full adder. Choose **Import → Unsupported parts** to see what prevents sharing a circuit.
+
+## Follow a signal through a board
 
 Press **F9** from the bench, schematic or XOR circuit. Follow **Y** from the fourth NAND gate through U1 pin 11, a plated via and the back trace to TP1. Pull the copper layers apart, flip the board, then inspect the clearance between the signal barrel and both internal planes.
 
@@ -83,7 +93,8 @@ The reward is a circuit you understand and can reuse. All tools are available fr
 | [Editors and workshop](docs/workspaces.md) | How do drawing, assembly, placement, layers, cameras and probes interact? |
 | [Architecture and engine decision](docs/architecture.md) | Why Godot and C#, where does authoritative state live and what can run without a window? |
 | [Working project commands](docs/projects.md) | How do I connect an assistant, preview edits, save a blueprint and recover a file? |
-| [Projects and blueprint library](docs/blueprints.md) | How do we save, find, adapt and safely upgrade thousands of reusable circuits? |
+| [Blueprint library](docs/library.md) | How do I turn a drawing into a reusable block, inspect sources and pin a version? |
+| [Library design](docs/blueprints.md) | How do we save, find, adapt and safely upgrade thousands of reusable circuits? |
 | [AI and automation](docs/automation.md) | How can a human and an assistant edit the same bench without losing work? |
 | [PCB studio](docs/pcb.md) | Which pins connect, what happens inside a via and how does a package change affect placement? |
 | [Logic lab](docs/logic.md) | How do I follow a glitch, step a clock or save and test my own gates? |
@@ -97,7 +108,7 @@ The reward is a circuit you understand and can reuse. All tools are available fr
 
 The first end-to-end demonstration is a **loaded resistor–capacitor circuit with a misplaced jumper**. It exercises schematic drafting, a 3D breadboard, analog simulation, a two-channel scope, AI-assisted diagnosis, undo and blueprint replay. It is deliberately small enough to check by hand. The four-gate XOR now maps its logical nets to chip pins. PCB studio connects the same signals to three land patterns and two- or four-layer boards.
 
-See [M0](docs/m0-results.md), [M1](docs/m1-results.md), [M2](docs/m2-results.md), [M3](docs/m3-results.md), [M4](docs/m4-results.md), [M5](docs/m5-results.md) and [M6](docs/m6-results.md) for completed work. [M7](ROADMAP.md#m7) expands the circuit library and interchange. The roadmap defines delivery order and acceptance tests. It makes no release-date promises. Hardware control, industrial manufacturing validation and arbitrary processor emulation are outside the first release.
+See [M0](docs/m0-results.md), [M1](docs/m1-results.md), [M2](docs/m2-results.md), [M3](docs/m3-results.md), [M4](docs/m4-results.md), [M5](docs/m5-results.md), [M6](docs/m6-results.md) and [M7](docs/m7-results.md) for completed work. [M8](ROADMAP.md#m8) covers programming and debugging virtual hardware. The roadmap defines delivery order and acceptance tests. It makes no release-date promises. Hardware control, industrial manufacturing validation and arbitrary processor emulation are outside the first release.
 
 ## Reading the plan
 

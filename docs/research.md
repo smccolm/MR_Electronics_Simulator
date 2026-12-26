@@ -2,7 +2,14 @@
 
 [Architecture decision](architecture.md) · [Roadmap](../ROADMAP.md) · [Benchmark plan](verification.md#performance)
 
-**Review date · 25 December 2026.** The links below document upstream capabilities and precedents. The initial review preceded implementation. The [first technical results](m0-results.md) document the subsequently tested subset. Stable and latest documentation links can change. Capture the release identifier, matching versioned documentation and test results when a dependency is pinned.
+**Review date · 26 December 2026.** The links below document upstream capabilities and precedents. The initial review preceded implementation. The [first technical results](m0-results.md) document the subsequently tested subset. Stable and latest documentation links can change. Capture the release identifier, matching versioned documentation and test results when a dependency is pinned.
+
+## M7 library review · 26 December 2026
+
+- The [SQLite FTS5 guide](https://www.sqlite.org/fts5.html) covers quoted phrases, prefix terms and column filters. Free text uses quoted prefixes and multiple terms. Electrical range containment and exact output bits use ordinary SQL predicates. The [scale trial](m7-results.md) streams the same projections used by Godot. The older project-title search remains available.
+- The [ngspice documentation](https://ngspice.sourceforge.io/docs.html) distinguishes the release manual from the live draft. The [manual consulted](https://ngspice.sourceforge.io/docs/ngspice-manual.pdf) identified itself as 47+ development documentation. The importer accepts an explicit passive subset and never evaluates an uploaded deck. The reference example exposed a useful distinction between 10 µF and its source spelling. Compare the normalized model separately from the hash of the supplied text.
+- The [KiCad PCB format](https://dev-docs.kicad.org/en/file-formats/sexpr-pcb/) describes the stored layers and footprint data. The board map reuses the M6 comparison reader. Missing rules and models stay visible even when the pin map matches.
+- [Circuit JSON](https://github.com/tscircuit/circuit-json) and the [tsci export guide](https://docs.tscircuit.com/command-line/tsci-export) suggest a data boundary independent of JSX execution. The [table viewer](https://github.com/tscircuit/table-viewer) also shows why counting source records is feasible before mapping layout. The trial recognizes source components, ports and traces. It cannot yet prove alias resolution, complete net membership or equivalent model units. Keep this format in inspection until an exported fixture can be checked against a pinned schema and round-tripped. No JavaScript dependency or generator is required for this trial.
 
 ## M6 PCB review · 25 December 2026
 

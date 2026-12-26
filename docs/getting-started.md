@@ -2,6 +2,10 @@
 
 On a fresh 3D bench choose **Start Lab A → Apply all → Run build**. Press **Tab** to see the drawing. Press **F5** in either workspace to measure that target. A project with only a drawing opens in the schematic editor. A populated assembly opens on the board. See the [assembly exercise](assembly.md) or [drawing exercise](drawing.md).
 
+## Open the library
+
+Choose **Library** or press **F10** from the bench or schematic. Try [placing and comparing two versions](library.md) on a new sheet. **Import** starts with a sample SPICE subcircuit. Saving a library entry is separate from editing the project. Keep the hidden `.mr-library` folder with your collection when moving it. Placed passive blocks stay in the project even if that folder is unavailable.
+
 ## Open PCB studio
 
 Choose **PCB** or press **F9** from the bench, drawing or four-NAND XOR. Try the [Lab B board](pcb.md) without installing KiCad. **F** flips the view, **R** rotates it, and the wheel changes the depth of focus. Choose **Via section** to inspect the plated hole. Return with **F9** or **Esc**.
@@ -18,7 +22,7 @@ Choose **Rack** or press **F7** from the schematic or 3D bench. On a blank proje
 
 Download **MRLab-windows-x64** from a successful [Workshop run](https://github.com/smccolm/MR_Electronics_Simulator/actions/workflows/bench.yml) while its artifacts are available. Extract the entire archive and keep the executable, PCK and data directory together. Launch `MRLab.exe`. This is an unsigned prototype. Godot Editor is unnecessary for the packaged application.
 
-ngspice is optional. For the independent simulation check, install a console build of [ngspice](https://ngspice.sourceforge.io/download.html) and ensure `ngspice` is on PATH before starting the app. If absent, the built-in linear solver still works. The package includes a local `START-HERE.txt`, a `guides` folder and two editable examples.
+ngspice is optional. For the independent simulation check, install a console build of [ngspice](https://ngspice.sourceforge.io/download.html) and ensure `ngspice` is on PATH before starting the app. If absent, the built-in linear solver still works. The package includes a local `START-HERE.txt`, a `guides` folder, two editable projects and `examples/divider.cir` for the F10 import exercise.
 
 ## Project files
 

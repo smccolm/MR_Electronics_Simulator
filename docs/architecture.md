@@ -2,6 +2,12 @@
 
 [Overview](../README.md) · [Technical evidence](research.md) · [Automation contracts](automation.md) · [Verification](verification.md)
 
+## Library implementation in M7
+
+Godot, CLI and MCP use the Catalogue library. A directory-scoped [collection](library.md) supplies immutable manifests. The derived SQLite FTS5 index holds cards and filter columns. Queries return small pages and the client generates sketches only for visible cards. Content selection and sharing re-read the manifest and its dependency closure. They never execute source text.
+
+Project proposals carry normalized devices and port names through the existing revision and undo protocol. A project can replay without SQLite or a library folder. The two stores use independent write leases. Layouts hold bounded seating commands and experiments hold resolved Instrument settings. See the [scale measurements and scope](m7-results.md).
+
 ## PCB implementation in M6
 
 The [Lab B board](pcb.md) is a parameterized layout bound to the four-NAND XOR. Core derives pads from the logic pin map and the selected land pattern. Tracks, test pads, vias and mounting holes use signed nanometres. `CopperCheck` compares geometric contacts and connected islands with intended pad groups. PCB edits use the existing atomic journal. The independent `boardView` operation stores orientation, layer settings and two bookmarks.
@@ -123,7 +129,7 @@ The [instrument workspace](instruments.md) acquires a frozen project reply or a 
 src/
   Core/                Domain, units, constraints and connectivity
   Projects/            Session, command history, pipes, storage and migration
-  Catalogue/           Disposable SQLite FTS5 index
+  Catalogue/           Local manifests, import review and disposable SQLite indexes
   Instruments/         Headless measurement, trace files and readback
   Simulation/          Later scheduling and mixed-model coordination
   GodotClient/         Scenes, drawing, instruments and input

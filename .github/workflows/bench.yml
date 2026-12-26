@@ -58,7 +58,7 @@ jobs:
           echo "GODOT=$engine" >> "$GITHUB_ENV"
       - name: Check the independent RC fixture
         run: |
-          sudo apt-get install -y --no-install-recommends ngspice xvfb xauth imagemagick || { sudo apt-get update -qq && sudo apt-get install -y ngspice xvfb xauth imagemagick; }
+          sudo apt-get install -y --no-install-recommends ngspice xvfb xauth || { sudo apt-get update -qq && sudo apt-get install -y ngspice xvfb xauth; }
           ngspice --version
           ngspice -n -b fixtures/rc/healthy.cir > baseline.log
           cat baseline.log
@@ -134,12 +134,7 @@ jobs:
             timeout 60 xvfb-run -a "$GODOT" --path src/GodotClient --rendering-method gl_compatibility --audio-driver Dummy -- --capture $flags
             test -s "$BENCH_SCREENSHOT"
             if [ "$scene" = library ]; then
-              for view in library variants review; do
-                test -s "artifacts/$view.png"
-                echo "THUMB-$view"
-                convert "artifacts/$view.png" -resize 1152x720 -quality 85 jpg:- | base64 -w 140
-                echo "END-$view"
-              done
+              for view in library variants review; do test -s "artifacts/$view.png"; done
             fi
             if [ "$scene" = pcb ]; then
               for view in tracks pdip package section short underside routes; do test -s "artifacts/$view.png"; done

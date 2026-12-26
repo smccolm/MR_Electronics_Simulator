@@ -2,7 +2,7 @@
 
 [Overview](../README.md) · [Architecture](architecture.md) · [Worked examples](labs.md)
 
-The [M1 project guide](projects.md) describes today's single-file journal, named ports, overrides, forks and pinned upgrades. The following design also covers later library and distribution work.
+The [project guide](projects.md) covers the single-file journal, named ports and overrides. The [M7 library](library.md) implements local collections, review, search, portable settings, forks and pinned schematic upgrades. See the [tested scope](m7-results.md) before using the longer-term design below.
 
 ## Blueprint behavior
 
