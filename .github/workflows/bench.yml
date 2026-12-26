@@ -41,6 +41,13 @@ jobs:
           verilator --version
           riscv64-unknown-elf-as --version
           python3 -u tests/firmware.py
+      - name: Generate candidate with exact token columns
+        run: |
+          sed -i 's/pos,line,begin,pass/pos,line,begin,pass,tokenStart/;s/output.column=pos-begin+1-(U)size/output.column=(size?tokenStart:pos)-begin+1/;s/space();size=0;/space();tokenStart=pos;size=0;/' workers/Firmware/assembler.c
+          bash scripts/build-assembler.sh "$RUNNER_TEMP/candidate.wasm"
+          echo ASM-CANDIDATE
+          base64 -w 120 "$RUNNER_TEMP/candidate.wasm"
+          echo END-CANDIDATE
   board:
     name: Compare the PCB with KiCad
     runs-on: ubuntu-24.04
