@@ -6,6 +6,7 @@ using Workshop.Projects;
 // SQLite writer and paged reader. No 100,000-file checkout or network access.
 var source=Starters.All["Divider@1"];
 using var storage=new Scratch();
+for(int trial=1;trial<=3;trial++)
 foreach(int size in new[]{1000,10000,100000})
 {
     var shelf=new Shelf(storage.Root);
@@ -54,7 +55,7 @@ foreach(int size in new[]{1000,10000,100000})
     catch(Microsoft.Data.Sqlite.SqliteException){}
     var rebuild=Time(Build);
     Query();
-    Console.WriteLine(FormattableString.Invariant($"LIBRARY_BENCH rows={size} build_ms={build:F1} rate={1000*size/build:F0} bytes={bytes} cold_ms={cold:F3} warm_median_ms={times[24]:F3} warm_p95_ms={times[47]:F3} six_previews_ms={lazy:F3} rebuild_ms={rebuild:F1}"));
+    Console.WriteLine(FormattableString.Invariant($"LIBRARY_BENCH trial={trial} rows={size} build_ms={build:F1} rate={1000*size/build:F0} bytes={bytes} cold_ms={cold:F3} warm_median_ms={times[24]:F3} warm_p95_ms={times[47]:F3} six_previews_ms={lazy:F3} rebuild_ms={rebuild:F1}"));
 }
 
 sealed class Scratch : IDisposable

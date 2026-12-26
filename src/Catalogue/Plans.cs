@@ -72,7 +72,12 @@ public static class Plans
         if(item.Model.Layout!=null && !upgrade)
         {
             if(circuit.Board.Seats.Count!=0 || circuit.Board.Clips.Count!=0)throw new DomainError("BOARD_NOT_EMPTY");
-            foreach(var edit in item.Model.Layout)Add(edit);
+            foreach(var edit in item.Model.Layout)
+            {
+                if(edit.Kind==Change.Fit && Placement.Model(circuit.Drawing,edit.Target)!=edit.Member)
+                    throw new DomainError("LAYOUT_MODEL_MISMATCH",edit.Target);
+                Add(edit);
+            }
         }
         else if(item.Model.Logic!=null && !upgrade)
         {

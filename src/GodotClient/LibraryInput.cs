@@ -26,7 +26,7 @@ public partial class PanelView
     private bool hasMore;
     private string searchText="",category="",detail="Overview",shelfNote="",fieldName="",upgradeTarget="";
     private string draftId="",draftValue="",draftMember="",draftSource="",draftMode="",draftText="";
-    private int libraryOffset;
+    private int libraryOffset,pinStart;
     private bool replaceField;
     private const string SampleSpice="* Loaded divider\n.subckt stage IN OUT GND\nR1 IN OUT 1k\nR2 OUT GND 1k\nC1 OUT GND 10u\n.ends stage";
     private const string SampleFault="* Source under review\n.subckt filter IN OUT GND\nR1 IN OUT 2.2k\nC1 OUT GND 10u\nD1 OUT GND DMODEL\n.include models.lib\n.ends filter";
@@ -137,6 +137,7 @@ public partial class PanelView
         if(entry.Kind=="logic"){ToggleLibrary();ToggleLogic();return;}
         if(entry.Kind=="layout"){ToggleLibrary();if(Drawing)ToggleSheet();return;}
         var id=plan.Edits[^1].Target;
+        pinStart=Page.Symbols.Where(p=>p.Value.Shape==Shape.Block).Select(p=>p.Key).TakeWhile(k=>k!=id).Count()/4*4;
         shelfNote=(upgrade?"Updated ":"Placed ")+id+"   /   "+entry.Key;
         upgradeTarget="";
         Mode("Select");selected.Clear();selected.Add(id);
@@ -187,6 +188,8 @@ public partial class PanelView
             case "reindex":
                 var result=libraryStore.Reindex();libraryOffset=0;ListCards();
                 shelfNote=$"Indexed {result.Indexed}   /   {result.Damaged.Length} damaged";break;
+            case "pinsPrev":pinStart-=4;break;
+            case "pinsNext":pinStart+=4;break;
             case "use":UseEntry(false);break;
             case "upgrade":UseEntry(true);break;
             case "undo":case "redo":Act(command);upgradeTarget="";shelfNote=Desk.Status??"History updated";break;

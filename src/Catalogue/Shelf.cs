@@ -133,7 +133,7 @@ public sealed class Shelf(string directory)
     {
         var (items,warnings)=Walk(m);
         var versions=Search(new(Family:m.Info.Id));
-        var candidates=Search(new(Digest:m.ModelHash)).Where(c=>c.Key!=m.Key).ToArray();
+        Card[] candidates=m.Kind=="reference"?[]:Search(new(Digest:m.ModelHash)).Where(c=>c.Key!=m.Key).ToArray();
         var uses=Search(new(Uses:m.Key)).Where(c=>c.Links.Contains(m.Key)).ToArray();
         return new(Card.From(m),warnings,[..items.Select(i=>i.Key)],versions,candidates,uses,warnings.Length==0);
     }

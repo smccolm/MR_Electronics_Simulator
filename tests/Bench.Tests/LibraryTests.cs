@@ -135,6 +135,24 @@ public sealed class LibraryTests : IDisposable
     }
 
     [Fact]
+    public void AResavedDefinitionKeepsItsSourceEvenWhenItIsOffline()
+    {
+        var m=Imported();
+        Save(m);
+        var c=Apply(Circuit.LabA(),Plans.Propose(Shelf,Circuit.LabA(),m).Edits);
+        var draft=LibraryTools.Draft(Shelf,c,new(Format:"definition",Key:m.Key,
+            Info:new("Next","Derivative",Credit:Allowed with {Changes="Adapted version"})));
+        Assert.Equal(m.Key,draft.Manifest.Info.Parent);
+        Save(draft.Manifest);
+        Assert.Equal(new[]{m.Key,"Next@1"},Shelf.Share("Next@1").Select(x=>x.Key));
+        File.Delete(Path.Combine(temp.FullName,Manifest.Hash(m.Key)+".mrblueprint"));
+        Assert.Throws<DomainError>(()=>Shelf.Share("Next@1"));
+        var uncertain=Imported("Unclear");
+        Save(uncertain with {Info=uncertain.Info with {Credit=Allowed with {Licence="MIT?"}}});
+        Assert.Throws<DomainError>(()=>Shelf.Share(uncertain.Key));
+    }
+
+    [Fact]
     public void TransferLayoutAndExperimentIndependently()
     {
         var drawing=Apply(Circuit.LabA(),Exercise.LoadedRc());
@@ -146,6 +164,9 @@ public sealed class LibraryTests : IDisposable
             Experiment:Setup.Preset(Fixture.Filter) with {Ohms=2200}));
         Save(experiment.Manifest);
         var fresh=Apply(drawing,Plans.Propose(Shelf,drawing,Shelf.Get("Mine@1")).Edits);
+        var wrong=drawing with {Drawing=drawing.Drawing with {Symbols=drawing.Drawing.Symbols.SetItem("R1",
+            new(Shape.Capacitor,new(-7,-6),Value:10,Unit:"uF"))}};
+        Assert.Equal("LAYOUT_MODEL_MISMATCH",Assert.Throws<DomainError>(()=>Plans.Propose(Shelf,wrong,layout.Manifest)).Code);
         Assert.Equal(Wire.Encode(built.Board.Seats),Wire.Encode(fresh.Board.Seats));
         Assert.Equal("BOARD_NOT_EMPTY",Assert.Throws<DomainError>(()=>Plans.Propose(Shelf,fresh,layout.Manifest)).Code);
         var view=new Session(Session.New(new(Operation.Create))).Dispatch(new(Operation.Inspect));

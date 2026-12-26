@@ -70,6 +70,7 @@ jobs:
         run: |
           dotnet build Workshop.slnx -warnaserror:CS9258,CS0472
           dotnet test tests/Bench.Tests --no-build
+          python3 -u tests/library_spice.py
           dotnet run --configuration Release --project tests/Scale
       - name: Simulate healthy, faulty and repaired builds
         run: |

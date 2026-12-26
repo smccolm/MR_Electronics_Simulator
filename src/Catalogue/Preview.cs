@@ -14,11 +14,6 @@ public static class Preview
         var marks=new List<Mark>();
         void Line(float x,float y,float u,float v,string ink="wire")=>marks.Add(new(x,y,u,v,ink));
         void Caption(float x,float y,string title,string ink="text")=>marks.Add(new(x,y,x,y,ink,title));
-        void Box(float x,float y,float w,float h,string ink)
-        {
-            Line(x,y,x+w,y,ink);Line(x+w,y,x+w,y+h,ink);
-            Line(x+w,y+h,x,y+h,ink);Line(x,y+h,x,y,ink);
-        }
         void Node(float x,float y)=>Line(x,y,x,y,"node");
         void Device(Passive d,float x,float y,bool vertical)
         {
@@ -85,14 +80,27 @@ public static class Preview
             }
             else
             {
-                var cells=logic.Cells.Take(4).ToArray();
-                for(int i=0;i<cells.Length;i++)
+                var lab=Circuit.LabA();
+                var run=DigitalEngine.Run(lab,LogicDesign.Demo(lab,logic.Name));
+                var samples=run.Samples;
+                var signals=logic.Inputs.TakeLast(Math.Min(2,5-logic.Outputs.Length)).Concat(logic.Outputs).ToArray();
+                for(int r=0;r<signals.Length;r++)
                 {
-                    float x=128+(i-cells.Length*.5f)*58;
-                    Box(x,30,48,48,"part");Caption(x+5,58,cells[i].Type);
-                    Line(x-10,54,x,54);Line(x+24,78,x+24,92);Node(x+24,92);
+                    int bit=Array.IndexOf(logic.Inputs,signals[r]);
+                    int output=Array.IndexOf(logic.Outputs,signals[r]);
+                    string ink=bit>=0?"wire":"part";
+                    float y=10+88f/signals.Length*r;
+                    Caption(7,y+12,signals[r],ink);
+                    float previous=-1;
+                    for(int i=0;i<samples.Length;i++)
+                    {
+                        char level=bit>=0?samples[i].Bits[bit]:samples[i].Outputs[output];
+                        float x=38+204f*i/samples.Length,t=y+(level=='1'?0:11);
+                        if(previous>=0 && previous!=t)Line(x,previous,x,t,ink);
+                        Line(x,t,x+204f/samples.Length,t,ink);previous=t;
+                    }
                 }
-                Caption(14,18,logic.Cells.Length+" cells   ·   "+logic.Outputs.Length+" outputs");
+                Caption(38,107,logic.Cells.Length+" cells    /    "+samples.Length+" samples","value");
             }
         }
         else if(m.Layout!=null)

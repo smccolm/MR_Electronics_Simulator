@@ -4,7 +4,7 @@ namespace Workshop.Core;
 
 public sealed record Blueprint(string Id, int Version, string Title, string Source,
     ImmutableSortedDictionary<string,Part> Members, ImmutableSortedDictionary<string,string> Ports,
-    ImmutableArray<string> Dependencies);
+    ImmutableArray<string> Dependencies,string? LibraryPin=null);
 public sealed record Instance(string Id, string Definition,
     ImmutableSortedDictionary<string,string> Bindings, ImmutableSortedDictionary<string,Part> Members);
 

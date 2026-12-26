@@ -59,6 +59,12 @@ for name,preview in base:
             if a!=imported["data"][k]:
                 print("DIFF",k,str(a)[:180],str(imported["data"][k])[:180])
         assert imported["matches"]
+    library=query("library",operation="review",format="kicad",document=reopened.read_text(),
+                  info=dict(id="Board"+name,title="Board "+name))
+    assert library["manifest"]["model"]["board"]==imported["data"]
+    assert not library["report"]["shareable"] and "Inspection only" in library["manifest"]["gaps"]
+    assert "original" not in library["manifest"]
+    print("LIBRARY_KICAD_MAP",name,len(imported["data"]["pads"]))
     assert len(b.GetFootprints())==8
     assert b.GetCopperLayerCount()==(2 if name.endswith("2") else 4)
     assert exported["ok"]==(name not in ("Ground","Power","Open"))

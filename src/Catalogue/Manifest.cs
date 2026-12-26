@@ -72,6 +72,7 @@ public record Manifest(Description Info,Model Model,string Format,string? Source
             foreach(var field in new[]{rights.Author,rights.Source,rights.Revision,rights.Retrieved,rights.Licence,rights.Attribution,rights.Changes})
                 if(field!=null && (field.Length>1024 || field.Any(char.IsControl)))throw new DomainError("INVALID_CREDIT");
         }
+        if(rights?.Reuse=="reference" && Kind!="reference")throw new DomainError("REFERENCE_ONLY");
         if(Original!=null && (rights?.Retain!=true || rights.Reuse=="reference" || Hash(Original)!=SourceHash))
             throw new DomainError("ORIGINAL_MISMATCH");
         if(Kind=="circuit" && Gaps is not {Length:>0})
@@ -96,7 +97,9 @@ public record Manifest(Description Info,Model Model,string Format,string? Source
         if(Missing(c.Author))issues.Add("AUTHOR_MISSING");
         if(Missing(c.Source) || Missing(c.Revision))issues.Add("SOURCE_MISSING");
         if(!DateOnly.TryParseExact(c.Retrieved,"yyyy-MM-dd",out _))issues.Add("DATE_MISSING");
-        if(Missing(c.Licence))issues.Add("LICENCE_UNKNOWN");
+        if(Missing(c.Licence) || c.Licence!.Contains('?') ||
+           c.Licence.Contains("unknown",StringComparison.OrdinalIgnoreCase) ||
+           c.Licence.Contains("unverified",StringComparison.OrdinalIgnoreCase))issues.Add("LICENCE_UNKNOWN");
         if(Missing(c.Attribution))issues.Add("ATTRIBUTION_MISSING");
         if(c.Origin=="adapted" && (Missing(c.Changes) || Info.Parent==null))issues.Add("HISTORY_MISSING");
         if(c.Reuse!="redistribute" || !c.Reviewed)issues.Add("LOCAL_ONLY");
@@ -113,7 +116,7 @@ public static class Starters
     public static IReadOnlyDictionary<string,Manifest> All=>Cache.Value;
 
     public static Edit[] Layout(Placement board)=>
-        [..board.Seats.Select(p=>new Edit(p.Value.Model=="jumper"?Change.Jumper:Change.Fit,p.Key,
+        [..board.Seats.Select(p=>new Edit(p.Value.Model=="jumper"?Change.Jumper:Change.Fit,p.Key,Member:p.Value.Model,
             First:p.Value.First,Second:p.Value.Second)),..board.Clips.Select(p=>new Edit(Change.Clip,p.Key,First:p.Value))];
 
     private static IEnumerable<Manifest> Generate()

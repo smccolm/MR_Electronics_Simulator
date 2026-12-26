@@ -50,6 +50,10 @@ public static class LibraryTools
                     throw new DomainError("UNSUPPORTED_MODEL");
                 string Net(string net)=>def.Ports.FirstOrDefault(x=>x.Value==net).Key??("Private_"+net);
                 var parts=def.Members.Values.Select(p=>new Passive(p.Id,p.Model,Net(p.Pins[0].Net),Net(p.Pins[1].Net),p.Value,p.Unit));
+                // Re-saving an installed import is an adaptation. Keep the
+                // parent pin even when its original shelf is currently offline.
+                if(def.LibraryPin!=null)
+                    info=info with {Parent=def.LibraryPin,Credit=(info.Credit??new Credit()) with {Origin="adapted"}};
                 m=new(info with {Dependencies=[..def.Dependencies]},new([..parts],[..def.Ports.Keys]),"definition");
                 break;
             default:m=Exchange.Review(info,q.Format,q.Document);break;

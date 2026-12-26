@@ -86,7 +86,7 @@ public partial class PanelView
             Box(x+10,y+37,270,118,"0b1821",6);
             DrawSketch(x+17,y+40,sketches[i],tone);
             LabelText(x+16,y+182,256,card.Title,19,Ink);
-            LabelText(x+16,y+205,259,card.Function+"   ·   "+string.Join("  /  ",card.Tags),13,Muted);
+            LabelText(x+16,y+205,259,card.Function+"   ·   "+string.Join("  /  ",card.Tags.Take(2)),13,Muted);
         }
         if(cards.Length==0)
         {
@@ -102,13 +102,20 @@ public partial class PanelView
         Button(736,735,167,"Save experiment","draft/experiment");
         var pinned=Page.Symbols.Where(s=>s.Value.Shape==Shape.Block).ToArray();
         if(pinned.Length==0)Text(45,800,"Place a circuit to pin its version here. Select a pin to review an upgrade.",16,Ink);
+        pinStart=Math.Clamp(pinStart,0,Math.Max(0,(pinned.Length-1)/4*4));
+        if(pinned.Length>4)
+        {
+            Button(257,735,60,"‹","pinsPrev",false,pinStart>0);
+            Center(326,757,86,$"{pinStart/4+1} / {(pinned.Length+3)/4}",15,Muted);
+            Button(415,735,60,"›","pinsNext",false,pinStart+4<pinned.Length);
+        }
         int k=0;
-        foreach(var pair in pinned.TakeLast(4))
+        foreach(var pair in pinned.Skip(pinStart).Take(4))
         {
             var name=pair.Key+"   "+pair.Value.Name;
             Button(45+k++*217,783,208,name.Length<=21?name:name[..19]+"…","pins/"+pair.Key,upgradeTarget==pair.Key);
         }
-        LabelText(45,850,846,shelfNote!=""?shelfNote:pinned.Length>4?"Showing the last four blocks":
+        LabelText(45,850,846,shelfNote!=""?shelfNote:pinned.Length>4?"Select a placed block to inspect its version or review an upgrade.":
             "Stored beside your projects   /   Library changes never rewrite placed blocks",14,shelfNote!=""?Amber:Muted);
         Box(945,98,471,775,"14242f",10,"324958");
         if(entry!=null && info!=null)DrawInfo(entry,info);
@@ -168,7 +175,8 @@ public partial class PanelView
         Box(969,685,424,72,report.Shareable?"153e38":"312c25",7);
         string rights=report.Shareable?Teal:Amber;
         Text(984,711,report.Shareable?"REVIEW COMPLETE":"LOCAL ONLY",14,rights,true);
-        LabelText(984,738,394,report.Warnings.FirstOrDefault()?.Replace("_"," ")??"All dependencies reviewed",14,Ink);
+        LabelText(984,738,394,m.Format=="workshop"?"Built-in lesson   ·   No redistribution licence":
+            report.Warnings.FirstOrDefault()?.Replace("_"," ")??"All dependencies reviewed",14,Ink);
         bool canUse=m.Gaps is not {Length:>0} && c.Kind is "circuit" or "layout" or "experiment" or "logic";
         string action=c.Kind switch{"logic"=>"Open logic","experiment"=>"Run experiment","layout"=>"Fit to drawing",_=>"Place   "+Plans.NextRef(Page)};
         Button(970,782,255,upgradeTarget!=""?"Upgrade   "+upgradeTarget:action,upgradeTarget!=""?"upgrade":"use",true,canUse,46);

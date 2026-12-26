@@ -31,6 +31,6 @@ public sealed record Passive(string Id,string Model,string A,string B,decimal Va
         if(!ports.Values.All(nets.Contains) || ports.Values.Distinct().Count()!=ports.Count)
             throw new DomainError("PORT_BOUNDARY");
         return new(Circuit.Key(e.Target),e.Version,Editing.Label(e.Text),Editing.Label(e.Source),
-            parts.ToImmutable(),ports,[..e.Dependencies??[]]);
+            parts.ToImmutable(),ports,[..e.Dependencies??[]],e.Target+"@"+e.Version);
     }
 }
