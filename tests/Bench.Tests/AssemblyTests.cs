@@ -125,13 +125,13 @@ public class AssemblyTests
     {
         using var temp=new TemporaryProject();
         var path=temp.File;
-        var project=Bridge.Invoke(path,new(Operation.Create)).ProjectId;
+        var project=Bridge.Invoke(path,new Request(Operation.Create)).ProjectId;
         var close=new BenchView(72,20,0,12,-4100,3350);
-        Reply Orient(BenchView view)=>Bridge.Invoke(path,new(Operation.Orient,0,ProjectId:project,Camera:view));
+        Reply Orient(BenchView view)=>Bridge.Invoke(path,new Request(Operation.Orient,0,ProjectId:project,Camera:view));
         Assert.True(Orient(close).Ok);
         Assert.Equal("INVALID_CAMERA",Orient(close with {Zoom=12.01f}).Code);
         Assert.Equal("INVALID_CAMERA",Orient(close with {PanX=6000}).Code);
-        var reopened=Bridge.Invoke(path,new(Operation.Inspect));
+        var reopened=Bridge.Invoke(path,new Request(Operation.Inspect));
         Assert.Equal(close,reopened.Camera);
         Assert.Equal(0,reopened.Revision);
     }
