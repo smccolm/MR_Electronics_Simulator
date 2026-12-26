@@ -48,6 +48,7 @@ public sealed record Circuit(
     public Placement Board { get; init; } = Placement.Empty;
     public SavedBuild? ExerciseCopy { get; init; }
     public PcbLayout Layout {get; init;}=new();
+    public Firmware.ProgramPage? Firmware {get;init;}
     public LogicPage? Digital { get; init; }
     public ImmutableSortedDictionary<string,LogicBlock> LogicLibrary { get; init; } =
         ImmutableSortedDictionary.Create<string,LogicBlock>(StringComparer.Ordinal);

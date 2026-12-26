@@ -35,7 +35,10 @@ jobs:
           ./renode --version
           sed '/^sysbus:$/,$d' platforms/cpus/sifive-fe310.repl > "$RUNNER_TEMP/fe310.repl"
           cat "$RUNNER_TEMP/fe310.repl"
-          timeout 25 ./renode --disable-xwt --console --plain -e "mach create; machine LoadPlatformDescription @$RUNNER_TEMP/fe310.repl; sysbus WriteDoubleWord 0x10012008 0x80000; sysbus WriteDoubleWord 0x1001200C 0x80000; sysbus ReadDoubleWord 0x1001200C; quit"
+      - name: Check emitted bytes and independent peripheral behavior
+        run: |
+          dotnet build src/Cli
+          python3 -u tests/firmware.py
   board:
     name: Compare the PCB with KiCad
     runs-on: ubuntu-24.04

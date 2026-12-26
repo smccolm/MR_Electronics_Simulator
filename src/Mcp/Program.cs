@@ -63,6 +63,9 @@ public sealed class LabTools(ProjectLocation location)
     public string Orient(Guid projectId,long baseRevision,BenchView camera) =>
         Run(new(Operation.Orient,baseRevision,ProjectId:projectId,Camera:camera));
 
+    [McpServerTool(Name="firmware_lab"), Description("Inspect the HiFive1 session or list examples. For preview or apply supply projectId, revision, fresh requestId and commands with action example (name Blink, Button, Timer, Serial), save or build (files main, io, profile debug/fast), step, run (count), reset, break (address or file and line), button (enabled), rx (text), loopback, bind (logic name) or cursor (tick). Inspect page.failed before assuming the active image changed. Address and length select a RAM window. Returns registers, mapped instructions, events and cursor state.")]
+    public string Firmware(FirmwareRequest request)=>FirmwareTools.Execute(location.Path,Wire.Encode(request)).Json;
+
     [McpServerTool(Name="library_lab"), Description("Search the project folder library by filter, inspect or preview key id@version, compare key with other, or rebuild. Use review with info and format spice/kicad/circuit-json and document, fork and key/target/value, definition and key, drawing, layout or experiment. Only save with the returned review digest writes a version. Share returns reviewed data locally. Place or upgrade (target X1) returns proposed edits, apply via project_edit with observed revision.")]
     public string Library(Workshop.Catalogue.LibraryRequest request)=>
         Workshop.Catalogue.LibraryTools.Execute(location.Path,Wire.Encode(request)).Json;

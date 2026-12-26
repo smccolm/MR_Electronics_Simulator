@@ -150,7 +150,7 @@ public sealed class ProjectTests : IDisposable
         Assert.Equal(legacy,File.ReadAllText(PathA));
         Assert.True(Bridge.Invoke(PathA,new Request(Operation.Save,1,ProjectId:session.Id)).Ok);
         Assert.Equal(legacy,File.ReadAllText(PathA+".bak"));
-        Assert.Equal(7,ProjectFile.Read(PathA).Schema);
+        Assert.Equal(8,ProjectFile.Read(PathA).Schema);
         Assert.Equal(session.Id,ProjectFile.Read(PathA).ProjectId);
     }
 
@@ -167,7 +167,7 @@ public sealed class ProjectTests : IDisposable
         Assert.Equal(2200,view.Build!.R1Ohm);
         Assert.Equal(old,File.ReadAllText(PathA));
         Assert.True(Bridge.Invoke(PathA,new Request(Operation.Apply,1,"draw",Exercise.LoadedRc(),session.Id)).Ok);
-        Assert.Equal(7,System.Text.Json.JsonDocument.Parse(File.ReadAllText(PathA)).RootElement.GetProperty("schema").GetInt32());
+        Assert.Equal(8,System.Text.Json.JsonDocument.Parse(File.ReadAllText(PathA)).RootElement.GetProperty("schema").GetInt32());
         Assert.Equal(old,File.ReadAllText(PathA+".bak"));
         var undo=Bridge.Invoke(PathA,new Request(Operation.Undo,2,"return",ProjectId:session.Id));
         Assert.Empty(undo.Circuit!.Drawing.Symbols);
@@ -180,6 +180,7 @@ public sealed class ProjectTests : IDisposable
     [InlineData(4)]
     [InlineData(5)]
     [InlineData(6)]
+    [InlineData(7)]
     public void AddLogicToExistingProjectWithoutReplacingDrawingOrCamera(int schema)
     {
         var view=new BenchView(15,65,.25f);
