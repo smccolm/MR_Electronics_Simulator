@@ -7,6 +7,7 @@
     <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
   </PropertyGroup>
   <ItemGroup>
+    <ProjectReference Include="../Catalogue/Catalogue.csproj" />
     <ProjectReference Include="../Projects/Projects.csproj" />
     <PackageReference Include="ModelContextProtocol" Version="2.5.0" />
     <PackageReference Include="Microsoft.Extensions.Hosting" Version="10.0.16" />

@@ -8,12 +8,13 @@ public sealed record Blueprint(string Id, int Version, string Title, string Sour
 public sealed record Instance(string Id, string Definition,
     ImmutableSortedDictionary<string,string> Bindings, ImmutableSortedDictionary<string,Part> Members);
 
-public enum Change { Set, Rename, Rewire, Move, Lock, Unlock, Unresolved, Extract, Fork, Place, Override, Upgrade, Draw, Route, Layout, Rate, Erase, Probe, Focus, Protect, Release, Note, Fit, Jumper, Clip, Unseat, Clamp, Unclamp, KeepBuild, RecallBuild, Logic, DefineLogic, Pcb }
+public enum Change { Set, Rename, Rewire, Move, Lock, Unlock, Unresolved, Extract, Fork, Place, Override, Upgrade, Draw, Route, Layout, Rate, Erase, Probe, Focus, Protect, Release, Note, Fit, Jumper, Clip, Unseat, Clamp, Unclamp, KeepBuild, RecallBuild, Logic, DefineLogic, Pcb, Install, Repin }
 public sealed record Edit([property:System.Text.Json.Serialization.JsonRequired] Change Kind, [property:System.Text.Json.Serialization.JsonRequired] string Target, decimal? Value = null, string? Unit = null,
     string? Text = null, string? Member = null, string? Definition = null, int Version = 1,
     string[]? Selection = null, Dictionary<string,string>? Ports = null, string[]? Dependencies = null,
     string? Source = null, Symbol? Symbol = null, Link? Link = null, Grid? At = null,
-    int Turns = 0, bool Mirror = false, string? First = null, string? Second = null, LogicPage? Logic=null, LogicBlock? Block=null,PcbStep? BoardEdit=null);
+    int Turns = 0, bool Mirror = false, string? First = null, string? Second = null, LogicPage? Logic=null, LogicBlock? Block=null,PcbStep? BoardEdit=null,
+    Passive[]? Devices=null);
 
 public static class Editing
 {
@@ -27,6 +28,15 @@ public static class Editing
     public static Circuit Apply(this Circuit c, Edit edit)
     {
         var id = Circuit.Key(edit.Target);
+        if (edit.Kind==Change.Install)
+        {
+            var key=id+"@"+edit.Version;
+            if(edit.Version<1 || c.Library.ContainsKey(key))throw new DomainError("BAD_VERSION",key);
+            var def=Passive.Definition(edit);
+            CheckDependencies(id,def.Dependencies,c.Library);
+            return c with {Library=c.Library.Add(key,def)};
+        }
+        if (edit.Kind==Change.Repin)return c with {Drawing=c.Drawing.Apply(edit,c.Library)};
         if (edit.Kind==Change.Pcb)
         {
             if(id!="U1")throw new DomainError("PCB_TARGET");

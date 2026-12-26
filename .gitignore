@@ -15,3 +15,4 @@ artifacts/
 .mr-catalogue.sqlite*
 *.mrlab.captures/
 *.mrlab.studies/
+.mr-library/

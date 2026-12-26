@@ -63,6 +63,10 @@ public sealed class LabTools(ProjectLocation location)
     public string Orient(Guid projectId,long baseRevision,BenchView camera) =>
         Run(new(Operation.Orient,baseRevision,ProjectId:projectId,Camera:camera));
 
+    [McpServerTool(Name="library_lab"), Description("Search the project folder library by filter, inspect key id@version, compare key with other, or rebuild. Use review with info and format spice/kicad/circuit-json and document, fork and key/target/value, definition and key, layout or experiment. Only save with the returned review digest writes a version. Share returns reviewed data locally. Place or upgrade (target X1) returns proposed edits, apply via project_edit with observed revision.")]
+    public string Library(Workshop.Catalogue.LibraryRequest request)=>
+        Workshop.Catalogue.LibraryTools.Execute(location.Path,Wire.Encode(request)).Json;
+
     [McpServerTool(Name="pcb_lab"), Description("Inspect the Lab B XOR PCB, get copper diagnostics, compare plans, export KiCad or import a document for read-only comparison. Use request.operation inspect, check, plans, import or export and an optional preview array of boardEdit steps. All queries are read-only.")]
     public string Board(PcbRequest request)=>PcbTools.Execute(location.Path,Wire.Encode(request)).Json;
 

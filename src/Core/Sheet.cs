@@ -121,6 +121,16 @@ public sealed record Sheet(ImmutableSortedDictionary<string,Symbol> Symbols,
         }
         if (e.Kind==Change.Release && Locked.Contains(id)) return this with {Locked=Locked.Remove(id)};
         if (Locked.Contains(id)) throw new DomainError("LOCKED",id);
+        if(e.Kind==Change.Repin)
+        {
+            if(symbol?.Shape!=Shape.Block || symbol.Name!=e.Source)throw new DomainError("PIN_CONFLICT",id);
+            var before=library[symbol.Name!];
+            var next=(symbol with {Name=e.Definition}).Validate(library);
+            var after=library[next.Name!];
+            if(before.Id!=after.Id || after.Version<=before.Version)throw new DomainError("BAD_UPGRADE");
+            if(!before.Ports.Keys.SequenceEqual(after.Ports.Keys))throw new DomainError("PORT_MISMATCH");
+            return this with {Symbols=Symbols.SetItem(id,next)};
+        }
         if (e.Kind==Change.Protect && exists) return this with {Locked=Locked.Add(id)};
         if (e.Kind is Change.Draw or Change.Route)
         {
