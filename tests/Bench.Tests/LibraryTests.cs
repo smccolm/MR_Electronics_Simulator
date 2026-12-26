@@ -29,7 +29,8 @@ public sealed class LibraryTests : IDisposable
         Assert.Equal("Half@1",Assert.Single(Shelf.Inspect(Shelf.Get(one.Key)).UsedBy).Key);
         Assert.Equal(new[]{"Xor@1","Half@1","Full@1"},Shelf.Inspect(Shelf.Get("Full@1")).Closure);
         Assert.NotEmpty(Shelf.Search(new(Text:"div res")));
-        Assert.Empty(Shelf.Search(new(Text:"'\"@?AND*'")));
+        Assert.Equal(Shelf.Search(new(Text:"and")).Select(c=>c.Key),
+            Shelf.Search(new(Text:"'\"@?AND*'")).Select(c=>c.Key));
         foreach(var m in Starters.All.Values)Assert.NotEmpty(Preview.Draw(m));
     }
 

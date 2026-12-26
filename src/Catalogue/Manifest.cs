@@ -22,7 +22,19 @@ public record Manifest(Description Info,Model Model,string Format,string? Source
     string[]? Gaps=null,string? Original=null,int Schema=1)
 {
     [JsonIgnore] public string Key=>Info.Id+"@"+Info.Version;
-    [JsonIgnore] public string ModelHash=>Hash(Wire.Encode(Model));
+    [JsonIgnore] public string ModelHash
+    {
+        get
+        {
+            // Decimal equality ignores trailing zeroes, JSON preserves them.
+            // Device order also carries no meaning for a passive netlist.
+            var inv=System.Globalization.CultureInfo.InvariantCulture;
+            if(Model.Devices==null)return Hash(Wire.Encode(Model));
+            var devices=Model.Devices.OrderBy(d=>d.Id,StringComparer.Ordinal).Select(d=>d with
+                {Value=decimal.Parse(d.Value.ToString("G29",inv),System.Globalization.NumberStyles.Float,inv)});
+            return Hash(Wire.Encode(Model with {Devices=[..devices],Ports=Model.Ports?.Order(StringComparer.Ordinal).ToArray()}));
+        }
+    }
     [JsonIgnore] public string Kind=>Model.Logic!=null?"logic":Model.Board!=null?"board":
         Model.Layout!=null?"layout":Model.Experiment!=null?"experiment":Model.Devices is {Length:>0}?"circuit":"reference";
     [JsonIgnore] public string[] Links=>[..(Info.Dependencies??[]).Concat(Info.Parent==null?[]:new[]{Info.Parent}).Distinct()];
