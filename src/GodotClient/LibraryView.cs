@@ -98,6 +98,7 @@ public partial class PanelView
         LabelText(26,701,890,"Try    part:R1    ·    tag:rc    ·    fn:filter    ·    pkg:SOIC-14    ·    truth:0110    ·    v:1-5",14,Muted);
         Box(24,722,898,151,"12212b",9,Rule);
         Text(45,752,"ON THE SHEET",14,Teal,true);
+        Button(408,735,159,"Save drawing","draft/drawing",false,Page.Symbols.Count>0);
         Button(579,735,147,"Save layout","draft/layout",false,Built.Seats.Count>0);
         Button(736,735,167,"Save experiment","draft/experiment");
         var pinned=Page.Symbols.Where(s=>s.Value.Shape==Shape.Block).ToArray();
@@ -105,9 +106,9 @@ public partial class PanelView
         pinStart=Math.Clamp(pinStart,0,Math.Max(0,(pinned.Length-1)/4*4));
         if(pinned.Length>4)
         {
-            Button(257,735,60,"‹","pinsPrev",false,pinStart>0);
-            Center(326,757,86,$"{pinStart/4+1} / {(pinned.Length+3)/4}",15,Muted);
-            Button(415,735,60,"›","pinsNext",false,pinStart+4<pinned.Length);
+            Button(207,735,48,"‹","pinsPrev",false,pinStart>0);
+            Center(262,757,72,$"{pinStart/4+1} / {(pinned.Length+3)/4}",15,Muted);
+            Button(342,735,48,"›","pinsNext",false,pinStart+4<pinned.Length);
         }
         int k=0;
         foreach(var pair in pinned.Skip(pinStart).Take(4))
@@ -155,7 +156,8 @@ public partial class PanelView
                 model.Experiment.Target+"   ·   "+model.Experiment.Rate+" Hz":m.Kind=="layout"?"Bench sockets   /   A, B, Ref":"Inspection only";
             LabelText(971,336,417,pins,20,Ink);
             LabelText(971,363,417,c.MinV!=null?$"Declared  {c.MinV}–{c.MaxV} V   /   "+string.Join("  ·  ",c.Packages):
-                c.Packages.Length>0?string.Join("   ",Pcb.Packages.Select(p=>p.Name)):string.Join("   ",c.Components),15,Muted);
+                c.Key=="Xor@1"?string.Join("   ",Pcb.Packages.Select(p=>p.Name)):
+                string.Join("   ",c.Packages.Length>0?c.Packages:c.Components),15,Muted);
             Line(971,384,1391,384);
             Text(971,415,"CONTENTS",14,Muted,true);
             string[] lines=model.Devices?.Select(p=>$"{p.Id}    {p.Model}    {p.Value:0.###} {p.Unit}    {p.A} – {p.B}").ToArray()

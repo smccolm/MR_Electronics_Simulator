@@ -37,6 +37,9 @@ public static class LibraryTools
                 m=new(info with {Parent=source.Key,Credit=credit,Dependencies=source.Info.Dependencies},
                     source.Model with {Devices=devices},"fork",source.ModelHash);
                 break;
+            case "drawing":
+                m=new(info,DrawingExport.Capture(circuit),"drawing");
+                break;
             case "layout":
                 m=new(info,new(Layout:Starters.Layout(circuit.Board)),"layout");
                 break;

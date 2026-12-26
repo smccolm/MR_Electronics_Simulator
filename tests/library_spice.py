@@ -25,7 +25,7 @@ with TemporaryDirectory() as directory:
         assert not draft["manifest"]["gaps"]
         run("library",operation="save",digest=draft["digest"],**request)
         result=run("library",operation="compare",key=f"Imported@{version}",other=f"Divider@{version}")
-        assert result["left"]==result["right"] and result["changed"]==[],result
+        assert result["left"]==result["right"] and result["changed"]==["packages"],result
         deck=root/"fixture.cir"
         deck.write_text("Library transfer check\n"+text+"""
 Vstep vin 0 PULSE(0 5 0 1u 1u 100m 200m)

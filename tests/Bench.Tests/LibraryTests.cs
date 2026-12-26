@@ -153,6 +153,23 @@ public sealed class LibraryTests : IDisposable
     }
 
     [Fact]
+    public void SaveASheetAsAnIndependentPassiveBlock()
+    {
+        var drawing=Apply(Circuit.LabA(),Exercise.LoadedRc());
+        var draft=LibraryTools.Draft(Shelf,drawing,new(Format:"drawing",Info:new("Hand","My drawing")));
+        Save(draft.Manifest);
+        var saved=Shelf.Get("Hand@1");
+        Assert.Equal(3,saved.Model.Devices!.Length);
+        Assert.Equal(Shelf.Get("Divider@1").ModelHash,saved.ModelHash);
+        Assert.Equal(2.5,Plans.Measure(saved).FinalV!.Value,5);
+        var blank=Circuit.LabA();
+        var installed=Apply(blank,Plans.Propose(Shelf,blank,saved).Edits);
+        Assert.Equal(3,Network.Resolve(installed).Devices.Length);
+        Assert.Throws<DomainError>(()=>DrawingExport.Capture(installed));
+        Assert.Throws<DomainError>(()=>DrawingExport.Capture(blank));
+    }
+
+    [Fact]
     public void TransferLayoutAndExperimentIndependently()
     {
         var drawing=Apply(Circuit.LabA(),Exercise.LoadedRc());

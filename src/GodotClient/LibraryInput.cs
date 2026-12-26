@@ -162,7 +162,7 @@ public partial class PanelView
         decimal? value=null;
         if(fork)value=decimal.TryParse(draftValue,NumberStyles.AllowDecimalPoint,CultureInfo.InvariantCulture,out var n)
             ?n:throw new DomainError("Enter a numeric value");
-        var credit=new Credit(fork?"adapted":draftMode is "layout" or "experiment"?"original":"third-party",
+        var credit=new Credit(fork?"adapted":draftMode is "layout" or "experiment" or "drawing"?"original":"third-party",
             Source:fork?entry!.Key:draftSource,Changes:fork?draftMember+" = "+draftValue:null);
         var desc=new Description(draftId,draftId,Function:fork?entry!.Info.Function:draftMode,Tags:["local"],Credit:credit);
         var request=new LibraryRequest(Format:draftMode,Info:desc,Document:draftText,Key:entry?.Key,

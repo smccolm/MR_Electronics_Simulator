@@ -462,6 +462,9 @@ quit
         assert len(library(operation="preview",key="Xor@1"))>10
         assert library(operation="inspect",key="Divider@1")["report"]["versions"][1]["key"]=="Divider@2"
         assert library(operation="compare",key="Divider@1",other="Divider@2")["changed"]==["R1"]
+        from_sheet=library(operation="review",format="drawing",info=dict(id="MyDrawing",title="My drawing"))
+        assert set(from_sheet["manifest"]["model"]["ports"])=={"IN","OUT","GND"}
+        assert len(from_sheet["manifest"]["model"]["devices"])==3
         preview=library(operation="place",key="Divider@1",target="NewX")
         assert preview["edits"][-1]["kind"]=="draw"
         assert tool("edit",projectId=pid,baseRevision=tool("inspect")["revision"],edits=preview["edits"],preview=True,requestId="library-preview")["ok"]

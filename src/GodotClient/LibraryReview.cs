@@ -68,6 +68,15 @@ public partial class PanelView
             }
             if(lines.Length>14)Text(105,694,"…  excerpt only",14,Muted);
         }
+        else if(draftMode=="drawing")
+        {
+            Text(76,370,"PASSIVE CIRCUIT",16,Teal,true);
+            Text(76,417,"Use labels to name the ports of a flat R/C drawing.",17,Ink);
+            Text(76,456,"A grounded step defines IN. Probe B defines OUT.",17,Ink);
+            Text(76,495,"The reference node becomes GND. Explicit labels take priority.",17,Ink);
+            Text(76,562,"Only resistors, capacitors and connections enter the block.",16,Muted);
+            Text(76,598,"The source, probes and layout stay in this project.",16,Muted);
+        }
         else if(fork && entry!=null)
         {
             Text(78,366,"PARENT   /   "+entry.Key,16,Muted,true);
