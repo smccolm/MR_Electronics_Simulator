@@ -44,18 +44,40 @@ jobs:
         id: native
         continue-on-error: true
         run: python3 -u diagnostics/native.py
+      - name: Compare the application executable with the pinned Godot template
+        id: template
+        continue-on-error: true
+        run: |
+          set -eo pipefail
+          curl -fsSL --retry 2 'https://github.com/godotengine/godot-builds/releases/download/4.8-stable/Godot_v4.8-stable_mono_export_templates.tpz' -o "$RUNNER_TEMP/templates.tpz"
+          echo "f2c760514f465d963bd50a213e3f13c8eac1dd225cd2ed1985f854e80ff79cfd  $RUNNER_TEMP/templates.tpz" | sha256sum -c -
+          unzip -Z1 "$RUNNER_TEMP/templates.tpz" | grep 'windows_release_x86_64'
+          unzip -p "$RUNNER_TEMP/templates.tpz" 'templates/windows_release_x86_64.exe' > "$RUNNER_TEMP/windows-template.exe"
+          sha256sum "$RUNNER_TEMP/windows-template.exe" bundle/MRLab.exe
+          cmp "$RUNNER_TEMP/windows-template.exe" bundle/MRLab.exe
+          echo SEC_GODOT_TEMPLATE_OK
       - name: Install distribution antivirus and update signatures
         timeout-minutes: 5
         run: |
           sudo apt-get update -qq
           sudo apt-get install -qq --no-install-recommends clamav clamav-freshclam
-          sudo freshclam --stdout --datadir=/var/lib/clamav
+          if systemctl is-active --quiet clamav-freshclam; then
+            for count in {1..40}; do
+              if find /var/lib/clamav -type f -iname 'daily.c?d' | grep -q . && find /var/lib/clamav -type f -iname 'main.c?d' | grep -q .; then break; fi
+              sleep 3
+            done
+            sudo tail -n 12 /var/log/clamav/freshclam.log
+          else
+            sudo freshclam --stdout --datadir=/var/lib/clamav
+          fi
+          find /var/lib/clamav -type f -iname 'daily.c?d' | grep -q .
+          find /var/lib/clamav -type f -iname 'main.c?d' | grep -q .
           clamscan --version
       - name: Scan the extracted package locally on the runner
         run: |
           clamscan --recursive --infected --max-filesize=512M --max-scansize=1024M bundle
       - name: Require advisory scan
-        if: steps.nuget.outcome != 'success' || steps.native.outcome != 'success'
+        if: steps.nuget.outcome != 'success' || steps.native.outcome != 'success' || steps.template.outcome != 'success'
         run: exit 1
   restore:
     name: Verify release dependency graph
