@@ -7,7 +7,7 @@ using Workshop.Projects;
 
 namespace Workshop;
 
-// The original fixture and the editable board share lighting, projection and
+// The original fixture and the editable board share lighting and
 // material helpers. All editable socket positions come from the contact map.
 internal sealed partial class Breadboard
 {
@@ -15,12 +15,16 @@ internal sealed partial class Breadboard
     public bool IsWorkbench { get; private set; }
     public float Zoom { get; private set; }=1;
     private Vector2 pan;
+    private const float PixelsPerUnit=29f, SocketHeight=.028f;
+    private static readonly Vector3 Pivot=Vector3.Up*SocketHeight;
+    private static readonly Vector2 ViewCenter=new(498,400);
+    private float inverseDistance;
     public BenchView Orientation=>new(Yaw,Tilt,Separation,Zoom,pan.X,pan.Y);
     public static readonly BenchView DefaultView=new(-7,56,0);
     private static Vector3 MountPoint(string id)
     {
         var h=BoardMap.Get(id);
-        return new((h.X-15.5f)*Pitch,.028f,h.Z2*.5f*Pitch);
+        return new((h.X-15.5f)*Pitch,SocketHeight,h.Z2*.5f*Pitch);
     }
     private static Vector3 ClipTop(string name,string socket) => MountPoint(socket)+
         new Vector3(name=="B"?-.59f:-.24f,1.27f,name=="A"?-.55f:.45f);
@@ -35,24 +39,36 @@ internal sealed partial class Breadboard
     public Vector2 ProjectClip(string name,string socket)=>camera.UnprojectPosition(tray.ToGlobal(ClipTop(name,socket)));
     public Vector2 ProjectStrip(string id)=>camera.UnprojectPosition(rails.ToGlobal(MountPoint(id)-Vector3.Up*.62f));
 
-    public string? SocketAt(Vector2 p,float multiplier=1)
+    // Intersect a cursor ray with the requested horizontal plane. The off-centre
+    // frustum and zoom both matter, especially at the far end of the board.
+    private Vector3? OnPlane(Vector2 screen,float height)
     {
-        if(Tilt<20)return null;
-        string? best=null;
-        float radius=Pitch*900/camera.Size*.46f*multiplier;
-        var origin=ProjectSocket("A1");
-        var u=ProjectSocket("A2")-origin;
-        var v=ProjectSocket("B1")-origin;
-        var rel=p-origin;
-        float x=rel.Cross(v)/u.Cross(v);
-        float z=u.Cross(rel)/u.Cross(v);
-        foreach(var h in BoardMap.Holes)
-        {
-            if(Mathf.Abs(h.X-1-x)>.5f*multiplier || Mathf.Abs((h.Z2+11)*.5f-z)>.5f*multiplier)continue;
-            float d=ProjectSocket(h.Id).DistanceTo(p);
-            if(d<radius){radius=d;best=h.Id;}
-        }
-        return best;
+        var delta=(screen-ViewCenter-pan)/(PixelsPerUnit*Zoom);
+        var basis=camera.Basis;
+        var offset=basis.X*delta.X-basis.Y*delta.Y;
+        var point=Pivot+offset;
+        var ray=offset*inverseDistance-basis.Z;
+        if(ray.Y>=-1e-5f)return null;
+        return point+ray*((tray.Position.Y+height-point.Y)/ray.Y);
+    }
+
+    private static string? NearestSocket(Vector3 point)
+    {
+        var x=point.X/Pitch+15.5f;
+        var z=point.Z/Pitch;
+        foreach(var hole in BoardMap.Holes)
+            if(new Vector2(hole.X-x,hole.Z2*.5f-z).LengthSquared()<.46f*.46f)return hole.Id;
+        return null;
+    }
+
+    public string? SocketAt(Vector2 screen) =>
+        Tilt>0 && OnPlane(screen,SocketHeight) is Vector3 hit ? NearestSocket(hit) : null;
+
+    public string? MoveBody(Seat seat,Vector2 from,Vector2 to)
+    {
+        float height=Center(seat).Y;
+        if(Tilt<0 || OnPlane(from,height) is not Vector3 a || OnPlane(to,height) is not Vector3 b)return null;
+        return NearestSocket(MountPoint(seat.First)+b-a);
     }
 
     public void EnableWorkbench(Node3D scene,BenchView view)
@@ -91,17 +107,51 @@ internal sealed partial class Breadboard
 
     public void Frame(BenchView view)
     {
-        Yaw=view.Yaw%360;Zoom=Math.Clamp(view.Zoom,.7f,1.65f);
+        Yaw=view.Yaw%360;Zoom=Math.Clamp(view.Zoom,BenchView.MinZoom,BenchView.MaxZoom);
         Tilt=Math.Clamp(view.Tilt,-90,90);
         if(Math.Abs(Tilt)<20)Tilt=Tilt<0?-20:20;
         Separation=Math.Clamp(view.Separation,0,1);
         var basis=new Basis(Vector3.Up,Mathf.DegToRad(Yaw))*new Basis(Vector3.Right,Mathf.DegToRad(-Tilt));
-        float Span(Vector3 axis)=>Math.Abs(axis.X)*24.2f+Math.Abs(axis.Z)*14.85f+Math.Abs(axis.Y)*(2.25f+Separation*4);
-        float unit=Math.Max(Span(basis.X)/920,Span(basis.Y)/479)/Zoom;
-        camera.Size=unit*900;
         pan=new(Math.Clamp(view.PanX,-480,480),Math.Clamp(view.PanY,-240,240));
         tray.Position=Vector3.Up*Separation*2;rails.Position=-tray.Position;
-        camera.Transform=new Transform3D(basis,Vector3.Up*.47f+basis.Z*50+(basis.X*(222+pan.X)-basis.Y*(47-pan.Y))*unit);
+
+        // Keep scale at the pivot independent of yaw, tilt and contact separation.
+        // Shift the lens to the work area so panning never skews the viewing angle.
+        var shift=(new Vector2(720,450)-ViewCenter-pan)*new Vector2(1,-1)/(PixelsPerUnit*Zoom);
+        float height=900/(PixelsPerUnit*Zoom);
+        if(Math.Abs(Tilt)==90)
+        {
+            inverseDistance=0;
+            camera.SetOrthogonal(height,1,100);
+            camera.Transform=new(basis,Pivot+basis.Z*50+basis.X*shift.X+basis.Y*shift.Y);
+            return;
+        }
+        // Ease toward parallel projection near Plan, with bounded camera coordinates.
+        float distance=52/Math.Max(.05f,Mathf.Cos(Mathf.DegToRad(Tilt)));
+        inverseDistance=1/distance;
+        camera.SetFrustum(height*.5f,shift*.5f,distance*.5f,distance*1.5f);
+        camera.Transform=new(basis,Pivot+basis.Z*distance);
+    }
+
+    public BenchView ZoomAt(Vector2 cursor,float factor)
+    {
+        float zoom=Math.Clamp(Zoom*factor,BenchView.MinZoom,BenchView.MaxZoom);
+        var nextPan=pan+(cursor-ViewCenter-pan)*(1-zoom/Zoom);
+        return Orientation with {Zoom=zoom,PanX=nextPan.X,PanY=nextPan.Y};
+    }
+
+    public BenchView Fit()
+    {
+        // Bound the deck, contact strips and tall components at the current angle.
+        float ratio=0;
+        foreach(float x in new[]{-12.1f,12.1f})
+        foreach(float z in new[]{-7.4f,7.4f})
+        foreach(float y in new[]{-.75f-2*Separation,2+2*Separation})
+        {
+            var edge=camera.UnprojectPosition(new(x,y,z))-ViewCenter-pan;
+            ratio=Math.Max(ratio,Math.Max(Math.Abs(edge.X)/458,Math.Abs(edge.Y)/215));
+        }
+        return Orientation with {PanX=0,PanY=0,Zoom=Math.Clamp(Zoom/ratio,BenchView.MinZoom,BenchView.MaxZoom)};
     }
 
     private static void Clear(Node3D layer)

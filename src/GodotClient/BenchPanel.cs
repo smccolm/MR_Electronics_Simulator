@@ -10,7 +10,7 @@ public partial class PanelView
 {
     private void DrawWorkbench()
     {
-        // The camera fits the real geometry inside the area left of the scope.
+        // Mask the work area so zoomed geometry stays behind the instruments.
         DrawRect(new Rect2(0,0,1440,149),new Color(Dark));
         DrawRect(new Rect2(0,654,1440,246),new Color(Dark));
         DrawRect(new Rect2(0,149,24,505),new Color(Dark));
@@ -134,6 +134,7 @@ public partial class PanelView
             socket+"   /   "+BoardMap.Get(socket).Strip+"   /   "+(Built.Occupant(socket)??"empty");
         Box(24,147,467,28,"102029",5);
         LabelText(36,167,440,what,14,Muted);
+        Button(702,147,82,"Fit   ·   0","fitBoard",height:28);
         Box(792,147,180,28,"102029",5);
         Text(806,167,$"{Board.Zoom*100:0}%   ·   {Board.Tilt:0}° tilt",14,Muted,true);
         string hint=Stale?"Proposal out of date. Replan to include the latest edit.":

@@ -11,6 +11,7 @@ public partial class Lab
     private int assemblyStage;
     private long assemblyRevision;
     private int readyFrame;
+    private bool checkedCamera;
     private void PressAt(Vector2 pos,bool down)=>_Input(new InputEventMouseButton
         {ButtonIndex=MouseButton.Left,Position=pos,Pressed=down});
     private void ClickAt(Vector2 pos){PressAt(pos,true);PressAt(pos,false);}
@@ -47,6 +48,47 @@ public partial class Lab
         if(image.SavePng(path[..^12]+name+".png")!=Error.Ok)throw new Exception("Cannot capture "+name);
     }
 
+    private void CheckBenchCamera()
+    {
+        foreach(int yaw in new[]{-7,0,72,90,180,270})
+        foreach(int tilt in new[]{20,35,56,89,90})
+        {
+            Board.Frame(new(yaw,tilt,0));
+            foreach(var hole in BoardMap.Holes)
+                if(Board.SocketAt(Board.ProjectSocket(hole.Id))!=hole.Id)
+                    throw new Exception($"Socket drift at {yaw}/{tilt} on {hole.Id}");
+            Board.Frame(Board.Fit());
+            foreach(var hole in BoardMap.Holes)
+                if(!new Rect2(24,175,948,450).HasPoint(Board.ProjectSocket(hole.Id)))
+                    throw new Exception("Fit clipped "+hole.Id);
+        }
+
+        float PitchAt(string a,string b)=>Board.ProjectSocket(a).DistanceTo(Board.ProjectSocket(b));
+        Board.Frame(new(0,90,0));
+        var pitch=PitchAt("P1","P2");
+        if(Math.Abs(pitch-PitchAt("A1","B1"))>.01f)throw new Exception("Plan grid is not square");
+        foreach(int angle in new[]{20,45,72,89})
+        {
+            Board.Frame(new(0,angle,0));
+            float far=PitchAt("P1","P2"),near=PitchAt("S1","S2");
+            if(near<=far || near>far*1.35f || Math.Abs(PitchAt("E15","E16")-pitch)>.5f)
+                throw new Exception("Orbit perspective or scale changed unexpectedly at "+angle);
+        }
+        Board.Frame(new(72,20,1,1.2f,47,-36));
+        var focus=Board.ProjectSocket("B10");
+        Board.Frame(Board.ZoomAt(focus,1.1f));
+        if(Board.ProjectSocket("B10").DistanceTo(focus)>.05f || Board.SocketAt(focus)!="B10")
+            throw new Exception("Cursor zoom drifted on the separated deck");
+        var seat=new Seat("B10","B14","resistor");
+        var target=seat with {First="G20",Second="G24"};
+        if(Board.MoveBody(seat,Board.ProjectBody(seat),Board.ProjectBody(target))!="G20")
+            throw new Exception("Body translation lost socket alignment");
+        Board.Frame(new(72,-20,0));
+        if(Board.SocketAt(Board.ProjectSocket("B10"))!=null)throw new Exception("Underside accepted a drop");
+        Board.Frame(new(72,20,0));
+        GD.Print("BENCH_CAMERA_OK");
+    }
+
     private void TestAssembly()
     {
         if(frames<6 || panel.Measuring || panel.StationBusy)return;
@@ -81,19 +123,18 @@ public partial class Lab
             }
             return;
         }
+        if(!checkedCamera)
+        {
+            CheckBenchCamera();
+            checkedCamera=true;
+            return;
+        }
         switch(assemblyStage++)
         {
             case 0:
                 if(Session.Persistent && Session.Title!="Lab A   /   RC assembly" || view.Revision!=0)
                     throw new Exception("Must start with an empty test project");
-                foreach(var angle in new[]{-7,0,90,180,270})
-                foreach(var tilt in new[]{35,56,90})
-                {
-                    Board.Frame(new(angle,tilt,0));
-                    foreach(var hole in BoardMap.Holes)
-                        if(Board.SocketAt(Board.ProjectSocket(hole.Id))!=hole.Id)
-                            throw new Exception("Socket drift "+hole.Id);
-                }
+                CaptureAssembly("orbit");
                 Board.Frame(Breadboard.DefaultView);
                 ClickControl("lab");break;
             case 1:CaptureAssembly("proposal");ClickControl("cancel");break;
@@ -173,10 +214,12 @@ public partial class Lab
                 ClickControl("planView");break;
             case 32:
                 var start=new Vector2(400,320);var delta=new Vector2(36,12);
+                var original=Board.ProjectSocket("B10");
                 _Input(new InputEventMouseButton{Position=start,ButtonIndex=MouseButton.Middle,Pressed=true});
                 _Input(new InputEventMouseMotion{Position=start+delta,Relative=delta});
                 _Input(new InputEventMouseButton{Position=start+delta,ButtonIndex=MouseButton.Middle,Pressed=false});
-                if(Board.Orientation.PanX!=36 || Board.Orientation.PanY!=12)throw new Exception("Pan failed");
+                if(Board.Orientation.PanX!=36 || Board.Orientation.PanY!=12 ||
+                    Board.ProjectSocket("B10").DistanceTo(original+delta)>.05f)throw new Exception("Pan failed");
                 GD.Print("ASSEMBLY_INPUT_OK");
                 GetTree().Quit();break;
         }

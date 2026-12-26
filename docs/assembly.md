@@ -41,8 +41,11 @@ The deck has 30 numbered rows. At each number, A–E form one conductor and F–
 | Esc or right-click | Cancel placement and dismiss the suggestion |
 | Z, Y or Shift+Z | Undo or redo the last committed change |
 | Drag empty space, wheel, middle drag | Orbit, zoom around the pointer, pan |
+| **Fit** or 0 | Bring the entire build into view at the current angle |
 | P, T, F, L, Home | Plan, quarter turn, inspect underside, expose contacts, reset view |
 | F5, F6 | Run the built-in solver or request the optional ngspice check |
+
+**Orbit** shows perspective and keeps the scale at the center of the board steady as you rotate. The ends of the board can move outside the work area. Press **0** to fit the current angle, **Home** to reset the camera, or **P** for an orthographic plan with uniform socket spacing.
 
 The underside is for inspection. Flip back to edit. Opening **Contacts** separates the strips from the deck. Select a part to see where its leads meet the metal. Camera changes save with the project independently of electrical undo.
 
@@ -129,4 +132,4 @@ For example, submit this edit array to move the lead, keep R2 in place and remem
 ]
 ~~~
 
-Use `assembly_view(projectId, baseRevision, camera)` or the JSON operation `orient` to save the view. Yaw is within ±360°, tilt has magnitude 20–90° with negative angles underneath, separation is 0–1 and zoom is 0.7–1.65. Optional panX and panY use the 1440 × 900 viewport, limited to ±480 and ±240. A view update leaves the revision unchanged.
+Use `assembly_view(projectId, baseRevision, camera)` or the JSON operation `orient` to save the view. Yaw is within ±360°, tilt has magnitude 20–90° with negative angles underneath, separation is 0–1 and zoom is 0.45–1.65. Optional panX and panY use the 1440 × 900 viewport, limited to ±480 and ±240. Positive values move the board right and down. A view update leaves the revision unchanged.

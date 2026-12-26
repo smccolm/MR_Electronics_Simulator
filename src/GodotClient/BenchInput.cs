@@ -170,6 +170,7 @@ public partial class PanelView
             case "cancel":CancelBoardDrag();ClosePlan();benchId=null;message="";break;
             case "planView":Camera(cam with {Tilt=90,Yaw=0,Separation=0,PanX=0,PanY=0,Zoom=1});break;
             case "orbitView":Camera(Breadboard.DefaultView);break;
+            case "fitBoard":Camera(Board.Fit());break;
             case "invert":Camera(cam with {Tilt=-cam.Tilt});break;
             case "quarter":Camera(cam with {Yaw=cam.Yaw+90});break;
             case "explode":Camera(cam with {Tilt=cam.Separation>0?56:32,Separation=cam.Separation>0?0:1});break;
@@ -219,7 +220,7 @@ public partial class PanelView
         if(Item==null)return (null,null);
         if(movingBody)
         {
-            var tip=Board.SocketAt(Board.ProjectSocket(Item.First)+p-dragPoint);
+            var tip=Board.MoveBody(Item,dragPoint,p);
             if(tip==null)return (null,null);
             var a=BoardMap.Get(Item.First);var b=BoardMap.Get(tip);
             return (tip,BoardMap.Shift(Item.Second,b.X-a.X,b.Z2-a.Z2));
@@ -272,7 +273,7 @@ public partial class PanelView
             BoardAction(k.Keycode switch
             {
                 Key.Escape=>"cancel",Key.F5=>"run",Key.F6=>"spice",Key.Home=>"orbitView",
-                Key.P=>"planView",Key.L=>"explode",Key.F=>"invert",Key.R=>"rotatePart",Key.T=>"quarter",
+                Key.P=>"planView",Key.L=>"explode",Key.F=>"invert",Key.R=>"rotatePart",Key.T=>"quarter",Key.Key0=>"fitBoard",
                 Key.Z=>k.ShiftPressed?"redo":"undo",Key.Y=>"redo",Key.Delete=>"unseat",Key.K=>"fix",
                 Key.W=>"jumper",Key.A=>"clipA",Key.B=>"clipB",Key.G=>"clipRef",Key.S when k.CtrlPressed=>"save",_=>""
             });
@@ -306,13 +307,7 @@ public partial class PanelView
         if(b.ButtonIndex is MouseButton.WheelUp or MouseButton.WheelDown)
         {
             if(Canvas.HasPoint(p) && b.Pressed)
-            {
-                var cam=Board.Orientation;
-                var zoom=Math.Clamp(cam.Zoom*(b.ButtonIndex==MouseButton.WheelUp?1.1f:1/1.1f),.7f,1.65f);
-                var focus=p-new Vector2(498,403);
-                var pan=focus+(new Vector2(cam.PanX,cam.PanY)-focus)*(zoom/cam.Zoom);
-                Camera(cam with {Zoom=zoom,PanX=pan.X,PanY=pan.Y});
-            }
+                Camera(Board.ZoomAt(p,b.ButtonIndex==MouseButton.WheelUp?1.1f:1/1.1f));
             return;
         }
         if(b.ButtonIndex!=MouseButton.Left)return;
