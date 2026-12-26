@@ -41,7 +41,7 @@ def emulate(name,path):
     script=work/(name+".resc")
     tx=work/"uart.txt"
     cmds=["mach create","machine LoadPlatformDescription @"+str(root/"fe310.repl"),
-          "sysbus LoadBinary @"+str(path)+" 0x20010000","cpu PC 0x20010000"]
+          "sysbus LoadBinary @"+str(path)+" 0x20010000","cpu PC 0x20010000","logLevel 3 gpioInputs"]
     advance='emulation RunFor "0.0001"'
     port="sysbus ReadDoubleWord 0x1001200c"
     if name=="Blink":
@@ -51,6 +51,14 @@ def emulate(name,path):
                "cpu Step 4",port,"gpioInputs OnGPIO 2 false","cpu Step 5",port]
     if name=="Timer":
         cmds+=[advance,port,"cpu GetRegister 10"]
+    if name=="ButtonHarness":
+        # In 1.17.1 OnGPIO requires output enable. Stage each external level
+        # while the CPU is stopped and restore direction before guest execution.
+        def inject(value):
+            return ["sysbus WriteDoubleWord 0x10012008 0x80004","gpioInputs OnGPIO 2 "+value,
+                    "sysbus WriteDoubleWord 0x10012008 0x80000"]
+        cmds+=["cpu Step 10",port,*inject("true"),"sysbus ReadDoubleWord 0x10012000",
+               "cpu Step 4",port,*inject("false"),"cpu Step 5",port]
     if name=="Serial":
         cmds+=["uart0 CreateFileBackend @"+str(tx),advance,"uart0 WriteChar 65",advance,
                "sysbus ReadDoubleWord 0x80000000"]
@@ -82,7 +90,10 @@ for name in ["Blink","Button","Timer","Serial"]:
         button=query("firmware",**first,commands=commands)["result"]["capture"]
         levels=[e["value"]<<19 for e in button["events"] if e["signal"]=="GPIO19"]
         assert levels==[0,524288,0,524288]
-        assert values==[levels[1],4,levels[2],levels[3]],log[-2500:]
+        assert values==[524288,0,524288,524288],log[-2500:]
+        print("RENODE_1_17_1_INPUT_ONLY_LIMIT",values)
+        staged,log=emulate("ButtonHarness",binary)
+        assert staged==[levels[1],4,levels[2],levels[3]],log[-2500:]
 print("RENODE_BEHAVIOR_OK")
 # The HDL design is a trusted repository fixture. Only fixed binary vectors
 # are exchanged with it. Incoming source text never reaches a host compiler.

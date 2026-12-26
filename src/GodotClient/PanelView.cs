@@ -59,6 +59,7 @@ public partial class PanelView : Control
     {
         if (OwnerLab == null) return;
         Buttons.Clear();
+        if(FirmwareOpen){DrawFirmware();return;}
         if(LibraryOpen){DrawLibrary();return;}
         if(PcbOpen){DrawPcb();return;}
         if(DigitalOpen){DrawLogic();return;}

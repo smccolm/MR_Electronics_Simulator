@@ -307,6 +307,7 @@ public partial class PanelView
             case "logic":ToggleLogic();break;
             case "pcb":TogglePcb();break;
             case "library":ToggleLibrary();break;
+            case "firmware":ToggleFirmware();break;
             case "undo": case "redo": case "save":
                 Desk.Send(command=="undo"?Operation.Undo:command=="redo"?Operation.Redo:Operation.Save);
                 message=Desk.Status ?? ""; OwnerLab.Changed();break;

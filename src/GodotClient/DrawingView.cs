@@ -248,9 +248,13 @@ public partial class PanelView
         Line(50,49,54,39,Teal,2);Line(54,39,60,39,Teal,2);
         Text(82,46,"Schematic",23);
         Button(237,21,112,"Bench  ·  Tab","bench");
-        if(Board.IsWorkbench)Button(387,21,112,"Logic   F8","logic");
-        if(Board.IsWorkbench)Button(508,21,106,"PCB   F9","pcb");
-        if(Board.IsWorkbench)Button(623,21,97,"Library F10","library");
+        if(Board.IsWorkbench)
+        {
+            Button(380,21,79,"Logic F8","logic");
+            Button(466,21,72,"PCB F9","pcb");
+            Button(545,21,87,"Library F10","library");
+            Button(639,21,82,"Code F11","firmware");
+        }
         else Text(625,44,"REV "+State.Revision.ToString("D3"),14,Muted,true);
         Button(729,21,74,"Undo","undo",false,Desk.CanUndo);
         Button(812,21,74,"Redo","redo",false,Desk.CanRedo);

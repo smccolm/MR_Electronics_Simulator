@@ -158,6 +158,7 @@ public partial class PanelView
             case "logic":ToggleLogic();break;
             case "pcb":TogglePcb();break;
             case "library":ToggleLibrary();break;
+            case "firmware":ToggleFirmware();break;
             case "nextIssue":issueIndex++;break;
             case "lab":
                 if(Page.Symbols.Count==0 && Send(Exercise.LoadedRc()))PlanBuild();
