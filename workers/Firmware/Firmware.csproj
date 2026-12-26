@@ -6,7 +6,7 @@
     <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
   </PropertyGroup>
   <ItemGroup>
-    <PackageReference Include="Wasmtime" Version="50.0.1" />
+    <PackageReference Include="Wasmtime" Version="51.0.2" />
     <EmbeddedResource Include="assembler.wasm" LogicalName="assembler.wasm" />
   </ItemGroup>
 </Project>

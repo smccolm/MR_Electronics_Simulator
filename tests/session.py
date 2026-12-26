@@ -104,6 +104,21 @@ with tempfile.TemporaryDirectory() as tmp:
         assert len(json.loads(lab.read_text(encoding="utf-8"))["events"]) == 1
         visible = command("inspect")
         assert visible["ok"] and visible["revision"] == 1, visible
+        assert "firmware_lab" in names
+        def firmware(**request):
+            # Apply the exact same request twice to exercise journal idempotency
+            # across the CLI, named pipe and independent stdio process.
+            data=subprocess.run([*cli,"firmware",lab],input=json.dumps(request),text=True,capture_output=True,timeout=25)
+            reply=rpc("tools/call",dict(name="firmware_lab",arguments=dict(request=request)))
+            assert data.returncode==0 and not reply.get("isError"),(data.stderr[-800:],data.stdout[:350],str(reply)[:350])
+            result=json.loads(reply["content"][0]["text"])
+            assert result==json.loads(data.stdout) and result["ok"],str(result)[:500]
+            return result
+        live=firmware(operation="preview",projectId=pid,revision=1,commands=[
+            dict(action="build"),dict(action="break",file="main.s",line=6),dict(action="run")])
+        assert live["result"]["capture"]["current"]["tick"]==3 and live["result"]["capture"]["stop"]=="BREAKPOINT"
+        assert "firmware" not in tool("inspect")["circuit"]
+        print("FIRMWARE_LIVE_PREVIEW_OK",flush=True)
         observed = tool("compare")
         for key in ["circuit", "comparison", "build", "canUndo", "canRedo"]:
             assert observed[key] == visible[key] == reference[key], key
@@ -504,6 +519,35 @@ quit
         assert saved["drawing"]["symbols"]["X1"]["name"]=="Divider@1"
         assert saved["drawing"]["symbols"]["X2"]["name"]=="Divider@2"
         print("LIBRARY_REOPEN_OK",flush=True)
+        start=tool("inspect")["revision"]
+        boot=firmware(operation="apply",projectId=pid,revision=start,requestId="fw-start",commands=[
+            dict(action="example",name="Blink"),dict(action="build"),
+            dict(action="break",address=0x2001000c),dict(action="run"),dict(action="step")])
+        assert boot["revision"]==start+1
+        events=boot["result"]["capture"]["events"]
+        pin=next(e for e in events if e["signal"]=="GPIO19" and e["value"]==1)
+        assert pin["ns"]==4000 and pin["source"]["line"]==6 and pin["pc"]==0x2001000c
+        failed=firmware(operation="apply",projectId=pid,revision=start+1,requestId="fw-bad",commands=[
+            dict(action="build",files=dict(main="nop\nnotAnOp x3")),dict(action="step")])["result"]
+        assert failed["page"]["failed"]["error"]["at"]["line"]==2
+        assert failed["page"]["activeHash"]==boot["result"]["page"]["activeHash"]
+        assert failed["capture"]["current"]["tick"]==5
+        replay=firmware(revision=start+1)["result"]
+        assert replay==boot["result"]
+        print("FIRMWARE_CLI_MCP_OK",pin,flush=True)
+        firmware_file=folder/"Firmware check.mrlab"
+        firmware_log=folder/"firmware.log"
+        assert command("create",file=firmware_file,title="Firmware lab")["ok"]
+        fw_test=subprocess.run([*game,"--headless","--log-file",firmware_log,"--","--firmware-test",
+                                "--test-project","--lab-file",firmware_file],timeout=50)
+        fw_output=firmware_log.read_text(encoding="utf-8",errors="replace")
+        assert fw_test.returncode==0 and "FIRMWARE_INPUT_OK" in fw_output and "ERROR:" not in fw_output,fw_output[-1800:]
+        restored=command("inspect",file=firmware_file)["circuit"]["firmware"]
+        assert restored["control"]["tick"]==129 and restored["failed"]["error"]["code"]=="ASM10"
+        trace=json.loads(subprocess.check_output([*cli,"firmware",firmware_file,"{}"],text=True,timeout=20))["result"]
+        assert trace["capture"]["current"]["serial"]=="A"
+        assert trace["page"]["activeHash"]==restored["activeHash"]
+        print("FIRMWARE_EXPORT_REOPEN_OK",flush=True)
         board_file=folder/"Board view.mrlab"
         board_log=folder/"board.log"
         assert command("create",file=board_file,title="Board lab")["ok"]

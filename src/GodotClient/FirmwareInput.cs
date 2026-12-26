@@ -28,7 +28,7 @@ public partial class PanelView
     {
         var editor=new CodeEdit{
             Position=new(35,204),Size=new(442,307),GuttersDrawLineNumbers=true,
-            GuttersDrawBreakpoints=true,GuttersDrawExecutingLines=true,HighlightCurrentLine=true,
+            GuttersDrawBreakpointsGutter=true,GuttersDrawExecutingLines=true,HighlightCurrentLine=true,
             DrawTabs=false,ScrollSmooth=false,AutoBraceCompletionEnabled=false
         };
         editor.AddThemeFontOverride("font",mono);
@@ -77,7 +77,7 @@ public partial class PanelView
         if(SourceEditor==null)MakeEditor();
         FirmwareOpen=true;viewImage=false;sourceFile="main.s";sourceConflict=false;FirmwareNote="";
         fwPage=Design.Firmware??Fw.ProgramPage.New();draft=fwPage.Files;
-        SourceEditor.Show();firmwareRevision=-1;SyncFirmware(true);
+        SourceEditor!.Show();firmwareRevision=-1;SyncFirmware(true);
     }
 
     private void ReadDraft()

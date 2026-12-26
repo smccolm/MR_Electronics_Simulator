@@ -51,7 +51,7 @@ public static class Assembler
             Engine=new Engine(new Config().WithFuelConsumption(true));
             Module=Module.FromBytes(Engine,"mr-rv32",wasm);
             if(Module.Imports.Count!=0)throw new FirmwareError("WORKER_IMPORT");
-            Info=new("HiFive1 Rev B / FE310-G002","MR RV32 assembler 1",Hash(wasm),"Wasmtime 50.0.1",262144,Fuel);
+            Info=new("HiFive1 Rev B / FE310-G002","MR RV32 assembler 1",Hash(wasm),"Wasmtime 51.0.2",262144,Fuel);
         }
     }
     private static readonly Lazy<Worker> Sandbox=new(()=>new());

@@ -18,7 +18,7 @@ test -s "$destination/MRLab.pck"
 for notice in LICENSE COPYRIGHT; do
   curl -fsSL --retry 3 "https://raw.githubusercontent.com/godotengine/godot/6b1d9928daae3867beddb1110a99468b4b09cf34/$notice.txt" -o "$destination/GODOT-$notice.txt"
 done
-cp docs/START-HERE.txt "$destination/"
+cp docs/START-HERE.txt workers/Firmware/LICENSE.wasmtime.txt "$destination/"
 mkdir -p "$destination/guides" "$destination/examples"
 cp docs/*.md docs/m7-benchmark.csv "$destination/guides/"
 # Keep the overview and roadmap links usable in the extracted offline copy.
