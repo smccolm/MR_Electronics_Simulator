@@ -47,7 +47,8 @@ def emulate(name,path):
     if name=="Blink":
         cmds+=["cpu Step 3",port,"cpu Step 1",port,"cpu Step 16",port]
     if name=="Button":
-        cmds+=[advance,port,"gpioInputs OnGPIO 2 true",advance,port]
+        cmds+=["cpu Step 10",port,"gpioInputs OnGPIO 2 true","sysbus ReadDoubleWord 0x10012000",
+               "cpu Step 4",port,"gpioInputs OnGPIO 2 false","cpu Step 5",port]
     if name=="Timer":
         cmds+=[advance,port,"cpu GetRegister 10"]
     if name=="Serial":
@@ -57,11 +58,43 @@ def emulate(name,path):
     run=subprocess.run([renode,"--disable-xwt","--console","--plain","-e","include @"+str(script)+"; quit"],
                        capture_output=True,text=True,timeout=35,cwd=renode.parent)
     log=run.stdout+run.stderr
-    print("RENODE_TEST",name,log[-1450:])
-    if tx.exists():print("UART_DATA",tx.read_bytes()[:10])
-    return log
+    values=[int(x,16) for x in re.findall(r"^0x([0-9A-Fa-f]{8})\s*$",log,re.M)]
+    print("RENODE_TEST",name,values)
+    assert run.returncode==0 and "[ERROR]" not in log,log[-2000:]
+    if name=="Serial": assert tx.read_bytes()==b"A"
+    return values,log
 
 for name in ["Blink","Button","Timer","Serial"]:
     result=demo(name)
     binary=gnu(name,result["page"]["active"])
-    emulate(name,binary)
+    values,log=emulate(name,binary)
+    current=result["capture"]["current"]
+    if name=="Blink":
+        levels=[e["value"]<<19 for e in result["capture"]["events"] if e["signal"]=="GPIO19"]
+        assert values==levels[:3]==[0,524288,0],log[-1800:]
+    if name=="Timer":
+        assert values==[current["registers"]["output"],current["x"][10]]==[524288,0x80000007],log[-1800:]
+    if name=="Serial":
+        assert values==[current["x"][8]]==[65] and current["serial"]=="A",log[-1800:]
+    if name=="Button":
+        commands=[dict(action="example",name=name),dict(action="build"),dict(action="button",tick=10,enabled=True),
+                  dict(action="button",tick=14,enabled=False),dict(action="run",count=19)]
+        button=query("firmware",**first,commands=commands)["result"]["capture"]
+        levels=[e["value"]<<19 for e in button["events"] if e["signal"]=="GPIO19"]
+        assert levels==[0,524288,0,524288]
+        assert values==[levels[1],4,levels[2],levels[3]],log[-2500:]
+print("RENODE_BEHAVIOR_OK")
+# The HDL design is a trusted repository fixture. Only fixed binary vectors
+# are exchanged with it. Incoming source text never reaches a host compiler.
+assert button["truncated"] is False
+signals={"GPIO19":1,"GPIO2":0,"LED":0,"GPIO3":1}
+vectors=[]
+for tick in range(20):
+    for event in button["events"]:
+        if event["tick"]==tick and event["signal"] in signals: signals[event["signal"]]=event["value"]
+    vectors.append("".join(str(n) for n in signals.values()))
+(work/"pins.mem").write_text("\n".join(vectors)+"\n")
+hdl=Path("fixtures/firmware/harness.sv").resolve()
+subprocess.run(["verilator","--binary","--timing","-j","2","--top-module","harness",hdl],
+               timeout=90,check=True,cwd=work)
+subprocess.run([work/"obj_dir/Vharness"],timeout=10,check=True,cwd=work)

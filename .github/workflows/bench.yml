@@ -38,6 +38,8 @@ jobs:
       - name: Check emitted bytes and independent peripheral behavior
         run: |
           dotnet build src/Cli
+          verilator --version
+          riscv64-unknown-elf-as --version
           python3 -u tests/firmware.py
   board:
     name: Compare the PCB with KiCad
