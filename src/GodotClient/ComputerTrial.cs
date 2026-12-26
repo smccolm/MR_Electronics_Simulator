@@ -93,9 +93,13 @@ public partial class Lab
             case 39:ClickControl("nextCpu");break;
             case 40:
                 if(Read().Cursor.Latch is not {Selected:1,Q:0,Enable:1})throw new Exception("Before OUT");
-                Press(Key.F12);break;
-            case 41:Press(Key.F12);break;
-            case 42:
+                ClickControl("nextCpu");break;
+            case 41:
+                if(Read().Cursor.Latch is not {Selected:1,Q:1})throw new Exception("After OUT");
+                ComputerImage("output-latch");ClickControl("prevCpu");break;
+            case 42:Press(Key.F12);break;
+            case 43:Press(Key.F12);break;
+            case 44:
                 if(!panel.ComputerOpen || page!.Live.Board.Hardware.Adder.Name!="Full" ||
                    Read().Cursor.Edge!=11 || Read().Outputs[0].Edge!=12 || Read().Comparison.Mismatch!=null)
                     throw new Exception("Recall");

@@ -14,7 +14,7 @@ public partial class PanelView
     private Cpu.Page cpuPage=null!;
     private Cpu.Capture cpuTrace=null!;
     private long cpuRevision=-1;
-    private int cpuBit=4,cpuSlot=1,cpuRam,cpuOffset,cpuGate=-1;
+    private int cpuBit=4,cpuOutput=4,cpuSlot=1,cpuRam,cpuOffset,cpuGate=-1;
     private string cpuTab="Source",cpuDraft="";
     private bool cpuPainting,cpuConflict;
     private bool CpuDirty=>cpuDraft!=cpuPage.Source;
@@ -98,7 +98,7 @@ public partial class PanelView
                 CpuEditor.SetCaretLine(row);CpuEditor.AdjustViewportToCaret();
             }
             cpuOffset=Math.Clamp(cpuTab=="Trace"?
-                Array.FindIndex(cpuTrace.History,h=>h.Edge>=current.Edge)-5:pc-5,
+                Array.FindLastIndex(cpuTrace.History,h=>h.Edge<=current.Edge)-5:pc-5,
                 0,Math.Max(0,(cpuTab=="Trace"?cpuTrace.History.Length:cpuTrace.Listing.Length)-11));
         }
         finally{cpuPainting=false;}
@@ -119,7 +119,7 @@ public partial class PanelView
             else{cpuDraft=next.Source;cpuConflict=false;}
         }
         cpuPage=next;cpuRevision=State.Revision;
-        cpuTrace=Cpu.Computer.Inspect(next,cpuBit);
+        cpuTrace=Cpu.Computer.Inspect(next,cpuBit,cpuOutput);
         ShowCpuSource(!CpuDirty);
     }
 
@@ -140,7 +140,12 @@ public partial class PanelView
         if(id.StartsWith("bit/"))
         {
             cpuBit=int.Parse(id[4..]);cpuGate=-1;
-            cpuTrace=Cpu.Computer.Inspect(cpuPage,cpuBit);QueueRedraw();return;
+            cpuTrace=Cpu.Computer.Inspect(cpuPage,cpuBit,cpuOutput);QueueRedraw();return;
+        }
+        if(id.StartsWith("output/"))
+        {
+            cpuOutput=int.Parse(id[7..]);
+            cpuTrace=Cpu.Computer.Inspect(cpuPage,cpuBit,cpuOutput);QueueRedraw();return;
         }
         if(id.StartsWith("key/"))
         {
@@ -154,6 +159,7 @@ public partial class PanelView
             cpuConflict=false;cpuTab="Source";cpuDraft=cpuPage.Source;ShowCpuSource();return;
         }
         if(cpuConflict){CpuNote="Save or reload to resolve the draft.";return;}
+        if(id=="assemble" && cpuTab=="Active"){CpuNote="Choose Source to build the draft.";return;}
         if(id=="assemble"){CpuSend(new Cpu.Command("build",Source:cpuDraft));return;}
         if(CpuDirty && (id.StartsWith("program/") || id is "storeCpu" or "recallCpu" or "undoCpu" or "redoCpu"))
         {CpuNote="Save your changes or reload first.";return;}

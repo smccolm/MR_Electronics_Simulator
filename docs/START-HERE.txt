@@ -4,6 +4,20 @@ Extract the whole archive into a writable folder. Keep MRLab.exe, the PCK,
 the data directory and tools together. The application is unsigned. The
 built-in RC solver works offline without an editor, SDK or ngspice.
 
+BENCH-8 COMPUTER   /   F12
+
+Press F12 from the bench or drawing. Choose Carry. Step twice with F6.
+Select bit 3 to see the carry out. A now holds 10 in hex. Press F3 then F2
+to stop at edge 11, with OUT_WE high. The next F2 lights LED 4.
+
+For three saved blueprints, open PowerShell in this directory and run
+
+  .\MRLab.exe -- --lab-file "$PWD\examples\Bench-8.mrlab"
+
+Press F12. Cycle the slot number and click Recall. Slot 1 shows the carry.
+Slot 2 runs the monitor. Type P to read RAM. Slot 3 runs Landing. Press A
+twice to dock on LED 4. R restarts the program. Read guides/computer.md.
+
 FIRMWARE   /   F11
 
 Press F11 from the bench or drawing. Press F4 to build Blink. Click the
@@ -13,7 +27,7 @@ it is active low. Click the trace to inspect earlier register values.
 
 Try Button, Timer or Serial. Click Active source to see the program that
 produced a trace after an edit. Ctrl+S saves source in the project. F11
-returns to the bench. Save before quitting. This version writes schema 8.
+returns to the bench. Save before quitting. This version writes schema 9.
 Keep a copy before upgrading files you also use with earlier builds.
 Read guides/firmware.md for the assembly exercises,
 the shared debugger API and the limits of the HiFive1 model.
@@ -101,7 +115,7 @@ In PowerShell in this folder, open the ready-made faulty project with
 
   .\MRLab.exe -- --lab-file "$PWD\examples\Open-load.mrlab"
 
-The other project is examples\Loaded-RC.mrlab. These are editable, so make
+The other RC project is examples\Loaded-RC.mrlab. These are editable, so make
 copies to preserve the originals. Close another copy before opening a file.
 The original fixed demonstration is still available with -- --legacy.
 

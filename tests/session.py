@@ -119,10 +119,11 @@ with tempfile.TemporaryDirectory() as tmp:
             return model("firmware",**request)
         def computer(**request):
             return model("computer",**request)
-        preview=computer(operation="preview",projectId=pid,revision=1,bit=3,commands=[
+        preview=computer(operation="preview",projectId=pid,revision=1,bit=3,outputBit=4,commands=[
             dict(action="example",name="Carry"),dict(action="step",count=2)])
         sample=preview["result"]["capture"]["current"]
         assert sample["edge"]==8 and sample["registers"]["a"]==16 and sample["slice"]["cout"]==1
+        assert sample["slice"]["bit"]==3 and sample["latch"]["bit"]==4
         assert "computer" not in tool("inspect")["circuit"]
         print("COMPUTER_LIVE_PREVIEW_OK",flush=True)
         live=firmware(operation="preview",projectId=pid,revision=1,commands=[
@@ -296,6 +297,32 @@ with tempfile.TemporaryDirectory() as tmp:
                 directory = pathlib.Path(os.environ["EXAMPLE_DIR"])
                 directory.mkdir(parents=True,exist_ok=True)
                 (directory/dest.name).write_bytes(dest.read_bytes())
+        # A portable, preloaded Lab C. Windows must replay the Linux journal
+        # and reproduce the same hardware, ROM, terminal and selected edge.
+        if packaged:
+            bench8=root/"examples"/"Bench-8.mrlab"
+        else:
+            directory=pathlib.Path(os.environ.get("EXAMPLE_DIR",str(folder/"generated")))
+            directory.mkdir(parents=True,exist_ok=True)
+            bench8=directory/"Bench-8.mrlab"
+            fresh=command("create",file=bench8,title="Lab C   /   Bench-8",tags=["CPU","logic"],source="Workshop / Lab C")
+            batch=[dict(action="example",name="Carry"),dict(action="run"),dict(action="cursor",edge=8),dict(action="store",slot=1),
+                   dict(action="example",name="Monitor"),dict(action="keys",text="WA>WB<P"),dict(action="run",count=256),dict(action="store",slot=2),
+                   dict(action="example",name="Landing"),dict(action="keys",text="AA"),dict(action="run"),dict(action="store",slot=3),
+                   dict(action="recall",slot=1)]
+            ready=command("apply",file=bench8,baseRevision=0,projectId=fresh["projectId"],requestId="bench8-blueprints",
+                          edits=[dict(kind="computer",target="workspace",cpu=cmd) for cmd in batch])
+            assert ready["ok"],str(ready)[:300]
+        saved_cpu=json.loads(subprocess.check_output([*cli,"computer",bench8,"{}"],text=True,timeout=20))
+        assert saved_cpu["result"]["capture"]["cursor"]["edge"]==8
+        assert saved_cpu["result"]["capture"]["outputs"][0]["after"]==16
+        for number,screen,lamps in [(2,">ABA",65),(3,"4",4)]:
+            proposal=dict(operation="preview",projectId=saved_cpu["projectId"],revision=saved_cpu["revision"],
+                          commands=[dict(action="recall",slot=number)])
+            trial=json.loads(subprocess.check_output([*cli,"computer",bench8],input=json.dumps(proposal),text=True,timeout=20))
+            at=trial["result"]["capture"]["current"]
+            assert at["display"].strip()==screen and at["registers"]["leds"]==lamps
+        print("BENCH8_PORTABLE_OK",flush=True)
         print("BUNDLED_EXERCISES_OK", flush=True)
 
         def instruments(**request):

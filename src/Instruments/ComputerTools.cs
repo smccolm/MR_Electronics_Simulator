@@ -6,7 +6,7 @@ using Workshop.Projects;
 namespace Workshop.Instruments;
 
 public record ComputerRequest(string Operation="inspect",Guid? ProjectId=null,long? Revision=null,
-    string? RequestId=null,Command[]? Commands=null,string? Example=null,int Bit=4,int Count=128);
+    string? RequestId=null,Command[]? Commands=null,string? Example=null,int Bit=4,int Count=128,int? OutputBit=null);
 
 public static class ComputerTools
 {
@@ -16,7 +16,7 @@ public static class ComputerTools
         {
             if(json.Length>200000)throw new DomainError("REQUEST_LIMIT");
             var q=Wire.Decode<ComputerRequest>(json);
-            if(q.Bit is <0 or >7)throw new DomainError("BIT_RANGE");
+            if(q.Bit is <0 or >7 || q.OutputBit is <0 or >7)throw new DomainError("BIT_RANGE");
             Request request;
             switch(q.Operation)
             {
@@ -48,13 +48,13 @@ public static class ComputerTools
                 {
                     var initial=page with {Live=live with {Edge=0,Cursor=0,Stop="RESET"}};
                     var end=Computer.Apply(circuit with {Computer=initial},new("run",Count:q.Count));
-                    var capture=Computer.Inspect(end,q.Bit);
+                    var capture=Computer.Inspect(end,q.Bit,q.OutputBit);
                     result=new{fast,capture,matched=capture.Comparison.Mismatch==null && capture.Stop==fast.Stop
                         && capture.Current.Registers==fast.Registers && capture.Current.Retired==fast.Retired
                         && capture.Current.Display==fast.Display && capture.Current.Ram.SequenceEqual(fast.Ram)};
                 }
             }
-            else result=new{page,capture=Computer.Inspect(page,q.Bit)};
+            else result=new{page,capture=Computer.Inspect(page,q.Bit,q.OutputBit)};
             return(true,Wire.Encode(new{ok=true,view.ProjectId,view.Revision,result}));
         }
         catch(DomainError e){return(false,Wire.Encode(new{ok=false,code=e.Code,detail=e.Message}));}

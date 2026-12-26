@@ -19,11 +19,11 @@ public static class Computer
         return new(source,new(new(Wiring.Bind(c,"Full"),Assembler.Build(source).Image!)),[]);
     }
 
-    public static Capture Inspect(Page page,int bit=4)
+    public static Capture Inspect(Page page,int bit=4,int? outputBit=null)
     {
-        if(bit is <0 or >7)throw new DomainError("BIT_RANGE");
+        if(bit is <0 or >7 || outputBit is <0 or >7)throw new DomainError("BIT_RANGE");
         var run=page.Live;
-        return new Clock(run.Board,run.Keys).Read(run,bit);
+        return new Clock(run.Board,run.Keys).Read(run,bit,outputBit??bit);
     }
 
     public static Page Apply(Circuit circuit,Command command)

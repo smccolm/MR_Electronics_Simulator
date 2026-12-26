@@ -79,24 +79,24 @@ internal sealed class Clock(Blueprint board,string keys)
         if(Edge==Computer.MaxEdges)Stop="TRACE_LIMIT";
     }
 
-    private Snapshot Sample(int bit)
+    private Snapshot Sample(int bit,int outputBit)
     {
         var b=prepared?.Bus;
         string phase=Edge==0?"RESET":(Edge%4) switch{0=>"RETIRE",1=>"FETCH",2=>"IR LOAD",_=>"EXECUTE"};
         var probe=b==null?null:board.Hardware.Inspect(bit,b.Left,b.Right,b.Adder.Carries);
         return new(Edge,Count,Edge&1,phase,ir,actual.R,actual.Ram,new string(actual.Screen),b,probe,
-            b==null?null:Datapath.Probe(b,bit,actual.R.Leds));
+            b==null?null:Datapath.Probe(b,outputBit,actual.R.Leds));
     }
 
-    internal Capture Read(RunState run,int bit)
+    internal Capture Read(RunState run,int bit,int outputBit)
     {
         Advance(run.Edge,true);
-        var current=Sample(bit);
+        var current=Sample(bit,outputBit);
         var at=current;
         if(run.Cursor!=run.Edge)
         {
             var past=new Clock(board,keys);
-            past.Advance(run.Cursor);at=past.Sample(bit);
+            past.Advance(run.Cursor);at=past.Sample(bit,outputBit);
         }
         int start=Math.Clamp(at.Retired-32,0,Math.Max(0,log.Count-64));
         return new(current,at,new(Count,difference,expected.R),run.Stop,

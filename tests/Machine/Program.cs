@@ -57,6 +57,28 @@ foreach(var entry in fixtures)
     Console.WriteLine($"BENCH8_PAIR {entry.Name} {reference.Retired} {reference.Stop} {rom.Hash}");
 }
 
+// Feasibility study for a byte expression whose only observable effect
+// is OUT 0. Folding may change carry, so this is not a general optimizer.
+int[] operands=[0,1,15,16,127,128,254,255];
+foreach(int left in operands)
+foreach(int right in operands)
+{
+    string[] variants=[
+        $"LOADI {(left+right)&255}\nOUT 0\nHALT",
+        $"LOADI {left}\nADDI {right}\nOUT 0\nHALT",
+        $"LOADI {right}\nSTORE 255\nLOADI {left}\nADD 255\nOUT 0\nHALT"];
+    int[] words=[3,4,6];
+    for(int i=0;i<variants.Length;i++)
+    {
+        var rom=Assembler.Build(variants[i]).Image!;
+        var trial=Computer.Apply(Install(stock,rom),run);
+        var trace=Computer.Inspect(trial);
+        if(trace.Comparison.Mismatch!=null || trace.Stop!="HALT" || trace.Current.Retired!=words[i] ||
+           trace.Current.Registers.Leds!=((left+right)&255))throw new Exception($"Lowering {i}");
+    }
+}
+Console.WriteLine("BENCH8_LOWERING pairs=64 programs=192 retired=3,4,6");
+
 // Same image and retired count on both paths. The checked path includes
 // the instruction oracle, full architectural comparisons and all four edges.
 var loop=Assembler.Build(fixtures.Single(t=>t.Name=="Loop").Source).Image!;

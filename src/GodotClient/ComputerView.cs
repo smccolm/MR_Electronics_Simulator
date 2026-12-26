@@ -66,7 +66,7 @@ public partial class PanelView
         if(cpuTab is "ROM" or "Trace")
         {
             bool history=cpuTab=="Trace";
-            Text(49,219,history?"EDGE   PC   INSTRUCTION   A":"PC   WORD    INSTRUCTION",14,Muted,true);
+            Text(49,219,history?"EDGE   PC   INSTRUCTION         A":"PC   WORD    INSTRUCTION",14,Muted,true);
             int address=cpuTrace.Cursor.Bus?.Pc??cpuTrace.Cursor.Registers.Pc;
             for(int j=0;j<11;j++)
             {
@@ -74,7 +74,7 @@ public partial class PanelView
                 if(history && i>=cpuTrace.History.Length || !history && i>=cpuTrace.Listing.Length)break;
                 var row=history?cpuTrace.History[i]:null;
                 var ins=cpuTrace.Listing[row?.Pc??i];
-                bool focus=history?row!.Edge==RunCpu.Cursor:address==i;
+                bool focus=history?row!.Edge==RunCpu.Cursor/4*4:address==i;
                 if(focus)Box(41,y-17,322,22,"204840",4);
                 if(history)
                 {
@@ -125,11 +125,11 @@ public partial class PanelView
         {
             int x=1094+(7-bit)*40;
             bool on=(state.Leds&(1<<bit))!=0;
-            if(bit==cpuBit)Box(x-18,192,36,65,"183d3d",5,"397069");
+            if(bit==cpuOutput)Box(x-18,192,36,65,"183d3d",5,"397069");
             Dot(x,214,14,on?"27795c":"153635");Dot(x,214,9,on?"83ffb6":"3b5a58");
             if(on)Dot(x-3,211,3,"dcffdc");
-            Center(x-15,247,30,bit.ToString(),14,bit==cpuBit?Teal:Muted);
-            Zone(x-18,192,36,65,"bit/"+bit);
+            Center(x-15,247,30,bit.ToString(),14,bit==cpuOutput?Teal:Muted);
+            Zone(x-18,192,36,65,"output/"+bit);
         }
         Text(1069,291,"PORT 1    /    DISPLAY",14,CpuSky,true);
         Text(1337,291,"16 × 4",14,Muted,true);
@@ -150,7 +150,7 @@ public partial class PanelView
             char k=keys[row][col];
             bool hint=CpuBoard.Program.Source==Cpu.Programs.Get("Monitor")?"WP<>?C".Contains(k):
                 CpuBoard.Program.Source==Cpu.Programs.Get("Landing") && "ADR".Contains(k);
-            Button(1069+col*33,465+row*37,30,k==' '?"␣":k.ToString(),"key/"+k,hint,true,32);
+            Button(1069+col*33,465+row*37,30,k==' '?"_":k.ToString(),"key/"+k,hint,true,32);
         }
     }
 

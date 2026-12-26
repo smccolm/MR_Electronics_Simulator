@@ -178,7 +178,7 @@ jobs:
             timeout 60 xvfb-run -a "$GODOT" --path src/GodotClient --rendering-method gl_compatibility --audio-driver Dummy -- --capture $flags
             test -s "$BENCH_SCREENSHOT"
             if [ "$scene" = computer ]; then
-              for view in computer monitor carry-fault; do
+              for view in computer monitor carry-fault output-latch; do
                 test -s "artifacts/$view.png"
                 echo "THUMB-$view"
                 convert "artifacts/$view.png" -resize 1152x720 -quality 90 jpg:- | base64 -w 140

@@ -28,15 +28,16 @@ public partial class PanelView
         Register(608,83,"A",r.A.ToString("X2"),Teal);
         Register(699,78,"X",r.X.ToString("X2"),Ink);
         Register(785,90,"LINK",r.Link.ToString("X2"),Ink);
-        Register(883,136,"Z     C",(r.Zero?"1":"0")+"   "+(r.Carry?"1":"0"),CpuLilac);
+        Register(883,136,"Z      C",(r.Zero?"1":"0")+"   "+(r.Carry?"1":"0"),CpuLilac);
 
         int addr=b?.Pc??r.Pc;
         var listed=addr<cpuTrace.Listing.Length?cpuTrace.Listing[addr]:null;
         string op=listed==null?"Outside ROM":$"{addr:X2}    {listed.Text}";
         Text(414,284,op,18,Ink,true);
-        string data=b!=null?$"{b.Select}  →  DATA {b.Data:X2}":at.Edge==0?"READY":"ROM  →  IR";
+        bool keyWait=at.Edge==RunCpu.Edge && RunCpu.Stop=="WAIT_KEY";
+        string data=keyWait?"KEY  →  A":b!=null?$"{b.Select}  →  DATA {b.Data:X2}":at.Edge==0?"READY":"ROM  →  IR";
         Text(654,284,data,15,Teal,true);
-        string enable=b==null?"FETCH":b.WriteLed?"OUT_WE":b.WriteA?"A_WE":b.WriteX?"X_WE":b.WriteRam?"RAM_WE":
+        string enable=keyWait?"KEY_WAIT":b==null?"FETCH":b.WriteLed?"OUT_WE":b.WriteA?"A_WE":b.WriteX?"X_WE":b.WriteRam?"RAM_WE":
             b.WriteDisplay?"DISPLAY":b.Word>>8==4?"HALT":"CONTROL";
         Box(906,263,112,29,"203c47",5);Center(906,283,112,enable,14,CpuSky);
 
@@ -91,6 +92,22 @@ public partial class PanelView
             Text(914,510,"S   "+slice.Sum,14,Ink,true);
             Text(914,534,"Co  "+slice.Cout,14,Ink,true);
         }
+        else if(keyWait)
+        {
+            Text(428,479,"Waiting for keyboard input",17,Teal);
+            Text(428,508,$"RAM[{r.X:X2}] = {at.Ram[r.X]:X2}     OUT = {r.Leds:X2}     Screen position {r.Pen}",15,Ink,true);
+            string prompt=CpuBoard.Program.Source==Cpu.Programs.Get("Monitor")?
+                (r.Pc==18?"Write pending. The next key becomes a byte in RAM.":"Type W followed by a character to write. P reads it back."):
+                CpuBoard.Program.Source==Cpu.Programs.Get("Landing")?"Move the lamp to bit 4. A moves left and D moves right.":
+                "A key completes IN 1 and resumes the program.";
+            Text(428,535,prompt,14,Muted);
+        }
+        else if(at.Edge>0 || CpuBoard.Program.Source!=Cpu.Programs.Get("Carry"))
+        {
+            Text(428,480,"Instruction fetch",17,CpuSky);
+            Text(428,509,"PC selects a ROM word. The falling edge loads IR.",16,Ink);
+            Text(428,534,"Clock the execute phase to inspect data and controls.",14,Muted);
+        }
         else
         {
             Text(428,480,"Try the Carry program",16,Ink);
@@ -105,11 +122,11 @@ public partial class PanelView
         }
         else if(at.Latch is {} latch)
         {
-            Text(415,581,$"OUT[{cpuBit}]    Q {latch.OldQ}    BUS {latch.D}    WE {latch.Enable}",15,CpuSky,true);
+            Text(415,581,$"OUT[{cpuOutput}]    Q {latch.OldQ}    BUS {latch.D}    WE {latch.Enable}",15,CpuSky,true);
             Text(752,581,$"MUX {latch.Selected}   →   DFF {latch.Q}",15,latch.Enable==1?Teal:Muted,true);
             Text(415,605,latch.Mux+"    →    "+latch.FlipFlop+"    ·    falling edge",14,Muted,true);
         }
-        else Text(415,590,"Output latch holds until OUT 0 completes.",15,Muted);
+        else Text(415,590,keyWait?"Click a key or type after leaving the source editor.":"Output latch holds until OUT 0 completes.",15,Muted);
     }
 
     private (int Start,int End) CpuSpan()
@@ -134,7 +151,7 @@ public partial class PanelView
         {
             Line(X(i),697,X(i),842,"243e4b");Center(X(i)-26,710,52,i.ToString(),12,Muted);
         }
-        string[] names=["CLK","IR_WE","A_WE","OUT_WE","LED "+cpuBit];
+        string[] names=["CLK","IR_WE","A_WE","OUT_WE","LED "+cpuOutput];
         string[] colors=[CpuSky,CpuLilac,Teal,Amber,"86f7b0"];
         for(int lane=0;lane<5;lane++)
         {
@@ -151,7 +168,7 @@ public partial class PanelView
                 {
                     0=>(t&1)!=0,1=>t%4==1,2=>t%4==3 && (write?.WriteA??bus?.WriteA??false),
                     3=>t%4==3 && (write?.WriteLed??bus?.WriteLed??false),
-                    _=>((prev?.Leds??0)>>cpuBit&1)!=0
+                    _=>((prev?.Leds??0)>>cpuOutput&1)!=0
                 };
                 int level=y-(high?12:0);
                 if(last>=0 && last!=level)Line(X(t),last,X(t),level,color,2);
@@ -163,7 +180,7 @@ public partial class PanelView
         Line(cursor,693,cursor,844,Amber,2);Dot(cursor,693,4,Amber);
         string hint=CpuBoard.Program.Source==Cpu.Programs.Get("Monitor")?"W + key writes RAM[X]    ·    P reads    ·    < > move X    ·    C clears the display":
             CpuBoard.Program.Source==Cpu.Programs.Get("Landing")?"Land on LED 4    ·    A left, D right, R restart    ·    + docked, − missed":
-            "Click the trace to inspect an edge. Select an adder bit or LED to change the probe.";
+            "Click an edge to inspect it. Select a bit for the adder probe and a lamp for the output trace.";
         LabelText(502,866,892,CpuNote!=""?CpuNote:hint,14,CpuNote!=""?Amber:Muted);
     }
 }
