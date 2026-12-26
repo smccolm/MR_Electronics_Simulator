@@ -118,7 +118,7 @@ public sealed class SystemTests
         const string code="IN 2\nOUT 0\nIN 1\nHALT";
         Assert.Equal("INVALID_PORT",Assembler.Build(code).Error!.Code);
         var rom=Assembler.Build(code,true).Image!;
-        var board=new Blueprint(Wiring.Bind(lab,"Full"),rom);
+        var board=new Workshop.Core.Bench8.Blueprint(Wiring.Bind(lab,"Full"),rom);
         foreach(int edge in new[]{0,1,2,3,4,10})
         {
             Delivery[] arrivals=[new(edge,1)];
