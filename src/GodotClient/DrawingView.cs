@@ -113,10 +113,11 @@ public partial class PanelView
 
     private void PaperView()
     {
-        Box(24,149,948,505,Paper,8);
-        for(float x=origin.X%pitch;x<975;x+=pitch)
-        for(float y=origin.Y%pitch;y<656;y+=pitch)
-            if(x>25 && y>150)
+        Box(Canvas.Position.X,Canvas.Position.Y,Canvas.Size.X,Canvas.Size.Y,Paper,8);
+        var first=Screen(Snap(Canvas.Position));
+        for(float x=first.X;x<Canvas.End.X;x+=pitch)
+        for(float y=first.Y;y<Canvas.End.Y;y+=pitch)
+            if(x>Canvas.Position.X+1 && y>Canvas.Position.Y+1)
             {
                 var g=Snap(new(x,y));
                 bool major=g.X%5==0 && g.Y%5==0;
@@ -172,10 +173,7 @@ public partial class PanelView
             DrawRect(box,new Color("68ebd31a"));DrawRect(box,new Color(Teal),false,1);
         }
         // Mask the surrounding chrome after zoom and pan.
-        DrawRect(new Rect2(0,0,1440,149),new Color(Dark));
-        DrawRect(new Rect2(0,654,1440,246),new Color(Dark));
-        DrawRect(new Rect2(0,149,24,505),new Color(Dark));
-        DrawRect(new Rect2(972,149,468,505),new Color(Dark));
+        MaskCanvas();
         DrawRect(Canvas,new Color(Rule),false,1);
         if(Page.Symbols.Count==0 && tool=="Select")
         {
@@ -185,10 +183,13 @@ public partial class PanelView
         }
         var here=Snap(OwnerLab.Mouse);
         var position=hovered??(Canvas.HasPoint(OwnerLab.Mouse)?$"X {here.X}   Y {here.Y}":"");
+        DrawAt(Workspace.TopLeft);
         LabelText(42,176,370,position,14,Muted);
+        DrawAt(Workspace.TopRight);
         Text(808,176,$"{pitch/23*100:0}%",13,Muted,true);
         Button(874,157,87,"Recenter","home",false,true,26);
-        LabelText(42,636,900,message!=""?message:Hint(),15,message!=""?Amber:Muted);
+        DrawAt(Workspace.BottomLeft);
+        LabelText(42,636,Canvas.Size.X-48,message!=""?message:Hint(),15,message!=""?Amber:Muted);
     }
 
     private string Hint() => tool switch
@@ -204,7 +205,7 @@ public partial class PanelView
 
     private void DrawLesson()
     {
-        Box(24,668,948,208,Face,12,Rule);
+        Box(24,668,Canvas.Size.X,208,Face,12,Rule);
         string[] title=["Predict the output","Draw the divider","Set up the probes","Change one value","Explain the difference"];
         string[] first=[
             "A 5 V step drives two equal resistors. C1 starts empty and sits across the load.",
@@ -220,11 +221,13 @@ public partial class PanelView
             "The divider sets the final voltage. R1 in parallel with R2 sets the resistance seen by C1."];
         Text(45,699,$"LAB A    /    {lesson+1} OF 5",13,Teal,true);
         Text(45,731,title[lesson],21);
+        DrawAt(Workspace.BottomRight);
         Button(759,683,85,"Back","back",false,lesson>0);
         Button(852,683,99,lesson==4?"Restart":"Next","next",true);
+        DrawAt(Workspace.BottomLeft);
         Text(45,766,first[lesson],16);
         Text(45,794,secondLine[lesson],15,Muted);
-        Line(44,810,951,810);
+        Line(44,810,951+Workspace.Offset.X*2,810);
         if(lesson is 0 or 4)
         {
             Button(45,824,185,lesson==0?"Write prediction":"Write explanation","note");
@@ -234,34 +237,17 @@ public partial class PanelView
         {
             LabelText(45,847,694,lesson==1?"1 Step    2 Resistor    3 Capacitor    4 Ground    5 Junction    W Wire":
                 "A    Input probe       B    Output probe       G    Reference       F5    Run",15,Muted);
+            DrawAt(Workspace.BottomRight);
             if(Page.Symbols.Count==0) Button(765,824,184,"Load example","example");
         }
     }
 
     private void DrawEditor()
     {
-        Box(0,0,1440,900,Dark);
+        DrawRect(Workspace.Bounds,new Color(Dark));
         PaperView();
-        Box(0,0,1440,76,"102029");
-        Box(25,17,43,43,"183f3e",9,"38766e");
-        Line(33,39,40,39,Teal,2); Line(40,39,44,27,Teal,2); Line(44,27,50,49,Teal,2);
-        Line(50,49,54,39,Teal,2);Line(54,39,60,39,Teal,2);
-        Text(82,46,"Schematic",23);
-        Button(237,21,112,"Bench  ·  Tab","bench");
-        if(Board.IsWorkbench)
-        {
-            Button(380,21,79,"Logic F8","logic");
-            Button(466,21,72,"PCB F9","pcb");
-            Button(545,21,87,"Library F10","library");
-            Button(639,21,82,"Code F11","firmware");
-            Button(728,21,80,"CPU F12","computer");
-        }
-        else Text(625,44,"REV "+State.Revision.ToString("D3"),14,Muted,true);
-        Button(816,21,67,"Undo","undo",false,Desk.CanUndo);
-        Button(890,21,67,"Redo","redo",false,Desk.CanRedo);
-        Button(964,21,67,"Save","save",false,Desk.Persistent);
-        Button(1042,18,176,running==null?"▶    Run circuit    F5":"Stop","run",true,true,40);
-        Button(1227,18,189,"Verify ngspice    F6","spice",false,running==null,40);
+        DrawWorkspaceHeader();
+        DrawAt(Workspace.TopLeft);
         string[] tools=["Select","Step","Resistor","Capacitor","Ground","Dot","Wire","Label","Bus","Block"];
         int[] sizes=[84,77,99,107,96,99,76,80,70,90];
         int x=24;
@@ -271,10 +257,12 @@ public partial class PanelView
             Button(x,92,sizes[i],name=="Dot"?"Junction":name,name,tool==name,true,39);
             x+=sizes[i]+7;
         }
+        DrawAt(Workspace.TopRight);
         Button(989,92,133,"Probe A","A",tool=="A",true,39);
         Button(1131,92,133,"Probe B","B",tool=="B",true,39);
         Button(1273,92,143,"Reference","Ref",tool=="Ref",true,39);
         DrawInstruments();
+        DrawAt(Workspace.BottomLeft);
         if(selected.Count==0) DrawLesson();
         else DrawSelection();
         DrawEntry();
@@ -284,7 +272,8 @@ public partial class PanelView
     {
         if(activeEntry!=null)
         {
-            DrawRect(new Rect2(0,0,1440,900),new Color("041117ac"));
+            DrawAt(Vector2.Zero);
+            DrawRect(Workspace.Bounds,new Color("041117ac"));
             Box(310,324,820,220,Face,13,"497373");
             var unit=Page.Symbols.GetValueOrDefault(activeEntry)?.Unit??"";
             Text(341,370,activeEntry+(unit!=""?"   /   "+unit:""),22);
@@ -296,7 +285,7 @@ public partial class PanelView
 
     private void DrawSelection()
     {
-        Box(24,668,948,208,Face,12,Rule);
+        Box(24,668,Canvas.Size.X,208,Face,12,Rule);
         var id=selected.First();
         var s=Page.Symbols.GetValueOrDefault(id);
         bool single=selected.Count==1;

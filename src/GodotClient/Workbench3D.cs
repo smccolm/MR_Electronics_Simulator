@@ -34,10 +34,10 @@ internal sealed partial class Breadboard
         return s.Model=="step" ? a+Vector3.Up*.93f :
             (a+b)*.5f+Vector3.Up*(s.Model switch{"capacitor"=>1.14f,"jumper"=>1.44f,_=>.55f});
     }
-    public Vector2 ProjectSocket(string id)=>camera.UnprojectPosition(tray.ToGlobal(MountPoint(id)));
-    public Vector2 ProjectBody(Seat s)=>camera.UnprojectPosition(tray.ToGlobal(Center(s)));
-    public Vector2 ProjectClip(string name,string socket)=>camera.UnprojectPosition(tray.ToGlobal(ClipTop(name,socket)));
-    public Vector2 ProjectStrip(string id)=>camera.UnprojectPosition(rails.ToGlobal(MountPoint(id)-Vector3.Up*.62f));
+    public Vector2 ProjectSocket(string id)=>Project(tray.ToGlobal(MountPoint(id)));
+    public Vector2 ProjectBody(Seat s)=>Project(tray.ToGlobal(Center(s)));
+    public Vector2 ProjectClip(string name,string socket)=>Project(tray.ToGlobal(ClipTop(name,socket)));
+    public Vector2 ProjectStrip(string id)=>Project(rails.ToGlobal(MountPoint(id)-Vector3.Up*.62f));
 
     // Intersect a cursor ray with the requested horizontal plane. The off-centre
     // frustum and zoom both matter, especially at the far end of the board.
@@ -122,7 +122,7 @@ internal sealed partial class Breadboard
         // Keep scale at the pivot independent of yaw, tilt and contact separation.
         // Shift the lens to the work area so panning never skews the viewing angle.
         var shift=(new Vector2(720,450)-ViewCenter-pan)*new Vector2(1,-1)/(PixelsPerUnit*Zoom);
-        float height=900/(PixelsPerUnit*Zoom);
+        float height=Layout.Size.Y/(PixelsPerUnit*Zoom);
         if(Math.Abs(Tilt)==90)
         {
             inverseDistance=0;
@@ -147,13 +147,14 @@ internal sealed partial class Breadboard
     public BenchView Fit()
     {
         // Bound the deck, contact strips and tall components at the current angle.
+        var half=Layout.BoardArea.Size*.5f-new Vector2(16,10);
         float ratio=0;
         foreach(float x in new[]{-12.1f,12.1f})
         foreach(float z in new[]{-7.4f,7.4f})
         foreach(float y in new[]{-.75f-2*Separation,2+2*Separation})
         {
-            var edge=camera.UnprojectPosition(new(x,y,z))-ViewCenter-pan;
-            ratio=Math.Max(ratio,Math.Max(Math.Abs(edge.X)/458,Math.Abs(edge.Y)/215));
+            var edge=Project(new(x,y,z))-ViewCenter-pan;
+            ratio=Math.Max(ratio,Math.Max(Math.Abs(edge.X)/half.X,Math.Abs(edge.Y)/half.Y));
         }
         return Orientation with {PanX=0,PanY=0,Zoom=Math.Clamp(Zoom/ratio,BenchView.MinZoom,BenchView.MaxZoom)};
     }

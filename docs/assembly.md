@@ -17,6 +17,8 @@
 
 ## Manual placement
 
+The bench and schematic use the full window. Extra width goes to the canvas, with the instruments docked on the right. Resizing keeps your zoom and pan. Press **0** to fit the board to the new space.
+
 Press **Tab** to draw a different circuit or inspect a component's value. Return to the bench, choose the part in the tray, click its first hole and then its second. Use **+ Jumper** to create a link. Each probe tool takes one click on the board.
 
 | Item | Lead 1 | Lead 2 |
@@ -138,4 +140,4 @@ For example, submit this edit array to move the lead, keep R2 in place and remem
 ]
 ~~~
 
-Use `assembly_view(projectId, baseRevision, camera)` or the JSON operation `orient` to save the view. Yaw is within ±360°, tilt spans −90° to 90° with 0° edge-on and negative angles underneath, separation is 0–1 and zoom is 0.45–12. Optional panX and panY use the 1440 × 900 viewport. Each axis allows up to `480 × max(1, zoom)` units in either direction. Positive values move the board right and down. A view update leaves the revision unchanged.
+Use `assembly_view(projectId, baseRevision, camera)` or the JSON operation `orient` to save the view. Yaw is within ±360°, tilt spans −90° to 90° with 0° edge-on and negative angles underneath, separation is 0–1 and zoom is 0.45–12. Optional panX and panY are offsets from the canvas center in the original 1440 × 900 design units. Each axis allows up to `480 × max(1, zoom)` units in either direction. Positive values move the board right and down. A view update leaves the revision unchanged.

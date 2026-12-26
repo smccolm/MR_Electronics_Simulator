@@ -8,21 +8,16 @@ namespace Workshop;
 
 public partial class PanelView
 {
-    private void DrawWorkbench()
+    private void DrawWorkspaceHeader()
     {
-        // Mask off-screen leads and placement guides along with the zoomed geometry.
-        string? socket=Canvas.HasPoint(OwnerLab.Mouse)?Board.SocketAt(OwnerLab.Mouse):null;
-        DrawBoardTargets(socket);
-        DrawRect(new Rect2(0,0,1440,149),new Color(Dark));
-        DrawRect(new Rect2(0,654,1440,246),new Color(Dark));
-        DrawRect(new Rect2(0,149,24,505),new Color(Dark));
-        DrawRect(new Rect2(972,149,468,505),new Color(Dark));
-        Box(0,0,1440,76,"102029");
+        DrawAt(Workspace.TopLeft);
+        Box(0,0,Workspace.Size.X,76,"102029");
         Box(25,17,43,43,"183f3e",9,"38766e");
         Line(33,39,40,39,Teal,2);Line(40,39,44,27,Teal,2);Line(44,27,50,49,Teal,2);
         Line(50,49,54,39,Teal,2);Line(54,39,60,39,Teal,2);
-        Text(82,46,"3D bench",23);
-        Button(220,21,153,"Schematic  ·  Tab","sheet");
+        Text(82,46,Drawing?"Schematic":"3D bench",23);
+        if(Drawing)Button(237,21,112,"Bench  ·  Tab","bench");
+        else Button(220,21,153,"Schematic  ·  Tab","sheet");
         if(Board.IsWorkbench)
         {
             Button(380,21,79,"Logic F8","logic");
@@ -32,16 +27,28 @@ public partial class PanelView
             Button(728,21,80,"CPU F12","computer");
         }
         else Text(625,44,"REV "+State.Revision.ToString("D3"),14,Muted,true);
+        DrawAt(Workspace.TopRight);
         Button(816,21,67,"Undo","undo",false,Desk.CanUndo);
         Button(890,21,67,"Redo","redo",false,Desk.CanRedo);
         Button(964,21,67,"Save","save",false,Desk.Persistent);
-        Button(1042,18,176,running==null?"▶    Run build    F5":"Stop","run",true,true,40);
+        Button(1042,18,176,running!=null?"Stop":Drawing?"▶    Run circuit    F5":"▶    Run build    F5","run",true,true,40);
         Button(1227,18,189,"Verify ngspice    F6","spice",false,running==null,40);
+    }
+
+    private void DrawWorkbench()
+    {
+        // Mask off-screen leads and placement guides along with the zoomed geometry.
+        string? socket=Canvas.HasPoint(OwnerLab.Mouse)?Board.SocketAt(OwnerLab.Mouse):null;
+        DrawBoardTargets(socket);
+        MaskCanvas();
+        DrawWorkspaceHeader();
+        DrawAt(Workspace.TopLeft);
         Button(24,92,78,"Plan","planView",Board.Tilt==90,true,39);
         Button(109,92,80,"Orbit","orbitView",Board.Tilt>0 && Board.Tilt<90,true,39);
         Button(196,92,68,"Flip","invert",float.IsNegative(Board.Tilt),true,39);
         Button(271,92,66,"90°","quarter",false,true,39);
         Button(344,92,119,"Contacts","explode",Board.Separation>0,true,39);
+        DrawAt(Workspace.TopRight);
         Button(482,92,141,Stale?"Replan":Built.Seats.Count==0?"Propose layout":"Propose repair","guide",false,Page.Symbols.Count>0,39);
         Button(630,92,114,"Fit next","nextFit",false,suggestion!=null && !Stale,39);
         Button(751,92,126,"Apply all","accept",suggestion!=null && !Stale,suggestion!=null,39);
@@ -50,6 +57,7 @@ public partial class PanelView
         Button(1131,92,133,"Clip B","clipB",clip=="B",true,39);
         Button(1273,92,143,"Reference","clipRef",clip=="Ref",true,39);
         DrawBoardHints(socket);
+        DrawAt(Workspace.BottomLeft);
         DrawTray();
         DrawInstruments();
         DrawEntry();
@@ -142,8 +150,10 @@ public partial class PanelView
             !Board.CanPick?"BELOW DECK   /   Drag down to reveal sockets":
             socket==null?"420 sockets    ·    2.54 mm pitch    ·    Rails split at 15 / 16":
             socket+"   /   "+BoardMap.Get(socket).Strip+"   /   "+(Built.Occupant(socket)??"empty");
+        DrawAt(Workspace.TopLeft);
         Box(24,147,467,28,"102029",5);
         LabelText(36,167,440,what,14,Muted);
+        DrawAt(Workspace.TopRight);
         Button(594,147,82,"Side   ·   V","sideView",Board.Tilt==0,height:28);
         Button(684,147,82,"Fit   ·   0","fitBoard",height:28);
         Box(774,147,198,28,"102029",5);
@@ -152,13 +162,14 @@ public partial class PanelView
         string hint=Stale?"Proposal out of date. Replan to include the latest edit.":
             message!=""?message:placing?$"Choose lead {(firstHole==null?1:2)} for {benchId}   ·   Esc cancels":
             "Drag a lead or body   ·   Drag to orbit   ·   Wheel to zoom   ·   Shift + wheel for fine zoom   ·   Middle drag to pan";
-        Box(24,625,948,29,"102029",5);
-        LabelText(36,645,922,hint,15,Stale || pulse>0 && !valid ? Amber:message!=""?Teal:Muted);
+        DrawAt(Workspace.BottomLeft);
+        Box(24,625,Canvas.Size.X,29,"102029",5);
+        LabelText(36,645,Canvas.Size.X-26,hint,15,Stale || pulse>0 && !valid ? Amber:message!=""?Teal:Muted);
     }
 
     private void DrawTray()
     {
-        Box(24,668,948,208,Face,12,Rule);
+        Box(24,668,Canvas.Size.X,208,Face,12,Rule);
         if(Page.Symbols.Count==0 && Built.Seats.Count==0)
         {
             Text(46,704,"START HERE     /     LAB A",14,Teal,true);
@@ -179,9 +190,11 @@ public partial class PanelView
             if(Built.Seats.ContainsKey(id))Line(x+23,710,x+60,710,Teal,2);
             x+=89;
         }
+        DrawAt(Workspace.BottomRight);
         if(stock.Length>7)Button(743,679,73,"More","shelf",false,true,32);
         Button(824,679,127,"+ Jumper","jumper",false,true,32);
-        Line(45,723,951,723);
+        DrawAt(Workspace.BottomLeft);
+        Line(45,723,951+Workspace.Offset.X*2,723);
         if(benchId==null)
         {
             bool fresh=Built.Seats.Count==0;
@@ -206,6 +219,7 @@ public partial class PanelView
         Button(279,810,108,"Reroute","again",false,edit,40);
         Button(395,810,108,Fixed?"Unlock":"Lock","fix",Fixed,present,40);
         Button(511,810,110,"Remove","unseat",false,edit,40);
+        DrawAt(Workspace.BottomRight);
         Button(653,810,155,"Save exercise","keep",false,true,40);
         Button(816,810,135,"Restore","restore",false,Design.ExerciseCopy!=null,40);
     }

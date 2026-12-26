@@ -11,12 +11,14 @@ namespace Workshop;
 
 public partial class PanelView
 {
-    private static readonly Rect2 ScopePlot=new(1034,250,351,184);
+    private Rect2 PlotLocal => new(1034,250,351,184+2*Workspace.Offset.Y);
+    private Rect2 ScopePlot => new(PlotLocal.Position+Workspace.TopRight,PlotLocal.Size);
     private static readonly double[] Times=[5,2,1,.5,.2,.1];
     private static readonly double[] Volts=[1,2,5,10,20,.2,.5];
     private int timeIndex,voltIndex;
     private double? trigger;
     private double cursorX=5,cursorY=10;
+    internal double ScopeCursorMs=>cursorX;
     private bool cursorDrag,second,held;
     private Measurement? trace,otherTrace;
     private bool Physical=>Board.IsWorkbench && !Drawing;
@@ -29,12 +31,13 @@ public partial class PanelView
 
     private double Duration=>Times[timeIndex]*10;
     private double OriginMs=>trace?.TriggerMs??0;
-    private float Pos(double t) => ScopePlot.Position.X+(float)(t/Duration)*ScopePlot.Size.X;
+    private float Pos(double t) => PlotLocal.Position.X+(float)(t/Duration)*PlotLocal.Size.X;
 
     private void StartCursor(Vector2 p,bool shift)
     {
         cursorDrag=true;
-        second=shift || Math.Abs(p.X-Pos(cursorY))<Math.Abs(p.X-Pos(cursorX));
+        float x=p.X-Workspace.TopRight.X;
+        second=shift || Math.Abs(x-Pos(cursorY))<Math.Abs(x-Pos(cursorX));
         SetCursor(p);
     }
 
@@ -105,12 +108,12 @@ public partial class PanelView
     {
         var raw=trace!.Raw;
         var color=new Color(first?Amber:Teal);
-        var plot=ScopePlot;
+        var plot=PlotLocal;
         // Preserve extrema inside a display column. Cursors still interpolate
         // the original irregular sample times, even on a reduced display.
         var points=new List<Vector2>();
         var values=first?raw.A:raw.B;
-        float Y(double v)=>Math.Clamp(411-(float)(v/Volts[voltIndex])*23,250,434);
+        float Y(double v)=>Math.Clamp(plot.End.Y-(1+(float)(v/Volts[voltIndex]))*plot.Size.Y/8,plot.Position.Y,plot.End.Y);
         int i=0;
         double dt=Duration/plot.Size.X;
         while(i<raw.Ms.Length && raw.Ms[i]<OriginMs)i++;
@@ -134,7 +137,9 @@ public partial class PanelView
 
     private void DrawInstruments()
     {
-        Box(988,149,428,505,Face,12,Rule);
+        DrawAt(Workspace.TopRight);
+        var plot=PlotLocal;
+        Box(988,149,428,Canvas.Size.Y,Face,12,Rule);
         Text(1009,184,"Oscilloscope",20,Ink);
         if(Board.IsWorkbench)Button(1142,161,96,"Rack   F7","rack",true,true,32);
         string status=running!=null?"Running":trace==null?"Idle":
@@ -144,29 +149,30 @@ public partial class PanelView
         Text(1010,219,"A  "+Pin(trace!=null?trace.ChannelA:Physical?Built.Clips.GetValueOrDefault("A"):Page.ChannelA),14,Amber,true);
         Text(1130,219,"B  "+Pin(trace!=null?trace.ChannelB:Physical?Built.Clips.GetValueOrDefault("B"):Page.ChannelB),14,Teal,true);
         Text(1250,219,"Ref  "+Pin(trace!=null?trace.Reference:Physical?Built.Clips.GetValueOrDefault("Ref"):Page.Reference),14,Muted,true);
-        Box(1004,234,396,232,"09151b",7,"334952");
+        Box(1004,234,396,plot.Size.Y+48,"09151b",7,"334952");
         for(int i=0;i<=10;i++)
         {
             float x=1034+i*35.1f;
-            Line(x,250,x,434,"223941");
-            if(i%2==0)Text(x-6,453,(i*Times[timeIndex]).ToString("0.#"),12,Muted,true);
+            Line(x,250,x,plot.End.Y,"223941");
+            if(i%2==0)Text(x-6,plot.End.Y+19,(i*Times[timeIndex]).ToString("0.#"),12,Muted,true);
         }
         for(int i=-1;i<=7;i++)
         {
-            float y=411-23*i;
+            float y=plot.End.Y-(i+1)*plot.Size.Y/8;
             Line(1034,y,1385,y,i==0?"55717a":"223941");
             if(i is 0 or 5)Text(1009,y+4,(i*Volts[voltIndex]).ToString("0.#"),11,Muted,true);
         }
         if(trace==null)
         {
-            Center(1034,335,351,"Run a wired circuit to capture both channels",14,Muted);
-            Center(1034,360,351,"F5    /    Built-in RC solver",14,Teal);
+            Center(1034,plot.GetCenter().Y-7,351,"Run a wired circuit to capture both channels",14,Muted);
+            Center(1034,plot.GetCenter().Y+18,351,"F5    /    Built-in RC solver",14,Teal);
         }
         else
         {
-            foreach(double t in new[]{cursorX,cursorY})if(t<=Duration)Line(Pos(t),250,Pos(t),434,"839da2",1.3f);
+            foreach(double t in new[]{cursorX,cursorY})if(t<=Duration)Line(Pos(t),250,Pos(t),plot.End.Y,"839da2",1.3f);
             DrawTrace(true);DrawTrace(false);
         }
+        DrawAt(Workspace.BottomRight);
         Button(1007,478,106,Times[timeIndex]+" ms/div","time");
         Button(1121,478,104,Volts[voltIndex]+" V/div","volts");
         Button(1233,478,164,$"Rise   {(trigger??trace?.Threshold??2.5):0.###} V","gate");

@@ -65,7 +65,8 @@ public partial class Lab : Node3D
         if(!reference)Board.EnableWorkbench(this,Session.View.Camera??Breadboard.DefaultView);
         panel = new PanelView { OwnerLab = this, MouseFilter = Control.MouseFilterEnum.Ignore };
         AddChild(panel);
-        panel.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect);
+        GetViewport().SizeChanged+=ResizeWorkspace;
+        ResizeWorkspace();
         if (Has("--draw") || Has("--draw-test") ||
             (!Has("--bench") && !Has("--assembly") && !Has("--assembly-test") &&
                 Session.View.Circuit!.Drawing.Symbols.Count>0 && Session.View.Circuit.Board.Seats.Count==0)) panel.ToggleSheet();
@@ -73,6 +74,15 @@ public partial class Lab : Node3D
         else Changed();
         if (Has("--capture-back")) Board.SetView(14, -43, 1);
         if (Has("--spice")) Simulate();
+    }
+
+    private void ResizeWorkspace()
+    {
+        var layout=new WorkspaceLayout(GetViewport().GetVisibleRect().Size);
+        panel.Position=layout.Offset;
+        panel.Size=WorkspaceLayout.Reference;
+        Board.Resize(layout);
+        panel.QueueRedraw();
     }
 
     internal void SetLead(Socket to)
@@ -183,6 +193,8 @@ public partial class Lab : Node3D
 
     public override void _Input(InputEvent e)
     {
+        if(e is InputEventMouse && panel.Position!=Vector2.Zero)
+            e=panel.MakeInputLocal(e);
         if(Board.IsWorkbench && panel.ComputerOpen)
         {
             if(e is InputEventMouse cm)Mouse=cm.Position;
@@ -384,8 +396,7 @@ public partial class Lab : Node3D
                 if (Session.Current != original) throw new Exception("View edit changed circuit");
                 Command("reset");
                 var hole = Board.Screen("B11");
-                _Input(new InputEventMouseButton { ButtonIndex = MouseButton.Left, Position = hole, Pressed = true });
-                _Input(new InputEventMouseButton { ButtonIndex = MouseButton.Left, Position = hole, Pressed = false });
+                ClickAt(hole);
                 if (Session.Current.Connected) throw new Exception("Missing fault");
                 Command("undo");
                 if (!Session.Current.Connected) throw new Exception("Undo failed");
@@ -410,6 +421,7 @@ public partial class Lab : Node3D
 
     public override void _ExitTree()
     {
+        if(panel!=null)GetViewport().SizeChanged-=ResizeWorkspace;
         cancel?.Cancel();
         panel?.StopMeasurement();
         panel?.StopStation();

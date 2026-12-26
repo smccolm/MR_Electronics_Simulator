@@ -12,7 +12,13 @@ public partial class Lab
     private long assemblyRevision;
     private int readyFrame;
     private bool checkedCamera;
-    private void PressAt(Vector2 pos,bool down)=>_Input(new InputEventMouseButton
+    // Synthetic clicks enter at viewport coordinates, just like native input.
+    private void Pointer(InputEventMouse input)
+    {
+        input.Position+=panel.Position;
+        _Input(input);
+    }
+    private void PressAt(Vector2 pos,bool down)=>Pointer(new InputEventMouseButton
         {ButtonIndex=MouseButton.Left,Position=pos,Pressed=down});
     private void ClickAt(Vector2 pos){PressAt(pos,true);PressAt(pos,false);}
     private void ClickControl(string name)
@@ -25,7 +31,7 @@ public partial class Lab
     {
         var a=Board.ProjectSocket(socket);
         PressAt(a,true);
-        _Input(new InputEventMouseMotion{Position=pos,Relative=pos-a});
+        Pointer(new InputEventMouseMotion{Position=pos,Relative=pos-a});
         PressAt(pos,false);
     }
     private void CheckReadout(bool connected)
@@ -50,6 +56,22 @@ public partial class Lab
 
     private void CheckBenchCamera()
     {
+        var layout=Board.Layout;
+        var area=layout.Canvas;
+        if((area.Position+panel.Position).DistanceTo(new(24,149))>.01f ||
+           (layout.Size-area.End-panel.Position).DistanceTo(new(468,246))>.01f ||
+           Math.Abs(panel.Buttons.First(b=>b.Command=="clipA").Zone.Position.X+panel.Position.X-(layout.Size.X-451))>.01f)
+            throw new Exception("Workbench edges out of alignment");
+        // Both the rendered socket centre and pointer hit region must move with the canvas.
+        Board.Frame(new(0,90,0));
+        var centre=(Board.ProjectSocket("E15")+Board.ProjectSocket("F16"))*.5f;
+        if(centre.DistanceTo(layout.BoardArea.GetCenter())>.1f)
+            throw new Exception("Board is not centred in the work area");
+        var plotLeft=new Vector2(layout.Size.X-406,342)-panel.Position;
+        ClickAt(plotLeft+new Vector2(17.55f,0));
+        if(Math.Abs(panel.ScopeCursorMs-2.5)>.01)throw new Exception("Scope cursor drifted");
+        ClickAt(plotLeft+new Vector2(35.1f,0));
+        GD.Print($"WORKSPACE_LAYOUT_OK viewport={layout.Size} canvas={area.Size}");
         foreach(int yaw in new[]{-7,0,72,90,180,270})
         foreach(int tilt in new[]{1,10,20,35,56,89,90})
         {
@@ -59,7 +81,7 @@ public partial class Lab
                     throw new Exception($"Socket drift at {yaw}/{tilt} on {hole.Id}");
             Board.Frame(Board.Fit());
             foreach(var hole in BoardMap.Holes)
-                if(!new Rect2(24,175,948,450).HasPoint(Board.ProjectSocket(hole.Id)))
+                if(!layout.BoardArea.HasPoint(Board.ProjectSocket(hole.Id)))
                     throw new Exception("Fit clipped "+hole.Id);
             var fitted=Board.Orientation;
             foreach(string corner in new[]{"P1","P30","S1","S30"})
@@ -107,7 +129,7 @@ public partial class Lab
             var start=new Vector2(65,385);
             var delta=new Vector2(0,dy);
             PressAt(start,true);
-            _Input(new InputEventMouseMotion{Position=start+delta,Relative=delta});
+            Pointer(new InputEventMouseMotion{Position=start+delta,Relative=delta});
             PressAt(start+delta,false);
         }
         Board.Frame(new(0,20,0));
@@ -134,7 +156,7 @@ public partial class Lab
     private void PlaceCloseUp(string socket)
     {
         var cursor=Board.ProjectSocket(socket);
-        void Wheel(float ticks,bool fine=false)=>_Input(new InputEventMouseButton
+        void Wheel(float ticks,bool fine=false)=>Pointer(new InputEventMouseButton
             {Position=cursor,Pressed=true,ButtonIndex=MouseButton.WheelUp,Factor=ticks,ShiftPressed=fine});
         var before=Board.Zoom;
         Wheel(1,true);
@@ -281,9 +303,9 @@ public partial class Lab
             case 33:
                 var start=new Vector2(400,320);var delta=new Vector2(36,12);
                 var original=Board.ProjectSocket("B10");
-                _Input(new InputEventMouseButton{Position=start,ButtonIndex=MouseButton.Middle,Pressed=true});
-                _Input(new InputEventMouseMotion{Position=start+delta,Relative=delta});
-                _Input(new InputEventMouseButton{Position=start+delta,ButtonIndex=MouseButton.Middle,Pressed=false});
+                Pointer(new InputEventMouseButton{Position=start,ButtonIndex=MouseButton.Middle,Pressed=true});
+                Pointer(new InputEventMouseMotion{Position=start+delta,Relative=delta});
+                Pointer(new InputEventMouseButton{Position=start+delta,ButtonIndex=MouseButton.Middle,Pressed=false});
                 if(Board.Orientation.PanX!=36 || Board.Orientation.PanY!=12 ||
                     Board.ProjectSocket("B10").DistanceTo(original+delta)>.05f)throw new Exception("Pan failed");
                 GD.Print("ASSEMBLY_INPUT_OK");

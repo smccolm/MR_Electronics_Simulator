@@ -17,8 +17,7 @@ public partial class Lab
         void Click(int x,int y)
         {
             var p=new Vector2(498+23*x,397+23*y);
-            _Input(new InputEventMouseButton{Position=p,ButtonIndex=MouseButton.Left,Pressed=true});
-            _Input(new InputEventMouseButton{Position=p,ButtonIndex=MouseButton.Left,Pressed=false});
+            ClickAt(p);
         }
         if(frames==6)
         {
@@ -61,9 +60,9 @@ public partial class Lab
             // A drag around R1 and V1 includes their shared wire. Verify that
             // copy, cut and undo do not silently change any probe binding.
             Stroke(Key.Escape);
-            _Input(new InputEventMouseButton{Position=new(141,222),ButtonIndex=MouseButton.Left,Pressed=true});
-            _Input(new InputEventMouseMotion{Position=new(388,455)});
-            _Input(new InputEventMouseButton{Position=new(388,455),ButtonIndex=MouseButton.Left,Pressed=false});
+            PressAt(new(141,222),true);
+            Pointer(new InputEventMouseMotion{Position=new(388,455)});
+            PressAt(new(388,455),false);
             Stroke(Key.C,true);Stroke(Key.V,true);
             if(Session.View.Circuit!.Drawing.Symbols.Count!=8 || Session.View.Circuit.Drawing.Links.Count!=8)
                 throw new Exception("Box copy lost a symbol or link");

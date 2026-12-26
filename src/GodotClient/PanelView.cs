@@ -24,6 +24,26 @@ public partial class PanelView : Control
     private bool Healthy => State.Connected;
     private string Status => Healthy ? Teal : Amber;
     private Breadboard Board => OwnerLab.Board;
+    private WorkspaceLayout Workspace => Board.Layout;
+    private Rect2 Canvas => Workspace.Canvas;
+    private Vector2 groupOffset;
+
+    // Use the same translation for each group and its input regions.
+    private void DrawAt(Vector2 offset)
+    {
+        groupOffset=offset;
+        DrawSetTransform(offset);
+    }
+
+    private void MaskCanvas()
+    {
+        var bounds=Workspace.Bounds;
+        var dark=new Color(Dark);
+        DrawRect(new Rect2(bounds.Position,new Vector2(bounds.Size.X,149)),dark);
+        DrawRect(new Rect2(bounds.Position.X,Canvas.End.Y,bounds.Size.X,246),dark);
+        DrawRect(new Rect2(bounds.Position.X,Canvas.Position.Y,24,Canvas.Size.Y),dark);
+        DrawRect(new Rect2(Canvas.End.X,Canvas.Position.Y,468,Canvas.Size.Y),dark);
+    }
 
     private void Box(float x,float y,float w,float h,string fill,int radius=0,string edge="")
     {
@@ -48,7 +68,7 @@ public partial class PanelView : Control
 
     private void Button(float x,float y,float w,string title,string cmd,bool active=false,bool enabled=true,int height=34)
     {
-        var rect = new Rect2(x,y,w,height);
+        var rect = new Rect2(x+groupOffset.X,y+groupOffset.Y,w,height);
         if (enabled) Buttons.Add((rect,cmd));
         bool hover = enabled && rect.HasPoint(OwnerLab.Mouse);
         Box(x,y,w,height,active ? "18463f" : hover ? "304853" : "1d303a",6,active ? "469f91" : hover ? "66838e" : "38505c");
@@ -59,6 +79,10 @@ public partial class PanelView : Control
     {
         if (OwnerLab == null) return;
         Buttons.Clear();
+        groupOffset=Vector2.Zero;
+        // Fixed-size tool pages cover the bench even outside the reference frame.
+        if(ComputerOpen || FirmwareOpen || LibraryOpen || PcbOpen || DigitalOpen || StationOpen)
+            DrawRect(Workspace.Bounds,new Color(Dark));
         if(ComputerOpen){DrawComputer();return;}
         if(FirmwareOpen){DrawFirmware();return;}
         if(LibraryOpen){DrawLibrary();return;}

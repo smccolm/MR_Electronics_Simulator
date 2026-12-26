@@ -82,7 +82,7 @@ public partial class Lab
             case 18:ClickControl("threshold");Enter("-0.3 0.3 1");break;
             case 19:
                 if(panel.Boundary?.At(1953125)!='1')throw new Exception("Threshold conversion");
-                _Input(new InputEventMouseButton{Position=new(704,695),ButtonIndex=MouseButton.Right,Pressed=true});
+                Pointer(new InputEventMouseButton{Position=new(704,695),ButtonIndex=MouseButton.Right,Pressed=true});
                 PressAt(new(704,695),false);
                 sharedCursor=panel.CursorY;
                 if(Math.Abs(sharedCursor-panel.Boundary.EndNs*545.0/789*1e-6)>.000002)

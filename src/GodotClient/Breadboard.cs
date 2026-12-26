@@ -52,12 +52,21 @@ internal sealed partial class Breadboard
         return new Vector3(x, .045f, (id[0] - 'C') * Pitch);
     }
 
-    public Vector2 Screen(Vector3 local) => camera.UnprojectPosition(deck.ToGlobal(local));
+    public WorkspaceLayout Layout { get; private set; } = new(WorkspaceLayout.Reference);
+    public void Resize(WorkspaceLayout layout)
+    {
+        Layout=layout;
+        if(IsWorkbench) Frame(Orientation);
+        else SetView(Yaw,Tilt,Separation);
+    }
+
+    private Vector2 Project(Vector3 world) => camera.UnprojectPosition(world)-Layout.Offset;
+    public Vector2 Screen(Vector3 local) => Project(deck.ToGlobal(local));
     public Vector2 Screen(string id) => Screen(Hole(id));
     public Vector2 Contact(string id)
     {
         Vector3 h = Hole(id);
-        return camera.UnprojectPosition(strips.ToGlobal(new Vector3(h.X, -.67f, h.Z)));
+        return Project(strips.ToGlobal(new Vector3(h.X, -.67f, h.Z)));
     }
 
     public Socket? Pick(Vector2 screen)
@@ -81,7 +90,7 @@ internal sealed partial class Breadboard
         float Span(Vector3 axis) => Mathf.Abs(axis.X) * 16.6f
             + Mathf.Abs(axis.Y) * (3.4f + 3.3f * Separation) + Mathf.Abs(axis.Z) * 7.8f;
         float unitsPerPixel = Mathf.Max(Span(axes.X) / 795, Span(axes.Y) / 415);
-        camera.Size = unitsPerPixel * 900;
+        camera.Size = unitsPerPixel * Layout.Size.Y;
         var center = Vector3.Up * .4f + axes.Z * 45;
         center += (axes.X * (720 - 451) + axes.Y * (346 - 450)) * unitsPerPixel;
         camera.Transform = new Transform3D(axes, center);

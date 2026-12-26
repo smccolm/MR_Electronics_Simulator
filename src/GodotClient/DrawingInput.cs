@@ -15,7 +15,6 @@ public partial class PanelView
     private Circuit Design => Desk.View.Circuit!;
     private Sheet Page => Design.Drawing;
     private Network Net => Desk.View.Schematic!;
-    private static readonly Rect2 Canvas=new(24,149,948,505);
     private Vector2 origin=new(498,397);
     private float pitch=23;
     private string tool="Select",message="";
