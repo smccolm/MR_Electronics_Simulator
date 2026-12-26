@@ -145,7 +145,7 @@ public partial class PanelView
         }
         if(ByteMode)Button(1341,433,57,"LF","key/\n",RunCpu.Stop=="WAIT_KEY",true,26);
         Text(1069,452,"KEYBOARD",14,CpuSky,true);
-        Text(ByteMode?1170:1211,$"{state.Consumed} / {RunCpu.Keys.Length} keys read",14,Muted,true);
+        Text(ByteMode?1170:1211,452,$"{state.Consumed} / {RunCpu.Keys.Length} keys read",14,Muted,true);
         string[] keys=["1234567890","QWERTYUIOP","ASDFGHJKL?","ZXCVBNM<> "];
         for(int row=0;row<keys.Length;row++)
         for(int col=0;col<10;col++)
