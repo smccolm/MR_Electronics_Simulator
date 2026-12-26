@@ -43,7 +43,8 @@ public record Manifest(Description Info,Model Model,string Format,string? Source
     {
         var pair=key?.Split('@');
         if(pair?.Length!=2 || !int.TryParse(pair[1],out int version) || version<=0 ||
-            Circuit.Key(pair[0])+"@"+version!=key)throw new DomainError("INVALID_PIN");
+            pair[0]+"@"+version!=key)throw new DomainError("INVALID_PIN");
+        try{Circuit.Key(pair[0]);}catch(DomainError){throw new DomainError("INVALID_PIN");}
         return key!;
     }
 

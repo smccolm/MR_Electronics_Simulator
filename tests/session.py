@@ -450,6 +450,43 @@ quit
         assert pcb()["check"]["ok"] and not pcb(revision=fault["revision"])["check"]["ok"]
         assert pcb(preview=[dict(action="package",value="PW")])["check"]["placed"] is False
         print("PCB_CLI_MCP_OK",flush=True)
+        assert "library_lab" in names
+        def library(**request):
+            data=subprocess.check_output([*cli,"library",lab],input=json.dumps(request),text=True,timeout=15)
+            reply=rpc("tools/call",dict(name="library_lab",arguments=dict(request=request)))
+            assert not reply.get("isError"),reply
+            result=json.loads(reply["content"][0]["text"])
+            assert result==json.loads(data) and result["ok"],result
+            return result["result"]
+        assert library(filter=dict(truth="0110",package="PDIP-14"))[0]["key"]=="Xor@1"
+        assert len(library(operation="preview",key="Xor@1"))>10
+        assert library(operation="inspect",key="Divider@1")["report"]["versions"][1]["key"]=="Divider@2"
+        assert library(operation="compare",key="Divider@1",other="Divider@2")["changed"]==["R1"]
+        preview=library(operation="place",key="Divider@1",target="NewX")
+        assert preview["edits"][-1]["kind"]=="draw"
+        assert tool("edit",projectId=pid,baseRevision=tool("inspect")["revision"],edits=preview["edits"],preview=True)["ok"]
+        imported=dict(format="spice",info=dict(id="ProbeCap",title="Low pass"),
+                      document=".subckt stage IN OUT GND\\nR1 IN OUT 1k\\nC1 OUT GND 10u\\n.ends stage".replace("\\n","\n"))
+        review=library(operation="review",**imported)
+        assert not review["report"]["shareable"] and "original" not in review["manifest"]
+        synced=rpc("tools/call",dict(name="library_lab",arguments=dict(request=dict(
+            operation="save",digest=review["digest"],**imported))))
+        assert json.loads(synced["content"][0]["text"])["ok"],synced
+        assert library(operation="rebuild")["damaged"]==[]
+        assert library(operation="inspect",key="ProbeCap@1")["manifest"]["model"]["devices"][1]["value"]==10
+        print("LIBRARY_CLI_MCP_OK",flush=True)
+        shelf_file=folder/"Library view.mrlab"
+        shelf_log=folder/"library.log"
+        assert command("create",file=shelf_file,title="Library lab")["ok"]
+        trial=subprocess.run([*game,"--headless","--log-file",shelf_log,"--","--library-test",
+                              "--test-project","--lab-file",shelf_file],timeout=45)
+        report=shelf_log.read_text(encoding="utf-8",errors="replace")
+        assert trial.returncode==0 and "LIBRARY_INPUT_OK" in report and "ERROR:" not in report,report[-1600:]
+        saved=command("inspect",file=shelf_file)["circuit"]
+        assert len(saved["library"])==3
+        assert saved["drawing"]["symbols"]["X1"]["name"]=="Divider@1"
+        assert saved["drawing"]["symbols"]["X2"]["name"]=="Divider@2"
+        print("LIBRARY_REOPEN_OK",flush=True)
         board_file=folder/"Board view.mrlab"
         board_log=folder/"board.log"
         assert command("create",file=board_file,title="Board lab")["ok"]

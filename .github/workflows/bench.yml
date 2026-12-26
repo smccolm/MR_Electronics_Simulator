@@ -58,7 +58,7 @@ jobs:
           echo "GODOT=$engine" >> "$GITHUB_ENV"
       - name: Check the independent RC fixture
         run: |
-          sudo apt-get install -y --no-install-recommends ngspice xvfb xauth || { sudo apt-get update -qq && sudo apt-get install -y ngspice xvfb xauth; }
+          sudo apt-get install -y --no-install-recommends ngspice xvfb xauth imagemagick || { sudo apt-get update -qq && sudo apt-get install -y ngspice xvfb xauth imagemagick; }
           ngspice --version
           ngspice -n -b fixtures/rc/healthy.cir > baseline.log
           cat baseline.log
@@ -116,10 +116,11 @@ jobs:
           echo '{"operation":"create","title":"Lab A   /   Loaded RC circuit"}' | dotnet src/Cli/bin/Debug/net10.0/Cli.dll project "$lab" > created.json
           trial="$RUNNER_TEMP/editor.mrlab"
           echo '{"operation":"create","title":"Lab A   /   RC response"}' | dotnet src/Cli/bin/Debug/net10.0/Cli.dll project "$trial" > trial.json
-          for scene in bench fault empty schematic assembly rack logic pcb; do
+          for scene in bench fault empty schematic assembly rack logic pcb library; do
             export BENCH_SCREENSHOT="$PWD/artifacts/$scene.png"
             flags="--spice --lab-file $lab"
             if [ "$scene" = assembly ]; then flags="--assembly-test"; fi
+            if [ "$scene" = library ]; then flags="--library-test"; fi
             if [ "$scene" = pcb ]; then flags="--pcb-test"; fi
             if [ "$scene" = logic ]; then flags="--logic-test"; fi
             if [ "$scene" = rack ]; then flags="--rack-test"; fi
@@ -128,6 +129,14 @@ jobs:
             if [ "$scene" = fault ]; then flags="--fault --capture-back"; fi
             timeout 60 xvfb-run -a "$GODOT" --path src/GodotClient --rendering-method gl_compatibility --audio-driver Dummy -- --capture $flags
             test -s "$BENCH_SCREENSHOT"
+            if [ "$scene" = library ]; then
+              for view in library variants review; do
+                test -s "artifacts/$view.png"
+                echo "THUMB-$view"
+                convert "artifacts/$view.png" -resize 1152x720 -quality 85 jpg:- | base64 -w 140
+                echo "END-$view"
+              done
+            fi
             if [ "$scene" = pcb ]; then
               for view in tracks pdip package section short underside routes; do test -s "artifacts/$view.png"; done
             fi

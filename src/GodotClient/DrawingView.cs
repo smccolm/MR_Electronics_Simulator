@@ -250,7 +250,8 @@ public partial class PanelView
         Button(237,21,112,"Bench  ·  Tab","bench");
         if(Board.IsWorkbench)Button(387,21,112,"Logic   F8","logic");
         if(Board.IsWorkbench)Button(508,21,106,"PCB   F9","pcb");
-        Text(630,44,"REV "+State.Revision.ToString("D3"),14,Muted,true);
+        if(Board.IsWorkbench)Button(623,21,97,"Library F10","library");
+        else Text(625,44,"REV "+State.Revision.ToString("D3"),14,Muted,true);
         Button(729,21,74,"Undo","undo",false,Desk.CanUndo);
         Button(812,21,74,"Redo","redo",false,Desk.CanRedo);
         Button(895,21,76,"Save","save",false,Desk.Persistent);
