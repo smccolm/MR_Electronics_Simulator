@@ -159,7 +159,7 @@ public class AssemblyTests
         Assert.True(updated.Assembly!.Matches);
         Assert.Equal(Wire.Encode(old.Circuit.Drawing),Wire.Encode(updated.Circuit!.Drawing));
         Assert.Equal(original,File.ReadAllText(temp.File+".bak"));
-        Assert.Equal(8,ProjectFile.Read(temp.File).Schema);
+        Assert.Equal(9,ProjectFile.Read(temp.File).Schema);
     }
 
     [Fact]

@@ -2,6 +2,7 @@ using System.Collections.Immutable;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using Workshop.Core;
+using Bench8=Workshop.Core.Bench8;
 
 namespace Workshop.Projects;
 
@@ -38,7 +39,7 @@ public record BoardViews(PcbView Current,PcbView? First=null,PcbView? Second=nul
     }
 }
 public sealed record Project(int Schema, Guid ProjectId, string Title, string[] Tags, string Source, Request[] Events, BenchView? Camera=null,BoardViews? Views=null,
-    Firmware.Binary? ActiveImage=null);
+    Firmware.Binary? ActiveImage=null,Bench8.Blueprint? Machine=null);
 public sealed record Remap(string Pin, string Before, string After);
 public sealed record Reply(bool Ok, string Code, long Revision = -1, Guid? ProjectId = null,
     string? Detail = null, Circuit? Circuit = null, Graph? Comparison = null, Build? Build = null,
@@ -77,12 +78,12 @@ public sealed class Session
     public BenchView? Camera => project.Camera;
     public BoardViews? Views => project.Views;
 
-    public static Project New(Request request) => new(8,request.ProjectId ?? Guid.NewGuid(),
+    public static Project New(Request request) => new(9,request.ProjectId ?? Guid.NewGuid(),
         Editing.Label(request.Title ?? "Lab A"),request.Tags ?? ["RC"],Editing.Label(request.Source ?? "Workshop / Lab A"),[]);
 
     public Session(Project data, Action<Project>? persist = null)
     {
-        if (data.Schema!=8) throw new DomainError("UNSUPPORTED_SCHEMA");
+        if (data.Schema!=9) throw new DomainError("UNSUPPORTED_SCHEMA");
         if (data.ProjectId==Guid.Empty || data.Events==null || data.Tags==null) throw new DomainError("INVALID_PROJECT");
         data.Camera?.Validate();
         if(data.Views!=null)
@@ -106,6 +107,8 @@ public sealed class Session
         // bytes supplied by a project unless replay produced the same image.
         if(Wire.Encode(data.ActiveImage)!=Wire.Encode(Head.State.Firmware?.Active))
             throw new DomainError("FIRMWARE_IMAGE_MISMATCH");
+        if(Wire.Encode(data.Machine)!=Wire.Encode(Head.State.Computer?.Live.Board))
+            throw new DomainError("COMPUTER_IMAGE_MISMATCH");
         this.persist = persist;
     }
 
@@ -119,6 +122,7 @@ public sealed class Session
             case Operation.Apply:
             case Operation.Preview:
                 if (q.Edits is not { Length: >0 and <=128 }) throw new DomainError("INVALID_BATCH");
+                if(q.Edits.Count(e=>e?.Kind==Change.Computer)>16)throw new DomainError("COMPUTER_BATCH");
                 if(q.Edits.Count(e=>e?.Kind==Change.Firmware)>16)throw new DomainError("FIRMWARE_BATCH");
                 var state = Head.State;
                 foreach (var edit in q.Edits) state = state.Apply(edit ?? throw new DomainError("INVALID_EDIT"));
@@ -194,7 +198,8 @@ public sealed class Session
                     }
                     var frozen = Wire.Decode<Request>(Wire.Encode(q));
                     var next = Prepare(frozen);
-                    var updated = project with { Events=[..project.Events,frozen],ActiveImage=next.State.Firmware?.Active };
+                    var updated = project with { Events=[..project.Events,frozen],ActiveImage=next.State.Firmware?.Active,
+                        Machine=next.State.Computer?.Live.Board };
                     persist?.Invoke(updated);
                     project=updated;
                     accepted.Add(frozen.RequestId!,frames.Count);

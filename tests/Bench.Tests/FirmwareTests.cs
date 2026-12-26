@@ -198,7 +198,7 @@ public sealed class FirmwareTests
         var q=new Request(Operation.Apply,0,"build1",edits,session.Id);
         var reply=session.Dispatch(q);
         Assert.True(reply.Ok);
-        Assert.Equal(8,stored.Schema);
+        Assert.Equal(9,stored.Schema);
         Assert.Equal(reply.Circuit!.Firmware!.ActiveHash,stored.ActiveImage!.Hash);
         var reopened=new Session(ProjectFile.Parse(Wire.Encode(stored)));
         Assert.True(reopened.Dispatch(q).Ok);
