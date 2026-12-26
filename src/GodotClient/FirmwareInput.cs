@@ -54,7 +54,7 @@ public partial class PanelView
         AddChild(editor);SourceEditor=editor;
         editor.TextChanged+=()=>{
             if(settingSource || viewImage || !FirmwareOpen)return;
-            ReadDraft();FirmwareNote="";QueueRedraw();
+            ReadDraft();PaintSource(false);QueueRedraw();
         };
         editor.BreakpointToggled+=line=>{
             if(settingSource || !FirmwareOpen)return;
@@ -202,7 +202,8 @@ public partial class PanelView
             case "activeSource":viewImage=!viewImage;PaintSource(true);break;
             case "reloadFw":draft=fwPage.Files;viewImage=false;sourceConflict=false;PaintSource(true);break;
             case "profile":
-                if(!viewImage)draft=draft with {Profile=draft.Profile=="debug"?"fast":"debug"};break;
+                if(!viewImage)draft=draft with {Profile=draft.Profile=="debug"?"fast":"debug"};
+                PaintSource(false);break;
             case "saveFw":IssueFirmware(new Fw.Command("save",Files:draft));break;
             case "buildFw":
                 if(sourceConflict){FirmwareNote="Choose Save source or Reload first.";break;}

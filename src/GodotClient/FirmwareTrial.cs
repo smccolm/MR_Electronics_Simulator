@@ -34,7 +34,9 @@ public partial class Lab
                     throw new Exception("Use a new firmware trial project");
                 ClickControl("firmware");break;
             case 1:Press(Key.F4);break;
-            case 2:ClickControl("addr/"+(Fw.Assembler.Flash+12));break;
+            case 2:
+                panel.SourceEditor.EmitSignal(CodeEdit.SignalName.BreakpointToggled,5);
+                break;
             case 3:ClickControl("runFw");break;
             case 4:
                 if(page!.Control.Tick!=3 || page.Control.Stop!="BREAKPOINT")throw new Exception("Instruction stop");

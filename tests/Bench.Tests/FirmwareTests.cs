@@ -172,6 +172,20 @@ public sealed class FirmwareTests
     }
 
     [Fact]
+    public void ExpensiveSymbolLookupExhaustsOnlyThisBuildsFuel()
+    {
+        // Valid, bounded input. All targets share a long prefix and resolve last.
+        string prefix=new('a',35);
+        string source=string.Concat(Enumerable.Range(0,192).Select(n=>$"{prefix}{n:D3}:\n"))
+            +string.Concat(Enumerable.Repeat($"j {prefix}191\n",180));
+        var blink=Load("Blink");
+        var failed=Debugger.Apply(blink,new("build",new(source)));
+        Assert.Equal("WORKER_LIMIT",failed.Failed!.Error!.Code);
+        Assert.Same(blink.Active,failed.Active);
+        Assert.Equal(blink.ActiveHash,Load("Blink").ActiveHash);
+    }
+
+    [Fact]
     public void MigrateAndRejectAlteredPublishedImage()
     {
         var old=Session.New(new(Operation.Create)) with {Schema=7};

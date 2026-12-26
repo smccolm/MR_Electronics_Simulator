@@ -19,7 +19,7 @@ public partial class PanelView
         Center(24,46,44,"</>",20,Teal);Text(82,45,"Firmware",23);
         Line(217,21,217,55,"3e5661");
         Text(239,34,"HiFive1 Rev B",17,Ink);Text(239,55,"FE310-G002   /   RV32",13,Muted,true);
-        Button(455,21,119,draft.Profile=="debug"?"Debug  1 MHz":"Fast  8 MHz","profile",false,!viewImage);
+        Button(455,21,119,(viewImage ? fwPage.Active!.Source : draft).Profile=="debug"?"Debug  1 MHz":"Fast  8 MHz","profile",false,!viewImage);
         Button(586,21,118,"Save source","saveFw",false,!viewImage);
         Button(717,18,129,"Build    F4","buildFw",!loaded || DirtySource,!viewImage && !sourceConflict,40);
         Button(857,18,139,"Run 128    F5","runFw",loaded && good,active,40);
@@ -49,7 +49,7 @@ public partial class PanelView
         Button(255,163,91,"Reload","reloadFw",false,DirtySource || sourceConflict,30);
         Button(354,163,122,viewImage?"Edit draft":"Active source","activeSource",viewImage,loaded,30);
         Box(34,203,444,309,CodeBg,5);
-        bool failed=fwPage.Failed!=null && !DirtySource;
+        bool failed=fwPage.Failed!=null && !DirtySource && !viewImage;
         Box(35,523,443,94,failed?"392727":"10202a",6);
         if(failed && fwPage.Failed!.Error is {} error)
         {

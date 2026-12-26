@@ -89,7 +89,7 @@ internal sealed partial class Board(Binary image,Controls controls)
             int offset=(int)(address-Ram);
             return width==4?BinaryPrimitives.ReadUInt32LittleEndian(memory.AsSpan(offset,4)):memory[offset];
         }
-        if(address>=Assembler.Flash && address-Assembler.Flash+0L<=image.Code.Length-width)
+        if(address>=Assembler.Flash && address-Assembler.Flash<=image.Code.Length-width)
         {
             int i=(int)(address-Assembler.Flash);
             return width==4?image.Word(i/4):image.Code[i];
