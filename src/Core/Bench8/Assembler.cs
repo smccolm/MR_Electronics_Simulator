@@ -4,7 +4,7 @@ using System.Text;
 
 namespace Workshop.Core.Bench8;
 
-public record Diagnostic(string Code,int Line,string Detail);
+public record Diagnostic(string Code,int Line,string Detail,int? Column=null,int? Length=null);
 public record Rom(string Source,ushort[] Words,int[] Lines,string Hash);
 public record Result(Rom? Image,Diagnostic? Error);
 public record Listing(int Address,int Word,int Line,string Text);

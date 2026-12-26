@@ -1,14 +1,19 @@
 namespace Workshop.Core.Bench8;
 
-public record Blueprint(Wiring Hardware,Rom Program);
+public record Blueprint(Wiring Hardware,Rom Program,ByteInfo? Compiled=null)
+{
+    public string SourceText()=>Compiled?.Source??Program.Source;
+}
 public record RunState(Blueprint Board,int Edge=0,int Cursor=0,string Keys="",string Stop="RESET");
 public record Slot(int Number,RunState Run);
-public record Page(string Source,RunState Live,Slot[] Slots,Diagnostic? Error=null)
+public record Page(string Source,RunState Live,Slot[] Slots,Diagnostic? Error=null,string Language="asm",string Profile="learn")
 {
-    public bool Dirty=>Source!=Live.Board.Program.Source;
+    public bool Dirty=>Source!=Live.Board.SourceText() || (Language=="byte")!=(Live.Board.Compiled!=null)
+        || Profile!=(Live.Board.Compiled?.Profile??"learn");
 }
 public record Command(string Action,string? Source=null,string? Name=null,int? Count=null,int? Bit=null,
-    bool? Enabled=null,int? Edge=null,string? Text=null,int? Slot=null);
+    bool? Enabled=null,int? Edge=null,string? Text=null,int? Slot=null,
+    string? Language=null,string? Profile=null,int? Line=null,int? Column=null);
 
 public static class Computer
 {
@@ -34,12 +39,28 @@ public static class Computer
         Page WithBoard(Blueprint next)=>page with {Live=new(next)};
         switch(command.Action)
         {
-            case "save":return page with {Source=Assembler.Check(command.Source),Error=null};
-            case "example":case "build":
-                var source=command.Action=="example"?Programs.Get(command.Name):command.Source??page.Source;
+            case "save":case "example":case "build":case "compile":
+                string language=command.Action=="compile"?"byte":command.Language??(command.Action=="example"?"asm":page.Language);
+                if(language is not ("asm" or "byte"))throw new DomainError("COMPUTER_LANGUAGE");
+                string profile=language=="byte"?ByteCompiler.Profile(command.Profile??page.Profile):"learn";
+                var source=command.Action=="example"?
+                    (language=="byte"?ByteCompiler.Example(command.Name):Programs.Get(command.Name)):
+                    Assembler.Check(command.Source??(command.Action=="save"?null:page.Source));
+                var draft=page with {Source=source,Language=language,Profile=profile,Error=null};
+                if(command.Action=="save")return draft;
+                if(language=="byte")
+                {
+                    var built=ByteCompiler.Compile(source,profile);
+                    return built.Program==null?draft with {Error=built.Error}:
+                        draft with {Live=new(new(board.Hardware,built.Program,built.Info))};
+                }
                 var result=Assembler.Build(source);
-                return result.Image==null?page with {Source=source,Error=result.Error}:
-                    new(source,new(board with {Program=result.Image}),page.Slots);
+                return result.Image==null?draft with {Error=result.Error}:
+                    draft with {Live=new(new(board.Hardware,result.Image))};
+            case "seek":
+                if(page.Dirty || board.Compiled==null)throw new DomainError("COMPILE_FIRST");
+                int address=board.Compiled.Resolve(command.Line??0,command.Column);
+                return page with {Live=new Clock(board,run.Keys).Seek(run,address)};
             case "reset":return WithBoard(board);
             case "adder":
                 return WithBoard(board with {Hardware=Wiring.Bind(circuit,command.Name,board.Hardware.Open)});
@@ -63,7 +84,9 @@ public static class Computer
                     return page with {Slots=[..slots]};
                 }
                 var saved=page.Slots.FirstOrDefault(s=>s.Number==number)??throw new DomainError("EMPTY_SLOT");
-                return new(saved.Run.Board.Program.Source,saved.Run,page.Slots);
+                var compiled=saved.Run.Board.Compiled;
+                return new(saved.Run.Board.SourceText(),saved.Run,page.Slots,null,
+                    compiled==null?"asm":"byte",compiled?.Profile??"learn");
             case "clock":case "cycle":case "step":case "run":
                 int count=command.Count??(command.Action=="run"?128:1);
                 if(count is <1 or >MaxInstructions || run.Edge>=MaxEdges)throw new DomainError("STEP_RANGE");

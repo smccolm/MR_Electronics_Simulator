@@ -180,7 +180,7 @@ public sealed class ComputerTests
             .Select(c=>new Edit(Change.Computer,"workspace",Cpu:c)).ToArray();
         var request=new Request(Operation.Apply,0,"first",edits,session.Id);
         Assert.True(session.Dispatch(request).Ok);
-        Assert.Equal(9,saved.Schema);
+        Assert.Equal(10,saved.Schema);
         var reopened=new Session(ProjectFile.Parse(Wire.Encode(saved)));
         Assert.True(reopened.Dispatch(request).Ok);
         var page=reopened.Dispatch(new(Operation.Inspect)).Circuit!.Computer!;

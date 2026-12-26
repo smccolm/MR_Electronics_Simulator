@@ -6,7 +6,8 @@ using Workshop.Projects;
 namespace Workshop.Instruments;
 
 public record ComputerRequest(string Operation="inspect",Guid? ProjectId=null,long? Revision=null,
-    string? RequestId=null,Command[]? Commands=null,string? Example=null,int Bit=4,int Count=128,int? OutputBit=null);
+    string? RequestId=null,Command[]? Commands=null,string? Example=null,int Bit=4,int Count=128,int? OutputBit=null,
+    string? Language=null,string? Source=null,string? Profile=null,string? Keys=null);
 
 public static class ComputerTools
 {
@@ -20,7 +21,7 @@ public static class ComputerTools
             Request request;
             switch(q.Operation)
             {
-                case "inspect":case "examples":case "fast":case "compare":
+                case "inspect":case "examples":case "fast":case "compare":case "compile":case "check":
                     if(q.Commands!=null)throw new DomainError("READ_ONLY");
                     request=new(Operation.Replay,ProjectId:q.ProjectId,AtRevision:q.Revision);
                     break;
@@ -38,7 +39,20 @@ public static class ComputerTools
             var page=circuit.Computer??Computer.New(circuit);
             object result;
             if(q.Operation=="examples")
-                result=new{names=Programs.Names,source=Programs.Get(q.Example??"Carry"),opcodes=Assembler.Ops};
+            {
+                if(q.Language is not (null or "asm" or "byte"))throw new DomainError("COMPUTER_LANGUAGE");
+                result=q.Language=="byte"?
+                    new{names=ByteCompiler.Examples,source=ByteCompiler.Example(q.Example??"Carry"),
+                        profiles=new[]{"learn","compact"},target=ByteCompiler.Target,version=ByteCompiler.Version}:
+                    new{names=Programs.Names,source=Programs.Get(q.Example??"Carry"),opcodes=Assembler.Ops};
+            }
+            else if(q.Operation is "compile" or "check")
+            {
+                string source=q.Source??(page.Language=="byte"?page.Source:throw new DomainError("BYTE_SOURCE_REQUIRED"));
+                string profile=ByteCompiler.Profile(q.Profile??page.Profile);
+                result=q.Operation=="compile"?ByteCompiler.Compile(source,profile):
+                    ByteVerifier.Check(source,profile,page.Live.Board.Hardware,q.Keys??(q.Source==null?page.Live.Keys:""));
+            }
             else if(q.Operation is "fast" or "compare")
             {
                 var live=page.Live;

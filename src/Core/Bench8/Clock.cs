@@ -79,6 +79,41 @@ internal sealed class Clock(Blueprint board,string keys)
         if(Edge==Computer.MaxEdges)Stop="TRACE_LIMIT";
     }
 
+    internal ByteOutcome ExecuteProgram(ByteInfo info)
+    {
+        Advance(Computer.MaxEdges,true);
+        var variables=info.Variables.ToDictionary(kv=>kv.Key,kv=>(int)actual.Ram[kv.Value]);
+        var writes=log.Where(r=>r.WriteLed || r.Printed.HasValue).Select(r=>r.WriteLed?
+            new PortWrite(0,r.Leds):new PortWrite(1,r.Printed!.Value));
+        return new(Stop,actual.R.Consumed,variables,[..writes]);
+    }
+
+    internal RunState Seek(RunState run,int address)
+    {
+        // Seek the next execution after the cursor. Older occurrences can be
+        // inspected without rewinding the live machine or losing queued keys.
+        int previous=-1;
+        while(Edge<Computer.MaxEdges)
+        {
+            string? reason=Tick(false);
+            if(Edge%4==0 && prepared?.Bus.Pc==address)
+            {
+                if(Edge>run.Cursor)
+                    return Edge<=run.Edge?run with {Cursor=Edge}:
+                        run with {Edge=Edge,Cursor=Edge,Stop=reason??(Edge==Computer.MaxEdges?"TRACE_LIMIT":"AT_SOURCE")};
+                previous=Edge;
+            }
+            if(reason!=null)
+            {
+                if(previous>=0)return run with {Cursor=previous};
+                if(Edge<=run.Edge)throw new DomainError("SOURCE_NOT_REACHED",reason);
+                return run with {Edge=Edge,Cursor=Edge,Stop=reason};
+            }
+        }
+        if(previous>=0)return run with {Cursor=previous};
+        return run with {Edge=Edge,Cursor=Edge,Stop="TRACE_LIMIT"};
+    }
+
     private Snapshot Sample(int bit,int outputBit)
     {
         var b=prepared?.Bus;
