@@ -1,10 +1,11 @@
 namespace Workshop.Core.Bench8;
 
-public record struct Registers(int Pc,int A,int X,int Link,bool Zero,bool Carry,int Leds,int Consumed,int Pen,bool Halted);
+public record struct Registers(int Pc,int A,int X,int Link,bool Zero,bool Carry,int Leds,int Consumed,int Pen,bool Halted,int? Sp=null);
 
-internal sealed class State
+internal sealed class State(bool system=false)
 {
-    public Registers R=new(0,0,0,0,true,false,0,0,0,false);
+    public readonly byte[] Returns=system?new byte[8]:[];
+    public Registers R=new(0,0,0,0,true,false,0,0,0,false,system?0:null);
     public readonly byte[] Ram=new byte[256];
     public readonly char[] Screen=new string(' ',64).ToCharArray();
 
@@ -14,6 +15,7 @@ internal sealed class State
         if(R.A!=other.R.A)return "A";
         if(R.X!=other.R.X)return "X";
         if(R.Link!=other.R.Link)return "LINK";
+        if(R.Sp!=other.R.Sp || !Returns.AsSpan().SequenceEqual(other.Returns))return "STACK";
         if(R.Zero!=other.R.Zero)return "Z";
         if(R.Carry!=other.R.Carry)return "C";
         if(R.Leds!=other.R.Leds)return "LED";
@@ -32,22 +34,22 @@ public record FastResult(Registers Registers,byte[] Ram,string Display,int Retir
 // assembler's opcode table, or the carry network what a word should do.
 public static class Reference
 {
-    public static FastResult Run(Rom rom,string keys,int count)
+    public static FastResult Run(Rom rom,string keys,int count,Delivery[]? deliveries=null)
     {
         if(count is <1 or >Computer.MaxInstructions)throw new DomainError("STEP_RANGE");
-        var state=new State();
+        var state=new State(rom.Revision==2);
         string? stop=null;
         int i=0;
         while(i<count && !state.R.Halted)
         {
-            stop=Next(rom,state,keys);
+            stop=Next(rom,state,keys,Keyboard.Available(keys,deliveries,4*i+2));
             if(stop!=null)break;
             i++;
         }
         return new(state.R,state.Ram,new(state.Screen),i,stop??(state.R.Halted?"HALT":i==Computer.MaxInstructions?"TRACE_LIMIT":"PAUSED"));
     }
 
-    internal static string? Next(Rom rom,State s,string keys)
+    internal static string? Next(Rom rom,State s,string keys,int? available=null)
     {
         ref Registers r=ref s.R;
         if(r.Pc>=rom.Words.Length)return "FETCH_FAULT";
@@ -55,8 +57,9 @@ public static class Reference
         if(code>31)return "ILLEGAL_OPCODE";
         if(n!=0 && code is 0 or 4 or 11 or 12 or 21 or 22 or 23 or 24 or 25 or 26 or 28 or 31)
             return "RESERVED_OPERAND";
-        if(code==3 && n>1 || code==17 && n!=1)return "INVALID_PORT";
-        if(code==17 && r.Consumed>=keys.Length)return "WAIT_KEY";
+        if(code==3 && n>1 || code==17 && n!=1 && !(rom.Revision==2 && n==2))return "INVALID_PORT";
+        int ready=(available??keys.Length)-r.Consumed;
+        if(code==17 && n==1 && ready==0)return "WAIT_KEY";
         int? result=null;
         switch(code)
         {
@@ -87,6 +90,7 @@ public static class Reference
             case 14:if(r.Zero)next=n;break;
             case 15:if(!r.Zero)next=n;break;
             case 16:if(r.Carry)next=n;break;
+            case 17 when n==2:result=ready>0?1:0;break;
             case 17:result=keys[r.Consumed++];break;
             case 18:result=a+s.Ram[n];r.Carry=a+s.Ram[n]>=256;break;
             case 19:result=a-s.Ram[n];r.Carry=a>=s.Ram[n];break;
@@ -97,6 +101,13 @@ public static class Reference
             case 24:r.X=(r.X+255)%256;break;
             case 25:result=s.Ram[r.X];break;
             case 26:s.Ram[r.X]=(byte)a;break;
+            case 27 when r.Sp is int push:
+                if(push==s.Returns.Length)return "STACK_OVERFLOW";
+                s.Returns[push]=(byte)next;r.Sp=push+1;r.Link=next;next=n;break;
+            case 28 when r.Sp is int pop:
+                if(pop==0)return "STACK_UNDERFLOW";
+                r.Sp=pop-1;next=s.Returns[pop-1];s.Returns[pop-1]=0;
+                r.Link=pop>1?s.Returns[pop-2]:0;break;
             case 27:r.Link=next;next=n;break;
             case 28:next=r.Link;break;
             case 29:r.Zero=a==n;r.Carry=a>=n;break;

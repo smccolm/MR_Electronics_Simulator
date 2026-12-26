@@ -1,17 +1,33 @@
 namespace Workshop.Core.Bench8;
 
+// Port 2 observes arrival time. A key queued after the execute edge
+// cannot change the value of a ready instruction already in flight.
+public record Delivery(int Edge,int Total);
+internal static class Keyboard
+{
+    public static int Available(string keys,Delivery[]? arrivals,int edge)
+    {
+        if(arrivals==null)return keys.Length;
+        for(int i=arrivals.Length-1;i>=0;i--)
+            if(arrivals[i].Edge<=edge)return arrivals[i].Total;
+        return 0;
+    }
+}
+
 public record Retirement(int Number,int Edge,int Pc,int Word,int A,int X,bool Zero,bool Carry,int Leds,
     bool WriteLed,bool WriteA,int Carries,int? Store,int? Printed,int? Key);
 public record Transition(int Edge,int Pc,int Line,int Before,int After);
 public record Snapshot(int Edge,int Retired,int Clock,string Phase,int? Ir,Registers Registers,byte[] Ram,
-    string Display,Bus? Bus,Probe? Slice,LatchProbe? Latch);
+    string Display,Bus? Bus,Probe? Slice,LatchProbe? Latch,byte[]? ReturnStack=null);
 public record Comparison(int Checked,string? Mismatch,Registers Expected);
 public record Capture(Snapshot Current,Snapshot Cursor,Comparison Comparison,string Stop,
-    Retirement[] History,Transition[] Outputs,bool Truncated,Listing[] Listing);
+    Retirement[] History,Transition[] Outputs,bool Truncated,Listing[] Listing,SystemTrace? System=null);
 
-internal sealed class Clock(Blueprint board,string keys)
+internal sealed class Clock(Blueprint board,string keys,Delivery[]? arrivals=null)
 {
-    private readonly State actual=new(),expected=new();
+    private readonly State actual=new(board.Program.Revision==2),expected=new(board.Program.Revision==2);
+    private readonly List<ServiceEvent> services=[];
+    private int Available=>Keyboard.Available(keys,arrivals,Count*4+2);
     private readonly List<Retirement> log=[];
     private readonly List<Transition> outputs=[];
     private Transfer? prepared;
@@ -23,7 +39,7 @@ internal sealed class Clock(Blueprint board,string keys)
 
     private string? Blocked(string problem)
     {
-        var other=Reference.Next(board.Program,expected,keys);
+        var other=Reference.Next(board.Program,expected,keys,Available);
         if(other!=problem || actual.Difference(expected)!=null)
         {
             difference="STOP";
@@ -45,18 +61,21 @@ internal sealed class Clock(Blueprint board,string keys)
                 ir=rom.Words[pc];break;
             case 2: // Rising execute. Settle the combinational datapath.
                 int word=ir!.Value;
-                if(Assembler.Fault(word>>8,word&255) is string fault)return Blocked(fault);
-                if(word>>8==17 && actual.R.Consumed>=keys.Length)return Blocked("WAIT_KEY");
-                prepared=Datapath.Decode(word,actual,board.Hardware,keys);break;
+                if(Assembler.Fault(word>>8,word&255,rom.Revision==2) is string fault)return Blocked(fault);
+                if(word==0x1101 && actual.R.Consumed>=Available)return Blocked("WAIT_KEY");
+                if(word>>8==27 && actual.R.Sp==8)return Blocked("STACK_OVERFLOW");
+                if(word>>8==28 && actual.R.Sp==0)return Blocked("STACK_UNDERFLOW");
+                prepared=Datapath.Decode(word,actual,board.Hardware,keys,Available);break;
             case 3: // Falling execute. Clock all writes together.
                 var transfer=prepared!.Value;
                 var b=transfer.Bus;
                 Datapath.Commit(transfer,actual);
-                var error=Reference.Next(rom,expected,keys);
+                var error=Reference.Next(rom,expected,keys,Available);
                 difference=error??actual.Difference(expected);
                 if(record)
                 {
                     var r=actual.R;
+                    board.Os?.Trace(services,Edge+1,b,r);
                     log.Add(new(Count+1,Edge+1,pc,b.Word,r.A,r.X,r.Zero,r.Carry,r.Leds,b.WriteLed,b.WriteA,b.Adder.Carries,
                         b.WriteRam?b.Address:null,b.WriteDisplay?b.Data:null,b.ReadKey?b.Data:null));
                     if(b.OldLeds!=r.Leds)outputs.Add(new(Edge+1,pc,rom.Lines[pc],b.OldLeds,r.Leds));
@@ -120,7 +139,7 @@ internal sealed class Clock(Blueprint board,string keys)
         string phase=Edge==0?"RESET":(Edge%4) switch{0=>"RETIRE",1=>"FETCH",2=>"IR LOAD",_=>"EXECUTE"};
         var probe=b==null?null:board.Hardware.Inspect(bit,b.Left,b.Right,b.Adder.Carries);
         return new(Edge,Count,Edge&1,phase,ir,actual.R,actual.Ram,new string(actual.Screen),b,probe,
-            b==null?null:Datapath.Probe(b,outputBit,actual.R.Leds));
+            b==null?null:Datapath.Probe(b,outputBit,actual.R.Leds),actual.R.Sp is int depth?actual.Returns[..depth]:null);
     }
 
     internal Capture Read(RunState run,int bit,int outputBit)
@@ -130,12 +149,12 @@ internal sealed class Clock(Blueprint board,string keys)
         var at=current;
         if(run.Cursor!=run.Edge)
         {
-            var past=new Clock(board,keys);
+            var past=new Clock(board,keys,arrivals);
             past.Advance(run.Cursor);at=past.Sample(bit,outputBit);
         }
         int start=Math.Clamp(at.Retired-32,0,Math.Max(0,log.Count-64));
         return new(current,at,new(Count,difference,expected.R),run.Stop,
             log.Skip(start).Take(64).ToArray(),outputs.Take(256).ToArray(),log.Count>64 || outputs.Count>256,
-            Assembler.Disassemble(board.Program));
+            Assembler.Disassemble(board.Program),board.Os?.View(services,current,at,run));
     }
 }

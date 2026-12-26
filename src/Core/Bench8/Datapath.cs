@@ -24,7 +24,7 @@ internal static class Datapath
             output>>bit&1,path+Muxes[bit%4].Path,path+Flops[bit%4].Path);
     }
 
-    public static Transfer Decode(int ir,State s,Wiring hardware,string keys)
+    public static Transfer Decode(int ir,State s,Wiring hardware,string keys,int? available=null)
     {
         var r=s.R;
         int op=ir>>8,n=ir&255,a=r.A;
@@ -37,7 +37,7 @@ internal static class Datapath
         {
             1 or 20=>n,2 or 7 or 18 or 19 or 29=>adder.Sum,
             5 or 25=>s.Ram[address],8=>a&n,9=>a|n,10=>a^n,11=>(a<<1)&255,12=>a>>1,
-            17=>keys[r.Consumed],22=>r.X,23=>(r.X+1)&255,24=>(r.X-1)&255,31=>a^255,_=>a
+            17 when n==2=>r.Consumed<(available??keys.Length)?1:0,17=>keys[r.Consumed],22=>r.X,23=>(r.X+1)&255,24=>(r.X-1)&255,31=>a^255,_=>a
         };
         bool writeA=op is 1 or 2 or 5 or 7 or 8 or 9 or 10 or 11 or 12 or 17 or 18 or 19 or 22 or 25 or 31;
         bool writeX=op is 20 or 21 or 23 or 24;
@@ -45,13 +45,22 @@ internal static class Datapath
         string source=op switch
         {
             1 or 20=>"IMM",2 or 18=>"ADD",7 or 19 or 29=>"SUB",5 or 25=>"RAM",
-            8=>"AND",9=>"OR",10=>"XOR",11=>"SHL",12=>"SHR",17=>"KEY",22=>"X",23=>"X+1",24=>"X-1",31=>"NOT",_=>"A"
+            8=>"AND",9=>"OR",10=>"XOR",11=>"SHL",12=>"SHR",17 when n==2=>"READY",17=>"KEY",22=>"X",23=>"X+1",24=>"X-1",31=>"NOT",_=>"A"
         };
         var bus=new Bus(r.Pc,ir,source,a,b,adder,address,data,writeA,writeX,op is 6 or 26,
-            op==3 && n==0,op==3 && n==1,op==17,r.Leds);
+            op==3 && n==0,op==3 && n==1,op==17 && n==1,r.Leds);
         int sequential=(r.Pc+1)&255;
         r.Pc=op==28?r.Link:branch?n:sequential;
-        if(op==27)r.Link=sequential;
+        if(op==27)
+        {
+            r.Link=sequential;
+            if(r.Sp.HasValue)r.Sp++;
+        }
+        if(op==28 && r.Sp is int depth)
+        {
+            r.Sp=depth-1;
+            r.Link=depth==1?0:s.Returns[depth-2];
+        }
         if(writeA)r.A=data;
         if(writeX)r.X=data;
         if(writeA || op==29)r.Zero=data==0;
@@ -66,6 +75,11 @@ internal static class Datapath
     public static void Commit(Transfer t,State s)
     {
         Bus b=t.Bus;
+        if(t.Next.Sp is int sp && sp!=s.R.Sp)
+        {
+            if(sp>s.R.Sp)s.Returns[sp-1]=(byte)t.Next.Link;
+            else s.Returns[sp]=0;
+        }
         int latch=0;
         for(int i=0;i<8;i++)latch|=Select(i,b.OldLeds,b.Data,b.WriteLed)<<i;
         s.R=t.Next with {Leds=latch};

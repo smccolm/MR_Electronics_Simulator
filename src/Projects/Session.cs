@@ -78,12 +78,12 @@ public sealed class Session
     public BenchView? Camera => project.Camera;
     public BoardViews? Views => project.Views;
 
-    public static Project New(Request request) => new(10,request.ProjectId ?? Guid.NewGuid(),
+    public static Project New(Request request) => new(11,request.ProjectId ?? Guid.NewGuid(),
         Editing.Label(request.Title ?? "Lab A"),request.Tags ?? ["RC"],Editing.Label(request.Source ?? "Workshop / Lab A"),[]);
 
     public Session(Project data, Action<Project>? persist = null)
     {
-        if (data.Schema!=10) throw new DomainError("UNSUPPORTED_SCHEMA");
+        if (data.Schema!=11) throw new DomainError("UNSUPPORTED_SCHEMA");
         if (data.ProjectId==Guid.Empty || data.Events==null || data.Tags==null) throw new DomainError("INVALID_PROJECT");
         data.Camera?.Validate();
         if(data.Views!=null)

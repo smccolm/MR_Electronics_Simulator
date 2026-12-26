@@ -191,7 +191,7 @@ public sealed class CompilerTests
         Assert.Null(prior.Live.Board.Compiled);
         var edit=new Edit(Change.Computer,"workspace",Cpu:new("compile",Source:"x=1\nout(x+1)",Profile:"compact"));
         Assert.True(session.Dispatch(new(Operation.Apply,1,"test",[edit],session.Id)).Ok);
-        Assert.Equal(10,stored.Schema);
+        Assert.Equal(11,stored.Schema);
         var reopened=new Session(ProjectFile.Parse(Wire.Encode(stored)));
         var migrated=reopened.Dispatch(new(Operation.Inspect)).Circuit!.Computer!;
         Assert.Null(Assert.Single(migrated.Slots).Run.Board.Compiled);

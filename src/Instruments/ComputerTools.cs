@@ -21,7 +21,7 @@ public static class ComputerTools
             Request request;
             switch(q.Operation)
             {
-                case "inspect":case "examples":case "fast":case "compare":case "compile":case "check":
+                case "inspect":case "examples":case "fast":case "compare":case "compile":case "check":case "link":
                     if(q.Commands!=null)throw new DomainError("READ_ONLY");
                     request=new(Operation.Replay,ProjectId:q.ProjectId,AtRevision:q.Revision);
                     break;
@@ -38,7 +38,9 @@ public static class ComputerTools
             var circuit=view.Circuit!;
             var page=circuit.Computer??Computer.New(circuit);
             object result;
-            if(q.Operation=="examples")
+            if(q.Operation=="link")
+                result=BenchOs.Link(q.Source??(page.Language=="byte"?page.Source:null),q.Profile??page.Profile);
+            else if(q.Operation=="examples")
             {
                 if(q.Language is not (null or "asm" or "byte"))throw new DomainError("COMPUTER_LANGUAGE");
                 result=q.Language=="byte"?
@@ -56,7 +58,7 @@ public static class ComputerTools
             else if(q.Operation is "fast" or "compare")
             {
                 var live=page.Live;
-                var fast=Reference.Run(live.Board.Program,live.Keys,q.Count);
+                var fast=Reference.Run(live.Board.Program,live.Keys,q.Count,live.Arrivals);
                 if(q.Operation=="fast")result=fast;
                 else
                 {
