@@ -126,6 +126,8 @@ public partial class Lab
         if(!checkedCamera)
         {
             CheckBenchCamera();
+            // Direct camera changes bypass the input handler's overlay redraw.
+            panel.QueueRedraw();
             checkedCamera=true;
             return;
         }
