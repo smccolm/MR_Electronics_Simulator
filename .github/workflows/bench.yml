@@ -108,6 +108,8 @@ jobs:
           dotnet run --configuration Release --project tests/Scale
       - name: Compare all Bench-8 words and instruction boundaries
         run: dotnet run --configuration Release --project tests/Machine
+      - name: Compare direct Byte emission and compact expression IR
+        run: dotnet run --configuration Release --project tests/Compiler
       - name: Simulate healthy, faulty and repaired builds
         run: |
           dotnet run --no-build --project src/Cli -- --spice
@@ -152,7 +154,7 @@ jobs:
           grep -q RACK_INPUT_OK instruments.log
           if grep -E '(ERROR:|EXCEPTION:|ObjectDB instances were leaked)' instruments.log; then exit 1; fi
       - name: Share a project between Godot, CLI and MCP
-        run: EXAMPLE_DIR="$RUNNER_TEMP/workshop-examples" timeout 150 python3 -u tests/session.py
+        run: EXAMPLE_DIR="$RUNNER_TEMP/workshop-examples" timeout 220 python3 -u tests/session.py
       - name: Render reference views on software OpenGL
         env:
           LIBGL_ALWAYS_SOFTWARE: '1'
@@ -277,5 +279,5 @@ jobs:
           if (!$guide.Contains($example)) { throw 'Carry example and guide disagree' }
           & ./examples/Carry.ps1
       - name: Test live project and bundled tools on Windows
-        timeout-minutes: 3
+        timeout-minutes: 4
         run: python -u source/tests/session.py

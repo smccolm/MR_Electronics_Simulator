@@ -126,6 +126,18 @@ with tempfile.TemporaryDirectory() as tmp:
         assert sample["slice"]["bit"]==3 and sample["latch"]["bit"]==4
         assert "computer" not in tool("inspect")["circuit"]
         print("COMPUTER_LIVE_PREVIEW_OK",flush=True)
+        expr="out(15 + 1)"
+        program=computer(operation="compile",source=expr)["result"]
+        assert program["program"]["words"]==[0x010f,0x0201,0x0300,0x0400]
+        assert program["info"]["map"][1]["at"]==dict(line=1,column=8,length=1)
+        invalid=computer(operation="compile",source="out(missing)")["result"]["error"]
+        assert invalid["code"]=="UNKNOWN_VARIABLE" and invalid["column"]==5
+        trial=computer(operation="preview",projectId=pid,revision=1,bit=3,outputBit=4,commands=[
+            dict(action="compile",source=expr),dict(action="seek",line=1,column=8)])
+        at=trial["result"]["capture"]["current"]
+        assert at["edge"]==8 and at["slice"]["cout"]==1 and at["registers"]["a"]==16
+        assert "computer" not in tool("inspect")["circuit"]
+        print("BYTE_LIVE_MAP_OK",flush=True)
         live=firmware(operation="preview",projectId=pid,revision=1,commands=[
             dict(action="build"),dict(action="break",file="main.s",line=6),dict(action="run")])
         assert live["result"]["capture"]["current"]["tick"]==3 and live["result"]["capture"]["stop"]=="BREAKPOINT"
@@ -326,6 +338,29 @@ with tempfile.TemporaryDirectory() as tmp:
             at=trial["result"]["capture"]["current"]
             assert at["display"].strip()==screen and at["registers"]["leds"]==lamps
         print("BENCH8_PORTABLE_OK",flush=True)
+        if packaged:
+            compiler_file=root/"examples"/"Byte.mrlab"
+        else:
+            compiler_file=directory/"Byte.mrlab"
+            fresh=command("create",file=compiler_file,title="Byte compiler",tags=["CPU","Byte"],source="Workshop / Compiler")
+            batch=[dict(action="example",name="Carry",language="byte"),dict(action="run"),
+                   dict(action="seek",line=1,column=8),dict(action="store",slot=1),
+                   dict(action="example",name="Counter",language="byte"),dict(action="run"),dict(action="store",slot=2),
+                   dict(action="example",name="Echo",language="byte"),dict(action="keys",text="HI"),dict(action="run"),
+                   dict(action="store",slot=3),dict(action="recall",slot=1)]
+            ready=command("apply",file=compiler_file,baseRevision=0,projectId=fresh["projectId"],requestId="compiler-blueprints",
+                          edits=[dict(kind="computer",target="workspace",cpu=cmd) for cmd in batch])
+            assert ready["ok"],str(ready)[:300]
+        saved=json.loads(subprocess.check_output([*cli,"computer",compiler_file,"{}"],text=True,timeout=20))
+        assert saved["result"]["capture"]["cursor"]["edge"]==8
+        for slot,screen,stop in [(1,"","HALT"),(2,"01234567","HALT"),(3,"HI","WAIT_KEY")]:
+            query=dict(operation="preview",projectId=saved["projectId"],revision=saved["revision"],
+                       commands=[dict(action="recall",slot=slot)])
+            restored=json.loads(subprocess.check_output([*cli,"computer",compiler_file],input=json.dumps(query),text=True,timeout=20))
+            page=restored["result"]["page"]
+            assert page["language"]=="byte" and page["live"]["board"]["compiled"]["source"]==page["source"]
+            assert page["live"]["stop"]==stop and restored["result"]["capture"]["current"]["display"].strip()==screen
+        print("BYTE_PORTABLE_OK",flush=True)
         print("BUNDLED_EXERCISES_OK", flush=True)
 
         def instruments(**request):
@@ -579,6 +614,19 @@ quit
         assert keys["result"]["capture"]["current"]["display"].startswith(">ABA")
         assert computer(revision=start+1)["result"]==carry["result"]
         print("COMPUTER_CLI_MCP_OK",cap["outputs"],flush=True)
+        start=tool("inspect")["revision"]
+        for name,keys,writes in [("Counter","",16),("Echo","ABA\n",6)]:
+            source=computer(operation="examples",language="byte",example=name)["result"]["source"]
+            check=computer(operation="check",source=source,keys=keys,profile="compact")["result"]
+            assert check["matched"] and check["actual"]==check["expected"] and len(check["actual"]["transcript"])==writes
+        built=computer(operation="apply",projectId=pid,revision=start,requestId="byte-build",commands=[
+            dict(action="compile",source="out(15 + 1)"),dict(action="seek",line=1,column=8),dict(action="store",slot=2)])
+        diagnostic=computer(operation="apply",projectId=pid,revision=start+1,requestId="byte-error",commands=[
+            dict(action="compile",source="x=1\nout(300)")])
+        assert diagnostic["result"]["page"]["error"]["line"]==2
+        assert diagnostic["result"]["page"]["live"]==built["result"]["page"]["live"]
+        assert computer(revision=start+1)["result"]==built["result"]
+        print("BYTE_CLI_MCP_OK",flush=True)
         start=tool("inspect")["revision"]
         boot=firmware(operation="apply",projectId=pid,revision=start,requestId="fw-start",commands=[
             dict(action="example",name="Blink"),dict(action="build"),
