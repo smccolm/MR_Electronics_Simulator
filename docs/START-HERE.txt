@@ -4,6 +4,10 @@ Extract the whole archive into a writable folder. Keep MRLab.exe, the PCK,
 the data directory and tools together. The application is unsigned. The
 built-in RC solver works offline without an editor, SDK or ngspice.
 
+For Start menu and desktop shortcuts, open PowerShell in the extracted
+folder and run .\Install-Shortcuts.ps1. Repeat from the new folder after
+upgrading. Both shortcuts use the MR icon built into MRLab.exe.
+
 BENCH OS   /   F12
 
 Press F12 from the bench or drawing. Choose OS. Click Echo, then Z.

@@ -15,11 +15,12 @@ unzip -q -j "$work/templates.tpz" 'templates/windows*' 'templates/version.txt' -
 "$GODOT" --headless --path src/GodotClient --export-release "Windows Desktop" "$destination/MRLab.exe"
 test -s "$destination/MRLab.exe"
 test -s "$destination/MRLab.pck"
+python3 tests/windows_icons.py "$destination"
 # Unmodified upstream notices from godotengine/godot at 6b1d9928daae3867beddb1110a99468b4b09cf34.
 for notice in LICENSE COPYRIGHT; do
   cp "third_party/godot/$notice.txt" "$destination/GODOT-$notice.txt"
 done
-cp docs/START-HERE.txt workers/Firmware/LICENSE.wasmtime.txt "$destination/"
+cp docs/START-HERE.txt workers/Firmware/LICENSE.wasmtime.txt scripts/Install-Shortcuts.ps1 "$destination/"
 mkdir -p "$destination/guides" "$destination/examples"
 cp docs/*.md docs/*.asm docs/m7-benchmark.csv "$destination/guides/"
 # Keep the overview and roadmap links usable in the extracted offline copy.

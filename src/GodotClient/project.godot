@@ -2,6 +2,8 @@ config_version=5
 
 [application]
 config/name="MR Electronics Simulator"
+config/icon="res://mr.png"
+config/windows_native_icon="res://mr.ico"
 config/features=PackedStringArray("4.8", "C#", "Forward Plus")
 run/main_scene="res://Lab.tscn"
 
