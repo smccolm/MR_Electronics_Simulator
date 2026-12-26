@@ -75,12 +75,14 @@ Use **Next** below the meter to cycle through multiple diagnostics. Run blockers
 
 - **Near miss or occupied hole**. The original wiring stays in place. Zoom in and check the hover address. Each socket accepts one component or jumper lead.
 - **Lead span or body clearance**. The pitch is 2.54 mm. Resistors span 3–11 pitches and capacitors 1–9. Their center points must stay at least two pitches apart. These are simplified placement checks. Flexible wire paths have no mechanical collision solver.
-- **Open, short or swapped pins**. These are possible assemblies. The workshop keeps them and explains the difference from the drawing. Reversing a resistor can change pin correspondence even though its electrical behavior is symmetric.
+- **Open, short or swapped pins**. The workshop keeps the build and explains the difference from the drawing. You can reverse a resistor, exchange identical parts and route jumpers through different sockets. The checker compares the connected nodes, component types and exact values, preserving source and capacitor polarity. It also checks where A, B and Ref measure. A matching output voltage alone cannot establish a match. Replacing several parts with one equivalent resistance is outside this check.
 - **Missing power, floating return or shorted source**. Check the rails, source and clips. A measurement needs one step source and defined DC paths. An open load can still be measured when all modeled nodes have a DC return.
 - **Stale part**. Deleting or replacing a drawing symbol leaves its physical component in place. Remove it on the bench or restore the matching symbol. Moving a symbol on the drawing leaves its physical sockets unchanged.
 - **No fit**. The planner tries a nearby jumper repair, a layout for the loaded RC topology and a bounded assignment of strips and sockets. It tries retaining the current placement before moving unlocked items. Limits are 10 modeled devices, 32 existing pairs and 4,096 candidate attempts. A failed search gives constraints and no edits. Try a manual bridge or a different position. Individual steps, resistors and capacitors have packages. Nested blocks need later package support.
 
 A held trace belongs to its displayed revision. Rerun after making a change. **Recall latest** looks for the current target's most recent saved trace. **Save exercise** stores one drawing and assembly together inside the project. A new save replaces that slot and remains undoable. Restore respects current locks. Copy the project to keep multiple exercises.
+
+To keep several named physical builds, press **F10 → Save layout**, enter a unique **Library ID** such as `MyFirstRC`, then choose **Review changes → Save locally**. The [library](library.md) keeps the placements, jumpers and probe sockets. Component values come from the drawing.
 
 ## Automation
 
@@ -130,6 +132,8 @@ Use `dotnet run --project src/Cli -- project FILE.mrlab` with JSON on stdin from
 After `project_inspect`, call `assembly_blueprint(projectId, baseRevision)` (JSON operation `blueprint`) for **Plan**. A `PLAN_CONFLICT` keeps the reference in `proposal.preview` with no applicable edits. For **Propose repair**, use the existing `assembly_plan(projectId, baseRevision)` (JSON operation `plan`). Check `proposal.complete`, `constraints`, `attempts`, `preview` and the ordered `edits`. An empty successful list needs no commit. Preview or apply the edits through `project_edit`. On `REVISION_CONFLICT`, inspect and plan again. Never resubmit an old layout against a newer revision. Compare `assembly_measure` and `schematic_measure` for the same revision.
 
 The project reply contains `circuit.board` for seats, clips and locks, `assembly.contacts` for pin, socket, actual group and intended net, `assembly.differences` for mismatches and `assembly.actual.issues` for run blockers. Physical jumper pins use the prefix `wire/`. A junction named J1 in a drawing never acts as an electrical connection on the board.
+
+When an alternative assignment proves the wiring equivalent, `assembly.equivalentNets` maps physical groups to drawing nets. The checker keeps the original part IDs and contacts. Simulation uses the physical network. Check `assembly.matches` for the overall result, including probe checks. If the bounded search cannot confirm a complete match, the checker falls back to pin diagnostics.
 
 ### Physical edits
 

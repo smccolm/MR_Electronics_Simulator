@@ -271,7 +271,9 @@ public partial class PanelView
         string color=issue==null?Teal:Amber;
         Dot(1015,795,4,color);
         LabelText(1029,801,361,issue==null?"Wiring matches the drawing":issue.Code+"   /   "+issue.Target,16,color);
-        LabelText(1009,829,383,issue?.Advice??"All component pins and probe nets agree.",14,Muted);
+        string match=Report.EquivalentNets!=null?"Electrically equivalent. Values and probes agree.":
+            "All component pins and probe nets agree.";
+        LabelText(1009,829,383,issue?.Advice??match,14,Muted);
         int count=Report.Differences.Length,blocked=Report.Actual.Issues.Length;
         string summary=count+(count==1?" difference":" differences")+"   ·   "+blocked+(blocked==1?" run blocker":" run blockers");
         LabelText(1009,855,problems.Length>1?264:381,issue==null?"Use F5 to measure the occupied contacts.":summary,14,Muted);

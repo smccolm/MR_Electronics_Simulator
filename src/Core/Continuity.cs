@@ -1,13 +1,14 @@
 namespace Workshop.Core;
 
 public sealed record ContactBinding(string Pin,string Socket,string Actual,string? Intended);
-public sealed record Inspection(ContactBinding[] Contacts,Issue[] Differences,Network Actual)
+public sealed record Inspection(ContactBinding[] Contacts,Issue[] Differences,Network Actual,
+    IReadOnlyDictionary<string,string>? EquivalentNets=null)
 {
     public bool Matches => Differences.Length==0 && Actual.Issues.Length==0;
 }
 
 // No drawing edge participates in this union. Only metal strips and inserted
-// jumpers close circuits. The comparison is a second pass over pin identities.
+// jumpers close circuits. Equivalent net assignments affect comparison only.
 public static class Continuity
 {
     public static Inspection Inspect(Circuit c,Network? drawing=null)
@@ -73,27 +74,16 @@ public static class Continuity
         }
 
         var expected=pins.Where(p=>p.Intended!=null).ToArray();
-        var wantedSupply=drawing.Devices.FirstOrDefault(d=>d.Model=="step");
-        foreach(var group in expected.GroupBy(p=>p.Intended))
+        Dictionary<string,string>? equivalent=null;
+        if(reports.Count==0 && errors.Count==0 && drawing.Issues.Length==0 &&
+           drawing.Devices.Length==devices.Count && expected.Length==2*devices.Count)
         {
-            if(group.Select(p=>p.Actual).Distinct().Count()<2)continue;
-            string targets=string.Join(", ",group.Select(p=>p.Pin+" @ "+p.Socket));
-            reports.Add(new("OPEN",group.Key!,"Separated contacts: "+targets));
-            if(wantedSupply!=null && (group.Key==wantedSupply.A || group.Key==wantedSupply.B))
-                reports.Add(new("MISSING_POWER",group.Key!,"Check source leads and split rails."));
+            var probes=new[]{("A",drawing.A),("B",drawing.B),("Ref",drawing.Reference)}
+                .Where(p=>p.Item2!=null && board.Clips.ContainsKey(p.Item1))
+                .Select(p=>(Net(board.Clips[p.Item1]),p.Item2!)).ToArray();
+            equivalent=WiringMatch.Align(drawing,devices,expected,probes);
         }
-        foreach(var group in expected.GroupBy(p=>p.Actual))
-            if(group.Select(p=>p.Intended).Distinct().Count()>1)
-                reports.Add(new("SHORT",group.Key,"Separate "+string.Join(", ",group.Select(p=>p.Pin+" @ "+p.Socket))));
-        foreach(var device in devices)
-        {
-            var a=expected.First(p=>p.Pin==device.Id+".1");
-            var b=expected.First(p=>p.Pin==device.Id+".2");
-            bool Other(ContactBinding pin,ContactBinding opposite) =>
-                expected.Any(p=>p!=opposite && p.Intended==opposite.Intended && p.Actual==pin.Actual);
-            if(a.Actual!=b.Actual && a.Intended!=b.Intended && Other(a,b) && Other(b,a))
-                reports.Add(new("SWAPPED_PINS",device.Id,"The contacts match the opposite terminal assignments."));
-        }
+        if(equivalent==null)ComparePins(drawing,devices,expected,reports);
 
         var source=devices.Where(d=>d.Model=="step").ToArray();
         if(source.Length!=1)errors.Add(new("MISSING_POWER","VIN","Install exactly one grounded step source."));
@@ -122,13 +112,40 @@ public static class Continuity
             }
             var pin=Bind("clip/"+name,socket,intended);
             if(!live.Contains(pin.Actual))errors.Add(new("PROBE_FLOATING",name,"Move the clip onto a connected strip."));
-            if(intended!=null && !expected.Any(p=>p.Intended==intended && p.Actual==pin.Actual))
+            bool matches=equivalent!=null ? equivalent.GetValueOrDefault(pin.Actual)==intended :
+                expected.Any(p=>p.Intended==intended && p.Actual==pin.Actual);
+            if(intended!=null && !matches)
                 reports.Add(new("PROBE_MISMATCH",name,"The clip is away from the drawing's measurement net."));
             return pin.Actual;
         }
         var chA=Probe("A",drawing.A);var chB=Probe("B",drawing.B);var reference=Probe("Ref",drawing.Reference);
         foreach(var issue in drawing.Issues)
             reports.Add(new("INTENT_"+issue.Code,issue.Target,issue.Advice));
-        return new([..pins],[..reports],new(nodes,[..devices],[..errors],ground,chA,chB,reference));
+        return new([..pins],[..reports],new(nodes,[..devices],[..errors],ground,chA,chB,reference),equivalent);
+    }
+
+    private static void ComparePins(Network drawing,List<Device> devices,ContactBinding[] expected,List<Issue> reports)
+    {
+        var wantedSupply=drawing.Devices.FirstOrDefault(d=>d.Model=="step");
+        foreach(var group in expected.GroupBy(p=>p.Intended))
+        {
+            if(group.Select(p=>p.Actual).Distinct().Count()<2)continue;
+            string targets=string.Join(", ",group.Select(p=>p.Pin+" @ "+p.Socket));
+            reports.Add(new("OPEN",group.Key!,"Separated contacts: "+targets));
+            if(wantedSupply!=null && (group.Key==wantedSupply.A || group.Key==wantedSupply.B))
+                reports.Add(new("MISSING_POWER",group.Key!,"Check source leads and split rails."));
+        }
+        foreach(var group in expected.GroupBy(p=>p.Actual))
+            if(group.Select(p=>p.Intended).Distinct().Count()>1)
+                reports.Add(new("SHORT",group.Key,"Separate "+string.Join(", ",group.Select(p=>p.Pin+" @ "+p.Socket))));
+        foreach(var device in devices)
+        {
+            var a=expected.First(p=>p.Pin==device.Id+".1");
+            var b=expected.First(p=>p.Pin==device.Id+".2");
+            bool Other(ContactBinding pin,ContactBinding opposite) =>
+                expected.Any(p=>p!=opposite && p.Intended==opposite.Intended && p.Actual==pin.Actual);
+            if(device.Model!="resistor" && a.Actual!=b.Actual && a.Intended!=b.Intended && Other(a,b) && Other(b,a))
+                reports.Add(new("SWAPPED_PINS",device.Id,"The contacts match the opposite terminal assignments."));
+        }
     }
 }

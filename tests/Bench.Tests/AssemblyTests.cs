@@ -127,12 +127,57 @@ public class AssemblyTests
     }
 
     [Fact]
+    public void EqualResistorsCanTradePlacesWithoutARepair()
+    {
+        var original=Build();
+        Assert.Null(original.Assembly!.EquivalentNets);
+        var swapped=Do(new Edit(Change.Unseat,"R1"),Fit("R2","P5","A10"),Fit("R1","D12","N15"));
+        Assert.True(swapped.Assembly!.Matches);
+        Assert.Empty(Plan().Edits);
+        Assert.Empty(Blueprint().Edits);
+        var unequal=Do(new Edit(Change.Rate,"R2",2200,"ohm"));
+        Assert.False(unequal.Assembly!.Matches);
+        Assert.Null(unequal.Assembly.EquivalentNets);
+    }
+
+    [Fact]
+    public void AlternateJumperRoutesAndReversedSwappedResistorsKeepTheirPhysicalIdentities()
+    {
+        Do(Exercise.LoadedRc());
+        var built=Do(Fit("R1","D12","D15"),WireAt("A15","N15"),Fit("V1","P1","N1"),
+            WireAt("E10","E12","J3"),Fit("R2","D10","D7"),WireAt("A7","P7","J2"),
+            Fit("C1","B10","B8"),WireAt("A8","N8","J4"),new(Change.Clip,"B",First:"C10"),
+            new(Change.Clip,"A",First:"P3"),new(Change.Clip,"Ref",First:"N3"));
+        var inspection=built.Assembly!;
+        Assert.Empty(inspection.Differences);
+        Assert.Empty(inspection.Actual.Issues);
+        Assert.Equal(built.Schematic!.Nets["V1.1"],inspection.EquivalentNets!["AE7"]);
+        Assert.Equal("AE7",inspection.Actual.Nets["R2.2"]);
+        Assert.Equal("D12",built.Circuit!.Board.Seats["R1"].First);
+        var repair=Plan();
+        Assert.True(repair.Complete);
+        Assert.Empty(repair.Edits);
+        Assert.Empty(Blueprint().Edits);
+        Assert.Equal(built.Revision,session.Revision);
+
+        var misplaced=Do(new Edit(Change.Clip,"B",First:"P4"));
+        var issue=Assert.Single(misplaced.Assembly!.Differences);
+        Assert.Equal("PROBE_MISMATCH",issue.Code);
+        Assert.Equal("B",issue.Target);
+        var detached=Do(new Edit(Change.Clip,"B"));
+        Assert.Equal("PROBE_UNBOUND",Assert.Single(detached.Assembly!.Actual.Issues).Code);
+        Assert.Empty(detached.Assembly.Differences);
+    }
+
+    [Fact]
     public void DistinguishShortSwapMissingSupplyAndProbeFault()
     {
         Build();
         var reversed=Do(Fit("R1","A10","P5"));
-        Assert.Contains(reversed.Assembly!.Differences,i=>i.Code=="SWAPPED_PINS" && i.Target=="R1");
-        var shorted=Do(Fit("R1","P5","A10"),WireAt("P12","N12","Bridge"));
+        Assert.True(reversed.Assembly!.Matches);
+        var polarized=Do(Fit("R1","P5","A10"),Fit("C1","N8","C10"));
+        Assert.Contains(polarized.Assembly!.Differences,i=>i.Code=="SWAPPED_PINS" && i.Target=="C1");
+        var shorted=Do(Fit("C1","C10","N8"),WireAt("P12","N12","Bridge"));
         Assert.Contains(shorted.Assembly!.Differences,i=>i.Code=="SHORT");
         Assert.Contains(shorted.Assembly.Actual.Issues,i=>i.Code=="SOURCE_SHORT");
         var rail=Do(new Edit(Change.Unseat,"Bridge"),Fit("R1","P16","A10"));
