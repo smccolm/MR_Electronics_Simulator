@@ -17,7 +17,8 @@ internal sealed partial class Breadboard
     private Vector2 pan;
     private const float PixelsPerUnit=29f, SocketHeight=.028f;
     private static readonly Vector3 Pivot=Vector3.Up*SocketHeight;
-    private static readonly Vector2 ViewCenter=new(498,400);
+    private Vector2 ViewCenter=>Layout.BoardArea.GetCenter();
+    internal bool HasPreview=>ghost.GetChildren().Any(node=>node is MeshInstance3D {Visible:true});
     private float inverseDistance;
     public BenchView Orientation=>new(Yaw,Tilt,Separation,Zoom,pan.X,pan.Y);
     public static readonly BenchView DefaultView=new(-7,56,0);

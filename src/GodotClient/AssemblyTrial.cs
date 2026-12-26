@@ -12,6 +12,7 @@ public partial class Lab
     private long assemblyRevision;
     private int readyFrame;
     private bool checkedCamera;
+    private int previewStep;
     // Synthetic clicks enter at viewport coordinates, just like native input.
     private void Pointer(InputEventMouse input)
     {
@@ -167,6 +168,49 @@ public partial class Lab
         ClickAt(cursor);
     }
 
+    private void CheckPreviewNavigation()
+    {
+        void RightClick()=>Pointer(new InputEventMouseButton{
+            ButtonIndex=MouseButton.Right,Pressed=true,Position=Board.ProjectSocket("C10")});
+        bool Enabled(string name)=>panel.Buttons.Any(b=>b.Command==name);
+        if(Session.Current.Revision!=1 || Session.View.Circuit!.Board.Seats.Count!=0)
+            throw new Exception("Preview navigation edited the exercise");
+        switch(previewStep++)
+        {
+            case 0:
+                RightClick();
+                ClickControl("part:C1");
+                ClickAt(Board.ProjectSocket("C10"));
+                RightClick();
+                break;
+            case 1:
+                if(!Board.HasPreview || !Enabled("accept") || Enabled("cancel"))
+                    throw new Exception("Right-click lost preview or left a placement active");
+                CaptureAssembly("proposal");
+                ClickControl("clipA");
+                _Input(new InputEventKey{Keycode=Key.Escape,Pressed=true});
+                break;
+            case 2:
+                if(!Board.HasPreview || Enabled("cancel"))throw new Exception("Escape lost preview or kept clip");
+                ClickControl("hidePreview");break;
+            case 3:
+                if(Board.HasPreview || Enabled("accept"))throw new Exception("Preview still active after hiding");
+                ClickControl("guide");break;
+            case 4:
+                if(!Board.HasPreview)throw new Exception("Show preview failed");
+                ClickControl("overview");break;
+            case 5:
+                CaptureAssembly("overview");
+                ClickControl("resume");break;
+            case 6:
+                if(!Board.HasPreview || !Enabled("nextFit"))throw new Exception("Resume lost the proposal");
+                ClickControl("hidePreview");
+                GD.Print("PREVIEW_NAVIGATION_OK");
+                assemblyStage++;
+                break;
+        }
+    }
+
     private void TestAssembly()
     {
         if(frames<6 || panel.Measuring || panel.StationBusy)return;
@@ -209,6 +253,7 @@ public partial class Lab
             checkedCamera=true;
             return;
         }
+        if(assemblyStage==1){CheckPreviewNavigation();return;}
         switch(assemblyStage++)
         {
             case 0:
@@ -217,7 +262,6 @@ public partial class Lab
                 CaptureAssembly("orbit");
                 Board.Frame(Breadboard.DefaultView);
                 ClickControl("lab");break;
-            case 1:CaptureAssembly("proposal");ClickControl("cancel");break;
             case 2:ClickControl("part:C1");break;
             case 3:
                 PlaceCloseUp("C10");
@@ -234,7 +278,7 @@ public partial class Lab
             case 6:ClickControl("accept");break;
             case 7:
                 if(!report.Matches)throw new Exception(Wire.Encode(report));
-                ClickControl("cancel");break;
+                break;
             case 8:ClickControl("run");break;
             case 9:
                 CheckReadout(true);

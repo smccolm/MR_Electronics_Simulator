@@ -14,5 +14,5 @@ internal readonly record struct WorkspaceLayout(Vector2 Size)
     public Vector2 BottomRight => Offset;
     public Rect2 Bounds => new(TopLeft,Size);
     public Rect2 Canvas => new(new Vector2(24,149)+TopLeft,new Vector2(948,505)+Offset*2);
-    public Rect2 BoardArea => new(new Vector2(24,175)+TopLeft,new Vector2(948,450)+Offset*2);
+    public Rect2 BoardArea => new(new Vector2(24,175)+TopLeft,new Vector2(948,479)+Offset*2);
 }

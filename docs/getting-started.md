@@ -1,6 +1,6 @@
 # Run the workshop
 
-On a fresh 3D bench choose **Start Lab A → Apply all → Run build**. Press **Tab** to see the drawing. Press **F5** in either workspace to measure that target. A project with only a drawing opens in the schematic editor. A populated assembly opens on the board. See the [assembly exercise](assembly.md) or [drawing exercise](drawing.md).
+On a fresh 3D bench choose **Start Lab A → Apply all → Run build**. Press **Tab** to see the drawing. Press **F5** in either workspace to measure that target. A populated assembly opens on the board. The unplaced Lab A example reopens with its green preview. Other drawing-only projects open in the schematic editor. See the [assembly exercise](assembly.md) or [drawing exercise](drawing.md).
 
 ## Boot Bench OS
 

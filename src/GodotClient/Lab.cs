@@ -67,11 +67,11 @@ public partial class Lab : Node3D
         AddChild(panel);
         GetViewport().SizeChanged+=ResizeWorkspace;
         ResizeWorkspace();
-        if (Has("--draw") || Has("--draw-test") ||
-            (!Has("--bench") && !Has("--assembly") && !Has("--assembly-test") &&
-                Session.View.Circuit!.Drawing.Symbols.Count>0 && Session.View.Circuit.Board.Seats.Count==0)) panel.ToggleSheet();
         if (Has("--fault")) SetLead(Socket.B11);
         else Changed();
+        if (Has("--draw") || Has("--draw-test") ||
+            (!panel.ResumeUnplacedLab() && !Has("--bench") && !Has("--assembly") && !Has("--assembly-test") &&
+                Session.View.Circuit!.Drawing.Symbols.Count>0 && Session.View.Circuit.Board.Seats.Count==0)) panel.ToggleSheet();
         if (Has("--capture-back")) Board.SetView(14, -43, 1);
         if (Has("--spice")) Simulate();
     }

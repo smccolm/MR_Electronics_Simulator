@@ -55,6 +55,7 @@ public partial class PanelView
         held=false;
         if(Board.IsWorkbench)
         {
+            overview=false;
             if(Drawing && selected.Count==1)
             {
                 var id=selected.First();

@@ -111,11 +111,14 @@ FIRST BUILD
 
 Tab toggles between the schematic and physical build. Their probes and
 measurements are independent. Moving a lead never rewires the drawing.
-Right-click or Esc cancels a gesture. Drag empty space to orbit. Home
+Right-click or Esc cancels a gesture and keeps the green preview.
+Back opens the overview. Resume exercise returns to your work.
+Drag empty space to orbit. Home
 restores the fitted view. Zoom with the wheel and pan with the middle
 button. Contacts reveals the strips.
 
-To build manually, cancel the preview and select each part in the tray.
+Use Hide preview to build manually. Show preview brings the green parts
+back on an empty board. Select each part in the tray for manual placement.
 Click its first socket, then its second. Select + Jumper for the final link.
 
   V1   P1   N1        R1   P5   A10       R2   D12  N15

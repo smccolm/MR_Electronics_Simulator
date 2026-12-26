@@ -12,19 +12,20 @@ public partial class PanelView
     {
         DrawAt(Workspace.TopLeft);
         Box(0,0,Workspace.Size.X,76,"102029");
-        Box(25,17,43,43,"183f3e",9,"38766e");
-        Line(33,39,40,39,Teal,2);Line(40,39,44,27,Teal,2);Line(44,27,50,49,Teal,2);
-        Line(50,49,54,39,Teal,2);Line(54,39,60,39,Teal,2);
-        Text(82,46,Drawing?"Schematic":"3D bench",23);
-        if(Drawing)Button(237,21,112,"Bench  ·  Tab","bench");
-        else Button(220,21,153,"Schematic  ·  Tab","sheet");
+        if(Drawing)Button(24,21,152,"‹   Bench   ·   Tab","bench");
+        else
+        {
+            Button(24,21,96,"‹   Back","overview",false,!EmptyBench && !overview);
+            Button(128,21,153,"Schematic  ·  Tab","sheet");
+        }
         if(Board.IsWorkbench)
         {
-            Button(380,21,79,"Logic F8","logic");
-            Button(466,21,72,"PCB F9","pcb");
-            Button(545,21,87,"Library F10","library");
-            Button(639,21,82,"Code F11","firmware");
-            Button(728,21,80,"CPU F12","computer");
+            int x=Drawing?184:289;
+            Button(x,21,79,"Logic F8","logic");
+            Button(x+86,21,72,"PCB F9","pcb");
+            Button(x+165,21,87,"Library F10","library");
+            Button(x+259,21,82,"Code F11","firmware");
+            Button(x+348,21,80,"CPU F12","computer");
         }
         else Text(625,44,"REV "+State.Revision.ToString("D3"),14,Muted,true);
         DrawAt(Workspace.TopRight);
@@ -49,10 +50,11 @@ public partial class PanelView
         Button(271,92,66,"90°","quarter",false,true,39);
         Button(344,92,119,"Contacts","explode",Board.Separation>0,true,39);
         DrawAt(Workspace.TopRight);
-        Button(482,92,141,Stale?"Replan":Built.Seats.Count==0?"Propose layout":"Propose repair","guide",false,Page.Symbols.Count>0,39);
-        Button(630,92,114,"Fit next","nextFit",false,suggestion!=null && !Stale,39);
-        Button(751,92,126,"Apply all","accept",suggestion!=null && !Stale,suggestion!=null,39);
-        Button(884,92,88,"Cancel","cancel",false,true,39);
+        string guide=Stale?"Replan":PreviewVisible?"Hide preview":Built.Seats.Count==0?"Show preview":"Propose repair";
+        Button(482,92,141,guide,PreviewVisible?"hidePreview":"guide",PreviewVisible,Page.Symbols.Count>0 && !overview,39);
+        Button(630,92,114,"Fit next","nextFit",false,PreviewVisible && !overview,39);
+        Button(751,92,126,"Apply all","accept",PreviewVisible && !overview,suggestion!=null && !overview,39);
+        Button(884,92,88,"Cancel","cancel",false,CanCancel,39);
         Button(989,92,133,"Clip A","clipA",clip=="A",true,39);
         Button(1131,92,133,"Clip B","clipB",clip=="B",true,39);
         Button(1273,92,143,"Reference","clipRef",clip=="Ref",true,39);
@@ -159,22 +161,25 @@ public partial class PanelView
         Box(774,147,198,28,"102029",5);
         string tilt=Board.Tilt==0?"0":Board.Tilt.ToString("0.#");
         Text(788,167,$"{Board.Zoom*100:0}%  ·  {tilt}° tilt",14,Muted,true);
-        string hint=Stale?"Proposal out of date. Replan to include the latest edit.":
-            message!=""?message:placing?$"Choose lead {(firstHole==null?1:2)} for {benchId}   ·   Esc cancels":
-            "Drag a lead or body   ·   Drag to orbit   ·   Wheel to zoom   ·   Shift + wheel for fine zoom   ·   Middle drag to pan";
-        DrawAt(Workspace.BottomLeft);
-        Box(24,625,Canvas.Size.X,29,"102029",5);
-        LabelText(36,645,Canvas.Size.X-26,hint,15,Stale || pulse>0 && !valid ? Amber:message!=""?Teal:Muted);
     }
 
     private void DrawTray()
     {
         Box(24,668,Canvas.Size.X,208,Face,12,Rule);
-        if(Page.Symbols.Count==0 && Built.Seats.Count==0)
+        if(overview)
+        {
+            Text(46,704,"EXERCISE",14,Teal,true);
+            LabelText(46,742,Canvas.Size.X-44,Desk.Title,23,Ink);
+            Text(46,772,"Your drawing and wiring are unchanged. Resume to continue placing parts.",16,Muted);
+            Button(46,800,208,"Resume exercise","resume",true,true,48);
+            Button(268,800,211,"Open schematic","sheet",false,true,48);
+            return;
+        }
+        if(EmptyBench)
         {
             Text(46,704,"START HERE     /     LAB A",14,Teal,true);
             Text(46,742,"Build a loaded RC circuit",23);
-            Text(46,772,"Predict the output, place the parts and test a misplaced jumper.",16,Muted);
+            LabelText(46,772,Canvas.Size.X-44,message!=""?message:"Predict the output, place the parts and test a misplaced jumper.",16,message!=""?Amber:Muted);
             Button(46,800,208,"Start Lab A","lab",true,true,48);
             Button(268,800,211,"Draw from scratch","sheet",false,true,48);
             return;
@@ -195,23 +200,31 @@ public partial class PanelView
         Button(824,679,127,"+ Jumper","jumper",false,true,32);
         DrawAt(Workspace.BottomLeft);
         Line(45,723,951+Workspace.Offset.X*2,723);
+        string detail;
         if(benchId==null)
         {
             bool fresh=Built.Seats.Count==0;
-            Text(45,754,suggestion!=null?"Placement preview":fresh?"Place parts on the board":"Inspect the wiring",20);
-            LabelText(45,784,680,suggestion!=null?"Ghosts show the changes. Fit the next item or accept the full proposal.":
-                fresh?"Select a part and click two sockets, or choose Propose layout.":
+            Text(45,754,PreviewVisible?"Placement preview":fresh?"Place parts on the board":"Inspect the wiring",20);
+            if(PreviewVisible)
+            {
+                var next=suggestion!.Edits[0];
+                detail=$"Green parts are suggestions.   Next   {next.Target}   {next.First}   {next.Second}     ·     Fit next or Apply all";
+            }
+            else detail=fresh?"Select a part and click two sockets, or choose Show preview.":
                 Built.Seats.TryGetValue("J1",out var link) && link is {Model:"jumper",First:"B10",Second:"C12"}?
                 "Select a part to inspect or lock it. Drag J1 from B10 to B11 to try the fault.":
-                "Select a part to inspect or lock it. Hover over a socket to see its strip.",16,Muted);
+                "Select a part to inspect or lock it. Hover over a socket to see its strip.";
         }
         else
         {
             string value=Page.Symbols.TryGetValue(benchId,out var symbol) && Placement.Model(symbol.Shape)!=null ? Rating(symbol) : "Jumper";
-            string contacts=Item==null?"Not seated":$"1  {Item.First}       2  {Item.Second}       {BoardMap.Get(Item.First).Distance(BoardMap.Get(Item.Second))*2.54:0.00} mm span";
             LabelText(45,755,694,benchId+"    /    "+value+(Fixed?"    ·    Locked":""),19,Ink);
-            LabelText(45,783,690,contacts,15,Muted);
+            detail=placing?$"Choose lead {(firstHole==null?1:2)} for {benchId}   ·   Esc cancels":
+                Item==null?"Not seated":$"1  {Item.First}       2  {Item.Second}       {BoardMap.Get(Item.First).Distance(BoardMap.Get(Item.Second))*2.54:0.00} mm span";
         }
+        if(Stale)detail="Wiring changed. Choose Replan to update the preview.";
+        if(message!="")detail=message;
+        LabelText(45,784,Canvas.Size.X-42,detail,16,Stale || pulse>0 && !valid?Amber:message!=""?Teal:Muted);
         var present=Item!=null;
         bool edit=present && !Fixed;
         Button(45,810,108,"Rotate","rotatePart",false,edit,40);

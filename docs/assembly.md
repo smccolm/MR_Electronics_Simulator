@@ -5,7 +5,7 @@
 ## Try Lab A
 
 1. On a fresh bench choose **Start Lab A**. The app draws a loaded RC circuit. Teal parts show a proposed layout. Hover over any hole to see its address, the other holes sharing its metal strip and the occupying lead.
-2. Choose **Apply all** or **Fit next**. The latter commits the first edit and plans again. To place everything manually, choose **Cancel** and use the socket table below.
+2. Choose **Apply all** or **Fit next**. The latter commits the first edit and plans again. To place everything manually, choose **Hide preview** and use the socket table below.
 3. Choose **Run build** or press **F5**. Channel A is the input. Channel B settles at 2.5 V and takes about 5 ms to cover 63% of the change. Choose **Save capture**.
 4. Choose **Plan** for a view from above. Drag the orange jumper's **B10** end to **B11**, keeping C12 in place. Read the **OPEN** diagnostic and press **F5**. B now settles at 5 V. **Tab** to the schematic and press **F5** there. It still settles at 2.5 V.
 5. Return to the board. Choose **Propose repair**. While the suggestion is pending, move R2's D12 lead to E12, then choose **Lock**. This changes the socket without changing the strip. The old proposal expires. Lock R1 and C1 too.
@@ -16,6 +16,10 @@
 **Why the voltage rises.** In the working divider R2 draws current from the output to the return. Moving J1 disconnects R2 from the output. The capacitor can now charge through R1 toward the full supply. Moving R2 from D12 to E12 alone has no electrical effect. Those holes share a strip. See the [calculation and tolerances](labs.md#rc-bench).
 
 ## Manual placement
+
+Green parts show suggested positions. **Right-click**, **Esc** and **Cancel** stop the current tool and keep the preview visible. Use **Hide preview** to clear the suggestions and **Show preview** to bring them back on an empty board. With parts in place, **Propose repair** checks the current wiring.
+
+**Back** opens the exercise overview in the parts tray. **Resume exercise** returns to the build. Neither action changes the circuit or the undo history. If you reopen the original Lab A drawing before placing any parts or clips, the bench restores the green preview automatically.
 
 The bench and schematic use the full window. Extra width goes to the canvas, with the instruments docked on the right. Resizing keeps your zoom and pan. Press **0** to fit the board to the new space.
 
@@ -40,7 +44,7 @@ The deck has 30 numbered rows. At each number, A–E form one conductor and F–
 | **Rotate** or R, **Reverse** | Turn lead 2 around lead 1 by 90°, or exchange the leads |
 | K, Delete, W | Toggle physical lock, remove the selected part, start a jumper |
 | A, B, G | Attach channel A, channel B or the reference. Press Delete while placing a clip to detach it |
-| Esc or right-click | Cancel placement and dismiss the suggestion |
+| Esc or right-click | Cancel the current tool and keep the preview |
 | Z, Y or Shift+Z | Undo or redo the last committed change |
 | Drag empty space, wheel, middle drag | Orbit, zoom around the pointer, pan |
 | Shift + wheel | Make fine zoom adjustments around the pointer |

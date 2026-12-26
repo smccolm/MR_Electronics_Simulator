@@ -20,6 +20,10 @@ public partial class PanelView
     private int shelf,issueIndex;
     private Proposal? suggestion;
     private long proposedAt;
+    private bool overview;
+    private bool EmptyBench=>Page.Symbols.Count==0 && Built.Seats.Count==0;
+    private bool PreviewVisible=>suggestion!=null && !Stale;
+    private bool CanCancel=>benchId!=null || clip!=null || dragClip!=null || orbiting || boardPanning || cursorDrag;
     private bool Stale=>suggestion!=null && proposedAt!=State.Revision;
     private Seat? Item=>benchId==null?null:Built.Seats.GetValueOrDefault(benchId);
     private bool Fixed=>benchId!=null && Built.Locked.Contains(benchId);
@@ -45,11 +49,34 @@ public partial class PanelView
         firstHole=clip=dragHole=dragClip=null;
     }
 
+    private void CancelTool()
+    {
+        CancelBoardDrag();
+        benchId=lastSnap=null;
+        pulse=0;
+        message="";
+    }
+
+    // Early Lab A saves contain only the drawing. Recreate the preview from
+    // that exact exercise without adding placements or a journal entry.
+    internal bool ResumeUnplacedLab()
+    {
+        if(!Board.IsWorkbench || Built.Seats.Count!=0 || Built.Clips.Count!=0 || Page.Symbols.Count==0)
+            return false;
+        var example=Exercise.LoadedRc().Aggregate(Sheet.Empty,(sheet,edit)=>sheet.Apply(edit,Design.Library));
+        if(!Page.Symbols.SequenceEqual(example.Symbols) || !Page.Links.SequenceEqual(example.Links) ||
+           Page.ChannelA!=example.ChannelA || Page.ChannelB!=example.ChannelB || Page.Reference!=example.Reference)
+            return false;
+        PlanBuild();
+        return true;
+    }
+
     internal void SyncBoard()
     {
         CancelBoardDrag();
         issueIndex=0;
-        if(Stale)Board.Hint(Design,null);
+        if(EmptyBench){overview=false;ClosePlan();}
+        else if(Stale)Board.Hint(Design,null);
         if(benchId!=null && Item==null && !Page.Symbols.ContainsKey(benchId))benchId=null;
         if(Desk.Status=="External edit")message="Updated by another client.";
     }
@@ -64,7 +91,8 @@ public partial class PanelView
 
     private void PlanBuild()
     {
-        CancelBoardDrag();
+        overview=false;
+        CancelTool();
         suggestion=Planner.Propose(Design);
         proposedAt=State.Revision;
         Board.Hint(Design,suggestion.Preview);
@@ -75,11 +103,6 @@ public partial class PanelView
             suggestion=null;
         }
         else if(suggestion.Edits.Length==0){suggestion=null;Feedback(true,"All contacts match the drawing.");}
-        else
-        {
-            var next=suggestion.Edits[0];
-            Feedback(true,$"Preview   /   {suggestion.Edits.Length} edits at r{proposedAt}     ·     {next.Target}   {next.First}   {next.Second}");
-        }
     }
 
     private void ClosePlan()
@@ -104,6 +127,7 @@ public partial class PanelView
 
     private void SelectItem(string id,bool reroute=false)
     {
+        overview=false;
         CancelBoardDrag();
         benchId=id;message="";
         placing=Item==null || reroute;
@@ -153,6 +177,11 @@ public partial class PanelView
         if(command.StartsWith("part:")){SelectItem(command[5..]);return;}
         switch(command)
         {
+            case "overview":CancelTool();overview=true;break;
+            case "resume":
+                overview=false;
+                if(!PreviewVisible)ResumeUnplacedLab();
+                break;
             case "sheet":ToggleSheet();break;
             case "rack":ToggleStation();break;
             case "logic":ToggleLogic();break;
@@ -164,10 +193,11 @@ public partial class PanelView
             case "lab":
                 if(Page.Symbols.Count==0 && Send(Exercise.LoadedRc()))PlanBuild();
                 break;
-            case "guide": PlanBuild();break;
+            case "guide":PlanBuild();break;
+            case "hidePreview":ClosePlan();break;
             case "nextFit":Accept(true);break;
             case "accept":Accept(false);break;
-            case "cancel":CancelBoardDrag();ClosePlan();benchId=null;message="";break;
+            case "cancel" when CanCancel:CancelTool();break;
             case "planView":Camera(cam with {Tilt=90,Yaw=0,Separation=0,PanX=0,PanY=0,Zoom=1});break;
             case "sideView":Camera(new BenchView(cam.Yaw,0,cam.Separation));break;
             case "orbitView":Camera(Breadboard.DefaultView);break;
@@ -175,7 +205,7 @@ public partial class PanelView
             case "invert":Camera(cam with {Tilt=-cam.Tilt});break;
             case "quarter":Camera(cam with {Yaw=cam.Yaw+90});break;
             case "explode":Camera(cam with {Tilt=cam.Separation>0?56:32,Separation=cam.Separation>0?0:1});break;
-            case "clipA":case "clipB":case "clipRef":CancelBoardDrag();clip=command[4..];message="Click a socket for "+clip+"   ·   Delete detaches the clip";break;
+            case "clipA":case "clipB":case "clipRef":overview=false;CancelTool();clip=command[4..];message="Click a socket for "+clip+"   ·   Delete detaches the clip";break;
             case "jumper":NewJumper();break;
             case "again" when benchId!=null:SelectItem(benchId,true);break;
             case "reverse" when item!=null:SetSeat(benchId!,item.Second,item.First);break;
@@ -208,7 +238,7 @@ public partial class PanelView
             {SelectItem(id);dragHole=hole;return;}
             foreach(var (name,socket) in Built.Clips)
                 if(Board.ProjectClip(name,socket).DistanceTo(p)<10)
-                {CancelBoardDrag();dragClip=name;return;}
+                {overview=false;CancelBoardDrag();dragClip=name;return;}
             foreach(var (key,seat) in Built.Seats)
                 if(Board.ProjectBody(seat).DistanceTo(p)<20)
                 {SelectItem(key);movingBody=true;return;}
