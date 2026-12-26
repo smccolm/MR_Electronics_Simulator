@@ -15,8 +15,9 @@ unzip -q -j "$work/templates.tpz" 'templates/windows*' 'templates/version.txt' -
 "$GODOT" --headless --path src/GodotClient --export-release "Windows Desktop" "$destination/MRLab.exe"
 test -s "$destination/MRLab.exe"
 test -s "$destination/MRLab.pck"
+# Unmodified upstream notices from godotengine/godot at 6b1d9928daae3867beddb1110a99468b4b09cf34.
 for notice in LICENSE COPYRIGHT; do
-  curl -fsSL --retry 3 "https://raw.githubusercontent.com/godotengine/godot/6b1d9928daae3867beddb1110a99468b4b09cf34/$notice.txt" -o "$destination/GODOT-$notice.txt"
+  cp "third_party/godot/$notice.txt" "$destination/GODOT-$notice.txt"
 done
 cp docs/START-HERE.txt workers/Firmware/LICENSE.wasmtime.txt "$destination/"
 mkdir -p "$destination/guides" "$destination/examples"

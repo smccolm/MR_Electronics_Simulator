@@ -589,6 +589,18 @@ quit
         assert command("inspect",file=unverified)["code"]=="FIRMWARE_IMAGE_MISMATCH"
         unverified.unlink()
         print("FIRMWARE_EXPORT_REOPEN_OK",flush=True)
+        cpu_file=folder/"Saved CPU.mrlab"
+        cpu_log=folder/"computer.log"
+        assert command("create",file=cpu_file,title="Computer lab")["ok"]
+        trial=subprocess.run([*game,"--headless","--log-file",cpu_log,"--","--computer-test",
+                              "--test-project","--lab-file",cpu_file],timeout=60)
+        report=cpu_log.read_text(encoding="utf-8",errors="replace")
+        assert trial.returncode==0 and "COMPUTER_INPUT_OK" in report and "ERROR:" not in report,report[-1800:]
+        machine=json.loads(subprocess.check_output([*cli,"computer",cpu_file,"{}"],text=True,timeout=20))["result"]
+        assert machine["page"]["slots"][0]["run"]["board"]==machine["page"]["live"]["board"]
+        assert machine["capture"]["cursor"]["edge"]==11 and machine["capture"]["outputs"]==cap["outputs"]
+        assert machine["capture"]["comparison"]["checked"]==4
+        print("COMPUTER_EXPORT_REOPEN_OK",flush=True)
         board_file=folder/"Board view.mrlab"
         board_log=folder/"board.log"
         assert command("create",file=board_file,title="Board lab")["ok"]

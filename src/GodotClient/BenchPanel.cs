@@ -27,13 +27,14 @@ public partial class PanelView
             Button(466,21,72,"PCB F9","pcb");
             Button(545,21,87,"Library F10","library");
             Button(639,21,82,"Code F11","firmware");
+            Button(728,21,80,"CPU F12","computer");
         }
         else Text(625,44,"REV "+State.Revision.ToString("D3"),14,Muted,true);
-        Button(729,21,74,"Undo","undo",false,Desk.CanUndo);
-        Button(812,21,74,"Redo","redo",false,Desk.CanRedo);
-        Button(895,21,76,"Save","save",false,Desk.Persistent);
-        Button(989,18,201,running==null?"▶    Run build    F5":"Stop","run",true,true,40);
-        Button(1199,18,217,"Verify ngspice    F6","spice",false,running==null,40);
+        Button(816,21,67,"Undo","undo",false,Desk.CanUndo);
+        Button(890,21,67,"Redo","redo",false,Desk.CanRedo);
+        Button(964,21,67,"Save","save",false,Desk.Persistent);
+        Button(1042,18,176,running==null?"▶    Run build    F5":"Stop","run",true,true,40);
+        Button(1227,18,189,"Verify ngspice    F6","spice",false,running==null,40);
         Button(24,92,78,"Plan","planView",Board.Tilt==90,true,39);
         Button(109,92,80,"Orbit","orbitView",Board.Tilt>0 && Board.Tilt<90,true,39);
         Button(196,92,68,"Flip","invert",Board.Tilt<0,true,39);
