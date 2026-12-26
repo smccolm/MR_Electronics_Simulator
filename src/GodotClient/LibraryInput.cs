@@ -81,7 +81,7 @@ public partial class PanelView
                     if(!decimal.TryParse(range[0],NumberStyles.AllowDecimalPoint,CultureInfo.InvariantCulture,out var lo) ||
                        !decimal.TryParse(range[^1],NumberStyles.AllowDecimalPoint,CultureInfo.InvariantCulture,out var hi))
                         throw new DomainError("Try v:3.3 or v:1-5");
-                    query=query with {MinV:lo,MaxV:hi};break;
+                    query=query with {MinV=lo,MaxV=hi};break;
                 default:words.Add(s);break;
             }
         }

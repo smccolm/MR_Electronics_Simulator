@@ -464,9 +464,9 @@ quit
         assert library(operation="compare",key="Divider@1",other="Divider@2")["changed"]==["R1"]
         preview=library(operation="place",key="Divider@1",target="NewX")
         assert preview["edits"][-1]["kind"]=="draw"
-        assert tool("edit",projectId=pid,baseRevision=tool("inspect")["revision"],edits=preview["edits"],preview=True)["ok"]
+        assert tool("edit",projectId=pid,baseRevision=tool("inspect")["revision"],edits=preview["edits"],preview=True,requestId="library-preview")["ok"]
         imported=dict(format="spice",info=dict(id="ProbeCap",title="Low pass"),
-                      document=".subckt stage IN OUT GND\\nR1 IN OUT 1k\\nC1 OUT GND 10u\\n.ends stage".replace("\\n","\n"))
+                      document=".subckt stage IN OUT GND\nR1 IN OUT 1k\nC1 OUT GND 10u\n.ends stage")
         review=library(operation="review",**imported)
         assert not review["report"]["shareable"] and "original" not in review["manifest"]
         synced=rpc("tools/call",dict(name="library_lab",arguments=dict(request=dict(

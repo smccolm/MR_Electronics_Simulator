@@ -4,6 +4,17 @@ Extract the whole archive into a writable folder. Keep MRLab.exe, the PCK,
 the data directory and tools together. The application is unsigned. The
 built-in RC solver works offline without an editor, SDK or ngspice.
 
+BLUEPRINT LIBRARY   /   F10
+
+Open Library from the bench or schematic. Place the first loaded divider,
+then select v2 and place it too. Choose X1 below the cards to compare the
+outputs before upgrading. Undo returns X1 to v1. Schematic shows both blocks.
+Wire their ports before running the drawing.
+
+Try truth:0110 to find XOR. Import opens a local review. Keep .mr-library
+with the projects in that folder to retain saved versions and source reviews.
+See guides/library.md for supported files, versioning and AI controls.
+
 PCB STUDIO   /   F9
 
 Open PCB from the bench, the drawing or the XOR logic lab. Choose Y and

@@ -96,6 +96,9 @@ jobs:
           run_isolated --assembly-test 2>&1 | tee isolated.log
           grep -q SEPARATE_TRACES_OK isolated.log
           grep -q ASSEMBLY_INPUT_OK isolated.log
+          run_isolated --library-test 2>&1 | tee library.log
+          grep -q LIBRARY_INPUT_OK library.log
+          if grep -E '(ERROR:|EXCEPTION:|ObjectDB instances were leaked)' library.log; then exit 1; fi
           run_isolated --pcb-test 2>&1 | tee pcb.log
           grep -q PCB_INPUT_OK pcb.log
           if grep -E '(ERROR:|EXCEPTION:|ObjectDB instances were leaked)' pcb.log; then exit 1; fi
