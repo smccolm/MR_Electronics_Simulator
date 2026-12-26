@@ -14,12 +14,15 @@ public sealed record Request([property:JsonRequired] Operation Operation, long? 
 
 public sealed record BenchView(float Yaw,float Tilt,float Separation,float Zoom=1,float PanX=0,float PanY=0)
 {
-    public const float MinZoom=.45f, MaxZoom=1.65f;
+    public const float MinZoom=.45f, MaxZoom=12f;
+
+    // Allow even a rotated corner socket to reach the centre at high magnification.
+    public static float PanLimit(float zoom)=>480f*Math.Max(1f,zoom);
 
     public BenchView Validate()
     {
         if(!float.IsFinite(Yaw) || !float.IsFinite(Tilt) || !float.IsFinite(Separation) || !float.IsFinite(Zoom) ||
-            !float.IsFinite(PanX) || !float.IsFinite(PanY) || Math.Abs(PanX)>480 || Math.Abs(PanY)>240 ||
+            !float.IsFinite(PanX) || !float.IsFinite(PanY) || Math.Abs(PanX)>PanLimit(Zoom) || Math.Abs(PanY)>PanLimit(Zoom) ||
             Math.Abs(Yaw)>360 || Math.Abs(Tilt) is <20 or >90 || Separation is <0 or >1 || Zoom is <MinZoom or >MaxZoom)
             throw new DomainError("INVALID_CAMERA");
         return this;

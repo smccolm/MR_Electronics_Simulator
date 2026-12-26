@@ -10,7 +10,9 @@ public partial class PanelView
 {
     private void DrawWorkbench()
     {
-        // Mask the work area so zoomed geometry stays behind the instruments.
+        // Mask off-screen leads and placement guides along with the zoomed geometry.
+        string? socket=Canvas.HasPoint(OwnerLab.Mouse)?Board.SocketAt(OwnerLab.Mouse):null;
+        DrawBoardTargets(socket);
         DrawRect(new Rect2(0,0,1440,149),new Color(Dark));
         DrawRect(new Rect2(0,654,1440,246),new Color(Dark));
         DrawRect(new Rect2(0,149,24,505),new Color(Dark));
@@ -47,15 +49,14 @@ public partial class PanelView
         Button(989,92,133,"Clip A","clipA",clip=="A",true,39);
         Button(1131,92,133,"Clip B","clipB",clip=="B",true,39);
         Button(1273,92,143,"Reference","clipRef",clip=="Ref",true,39);
-        DrawBoardHints();
+        DrawBoardHints(socket);
         DrawTray();
         DrawInstruments();
         DrawEntry();
     }
 
-    private void DrawBoardHints()
+    private void DrawBoardTargets(string? socket)
     {
-        string? socket=Canvas.HasPoint(OwnerLab.Mouse)?Board.SocketAt(OwnerLab.Mouse):null;
         if(Board.Tilt>=40 && Math.Abs(Board.Yaw)<18 && Board.Separation<.1f)
         {
             Vector2 along=(Board.ProjectSocket("A2")-Board.ProjectSocket("A1"))*.82f;
@@ -74,7 +75,9 @@ public partial class PanelView
         void Ring(string where,string hex,float r=9)
         {
             var q=Board.ProjectSocket(where);
-            if(!Canvas.Grow(-3).HasPoint(q))return;
+            // Keep the centre of the socket visible when its opening is larger than the marker.
+            r*=Math.Max(1,Board.Zoom*.65f);
+            if(!Canvas.Grow(r).HasPoint(q))return;
             DrawArc(q,r,0,Mathf.Tau,32,new Color(hex),2.2f,true);
         }
         if(Board.Tilt>0)
@@ -130,16 +133,20 @@ public partial class PanelView
                 Center(p.X-9,p.Y+4,18,name=="Ref"?"R":name,11,name=="A"?Amber:name=="B"?Teal:Ink);
             }
         }
+    }
+
+    private void DrawBoardHints(string? socket)
+    {
         var what=socket==null ? (Board.Tilt<0?"UNDERSIDE   /   inspection only":"420 sockets    ·    2.54 mm pitch    ·    Rails split at 15 / 16") :
             socket+"   /   "+BoardMap.Get(socket).Strip+"   /   "+(Built.Occupant(socket)??"empty");
         Box(24,147,467,28,"102029",5);
         LabelText(36,167,440,what,14,Muted);
-        Button(702,147,82,"Fit   ·   0","fitBoard",height:28);
-        Box(792,147,180,28,"102029",5);
-        Text(806,167,$"{Board.Zoom*100:0}%   ·   {Board.Tilt:0}° tilt",14,Muted,true);
+        Button(684,147,82,"Fit   ·   0","fitBoard",height:28);
+        Box(774,147,198,28,"102029",5);
+        Text(788,167,$"{Board.Zoom*100:0}%   ·   {Board.Tilt:0}° tilt",14,Muted,true);
         string hint=Stale?"Proposal out of date. Replan to include the latest edit.":
             message!=""?message:placing?$"Choose lead {(firstHole==null?1:2)} for {benchId}   ·   Esc cancels":
-            "Drag a lead or body   ·   Drag to orbit   ·   Wheel to zoom   ·   Middle drag to pan";
+            "Drag a lead or body   ·   Drag to orbit   ·   Wheel to zoom   ·   Shift + wheel for fine zoom   ·   Middle drag to pan";
         Box(24,625,948,29,"102029",5);
         LabelText(36,645,922,hint,15,Stale || pulse>0 && !valid ? Amber:message!=""?Teal:Muted);
     }

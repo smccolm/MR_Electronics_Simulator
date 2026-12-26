@@ -61,6 +61,16 @@ public partial class Lab
             foreach(var hole in BoardMap.Holes)
                 if(!new Rect2(24,175,948,450).HasPoint(Board.ProjectSocket(hole.Id)))
                     throw new Exception("Fit clipped "+hole.Id);
+            var fitted=Board.Orientation;
+            foreach(string corner in new[]{"P1","P30","S1","S30"})
+            {
+                Board.Frame(fitted);
+                var cursor=Board.ProjectSocket(corner);
+                Board.Frame(Board.ZoomAt(cursor,32));
+                Board.Orientation.Validate();
+                if(Board.Zoom!=12 || Board.ProjectSocket(corner).DistanceTo(cursor)>.1f || Board.SocketAt(cursor)!=corner)
+                    throw new Exception($"Close-up drift at {yaw}/{tilt} on {corner}");
+            }
         }
 
         float PitchAt(string a,string b)=>Board.ProjectSocket(a).DistanceTo(Board.ProjectSocket(b));
@@ -87,6 +97,20 @@ public partial class Lab
         if(Board.SocketAt(Board.ProjectSocket("B10"))!=null)throw new Exception("Underside accepted a drop");
         Board.Frame(new(72,20,0));
         GD.Print("BENCH_CAMERA_OK");
+    }
+
+    private void PlaceCloseUp(string socket)
+    {
+        var cursor=Board.ProjectSocket(socket);
+        void Wheel(float ticks,bool fine=false)=>_Input(new InputEventMouseButton
+            {Position=cursor,Pressed=true,ButtonIndex=MouseButton.WheelUp,Factor=ticks,ShiftPressed=fine});
+        var before=Board.Zoom;
+        Wheel(1,true);
+        if(Math.Abs(Board.Zoom-before*1.05f)>.001f)throw new Exception("Fine zoom failed");
+        Wheel(16);
+        if(Board.Zoom!=12 || Board.SocketAt(cursor)!=socket || Session.View.Camera!=Board.Orientation)
+            throw new Exception("Zoom lost the placement target "+socket);
+        ClickAt(cursor);
     }
 
     private void TestAssembly()
@@ -142,11 +166,15 @@ public partial class Lab
             case 1:CaptureAssembly("proposal");ClickControl("cancel");break;
             case 2:ClickControl("part:C1");break;
             case 3:
-                ClickAt(Board.ProjectSocket("C10"));
-                ClickAt(Board.ProjectSocket("N8"));
+                PlaceCloseUp("C10");
+                ClickControl("fitBoard");
+                PlaceCloseUp("N8");
                 break;
             case 4:
-                if(placed.Seats["C1"].Second!="N8")throw new Exception("Manual placement");
+                if(placed.Seats["C1"].First!="C10" || placed.Seats["C1"].Second!="N8")throw new Exception("Manual placement");
+                CaptureAssembly("placement");
+                GD.Print("CLOSE_PLACEMENT_OK");
+                ClickControl("orbitView");
                 ClickControl("guide");break;
             case 5:ClickControl("nextFit");break;
             case 6:ClickControl("accept");break;

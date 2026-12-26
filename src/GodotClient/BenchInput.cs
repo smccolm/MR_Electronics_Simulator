@@ -307,7 +307,12 @@ public partial class PanelView
         if(b.ButtonIndex is MouseButton.WheelUp or MouseButton.WheelDown)
         {
             if(Canvas.HasPoint(p) && b.Pressed)
-                Camera(Board.ZoomAt(p,b.ButtonIndex==MouseButton.WheelUp?1.1f:1/1.1f));
+            {
+                float step=b.ShiftPressed?1.05f:1.2f;
+                float ticks=b.Factor>0?b.Factor:1;
+                var view=Board.ZoomAt(p,Mathf.Pow(step,b.ButtonIndex==MouseButton.WheelUp?ticks:-ticks));
+                if(view.Zoom!=Board.Zoom)Camera(view);
+            }
             return;
         }
         if(b.ButtonIndex!=MouseButton.Left)return;

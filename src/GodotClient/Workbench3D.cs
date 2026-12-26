@@ -112,7 +112,8 @@ internal sealed partial class Breadboard
         if(Math.Abs(Tilt)<20)Tilt=Tilt<0?-20:20;
         Separation=Math.Clamp(view.Separation,0,1);
         var basis=new Basis(Vector3.Up,Mathf.DegToRad(Yaw))*new Basis(Vector3.Right,Mathf.DegToRad(-Tilt));
-        pan=new(Math.Clamp(view.PanX,-480,480),Math.Clamp(view.PanY,-240,240));
+        float limit=BenchView.PanLimit(Zoom);
+        pan=new(Math.Clamp(view.PanX,-limit,limit),Math.Clamp(view.PanY,-limit,limit));
         tray.Position=Vector3.Up*Separation*2;rails.Position=-tray.Position;
 
         // Keep scale at the pivot independent of yaw, tilt and contact separation.
