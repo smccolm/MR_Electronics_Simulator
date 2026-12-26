@@ -679,6 +679,18 @@ quit
         assert machine["capture"]["cursor"]["edge"]==11 and machine["capture"]["outputs"]==cap["outputs"]
         assert machine["capture"]["comparison"]["checked"]==4
         print("COMPUTER_EXPORT_REOPEN_OK",flush=True)
+        byte_file=folder/"Byte view.mrlab"
+        byte_log=folder/"byte.log"
+        assert command("create",file=byte_file,title="Byte lab")["ok"]
+        byte_trial=subprocess.run([*game,"--headless","--log-file",byte_log,"--","--compiler-test",
+                                   "--test-project","--lab-file",byte_file],timeout=45)
+        byte_output=byte_log.read_text(encoding="utf-8",errors="replace")
+        assert byte_trial.returncode==0 and "BYTE_INPUT_OK" in byte_output and "ERROR:" not in byte_output, byte_output[-850:]
+        reopened=json.loads(subprocess.check_output([*cli,"computer",byte_file,"{}"],text=True,timeout=20))["result"]
+        assert reopened["page"]["language"]=="byte" and reopened["page"]["source"]=="out(15 + 1)"
+        assert reopened["page"]["live"]["board"]["compiled"]["map"][1]["at"]["column"]==8
+        assert reopened["capture"]["cursor"]["edge"]==8 and reopened["capture"]["current"]["edge"]==16
+        print("BYTE_EXPORT_REOPEN_OK",flush=True)
         board_file=folder/"Board view.mrlab"
         board_log=folder/"board.log"
         assert command("create",file=board_file,title="Board lab")["ok"]

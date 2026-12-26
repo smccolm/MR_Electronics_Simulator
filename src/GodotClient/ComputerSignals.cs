@@ -102,6 +102,12 @@ public partial class PanelView
                 "A key completes IN 1 and resumes the program.";
             Text(428,535,prompt,14,Muted);
         }
+        else if(ByteMode && at.Edge==0)
+        {
+            Text(428,480,"From source to silicon",17,Ink);
+            Text(428,509,"Place the caret on a name or operator. Press F1 to trace it.",16,Teal);
+            Text(428,534,"Check compares writes and variables with a fresh run from reset.",14,Muted);
+        }
         else if(at.Edge>0 || CpuBoard.Program.Source!=Cpu.Programs.Get("Carry"))
         {
             Text(428,480,"Instruction fetch",17,CpuSky);
@@ -178,7 +184,8 @@ public partial class PanelView
         }
         float cursor=X(RunCpu.Cursor);
         Line(cursor,693,cursor,844,Amber,2);Dot(cursor,693,4,Amber);
-        string hint=CpuBoard.Program.Source==Cpu.Programs.Get("Monitor")?"W + key writes RAM[X]    ·    P reads    ·    < > move X    ·    C clears the display":
+        string hint=ByteMode?"F1   Follow source     ·     F4   Build     ·     Ctrl S   Save draft     ·     Click a trace edge to inspect its values.":
+                        CpuBoard.Program.Source==Cpu.Programs.Get("Monitor")?"W + key writes RAM[X]    ·    P reads    ·    < > move X    ·    C clears the display":
             CpuBoard.Program.Source==Cpu.Programs.Get("Landing")?"Land on LED 4    ·    A left, D right, R restart    ·    + docked, − missed":
             "Click an edge to inspect it. Select a bit for the adder probe and a lamp for the output trace.";
         LabelText(502,866,892,CpuNote!=""?CpuNote:hint,14,CpuNote!=""?Amber:Muted);

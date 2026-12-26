@@ -17,16 +17,22 @@ public partial class PanelView
     private int cpuBit=4,cpuOutput=4,cpuSlot=1,cpuRam,cpuOffset,cpuGate=-1;
     private string cpuTab="Source",cpuDraft="";
     private bool cpuPainting,cpuConflict;
+    private bool ByteMode=>cpuPage.Language=="byte";
+    private Cpu.ByteCheck? byteCheck;
+    private int valuePage;
+    private bool watchValues=true;
+    private string[] assemblyLines=[];
     private bool CpuDirty=>cpuDraft!=cpuPage.Source;
     private Cpu.RunState RunCpu=>cpuPage.Live;
     private Cpu.Blueprint CpuBoard=>RunCpu.Board;
     private const int WaveLeft=616,WaveLength=769;
 
+    private CodeHighlighter cpuAssemblySyntax=null!,cpuByteSyntax=null!;
     private void MakeCpuEditor()
     {
         var edit=new CodeEdit{
             Position=new(36,198),Size=new(332,298),GuttersDrawLineNumbers=true,GuttersDrawExecutingLines=true,
-            HighlightCurrentLine=true,ScrollSmooth=false,DrawTabs=false,AutoBraceCompletionEnabled=false
+            HighlightCurrentLine=true,DeselectOnFocusLossEnabled=false,ScrollSmooth=false,DrawTabs=false,AutoBraceCompletionEnabled=false
         };
         edit.AddThemeFontOverride("font",mono);
         edit.AddThemeFontSizeOverride("font_size",16);
@@ -44,11 +50,17 @@ public partial class PanelView
             syntax.AddKeywordColor(mnemonic,new Color(Teal));
             syntax.AddKeywordColor(mnemonic.ToLowerInvariant(),new Color(Teal));
         }
+        cpuAssemblySyntax=syntax;
         foreach(string prefix in new[]{";","#"})syntax.AddColorRegion(prefix,"",new Color("8ca9b7"),true);
+        cpuByteSyntax=new CodeHighlighter{NumberColor=new Color(Amber),SymbolColor=new Color("b8cbdb")};
+        foreach(string word in new[]{"out","print","key","while","if","else"})
+            cpuByteSyntax.AddKeywordColor(word,new Color(Teal));
+        foreach(string prefix in new[]{"//","#"})cpuByteSyntax.AddColorRegion(prefix,"",new Color("8ca9b7"),true);
+        edit.AddThemeColorOverride("selection_color",new Color("375e68"));
         edit.SyntaxHighlighter=syntax;
         edit.TextChanged+=()=>{
             if(cpuPainting || !ComputerOpen || cpuTab!="Source")return;
-            cpuDraft=edit.Text;edit.ClearExecutingLines();QueueRedraw();
+            cpuDraft=edit.Text;byteCheck=null;edit.ClearExecutingLines();QueueRedraw();
         };
         AddChild(edit);CpuEditor=edit;
     }
@@ -66,7 +78,7 @@ public partial class PanelView
         if(CpuEditor==null)MakeCpuEditor();
         ComputerOpen=true;cpuRevision=-1;cpuTab="Source";cpuConflict=false;CpuNote="";
         cpuPage=Design.Computer??Cpu.Computer.New(Design);
-        cpuDraft=cpuPage.Source;cpuGate=-1;SyncComputer(true);
+        cpuDraft=cpuPage.Source;cpuGate=-1;watchValues=true;valuePage=0;SyncComputer(true);
     }
 
     private void ShowCpuSource(bool scroll=true)
@@ -74,28 +86,45 @@ public partial class PanelView
         cpuPainting=true;
         try
         {
-            bool active=cpuTab=="Active";
-            CpuEditor.Visible=cpuTab=="Source" || active;
-            CpuEditor.Editable=!active;
-            string text=active?CpuBoard.Program.Source:cpuDraft;
+            bool active=cpuTab=="Active",assembly=cpuTab=="ASM";
+            var built=CpuBoard.Compiled;
+            bool byteText=active?built!=null:ByteMode && !assembly;
+            CpuEditor.Visible=cpuTab=="Source" || active || assembly;
+            CpuEditor.Size=new(332,ByteMode && !assembly?151:298);
+            CpuEditor.Editable=!active && !assembly;
+            CpuEditor.SyntaxHighlighter=byteText?cpuByteSyntax:cpuAssemblySyntax;
+            string text=assembly?CpuBoard.Program.Source:active?CpuBoard.SourceText():cpuDraft;
             if(CpuEditor.Text!=text)
             {
                 CpuEditor.Text=text;
                 CpuEditor.ClearUndoHistory();CpuEditor.ScrollVertical=0;
             }
             CpuEditor.ClearExecutingLines();
+            if(scroll)CpuEditor.Deselect();
             var current=cpuTrace.Cursor;
             int pc=current.Bus?.Pc??current.Registers.Pc;
-            int row=-1;
-            if(!active && !CpuDirty && cpuPage.Error is {} error)row=error.Line-1;
-            else if(text==CpuBoard.Program.Source && pc<CpuBoard.Program.Words.Length)
+            int row=-1,column=0,length=0;
+            if(!active && !assembly && !CpuDirty && cpuPage.Error is {} error)
             {
-                row=CpuBoard.Program.Lines[pc]-1;
-                CpuEditor.SetLineAsExecuting(row,true);
+                row=error.Line-1;column=(error.Column??1)-1;length=error.Length??0;
+            }
+            else if((assembly || active || !CpuDirty && !cpuPage.Dirty) && pc<CpuBoard.Program.Words.Length)
+            {
+                if(byteText && built!=null)
+                {
+                    var site=built.Map[pc].At;
+                    row=site.Line-1;column=site.Column-1;length=site.Length;
+                }
+                else row=CpuBoard.Program.Lines[pc]-1;
+                if(row>=0 && row<CpuEditor.GetLineCount())CpuEditor.SetLineAsExecuting(row,true);
             }
             if(scroll && row>=0 && row<CpuEditor.GetLineCount())
             {
-                CpuEditor.SetCaretLine(row);CpuEditor.AdjustViewportToCaret();
+                int last=CpuEditor.GetLine(row).Length;
+                column=Math.Clamp(column,0,last);
+                CpuEditor.SetCaretLine(row);CpuEditor.SetCaretColumn(column);
+                if(length>0 && column<last)CpuEditor.Select(row,column,row,Math.Min(last,column+length));
+                CpuEditor.AdjustViewportToCaret();
             }
             cpuOffset=Math.Clamp(cpuTab=="Trace"?
                 Array.FindLastIndex(cpuTrace.History,h=>h.Edge<=current.Edge)-5:pc-5,
@@ -109,16 +138,21 @@ public partial class PanelView
     {
         if(!ComputerOpen || !force && cpuRevision==State.Revision)return;
         var next=Design.Computer??Cpu.Computer.New(Design);
-        if(next.Source!=cpuPage.Source)
+        if(next.Source!=cpuPage.Source || next.Language!=cpuPage.Language || next.Profile!=cpuPage.Profile)
         {
-            if(!force && CpuDirty && cpuDraft!=next.Source)
+            if(!force && CpuDirty && (cpuDraft!=next.Source || next.Language!=cpuPage.Language))
             {
                 CpuNote="Source changed remotely. Choose Save to keep your draft or Reload to accept the saved source.";
                 cpuConflict=true;
             }
             else{cpuDraft=next.Source;cpuConflict=false;}
         }
+        if(force){cpuDraft=next.Source;cpuConflict=false;}
+        if(next.Language!=cpuPage.Language){cpuTab="Source";watchValues=true;}
         cpuPage=next;cpuRevision=State.Revision;
+        assemblyLines=CpuBoard.Program.Source.Split('\n');
+        valuePage=Math.Min(valuePage,Math.Max(0,((CpuBoard.Compiled?.Variables.Count??0)-1)/4));
+        byteCheck=null;
         cpuTrace=Cpu.Computer.Inspect(next,cpuBit,cpuOutput);
         ShowCpuSource(!CpuDirty);
     }
@@ -127,7 +161,7 @@ public partial class PanelView
     {
         bool ok=Send(commands.Select(command=>new Edit(Change.Computer,"workspace",Cpu:command)).ToArray());
         if(!ok){CpuNote=Desk.Status??"Computer command failed.";QueueRedraw();return false;}
-        bool replace=commands.Any(c=>c.Action is "save" or "build" or "example" or "recall");
+        bool replace=commands.Any(c=>c.Action is "save" or "build" or "compile" or "example" or "recall");
         if(replace){cpuConflict=false;cpuDraft=Design.Computer!.Source;cpuTab="Source";}
         CpuNote=cpuConflict?"Source changed remotely. Save or reload before building.":"";
         SyncComputer(replace);return true;
@@ -153,17 +187,48 @@ public partial class PanelView
             CpuSend(new("keys",Text:id[4..]),new("run"));return;
         }
         if(id.StartsWith("edge/")){CpuSend(new Cpu.Command("cursor",Edge:int.Parse(id[5..])));return;}
+        if(id=="saveCpu" && cpuTab is "ASM" or "Active")return;
         if(id=="saveCpu"){CpuSend(new Cpu.Command("save",Source:cpuDraft));return;}
         if(id=="reloadCpu")
         {
             cpuConflict=false;cpuTab="Source";cpuDraft=cpuPage.Source;ShowCpuSource();return;
         }
         if(cpuConflict){CpuNote="Save or reload to resolve the draft.";return;}
-        if(id=="assemble" && cpuTab=="Active"){CpuNote="Choose Source to build the draft.";return;}
+        if(id=="valuePage"){watchValues=!watchValues;return;}
+        if(id=="values-" || id=="values+"){valuePage=Math.Max(0,valuePage+(id=="values+"?1:-1));return;}
+        if(id=="byteCheck" && ByteMode)
+        {
+            byteCheck=Cpu.ByteVerifier.Check(cpuDraft,cpuPage.Profile,CpuBoard.Hardware,RunCpu.Keys);
+            watchValues=true;
+            CpuNote=byteCheck.Build.Error?.Detail??(byteCheck.Matched==true?
+                "Source and hardware agree from reset, including repeated writes. Live execution is unchanged.":
+                "Check stopped   /   "+byteCheck.Difference);
+            return;
+        }
+        if(id=="profile" && ByteMode)
+        {
+            CpuSend(new Cpu.Command("compile",Source:cpuDraft,Profile:cpuPage.Profile=="learn"?"compact":"learn"));return;
+        }
+        if(id=="byteSeek" && ByteMode)
+        {
+            if(CpuDirty || cpuPage.Dirty){CpuNote="Build your source before tracing.";return;}
+            if(cpuTab is not ("Source" or "Active")){CpuNote="Select a token in Source first.";return;}
+            int line=CpuEditor.HasSelection()?CpuEditor.GetSelectionFromLine():CpuEditor.GetCaretLine();
+            int col=CpuEditor.HasSelection()?CpuEditor.GetSelectionFromColumn():CpuEditor.GetCaretColumn();
+            CpuSend(new Cpu.Command("seek",Line:line+1,Column:col+1));
+            return;
+        }
+        if(id=="assemble" && cpuTab is "Active" or "ASM"){CpuNote="Choose Source to build the draft.";return;}
         if(id=="assemble"){CpuSend(new Cpu.Command("build",Source:cpuDraft));return;}
-        if(CpuDirty && (id.StartsWith("program/") || id is "storeCpu" or "recallCpu" or "undoCpu" or "redoCpu"))
+        if(CpuDirty && (id.StartsWith("language/") || id.StartsWith("program/") || id is "storeCpu" or "recallCpu" or "undoCpu" or "redoCpu"))
         {CpuNote="Save your changes or reload first.";return;}
-        if(id.StartsWith("program/")){CpuSend(new Cpu.Command("example",Name:id[8..]));return;}
+        if(id.StartsWith("language/"))
+        {
+            string mode=id[9..];
+            if(mode!=cpuPage.Language)CpuSend(new Cpu.Command("example",Name:"Carry",Language:mode,Profile:"learn"));
+            return;
+        }
+        if(id.StartsWith("program/")){CpuSend(new Cpu.Command("example",Name:id[8..],Language:cpuPage.Language));return;}
         switch(id)
         {
             case "closeCpu":ToggleComputer();break;
@@ -197,7 +262,7 @@ public partial class PanelView
         {
             string cmd=key.Keycode switch
             {
-                Key.F12 or Key.Escape=>"closeCpu",Key.F4=>"assemble",Key.F2=>"clock",Key.F3=>"cycle",
+                Key.F1 when ByteMode=>"byteSeek",Key.F12 or Key.Escape=>"closeCpu",Key.F4=>"assemble",Key.F2=>"clock",Key.F3=>"cycle",
                 Key.F5=>"run",Key.F6=>"step",Key.S when key.CtrlPressed=>"saveCpu",_=>""
             };
             if(cmd=="" && !CpuEditor.HasFocus() && !key.CtrlPressed && !key.AltPressed && !key.MetaPressed)

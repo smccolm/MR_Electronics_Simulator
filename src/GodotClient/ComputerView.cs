@@ -24,7 +24,8 @@ public partial class PanelView
         }
         Box(37,28,20,20,"1b4647",3,Teal);Dot(43,34,2,Teal);
         Text(84,46,"Bench-8",25);Line(202,20,202,57);
-        Text(222,34,"Lab C",17);Text(222,54,"8-BIT CPU",13,Muted,true);
+        Button(211,21,56,"ASM","language/asm",!ByteMode,!CpuDirty);
+        Button(273,21,61,"Byte","language/byte",ByteMode,!CpuDirty);
         Button(343,21,112,"Clock   F2","clock",false,!halted);
         Button(464,21,110,"Cycle   F3","cycle",false,!halted);
         Button(583,18,123,"Step   F6","step",!halted,!halted,40);
@@ -37,8 +38,8 @@ public partial class PanelView
 
         for(int i=0;i<3;i++)
         {
-            string name=Cpu.Programs.Names[i];
-            Button(24+i*121,94,113,name,"program/"+name,cpuDraft==Cpu.Programs.Get(name));
+            string name=ByteMode?Cpu.ByteCompiler.Examples[i]:Cpu.Programs.Names[i];
+            Button(24+i*121,94,113,name,"program/"+name,cpuDraft==(ByteMode?Cpu.ByteCompiler.Example(name):Cpu.Programs.Get(name)),!CpuDirty);
         }
         string adder=board.Hardware.Adder.Name;
         Button(396,94,163,"Adder   "+(adder.Length>9?adder[..8]+"…":adder)+"   ↻","cell");
@@ -60,8 +61,8 @@ public partial class PanelView
     private void DrawCpuSource()
     {
         Box(24,146,356,480,"12242e",9,"324a57");
-        string[] tabs=["Source","ROM","Trace","Active"];
-        for(int i=0;i<tabs.Length;i++)Button(36+84*i,157,80,tabs[i],"tab/"+tabs[i],cpuTab==tabs[i],true,30);
+        string[] tabs=ByteMode?["Source","ASM","ROM","Trace","Active"]:["Source","ROM","Trace","Active"];
+        for(int i=0;i<tabs.Length;i++)Button(36+(ByteMode?67:84)*i,157,ByteMode?64:80,tabs[i],"tab/"+tabs[i],cpuTab==tabs[i],true,30);
         Box(35,197,334,300,CpuDark,5);
         if(cpuTab is "ROM" or "Trace")
         {
@@ -93,6 +94,7 @@ public partial class PanelView
             }
             if(history && cpuTrace.History.Length==0)Center(42,345,322,"Step to record an instruction",15,Muted);
         }
+        if(ByteMode){DrawByteSource();return;}
         Button(36,507,86,"Save","saveCpu",false,cpuTab!="Active",32);
         Button(129,507,89,"Reload","reloadCpu",false,CpuDirty || cpuConflict,32);
         Button(225,507,143,"Build   F4","assemble",CpuDirty || cpuPage.Dirty,!cpuConflict && cpuTab!="Active",32);
@@ -141,8 +143,9 @@ public partial class PanelView
             else Dot(x+6,y-6,1,"204139");
             if(state.Pen==i)Line(x,y+4,x+13,y+4,Teal,2);
         }
+        if(ByteMode)Button(1341,433,57,"LF","key/\n",RunCpu.Stop=="WAIT_KEY",true,26);
         Text(1069,452,"KEYBOARD",14,CpuSky,true);
-        Text(1211,452,$"{state.Consumed} / {RunCpu.Keys.Length} keys read",14,Muted,true);
+        Text(ByteMode?1170:1211,$"{state.Consumed} / {RunCpu.Keys.Length} keys read",14,Muted,true);
         string[] keys=["1234567890","QWERTYUIOP","ASDFGHJKL?","ZXCVBNM<> "];
         for(int row=0;row<keys.Length;row++)
         for(int col=0;col<10;col++)
@@ -157,6 +160,8 @@ public partial class PanelView
     private void DrawCpuRam(Cpu.Snapshot sample)
     {
         Box(24,641,445,236,"12242e",9,"324a57");
+        if(ByteMode && watchValues){DrawByteWatch(sample);return;}
+        if(ByteMode)Button(199,652,92,"Values","valuePage",false,true,30);
         Text(42,674,"RAM   /   256 B",15,CpuSky,true);
         Button(310,652,38,"‹","ram-",false,cpuRam>0,30);
         Center(351,673,59,$"{cpuRam+1}/4",14,Muted);
