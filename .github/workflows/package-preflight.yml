@@ -40,6 +40,10 @@ jobs:
         continue-on-error: true
         shell: pwsh
         run: ./diagnostics/nuget.ps1
+      - name: Compare native redistributables to upstream packages
+        id: native
+        continue-on-error: true
+        run: python3 -u diagnostics/native.py
       - name: Install distribution antivirus and update signatures
         timeout-minutes: 5
         run: |
@@ -51,7 +55,7 @@ jobs:
         run: |
           clamscan --recursive --infected --max-filesize=512M --max-scansize=1024M bundle
       - name: Require advisory scan
-        if: steps.nuget.outcome != 'success'
+        if: steps.nuget.outcome != 'success' || steps.native.outcome != 'success'
         run: exit 1
   restore:
     name: Verify release dependency graph

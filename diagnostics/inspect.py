@@ -71,7 +71,11 @@ for p in files:
     if p.name=='e_sqlite3.dll':
         m=re.search(rb'20\d\d-\d\d-\d\d \d\d:\d\d:\d\d [a-f0-9]{54,64}',p.read_bytes())
         if m: print('SEC_SQLITE',m.group().decode())
-assert sorted(p for p in pe if p.endswith('.exe'))==['MRLab.exe','tools/cli/Cli.exe','tools/mcp/Mcp.exe']
+roots=['data_Workshop_windows_x86_64','tools/cli','tools/mcp']
+tools=['MRLab.exe','tools/cli/Cli.exe','tools/mcp/Mcp.exe']
+assert sorted(p for p in pe if p.endswith('.exe'))==sorted(tools+[r+'/createdump.exe' for r in roots])
+for filename in ('createdump.exe','wasmtime.dll','e_sqlite3.dll','coreclr.dll'):
+    assert len({digest(out/r/filename) for r in roots})==1,filename
 assert sorted(p.name for p in out.rglob('*.ps1'))==['Bench-OS.ps1','Blink.ps1','Byte.ps1','Carry.ps1']
 for p in out.rglob('*.ps1'):
     assert p.read_text(encoding='utf-8')==(Path('scripts')/p.name).read_text(encoding='utf-8')
