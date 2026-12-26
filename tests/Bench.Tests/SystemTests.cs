@@ -128,7 +128,7 @@ public sealed class SystemTests
     public void MonitorCannotWalkPastUserMemory()
     {
         Apply("boot");
-        Verify(Apply("launch","Monitor","<WA"));
+        Verify(Apply("launch","Monitor","<WA"),false);
         var steps=new string('>',60);
         for(int i=0;i<3;i++)
         {
