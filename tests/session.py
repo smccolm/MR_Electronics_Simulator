@@ -66,6 +66,7 @@ with tempfile.TemporaryDirectory() as tmp:
     base = dict(projectId=pid, baseRevision=0)
     assert command("save", **base)["code"] == "SAVED"
     copy.write_bytes(lab.read_bytes())
+    initial_size = lab.stat().st_size
     edit = [dict(kind="set", target="R1", unit="ohm", value=1500)]
     reference = command("apply", file=copy, requestId="cli-first", edits=edit, **base)
     print("CLI_CREATE_SAVE_OK", flush=True)
@@ -86,10 +87,21 @@ with tempfile.TemporaryDirectory() as tmp:
         print("MCP_HANDSHAKE_OK", info["protocolVersion"], sorted(names), flush=True)
         # Release builds can buffer their Godot log until exit. Watch the
         # durable edit without opening a competing session during startup.
+        # On Windows the path can briefly disappear during File.Replace.
+        # Poll metadata so a Python file handle cannot hold up replacement.
+        # The inspector waits for our undo after its first durable edit.
         for _ in range(300):
-            if json.loads(lab.read_text(encoding="utf-8"))["events"] or app.poll() is not None:
-                break
+            if app.poll() is not None:
+                raise RuntimeError("Godot stopped before the first shared edit")
+            try:
+                if lab.stat().st_size > initial_size:
+                    break
+            except (FileNotFoundError, PermissionError):
+                pass
             time.sleep(.1)
+        else:
+            raise TimeoutError("No durable startup edit")
+        assert len(json.loads(lab.read_text(encoding="utf-8"))["events"]) == 1
         visible = command("inspect")
         assert visible["ok"] and visible["revision"] == 1, visible
         observed = tool("compare")
