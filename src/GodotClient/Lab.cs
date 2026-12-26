@@ -66,6 +66,7 @@ public partial class Lab : Node3D
         panel = new PanelView { OwnerLab = this, MouseFilter = Control.MouseFilterEnum.Ignore };
         AddChild(panel);
         GetViewport().SizeChanged+=ResizeWorkspace;
+        GetWindow().MouseExited+=ClearHover;
         ResizeWorkspace();
         if (Has("--fault")) SetLead(Socket.B11);
         else Changed();
@@ -74,6 +75,12 @@ public partial class Lab : Node3D
                 Session.View.Circuit!.Drawing.Symbols.Count>0 && Session.View.Circuit.Board.Seats.Count==0)) panel.ToggleSheet();
         if (Has("--capture-back")) Board.SetView(14, -43, 1);
         if (Has("--spice")) Simulate();
+    }
+
+    private void ClearHover()
+    {
+        Mouse=new(-100000,-100000);
+        panel.QueueRedraw();
     }
 
     private void ResizeWorkspace()
@@ -422,7 +429,11 @@ public partial class Lab : Node3D
 
     public override void _ExitTree()
     {
-        if(panel!=null)GetViewport().SizeChanged-=ResizeWorkspace;
+        if(panel!=null)
+        {
+            GetViewport().SizeChanged-=ResizeWorkspace;
+            GetWindow().MouseExited-=ClearHover;
+        }
         cancel?.Cancel();
         panel?.StopMeasurement();
         panel?.StopStation();

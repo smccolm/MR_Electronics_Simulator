@@ -22,6 +22,34 @@ public partial class Lab
     private void PressAt(Vector2 pos,bool down)=>Pointer(new InputEventMouseButton
         {ButtonIndex=MouseButton.Left,Position=pos,Pressed=down});
     private void ClickAt(Vector2 pos){PressAt(pos,true);PressAt(pos,false);}
+    private void HoverAt(Vector2 pos)=>Pointer(new InputEventMouseMotion{Position=pos});
+    private PanelView.PartTip CheckTip(string layer,string name,params string[] sockets)
+    {
+        var tip=panel.PartTips.SingleOrDefault(t=>t.Layer==layer && t.Name==name);
+        if(tip==null || !tip.Leads.Select(p=>p.Socket).SequenceEqual(sockets))
+            throw new Exception($"Expected {layer} {name} at {Mouse}, found "+Wire.Encode(panel.PartTips));
+        return tip;
+    }
+
+    private void CheckHoverGeometry()
+    {
+        var original=Board.Orientation;
+        var resistor=new Seat("P5","A10","resistor");
+        foreach(var view in new BenchView[]{new(0,90,0),new(180,39,0),new(24,56,1)})
+        {
+            Board.Frame(view);
+            var center=Board.ProjectBody(resistor);
+            Board.Frame(Board.ZoomAt(center,12));
+            var hit=Board.PartsAt(Board.ProjectBody(resistor));
+            if(hit.Built!=null || hit.Preview?.Id!="R1")throw new Exception("Zoomed blueprint hit "+view);
+        }
+        Board.Frame(new(0,90,0));
+        foreach(string socket in new[]{"P1","N1"})
+            if(Board.PartsAt(Board.ProjectSocket(socket)).Preview?.Id!="V1")
+                throw new Exception("Missed supply plug "+socket);
+        if(Board.PartsAt(Board.ProjectSocket("H20"))!=default)throw new Exception("Hit an empty socket");
+        Board.Frame(original);
+    }
     private void ClickControl(string name)
     {
         var rect=panel.Buttons.FirstOrDefault(p=>p.Command==name).Zone;
@@ -181,6 +209,7 @@ public partial class Lab
         switch(previewStep++)
         {
             case 0:
+                CheckHoverGeometry();
                 RightClick();
                 ClickControl("part:C1");
                 ClickAt(Board.ProjectSocket("C10"));
@@ -207,6 +236,25 @@ public partial class Lab
                 ClickControl("resume");break;
             case 6:
                 if(!Board.HasPreview || !Enabled("nextFit"))throw new Exception("Resume lost the proposal");
+                HoverAt(Board.ProjectBody(new Seat("P5","A10","resistor")));break;
+            case 7:
+                var r=CheckTip("Plan","R1","P5","A10");
+                if(r.Type!="Resistor" || r.Value!="1 kΩ" || !r.Leads[0].Peers.Contains("V1.1") ||
+                    !r.Leads[1].Peers.Contains("R2.1"))throw new Exception("Incorrect planned resistor connections");
+                CaptureAssembly("hover-plan");
+                HoverAt(Board.ProjectClip("A","P3"));break;
+            case 8:
+                var a=CheckTip("Plan","Clip A","P3");
+                if(!a.Leads[0].Peers.Contains("R1.1"))throw new Exception("Probe missed input strip");
+                CaptureAssembly("hover-probe");
+                HoverAt(Board.ProjectBody(new Seat("B10","C12","jumper")));break;
+            case 9:
+                var wire=CheckTip("Plan","J1","B10","C12");
+                if(!wire.Leads[0].Peers.Contains("C1.1") || wire.Leads[0].Peers.Contains("R2.1") ||
+                    !wire.Leads[1].Peers.Contains("R2.1"))throw new Exception("Jumper ends mixed together");
+                HoverAt(Board.ProjectSocket("H20"));break;
+            case 10:
+                if(panel.PartTips.Count!=0 || Enabled("cancel"))throw new Exception("Hover stuck or selected a part");
                 GD.Print("PREVIEW_NAVIGATION_OK");
                 assemblyStage++;
                 break;
@@ -236,12 +284,18 @@ public partial class Lab
             case 2:
                 if(!Board.HasPreview || !Enabled("accept"))throw new Exception("Repair missing");
                 CaptureAssembly("repair");
-                ClickControl("blueprint");break;
+                HoverAt(Board.ProjectSocket("C12"));break;
             case 3:
+                CheckTip("Built","J1","B11","C12");
+                CheckTip("Repair","J1","B10","C12");
+                CaptureAssembly("hover-compare");
+                ClickControl("blueprint");break;
+            case 4:
                 if(!Board.HasPreview || Enabled("accept"))throw new Exception("Repair leaked into Plan");
                 ClickControl("proposeRepair");break;
-            case 4:
+            case 5:
                 if(!Enabled("accept"))throw new Exception("Could not switch directly to repair");
+                GD.Print("COMPONENT_HOVER_OK");
                 GD.Print("BLUEPRINT_AND_REPAIR_OK");
                 DragTo("D12",Board.ProjectSocket("E12"));
                 assemblyStage++;
@@ -319,8 +373,15 @@ public partial class Lab
             case 6:ClickControl("accept");break;
             case 7:
                 if(!report.Matches)throw new Exception(Wire.Encode(report));
+                HoverAt(Board.ProjectBody(placed.Seats["C1"]));
                 break;
-            case 8:ClickControl("run");break;
+            case 8:
+                var cap=CheckTip("Built","C1","C10","N8");
+                if(cap.Value!="10 µF" || !cap.Leads[0].Peers.Contains("Clip B") ||
+                    !cap.Leads[1].Peers.Contains("Reference") || panel.PartTips.Count!=1)
+                    throw new Exception("Installed capacitor details");
+                CaptureAssembly("hover-built");
+                ClickControl("run");break;
             case 9:
                 CheckReadout(true);
                 CaptureAssembly("assembly");

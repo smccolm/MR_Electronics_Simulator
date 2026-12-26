@@ -21,6 +21,10 @@
 
 **Propose repair** checks the actual wiring and previews changes, including moves. Review them before choosing **Fit next** or **Apply all**. Editing the wiring expires the repair. Either preview leaves the camera and wiring alone until you apply an edit.
 
+Hover over a part, lead, jumper or probe to inspect it without selecting it. **Plan** and **Repair** show proposed connections. **Built** shows the actual wiring. When a green preview overlaps a placed part, both cards can appear together.
+
+Each row gives a lead number, its socket and the other contacts it connects to. For example, **R1.2** means the second lead of R1. The list follows jumper wires to other strips. On a jumper itself, each row lists the contacts on that end's strip so you can see what it bridges. The jumper measurement is the straight distance between sockets.
+
 **Right-click**, **Esc** and **Cancel** stop the current tool and keep the preview visible. **Hide preview** clears either overlay.
 
 **Back** opens the exercise overview in the parts tray. **Resume exercise** returns to the build. Neither action changes the circuit or the undo history. If you reopen the original Lab A drawing before placing any parts or clips, the bench restores the green preview automatically.

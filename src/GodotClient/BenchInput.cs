@@ -19,6 +19,7 @@ public partial class PanelView
     private bool valid;
     private int shelf,issueIndex;
     private Proposal? suggestion;
+    private Inspection? previewWiring;
     private bool showingPlan;
     private long proposedAt;
     private bool overview;
@@ -110,6 +111,7 @@ public partial class PanelView
         showingPlan=blueprint && proposal.Preview!=null;
         suggestion=showingPlan || proposal.Edits.Length>0 ? proposal : null;
         proposedAt=State.Revision;
+        previewWiring=suggestion?.Preview is { } board ? Continuity.Inspect(Design with {Board=board},Net) : null;
         Board.Hint(Design,suggestion?.Preview);
         if(suggestion!=null || automatic)return;
         if(!proposal.Complete)
@@ -122,7 +124,7 @@ public partial class PanelView
 
     private void ClosePlan()
     {
-        showingPlan=false;suggestion=null;Board.Hint(Design,null);
+        showingPlan=false;suggestion=null;previewWiring=null;Board.Hint(Design,null);
     }
 
     private void Accept(bool one)

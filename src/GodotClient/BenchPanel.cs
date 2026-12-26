@@ -64,6 +64,7 @@ public partial class PanelView
         DrawAt(Workspace.BottomLeft);
         DrawTray();
         DrawInstruments();
+        DrawPartTips(socket);
         DrawEntry();
     }
 

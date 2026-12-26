@@ -40,15 +40,19 @@ internal sealed partial class Breadboard
     public Vector2 ProjectClip(string name,string socket)=>Project(tray.ToGlobal(ClipTop(name,socket)));
     public Vector2 ProjectStrip(string id)=>Project(rails.ToGlobal(MountPoint(id)-Vector3.Up*.62f));
 
-    // Intersect a cursor ray with the requested horizontal plane. The off-centre
-    // frustum and zoom both matter, especially at the far end of the board.
-    private Vector3? OnPlane(Vector2 screen,float height)
+    // A point on the pivot plane and the view direction, in world space.
+    // Socket picking and component inspection must use the same off-centre lens.
+    private (Vector3 Point,Vector3 Ray) ViewRay(Vector2 screen)
     {
         var delta=(screen-ViewCenter-pan)/(PixelsPerUnit*Zoom);
         var basis=camera.Basis;
         var offset=basis.X*delta.X-basis.Y*delta.Y;
-        var point=Pivot+offset;
-        var ray=offset*inverseDistance-basis.Z;
+        return (Pivot+offset,offset*inverseDistance-basis.Z);
+    }
+
+    private Vector3? OnPlane(Vector2 screen,float height)
+    {
+        var (point,ray)=ViewRay(screen);
         if(ray.Y>=-1e-5f)return null;
         return point+ray*((tray.Position.Y+height-point.Y)/ray.Y);
     }
@@ -165,21 +169,33 @@ internal sealed partial class Breadboard
         foreach(Node3D child in layer.GetChildren()){child.Visible=false;child.QueueFree();}
     }
 
-    public void BuildPhysical(Circuit c)
+    public void BuildPhysical(Circuit c)=>BuildLayer(c,fitted,c.Board,installedHits);
+
+    private void BuildLayer(Circuit c,Node3D layer,Placement? placement,List<HoverShape> shapes)
     {
-        Clear(fitted);
-        foreach(var (id,p) in c.Board.Seats) Mount(fitted,p,c.Drawing.Symbols.GetValueOrDefault(id)?.Value??0);
-        foreach(var (name,socket) in c.Board.Clips) Clip(fitted,name,socket);
+        Clear(layer);
+        shapes.Clear();
+        if(placement==null)return;
+        foreach(var (id,p) in placement.Seats)
+        {
+            if(layer==ghost && c.Board.Seats.GetValueOrDefault(id)==p)continue;
+            int start=layer.GetChildCount();
+            Mount(layer,p,c.Drawing.Symbols.GetValueOrDefault(id)?.Value??0);
+            RegisterShapes(layer,start,shapes,new(id,false));
+        }
+        foreach(var (name,socket) in placement.Clips)
+        {
+            if(layer==ghost && c.Board.Clips.GetValueOrDefault(name)==socket)continue;
+            int start=layer.GetChildCount();
+            Clip(layer,name,socket);
+            RegisterShapes(layer,start,shapes,new(name,true));
+        }
     }
 
     public void Hint(Circuit c,Placement? proposed)
     {
-        Clear(ghost);
+        BuildLayer(c,ghost,proposed,previewHits);
         if(proposed==null)return;
-        foreach(var (id,p) in proposed.Seats)
-            if(c.Board.Seats.GetValueOrDefault(id)!=p) Mount(ghost,p,c.Drawing.Symbols.GetValueOrDefault(id)?.Value??0);
-        foreach(var (name,socket) in proposed.Clips)
-            if(c.Board.Clips.GetValueOrDefault(name)!=socket) Clip(ghost,name,socket);
         var tint=new StandardMaterial3D{AlbedoColor=new Color("159b90a3"),ShadingMode=BaseMaterial3D.ShadingModeEnum.Unshaded,Transparency=BaseMaterial3D.TransparencyEnum.Alpha};
         foreach(MeshInstance3D node in ghost.GetChildren())
             if(node.Visible){node.MaterialOverride=tint;node.CastShadow=GeometryInstance3D.ShadowCastingSetting.Off;}

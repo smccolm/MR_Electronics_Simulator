@@ -227,6 +227,7 @@ with tempfile.TemporaryDirectory() as tmp:
         evidence = ui_log.read_text(encoding="utf-8", errors="replace")
         print(evidence)
         assert result.returncode == 0 and "ASSEMBLY_INPUT_OK" in evidence and "BLUEPRINT_AND_REPAIR_OK" in evidence
+        assert "COMPONENT_HOVER_OK" in evidence
         ui = command("inspect", file=ui_file)
         assert ui["assembly"]["matches"] and ui["camera"]["tilt"] == 90
         markers = [json.loads(s.split("PHYSICAL_CAPTURE ")[1]) for s in evidence.splitlines() if "PHYSICAL_CAPTURE " in s]
