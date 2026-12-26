@@ -47,7 +47,7 @@ internal sealed class PcbStage
 
     public PcbStage(PanelView panel)
     {
-        Surface=new SubViewport{Size=new(950,516),OwnWorld3D=true,Msaa3D=Viewport.Msaa.Msaa4X,
+        Surface=new SubViewport{Size=(Vector2I)Window.Size,OwnWorld3D=true,Msaa3D=Viewport.Msaa.Msaa4X,
             RenderTargetUpdateMode=SubViewport.UpdateMode.Disabled};
         panel.AddChild(Surface);
         Surface.AddChild(new WorldEnvironment{Environment=new Godot.Environment{
@@ -60,7 +60,18 @@ internal sealed class PcbStage
         Surface.AddChild(rig);Surface.AddChild(eye);eye.Current=true;
     }
 
-    public Vector2 Project(Vector3 p)=>Window.Position+eye.UnprojectPosition(parts.ToGlobal(p));
+    // The embedded camera renders in physical pixels. Labels and pointer
+    // hit tests share the logical coordinates of the surrounding controls.
+    public void Resize(Vector2 pixelsPerUnit)
+    {
+        var size=(Vector2I)(Window.Size*pixelsPerUnit).Round();
+        if(size==Surface.Size || size.X<2 || size.Y<2)return;
+        Surface.Size=size;
+        Surface.RenderTargetUpdateMode=SubViewport.UpdateMode.Once;
+    }
+
+    public Vector2 Project(Vector3 p)=>
+        Window.Position+eye.UnprojectPosition(parts.ToGlobal(p))*Window.Size/(Vector2)Surface.Size;
     public IEnumerable<(Vector2 At,string Net,string Name)> Picks=>
         targets.OrderBy(t=>eye.GlobalPosition.DistanceSquaredTo(parts.ToGlobal(t.At)))
             .Select(t=>(Project(t.At),t.Net,t.Name));
@@ -251,7 +262,7 @@ internal sealed class PcbStage
                 bounds.Add(inverse*(rig.Basis*(Pos(b.Center,top+M(b.Land.Height)+(package?3:0))+
                     new Vector3(i*M(b.Land.BodyX)*.5f,0,k*M(b.Land.BodyY)*.5f))));
         float vertical=bounds.Max(p=>p.Y)-bounds.Min(p=>p.Y),horizontal=bounds.Max(p=>p.X)-bounds.Min(p=>p.X);
-        eye.Size=Math.Max(vertical,horizontal*516/950)*1.12f;
+        eye.Size=Math.Max(vertical,horizontal*Window.Size.Y/Window.Size.X)*1.12f;
         eye.Position+=eye.GlobalBasis.Y*((bounds.Max(p=>p.Y)+bounds.Min(p=>p.Y))*.5f);
         Surface.RenderTargetUpdateMode=SubViewport.UpdateMode.Once;
     }

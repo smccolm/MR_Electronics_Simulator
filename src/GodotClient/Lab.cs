@@ -82,6 +82,7 @@ public partial class Lab : Node3D
         panel.Position=layout.Offset;
         panel.Size=WorkspaceLayout.Reference;
         Board.Resize(layout);
+        panel.ResizePcb();
         panel.QueueRedraw();
     }
 

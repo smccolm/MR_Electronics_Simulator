@@ -50,6 +50,9 @@ public partial class Lab
     {
         if(!Has("--capture"))return;
         using var image=GetViewport().GetTexture().GetImage();
+        if(image.GetSize()!=GetWindow().Size)
+            throw new Exception($"Scaled framebuffer {image.GetSize()} in window {GetWindow().Size}");
+        if(name=="assembly")GD.Print($"NATIVE_FRAME_OK pixels={image.GetSize()} layout={Board.Layout.Size}");
         var path=OS.GetEnvironment("BENCH_SCREENSHOT");
         if(!path.EndsWith("assembly.png",StringComparison.Ordinal))throw new Exception("Test output must end in assembly.png");
         if(image.SavePng(path[..^12]+name+".png")!=Error.Ok)throw new Exception("Cannot capture "+name);

@@ -24,6 +24,13 @@ public partial class PanelView
     private bool previewPackage=>Lens.Mode=="Package" && Layout.Footprint!=Layout.Package;
     private bool pcbModified;
 
+    internal void ResizePcb()
+    {
+        if(!PcbOpen || stage==null || DisplayServer.GetName()=="headless")return;
+        var pixels=(Vector2)GetWindow().Size;
+        if(pixels.X>0 && pixels.Y>0)stage.Resize(pixels/Workspace.Size);
+    }
+
     internal void TogglePcb()
     {
         if(PcbOpen)
@@ -39,6 +46,7 @@ public partial class PanelView
         PcbOpen=true;pcbNote="";pcbModified=false;
         pcbPanel="Layers";chosenRoute=Layout.Route;
         stage??=new PcbStage(this);
+        ResizePcb();
         string? source=DigitalOpen && !analogMode && program.Module=="Xor"?PinNet:
             Desk.View.Views==null && Design.Digital?.Module=="Xor"?Design.Digital.Probe:null;
         if(source!=null && Lens.Net!=source)Desk.BoardView(Lens with {Net=source},null);

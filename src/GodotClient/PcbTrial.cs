@@ -6,6 +6,22 @@ using Workshop.Projects;
 
 namespace Workshop;
 
+public partial class PanelView
+{
+    internal void CheckPcbPixels()
+    {
+        var window=PcbStage.Window;
+        var expected=window.Size*((Vector2)GetWindow().Size/Workspace.Size);
+        var pixels=stage!.Surface.Size;
+        if(((Vector2)pixels).DistanceTo(expected)>.75f)
+            throw new Exception($"PCB resolution {pixels} does not match {expected}");
+        var trace=copper.Tracks.First(t=>t.Net==Lens.Net && t.Layer==1);
+        var midpoint=(stage.CopperPoint(trace.Start,1)+stage.CopperPoint(trace.End,1))*.5f;
+        if(stage.TrackAt(midpoint)!=Lens.Net)throw new Exception("PCB track picking drifted");
+        GD.Print($"PCB_NATIVE_OK pixels={pixels} pick={Lens.Net}");
+    }
+}
+
 public partial class Lab
 {
     private int boardStage;
@@ -74,7 +90,9 @@ public partial class Lab
                 if(lens.Gap!=66 || lens.Alpha(1)!=100)throw new Exception("Recall view");
                 ClickControl("mode:Plan");break;
             case 21:ClickControl("parts");break;
-            case 22:PcbImage("tracks");ClickControl("depth:1");break;
+            case 22:
+                if(Has("--capture"))panel.CheckPcbPixels();
+                PcbImage("tracks");ClickControl("depth:1");break;
             case 23:ClickControl("solo:2");break;
             case 24:
                 if(lens.Solo!=2 || lens.Alpha(1)!=0)throw new Exception("Layer isolation");

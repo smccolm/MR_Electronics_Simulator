@@ -4,11 +4,16 @@
 
 **Status.** This is the full test plan. See [M0 evidence](m0-results.md), [M1 evidence](m1-results.md), [M2 evidence](m2-results.md), [M3 evidence](m3-results.md), [M4 evidence](m4-results.md), [M5 evidence](m5-results.md), [M6 evidence](m6-results.md), [M7 evidence](m7-results.md), [M8 evidence](m8-results.md), [M9 evidence](m9-results.md), [Byte compiler evidence](compiler-results.md) and [Bench OS evidence](system-results.md) for the measured subset and its limits. Thresholds are provisional until checked on representative hardware.
 
+### Display check, 2026-12-26
+
+In a 1920 × 1057 Windows client area on a 1080p display, the old viewport mode rendered a 1634 × 900 texture. The same bench rendered at 1920 × 1057 with [Godot's Canvas Items scaling](https://docs.godotengine.org/en/stable/tutorials/rendering/multiple_resolutions.html). The 1440 × 900 reference still defines spacing and pointer coordinates. Keep [font oversampling](https://docs.godotengine.org/en/stable/classes/class_projectsettings.html#class-projectsettings-property-gui-fonts-dynamic-fonts-use-oversampling) enabled. In side-by-side captures, nearest sampling kept the antialiased glyphs sharp without snapping the vertices of rounded controls. Compare the toolbar and parts tray at both startup size and full screen.
+
 <a id="acceptance"></a>
 ## Acceptance matrix
 
 | ID | First milestone | Exercise | Required evidence |
 | --- | --- | --- | --- |
+| DISPLAY | M3, M6 | Capture the bench and PCB at 1280 × 800 and on a 1080p display | The framebuffer matches the window client area. The PCB texture matches its on-screen size to the nearest pixel. Socket and copper picks stay aligned. |
 | CORE | M1 | Change a value, rename a symbol, split and merge a net, move the camera | Correct connectivity, stable unaffected IDs, explicit remaps, no camera-induced changes |
 | API | M1 | Execute a manual operation and equivalent CLI/MCP transaction on identical copies | Same engineering state and diagnostics, single undo step, stable duplicate retry, stale revision rejected |
 | SAVE | M1 | Interrupt a write, migrate a fixture, remove the index, reopen | Last-good project recoverable, versions pinned, catalogue rebuildable, missing assets identified |
