@@ -169,6 +169,7 @@ public partial class PanelView
             case "accept":Accept(false);break;
             case "cancel":CancelBoardDrag();ClosePlan();benchId=null;message="";break;
             case "planView":Camera(cam with {Tilt=90,Yaw=0,Separation=0,PanX=0,PanY=0,Zoom=1});break;
+            case "sideView":Camera(new BenchView(cam.Yaw,0,cam.Separation));break;
             case "orbitView":Camera(Breadboard.DefaultView);break;
             case "fitBoard":Camera(Board.Fit());break;
             case "invert":Camera(cam with {Tilt=-cam.Tilt});break;
@@ -200,9 +201,9 @@ public partial class PanelView
     {
         dragPoint=p;
         string? hole=Board.SocketAt(p);
-        if(placing || clip!=null){PickManual(hole);return;}
-        if(Board.Tilt>0)
+        if(Board.CanPick)
         {
+            if(placing || clip!=null){PickManual(hole);return;}
             if(hole!=null && Built.Occupant(hole) is string id)
             {SelectItem(id);dragHole=hole;return;}
             foreach(var (name,socket) in Built.Clips)
@@ -273,7 +274,8 @@ public partial class PanelView
             BoardAction(k.Keycode switch
             {
                 Key.Escape=>"cancel",Key.F5=>"run",Key.F6=>"spice",Key.Home=>"orbitView",
-                Key.P=>"planView",Key.L=>"explode",Key.F=>"invert",Key.R=>"rotatePart",Key.T=>"quarter",Key.Key0=>"fitBoard",
+                Key.P=>"planView",Key.V when !k.CtrlPressed=>"sideView",Key.L=>"explode",Key.F=>"invert",
+                Key.R=>"rotatePart",Key.T=>"quarter",Key.Key0=>"fitBoard",
                 Key.Z=>k.ShiftPressed?"redo":"undo",Key.Y=>"redo",Key.Delete=>"unseat",Key.K=>"fix",
                 Key.W=>"jumper",Key.A=>"clipA",Key.B=>"clipB",Key.G=>"clipRef",Key.S when k.CtrlPressed=>"save",_=>""
             });
@@ -292,7 +294,10 @@ public partial class PanelView
             if(orbiting)
             {
                 var v=Board.Orientation;
-                Camera(v with {Yaw=v.Yaw-motion.Relative.X*.4f,Tilt=Math.Sign(v.Tilt)*Math.Clamp(Math.Abs(v.Tilt)+motion.Relative.Y*.35f,20,90)},false);
+                // Stop at the horizon. CopySign lets a new drag leave zero on
+                // the same side of the board, including the flipped underside.
+                float angle=Math.Clamp(Math.Abs(v.Tilt)+motion.Relative.Y*.35f,0,90);
+                Camera(v with {Yaw=v.Yaw-motion.Relative.X*.4f,Tilt=MathF.CopySign(angle,v.Tilt)},false);
             }
             return;
         }

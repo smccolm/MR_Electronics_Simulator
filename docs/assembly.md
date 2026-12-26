@@ -43,10 +43,13 @@ The deck has 30 numbered rows. At each number, A–E form one conductor and F–
 | Drag empty space, wheel, middle drag | Orbit, zoom around the pointer, pan |
 | Shift + wheel | Make fine zoom adjustments around the pointer |
 | **Fit** or 0 | Bring the entire build into view at the current angle |
+| **Side** or V | Look along the board at exactly 0° tilt, centered at 100% zoom |
 | P, T, F, L, Home | Plan, quarter turn, inspect underside, expose contacts, reset view |
 | F5, F6 | Run the built-in solver or request the optional ngspice check |
 
 **Orbit** shows perspective and keeps the scale at the center of the board steady as you rotate. The ends of the board can move outside the work area. Press **0** to fit the current angle, **Home** to reset the camera, or **P** for an orthographic plan with uniform socket spacing.
+
+Drag upward to reduce tilt all the way to **0°**. Drag down to tilt back up. **Side** preserves the current rotation and contact separation. At 0° the sockets overlap, so the view is for inspection. Use **Flip** to choose which face to reveal on the next drag. Before opening a project with an older build that requires at least 20° tilt, press **Home**.
 
 For close placement, point at a socket and scroll up to **1,200%**. Use **Shift + wheel** for 5% steps. After placing the first lead, middle-drag to find the second socket or press **0** to see the entire board. The first lead stays selected. Before opening the project in an older build with a 165% limit, press **Home** to save a compatible camera view.
 
@@ -135,4 +138,4 @@ For example, submit this edit array to move the lead, keep R2 in place and remem
 ]
 ~~~
 
-Use `assembly_view(projectId, baseRevision, camera)` or the JSON operation `orient` to save the view. Yaw is within ±360°, tilt has magnitude 20–90° with negative angles underneath, separation is 0–1 and zoom is 0.45–12. Optional panX and panY use the 1440 × 900 viewport. Each axis allows up to `480 × max(1, zoom)` units in either direction. Positive values move the board right and down. A view update leaves the revision unchanged.
+Use `assembly_view(projectId, baseRevision, camera)` or the JSON operation `orient` to save the view. Yaw is within ±360°, tilt spans −90° to 90° with 0° edge-on and negative angles underneath, separation is 0–1 and zoom is 0.45–12. Optional panX and panY use the 1440 × 900 viewport. Each axis allows up to `480 × max(1, zoom)` units in either direction. Positive values move the board right and down. A view update leaves the revision unchanged.

@@ -121,6 +121,25 @@ public class AssemblyTests
     }
 
     [Fact]
+    public void EdgeOnAndShallowViewsReopenWithoutEdits()
+    {
+        using var temp=new TemporaryProject();
+        var path=temp.File;
+        Reply Run(Request request)=>Bridge.Invoke(path,request);
+        var project=Run(new(Operation.Create)).ProjectId;
+        foreach(float tilt in new[]{-90f,-7.5f,0f,.5f,19f,90f})
+        {
+            var view=new BenchView(-59,tilt,0);
+            Assert.True(Run(new(Operation.Orient,0,ProjectId:project,Camera:view)).Ok);
+            var reopened=Run(new(Operation.Inspect));
+            Assert.Equal(view,reopened.Camera);
+            Assert.Equal(0,reopened.Revision);
+        }
+        foreach(float tilt in new[]{-90.1f,90.1f})
+            Assert.Equal("INVALID_CAMERA",Run(new(Operation.Orient,0,ProjectId:project,Camera:new(0,tilt,0))).Code);
+    }
+
+    [Fact]
     public void CloseUpCameraPersistsWithoutChangingTheCircuit()
     {
         using var temp=new TemporaryProject();

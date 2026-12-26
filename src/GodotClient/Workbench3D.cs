@@ -61,13 +61,17 @@ internal sealed partial class Breadboard
         return null;
     }
 
+    // At the horizon socket rows overlap. With contacts exposed, the deck can
+    // also be above the camera at shallow positive angles.
+    public bool CanPick => Tilt>0 && camera.Position.Y>tray.Position.Y+SocketHeight;
+
     public string? SocketAt(Vector2 screen) =>
-        Tilt>0 && OnPlane(screen,SocketHeight) is Vector3 hit ? NearestSocket(hit) : null;
+        CanPick && OnPlane(screen,SocketHeight) is Vector3 hit ? NearestSocket(hit) : null;
 
     public string? MoveBody(Seat seat,Vector2 from,Vector2 to)
     {
         float height=Center(seat).Y;
-        if(Tilt<0 || OnPlane(from,height) is not Vector3 a || OnPlane(to,height) is not Vector3 b)return null;
+        if(!CanPick || OnPlane(from,height) is not Vector3 a || OnPlane(to,height) is not Vector3 b)return null;
         return NearestSocket(MountPoint(seat.First)+b-a);
     }
 
@@ -109,7 +113,6 @@ internal sealed partial class Breadboard
     {
         Yaw=view.Yaw%360;Zoom=Math.Clamp(view.Zoom,BenchView.MinZoom,BenchView.MaxZoom);
         Tilt=Math.Clamp(view.Tilt,-90,90);
-        if(Math.Abs(Tilt)<20)Tilt=Tilt<0?-20:20;
         Separation=Math.Clamp(view.Separation,0,1);
         var basis=new Basis(Vector3.Up,Mathf.DegToRad(Yaw))*new Basis(Vector3.Right,Mathf.DegToRad(-Tilt));
         float limit=BenchView.PanLimit(Zoom);

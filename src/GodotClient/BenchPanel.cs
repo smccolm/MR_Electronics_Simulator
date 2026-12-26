@@ -39,7 +39,7 @@ public partial class PanelView
         Button(1227,18,189,"Verify ngspice    F6","spice",false,running==null,40);
         Button(24,92,78,"Plan","planView",Board.Tilt==90,true,39);
         Button(109,92,80,"Orbit","orbitView",Board.Tilt>0 && Board.Tilt<90,true,39);
-        Button(196,92,68,"Flip","invert",Board.Tilt<0,true,39);
+        Button(196,92,68,"Flip","invert",float.IsNegative(Board.Tilt),true,39);
         Button(271,92,66,"90°","quarter",false,true,39);
         Button(344,92,119,"Contacts","explode",Board.Separation>0,true,39);
         Button(482,92,141,Stale?"Replan":Built.Seats.Count==0?"Propose layout":"Propose repair","guide",false,Page.Symbols.Count>0,39);
@@ -80,7 +80,7 @@ public partial class PanelView
             if(!Canvas.Grow(r).HasPoint(q))return;
             DrawArc(q,r,0,Mathf.Tau,32,new Color(hex),2.2f,true);
         }
-        if(Board.Tilt>0)
+        if(Board.CanPick)
         {
             if(suggestion?.Preview is { } ghost && !Stale)
             {
@@ -137,13 +137,18 @@ public partial class PanelView
 
     private void DrawBoardHints(string? socket)
     {
-        var what=socket==null ? (Board.Tilt<0?"UNDERSIDE   /   inspection only":"420 sockets    ·    2.54 mm pitch    ·    Rails split at 15 / 16") :
+        var what=Board.Tilt==0?"EDGE ON   /   Drag down to tilt away from 0°":
+            Board.Tilt<0?"UNDERSIDE   /   inspection only":
+            !Board.CanPick?"BELOW DECK   /   Drag down to reveal sockets":
+            socket==null?"420 sockets    ·    2.54 mm pitch    ·    Rails split at 15 / 16":
             socket+"   /   "+BoardMap.Get(socket).Strip+"   /   "+(Built.Occupant(socket)??"empty");
         Box(24,147,467,28,"102029",5);
         LabelText(36,167,440,what,14,Muted);
+        Button(594,147,82,"Side   ·   V","sideView",Board.Tilt==0,height:28);
         Button(684,147,82,"Fit   ·   0","fitBoard",height:28);
         Box(774,147,198,28,"102029",5);
-        Text(788,167,$"{Board.Zoom*100:0}%   ·   {Board.Tilt:0}° tilt",14,Muted,true);
+        string tilt=Board.Tilt==0?"0":Board.Tilt.ToString("0.#");
+        Text(788,167,$"{Board.Zoom*100:0}%  ·  {tilt}° tilt",14,Muted,true);
         string hint=Stale?"Proposal out of date. Replan to include the latest edit.":
             message!=""?message:placing?$"Choose lead {(firstHole==null?1:2)} for {benchId}   ·   Esc cancels":
             "Drag a lead or body   ·   Drag to orbit   ·   Wheel to zoom   ·   Shift + wheel for fine zoom   ·   Middle drag to pan";

@@ -51,7 +51,7 @@ public partial class Lab
     private void CheckBenchCamera()
     {
         foreach(int yaw in new[]{-7,0,72,90,180,270})
-        foreach(int tilt in new[]{20,35,56,89,90})
+        foreach(int tilt in new[]{1,10,20,35,56,89,90})
         {
             Board.Frame(new(yaw,tilt,0));
             foreach(var hole in BoardMap.Holes)
@@ -95,8 +95,40 @@ public partial class Lab
             throw new Exception("Body translation lost socket alignment");
         Board.Frame(new(72,-20,0));
         if(Board.SocketAt(Board.ProjectSocket("B10"))!=null)throw new Exception("Underside accepted a drop");
+        CheckSideView();
         Board.Frame(new(72,20,0));
         GD.Print("BENCH_CAMERA_OK");
+    }
+
+    private void CheckSideView()
+    {
+        void Drag(float dy)
+        {
+            var start=new Vector2(65,385);
+            var delta=new Vector2(0,dy);
+            PressAt(start,true);
+            _Input(new InputEventMouseMotion{Position=start+delta,Relative=delta});
+            PressAt(start+delta,false);
+        }
+        Board.Frame(new(0,20,0));
+        Drag(-100);
+        var near=Board.ProjectSocket("S15");
+        var far=Board.ProjectSocket("P15");
+        if(Board.Tilt!=0 || Session.View.Camera?.Tilt!=0 || Math.Abs(near.Y-far.Y)>.01f ||
+            Board.SocketAt(near)!=null || Board.CanPick)throw new Exception("Edge-on view failed");
+        Drag(20);
+        if(Board.Tilt!=7 || Board.SocketAt(Board.ProjectSocket("S15"))!="S15")
+            throw new Exception("Could not leave the horizon");
+        _Input(new InputEventKey{Keycode=Key.V,Pressed=true});
+        if(Board.Tilt!=0)throw new Exception("Side shortcut failed");
+        ClickControl("invert");
+        Drag(20);
+        if(Board.Tilt!=-7 || Board.CanPick)throw new Exception("Flip at zero failed");
+        Drag(-100);
+        Drag(20);
+        if(Board.Tilt!=-7)throw new Exception("Underside drag lost its direction");
+        ClickControl("orbitView");
+        GD.Print("SIDE_VIEW_OK");
     }
 
     private void PlaceCloseUp(string socket)
@@ -241,8 +273,12 @@ public partial class Lab
                 ClickControl("explode");break;
             case 31:
                 CaptureAssembly("contacts");
-                ClickControl("planView");break;
+                ClickControl("sideView");break;
             case 32:
+                if(Board.Tilt!=0 || Board.Separation!=1)throw new Exception("Side view lost separated contacts");
+                CaptureAssembly("side");
+                ClickControl("planView");break;
+            case 33:
                 var start=new Vector2(400,320);var delta=new Vector2(36,12);
                 var original=Board.ProjectSocket("B10");
                 _Input(new InputEventMouseButton{Position=start,ButtonIndex=MouseButton.Middle,Pressed=true});

@@ -23,7 +23,7 @@ public sealed record BenchView(float Yaw,float Tilt,float Separation,float Zoom=
     {
         if(!float.IsFinite(Yaw) || !float.IsFinite(Tilt) || !float.IsFinite(Separation) || !float.IsFinite(Zoom) ||
             !float.IsFinite(PanX) || !float.IsFinite(PanY) || Math.Abs(PanX)>PanLimit(Zoom) || Math.Abs(PanY)>PanLimit(Zoom) ||
-            Math.Abs(Yaw)>360 || Math.Abs(Tilt) is <20 or >90 || Separation is <0 or >1 || Zoom is <MinZoom or >MaxZoom)
+            Math.Abs(Yaw)>360 || Math.Abs(Tilt)>90 || Separation is <0 or >1 || Zoom is <MinZoom or >MaxZoom)
             throw new DomainError("INVALID_CAMERA");
         return this;
     }
