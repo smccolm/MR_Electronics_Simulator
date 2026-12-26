@@ -113,6 +113,37 @@ public sealed class SystemTests
     }
 
     [Fact]
+    public void InfiniteClientStopsAtTheBudgetAndDoesNotTrapTheWorkspace()
+    {
+        Apply("boot",source:"while 1 { out(0) }");
+        var limit=Verify(Apply("launch","Byte"),false);
+        Assert.Equal("TRACE_LIMIT",limit.Stop);
+        Assert.Equal(4096,limit.Current.Retired);
+        Assert.Equal(128,limit.System!.Events.Length);
+        Verify(Apply("reboot"));
+        Assert.Null(Apply("recover").Live.Board.Os);
+    }
+
+    [Fact]
+    public void MonitorCannotWalkPastUserMemory()
+    {
+        Apply("boot");
+        Verify(Apply("launch","Monitor","<WA"));
+        var steps=new string('>',60);
+        for(int i=0;i<3;i++)
+        {
+            Apply("keys",text:steps);
+            Assert.Equal("WAIT_KEY",Apply("run",count:4096).Live.Stop);
+        }
+        Apply("keys",text:new string('>',13)+"WBQ");
+        var at=Verify(Apply("run",count:4096));
+        Assert.Equal(66,at.Current.Ram[191]);
+        Assert.Equal(191,at.Current.Registers.X);
+        Assert.Equal(65,at.Current.Ram[0]);
+        Assert.Equal(0,at.Current.Ram[192]);
+    }
+
+    [Fact]
     public void InputVisibilityIsSampledBeforeTheRisingExecuteEdge()
     {
         const string code="IN 2\nOUT 0\nIN 1\nHALT";
@@ -136,17 +167,28 @@ public sealed class SystemTests
     public void SchemaTenSlotsBootAndRecoverThroughAReopenedJournal()
     {
         Project saved=null!;
-        var old=Session.New(new(Operation.Create)) with {Schema=10};
-        var session=new Session(ProjectFile.Parse(Wire.Encode(old)),p=>saved=p);
-        Command[] commands=[new("compile",Source:"out(15 + 1)"),new("run"),new("seek",Line:1,Column:8),
-            new("boot"),new("launch",Name:"Echo"),new("store",Slot:3)];
+        var writer=new Session(Session.New(new(Operation.Create)),p=>saved=p);
+        Command[] before=[new("compile",Source:"out(15 + 1)"),new("run"),new("seek",Line:1,Column:8),new("store",Slot:1)];
+        var original=before.Select(c=>new Edit(Change.Computer,"workspace",Cpu:c)).ToArray();
+        Assert.True(writer.Dispatch(new(Operation.Apply,0,"carry",original,writer.Id)).Ok);
+        var old=Wire.Encode(saved with {Schema=10});
+        var snapshot=Computer.Inspect(writer.Dispatch(new(Operation.Inspect)).Circuit!.Computer!);
+        var session=new Session(ProjectFile.Parse(old),p=>saved=p);
+        var restored=Computer.Inspect(session.Dispatch(new(Operation.Inspect)).Circuit!.Computer!);
+        Assert.Equal(Wire.Encode(snapshot),Wire.Encode(restored));
+        Assert.Equal(8,restored.Cursor.Edge);
+        Assert.Null(restored.Current.Registers.Sp);
+        Command[] commands=[new("boot"),new("launch",Name:"Echo"),new("store",Slot:3)];
         var edits=commands.Select(c=>new Edit(Change.Computer,"workspace",Cpu:c)).ToArray();
-        Assert.True(session.Dispatch(new(Operation.Apply,0,"os",edits,session.Id)).Ok);
+        Assert.True(session.Dispatch(new(Operation.Apply,1,"os",edits,session.Id)).Ok);
         Assert.Equal(11,saved.Schema);
         var reopened=new Session(ProjectFile.Parse(Wire.Encode(saved)));
         var page=reopened.Dispatch(new(Operation.Inspect)).Circuit!.Computer!;
         Assert.Equal("Echo",Verify(page,false).System!.Program);
         Assert.Equal(8,page.Suspended!.Live.Cursor);
+        var recovered=Computer.Apply(lab with {Computer=page},new("recover"));
+        Assert.Equal(Wire.Encode(snapshot),Wire.Encode(Computer.Inspect(recovered)));
+        Assert.Equal(2,recovered.Slots.Length);
         var over=saved with {Machine=saved.Machine! with {Os=saved.Machine!.Os! with {Version="unknown"}}};
         Assert.Equal("COMPUTER_IMAGE_MISMATCH",Assert.Throws<DomainError>(()=>new Session(over)).Code);
     }

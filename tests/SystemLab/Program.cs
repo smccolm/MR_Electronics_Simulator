@@ -138,5 +138,9 @@ for(int i=0;i<image.Words.Length;i++)
     listing[image.Lines[i]-1]=$"{listing[image.Lines[i]-1],-24} ; {i:X2}  {image.Words[i]:X4}";
 var annotated=string.Join('\n',listing)+"\n";
 Require(Assembler.Build(annotated,true).Image?.Hash==image.Hash,"Listing");
-if(args.Length==1)Require(File.ReadAllText(args[0]).ReplaceLineEndings("\n")==annotated,"Published listing is stale");
+if(args.Length==2)
+{
+    Require(File.ReadAllText(args[0]).ReplaceLineEndings("\n")==annotated,"Published listing is stale");
+    Require(File.ReadAllText(args[1]).ReplaceLineEndings("\n")==leaf+"\n","Leaf listing is stale");
+}
 else foreach(string line in listing)Console.WriteLine("OS_WORD "+line);

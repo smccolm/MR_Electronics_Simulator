@@ -125,14 +125,14 @@ public static class BenchOs
         JMP 5
         monitor: LDXI 0
         monKey: CALL 1
+        CMPI 62
+        JZ advance
         CMPI 81
         JZ quit
         CMPI 87
         JZ write
         CMPI 80
         JZ peek
-        CMPI 62
-        JZ advance
         CMPI 60
         JZ back
         CMPI 67

@@ -109,7 +109,7 @@ jobs:
       - name: Compare all Bench-8 words and instruction boundaries
         run: dotnet run --configuration Release --project tests/Machine
       - name: Compare the resident ABI and both Bench-8 stacks
-        run: dotnet run --configuration Release --project tests/SystemLab
+        run: dotnet run --configuration Release --project tests/SystemLab -- docs/bench-os.asm docs/bench-leaf.asm
       - name: Compare direct Byte emission and compact expression IR
         run: dotnet run --configuration Release --project tests/Compiler
       - name: Simulate healthy, faulty and repaired builds

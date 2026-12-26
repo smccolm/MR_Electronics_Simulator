@@ -39,7 +39,8 @@ public static class ComputerTools
             var page=circuit.Computer??Computer.New(circuit);
             object result;
             if(q.Operation=="link")
-                result=BenchOs.Link(q.Source??(page.Language=="byte"?page.Source:null),q.Profile??page.Profile);
+                result=BenchOs.Link(q.Source??page.Live.Board.Os?.Client.Source??(page.Language=="byte"?page.Source:null),
+                    q.Profile??page.Live.Board.Os?.Client.Profile??page.Profile);
             else if(q.Operation=="examples")
             {
                 if(q.Language is not (null or "asm" or "byte"))throw new DomainError("COMPUTER_LANGUAGE");

@@ -387,10 +387,10 @@ with tempfile.TemporaryDirectory() as tmp:
             assert ready["ok"],str(ready)[:310]
         saved=json.loads(subprocess.check_output([*cli,"computer",system_file,"{}"],text=True,timeout=20))
         assert saved["result"]["capture"]["system"]["prompt"]
-        for slot,app,stop,depth in [(1,"Shell","WAIT_KEY",1),(2,"Landing","WAIT_KEY",1),(3,"Overflow","STACK_OVERFLOW",8)]:
+        for slot,app_name,stop,depth in [(1,"Shell","WAIT_KEY",1),(2,"Landing","WAIT_KEY",1),(3,"Overflow","STACK_OVERFLOW",8)]:
             query=dict(operation="preview",projectId=saved["projectId"],revision=saved["revision"],commands=[dict(action="recall",slot=slot)])
             cap=json.loads(subprocess.check_output([*cli,"computer",system_file],input=json.dumps(query),text=True,timeout=20))["result"]["capture"]
-            assert cap["system"]["program"]==app and cap["stop"]==stop and len(cap["system"]["frames"])==depth,(slot,cap["stop"],cap["system"]["program"])
+            assert cap["system"]["program"]==app_name and cap["stop"]==stop and len(cap["system"]["frames"])==depth,(slot,cap["stop"],cap["system"]["program"])
         print("OS_PORTABLE_OK",flush=True)
         print("BUNDLED_EXERCISES_OK", flush=True)
 
