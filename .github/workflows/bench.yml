@@ -23,9 +23,8 @@ jobs:
           sudo apt-get update -qq
           sudo apt-get install -y --no-install-recommends clang-18 lld-18 verilator binutils-riscv64-unknown-elf
           bash scripts/build-assembler.sh "$RUNNER_TEMP/assembler.wasm"
-          echo START-ASSEMBLER
-          base64 -w 128 "$RUNNER_TEMP/assembler.wasm"
-          echo END-ASSEMBLER
+          cmp workers/Firmware/assembler.wasm "$RUNNER_TEMP/assembler.wasm"
+          echo "c554a5b419e9328ef847c7ba369af4179ea782600851c80698a66b704d0f3b40  workers/Firmware/assembler.wasm" | sha256sum -c -
       - name: Prepare the independent Renode FE310 model
         run: |
           curl -fsSL --retry 3 'https://github.com/renode/renode/releases/download/v1.17.1/renode-1.17.1.linux-portable.tar.gz' -o "$RUNNER_TEMP/renode.tgz"
