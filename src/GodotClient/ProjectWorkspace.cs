@@ -33,11 +33,12 @@ public partial class Lab
         if(Session.File!=null)GetWindow().Title=Session.Title+"   —   MR Electronics Simulator";
     }
 
-    internal void SwitchProject(Inspector next,bool savedAs)
+    internal void SwitchProject(Inspector next,bool savedAs,bool blank=false)
     {
         // Recreate transient tools so an equal revision in another file
         // cannot reuse a proposal, measurement, selection or pending edit.
-        bool drawing=panel.Drawing;
+        bool drawing=!blank && panel.Drawing;
+        if(blank){Dock.Tab="Components";Dock.Hidden=false;}
         panel.StopMeasurement();
         panel.StopStation();
         panel.CloseScratchShelf();

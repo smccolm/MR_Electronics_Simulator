@@ -65,7 +65,9 @@ public partial class PanelView
             {
                 Mode("Select");selected.Clear();selected.Add(benchId);
             }
+            if(pendingModel!=null || repeatingWire)benchId=null;
             CancelBoardDrag();
+            paintSelection.Clear();
         }
         Drawing=!Drawing;
         message="";
@@ -83,7 +85,7 @@ public partial class PanelView
 
     internal void RefreshDrawing()
     {
-        StopMeasurement();
+        if(!ValidReading(runRevision))StopMeasurement();
         CancelGesture();
         selected.RemoveWhere(id=>!Page.Symbols.ContainsKey(id) && !Page.Links.ContainsKey(id));
         pins=Page.Pins(Design.Library);
@@ -120,7 +122,8 @@ public partial class PanelView
         for(int i=1;;i++)
         {
             var id=prefix+i;
-            if (Page.Symbols.ContainsKey(id)||Page.Links.ContainsKey(id)||pending?.Contains(id)==true) continue;
+            if (Page.Symbols.ContainsKey(id)||Page.Links.ContainsKey(id)||pending?.Contains(id)==true ||
+                Built.Seats.GetValueOrDefault(id)?.Value!=null) continue;
             if (new[]{Page.ChannelA,Page.ChannelB,Page.Reference,Page.Focus}.Any(p=>p?.StartsWith(id+".",StringComparison.Ordinal)==true)) continue;
             pending?.Add(id);
             return id;
@@ -264,6 +267,7 @@ public partial class PanelView
         if(key.Keycode is Key.Enter or Key.KpEnter)
         {
             var id=activeEntry!;
+            if(Physical && AcceptBuildField(id))return;
             if(id is "Prediction" or "Explanation") Send(new Edit(Change.Note,id,Text:buffer));
             else if(id=="Trigger")
             {

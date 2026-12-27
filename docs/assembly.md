@@ -2,6 +2,8 @@
 
 [Start the app](getting-started.md) · [Draw by hand](drawing.md) · [Project files](projects.md) · [Measured results](m3-results.md)
 
+For free play choose **Build → New build**. The [board-first divider](build.md#build-a-voltage-divider-entirely-on-the-board) uses the same simulator without a drawing. In a guided exercise, select the existing part by ID. The + buttons create extra parts.
+
 ## Try Lab A
 
 1. On a fresh bench choose **Start Lab A**. The app draws a loaded RC circuit. Teal parts show a proposed layout. Hover over any hole to see its address, the other holes sharing its metal strip and the occupying lead.

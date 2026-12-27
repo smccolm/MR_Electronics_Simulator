@@ -31,7 +31,7 @@ The [Build series](#build) is the current development priority. The milestone nu
 
 [Workspace design and decisions](docs/build.md) · [Editor and layer model](docs/workspaces.md) · [Testing](docs/verification.md)
 
-The earlier milestones remain available. These follow-ups prioritize the breadboard. All stages include offline manual controls, automation for project operations, undo and recovery, migration of older files, documentation and representative tests. B1 is in development. B2–B8 are planned.
+The earlier milestones remain available. These follow-ups prioritize the breadboard. All stages include offline manual controls, automation for project operations, undo and recovery, migration of older files, documentation and representative tests. B1 and B2 are implemented. B3–B8 are planned.
 
 ### B1 · Make room for the build
 
@@ -40,6 +40,8 @@ The earlier milestones remain available. These follow-ups prioritize the breadbo
 - **Exit demo** Open a populated project at 1080p and a smaller window. Collapse, resize and restore the panel. Place a lead, hover a plan, drag a scope cursor, edit a value, save a copy and reopen it. Verify accurate picking at multiple tilts and zooms. Review layout, focus and readability on the target machine.
 
 ### B2 · Free play and wire colors
+
+[Manual divider test](docs/build.md#build-a-voltage-divider-entirely-on-the-board) · [CLI and MCP operations](docs/projects.md#board-first-edits). The desktop trial and integration suite drive this workflow. B2 uses the existing single-source RC solver and ideal parts. See B3–B4 for additional models.
 
 - Create a blank named project, reopen a recent one or continue any board. Add unlimited instances of supported primitives directly to sockets. Preserve incomplete work, undo, redo and autosave without requiring a target drawing.
 - Add a named wire palette and custom color, sticky W placement, live preview, individual and batch recoloring. Preserve existing orange wires and geometry. Separate appearance changes from electrical result validity.

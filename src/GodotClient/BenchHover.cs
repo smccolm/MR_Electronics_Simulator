@@ -46,6 +46,7 @@ public partial class PanelView
         string type=seat.Model switch {
             "step"=>"Step source","resistor"=>"Resistor","capacitor"=>"Capacitor",_=>"Jumper wire"};
         string value=jumper?$"{BoardMap.Get(seat.First).Distance(BoardMap.Get(seat.Second))*2.54:0.##} mm span":
+            seat.Part() is { } own?Rating(own):
             Page.Symbols.TryGetValue(id,out var symbol) && Placement.Model(symbol.Shape)==seat.Model
                 ? Rating(symbol) : "Unlinked";
         return new(layer,id,type,value,[Lead("1",seat.First),Lead("2",seat.Second)]);

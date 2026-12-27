@@ -38,6 +38,11 @@ public static class Planner
         Proposal Reject(string code,string id,string hint)=>new(false,[],[new(code,id,hint)],attempts,null);
         Proposal Finish(Placement target)
         {
+            // Preserve insulation even when a multi-part repair must temporarily
+            // unseat a wire to make room for the other moves.
+            foreach(var (id,wire) in target.Seats)
+                if(wire.Model=="jumper" && current.Seats.GetValueOrDefault(id)?.Color is string color)
+                    target=target with {Seats=target.Seats.SetItem(id,wire with {Color=color})};
             var changes=new List<Edit>();
             foreach(var (id,old) in current.Seats)
                 if(!target.Seats.ContainsKey(id))changes.Add(new(Change.Unseat,id));
@@ -46,12 +51,14 @@ public static class Planner
             foreach(var (id,seat) in changed)
                 if(current.Seats.TryGetValue(id,out var previous) && (changed.Length>1 || previous.Model!=seat.Model))changes.Add(new(Change.Unseat,id));
             foreach(var (id,p) in changed)
-                changes.Add(new(p.Model=="jumper"?Change.Jumper:Change.Fit,id,First:p.First,Second:p.Second));
+                changes.Add(new(p.Model=="jumper"?Change.Jumper:Change.Fit,id,First:p.First,Second:p.Second,Color:p.Color));
             foreach(var (id,p) in target.Clips)
                 if(current.Clips.GetValueOrDefault(id)!=p)changes.Add(new(Change.Clip,id,First:p));
             return new(true,[..changes],[],attempts,target);
         }
         if(c.Drawing.Symbols.Count==0)return Reject("EMPTY","sheet","Draw a circuit or load Lab A.");
+        if(current.Seats.Any(p=>p.Value.Value!=null))
+            return Reject("BOARD_ONLY","board","Repair would replace board-only parts. Keep them or remove them manually.");
         if(n.Issues.Length>0)return new(false,[],n.Issues,0,null);
         if(n.Devices.Any(d=>d.Id.Contains('/')))return Reject("NO_PACKAGE","block","Use individual two-terminal symbols.");
         if(n.Devices.Length>10 || current.Seats.Count>32)

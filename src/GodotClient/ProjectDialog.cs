@@ -11,18 +11,19 @@ public partial class PanelView
 {
     internal LineEdit? ProjectField {get;private set;}
     internal bool ProjectDialog=>ProjectField!=null;
-    private bool naming;
+    private bool naming,creating;
     private int projectOffset;
     private long projectRevision;
     private string projectError="";
     private string[] projectFiles=[];
     private const int PageRows=6;
 
-    private void ShowProjects(bool saveAs)
+    private void ShowProjects(bool saveAs,bool blank=false)
     {
         if(!Desk.Persistent || ProjectDialog)return;
         CancelGesture();CancelBoardDrag();
-        naming=saveAs;
+        creating=blank;
+        naming=saveAs || blank;
         projectRevision=State.Revision;
         projectOffset=0;
         projectError="";
@@ -68,16 +69,16 @@ public partial class PanelView
         DrawRect(Workspace.Bounds,new Color("03090fc9"));
         int y=naming?258:139;
         Box(369,y,702,naming?384:622,Face,14,"42636a");
-        Text(401,y+50,naming?"Save project as":"Open project",25);
+        Text(401,y+50,creating?"New build":naming?"Save project as":"Open recent projects",25);
         LabelText(401,y+83,637,"Current file    /    "+Path.GetFileName(Desk.File),16,Muted);
         if(naming)
         {
             Text(401,375,"PROJECT NAME",14,Teal,true);
             Text(402,463,"The new .mrlab file opens here. Your original stays unchanged.",16,Ink);
-            Text(402,491,"Includes the drawing, values, layout, history and saved measurements.",15,Muted);
+            Text(402,491,creating?"Starts with an empty breadboard and schematic. All parts are available.":"Includes the drawing, values, layout, history and saved measurements.",15,Muted);
             LabelText(402,534,637,projectError,16,Amber);
             Button(702,568,129,"Cancel","dismissProject",false,true,43);
-            Button(842,568,197,"Save As","confirmProject",true,true,43);
+            Button(842,568,197,creating?"Create build":"Save As","confirmProject",true,true,43);
             return;
         }
         var files=MatchesFilter();
@@ -121,7 +122,8 @@ public partial class PanelView
         Inspector next;
         try
         {
-            if(naming)next=Desk.SaveAs(ProjectField!.Text,projectRevision);
+            if(creating)next=Desk.NewBuild(ProjectField!.Text);
+            else if(naming)next=Desk.SaveAs(ProjectField!.Text,projectRevision);
             else
             {
                 var choices=MatchesFilter();
@@ -147,7 +149,7 @@ public partial class PanelView
         }
         catch(Exception e) when(e is IOException or UnauthorizedAccessException)
         {projectError="Cannot access that project. Check its name and folder permissions.";return;}
-        OwnerLab.SwitchProject(next,naming);
+        OwnerLab.SwitchProject(next,naming,creating);
     }
 
     internal void ProjectInput(InputEvent input)

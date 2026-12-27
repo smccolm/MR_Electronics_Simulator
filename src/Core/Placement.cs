@@ -47,7 +47,28 @@ public static class BoardMap
     }
 }
 
-public sealed record Seat(string First,string Second,string Model);
+// A value belongs to a physical-only part. A linked part always reads its
+// rating from the sheet. Wire insulation never participates in connectivity.
+public sealed record Seat(string First,string Second,string Model,decimal? Value=null,string? Color=null)
+{
+    public const string Orange="fc8e25";
+
+    public static string WireColor(string? text)
+    {
+        var hex=text?.StartsWith('#')==true?text[1..]:text;
+        if(hex==null || hex.Length!=6 || !hex.All(char.IsAsciiHexDigit))
+            throw new DomainError("INVALID_WIRE_COLOR","Use six hex digits, for example #FC8E25.");
+        return hex.ToLowerInvariant();
+    }
+
+    public Symbol? Part() => Value==null ? null : Model switch
+    {
+        "resistor"=>new(Shape.Resistor,default,Value:Value.Value,Unit:"ohm"),
+        "capacitor"=>new(Shape.Capacitor,default,Value:Value.Value,Unit:"uF"),
+        "step"=>new(Shape.Step,default,Value:Value.Value,Unit:"V"),
+        _=>throw new DomainError("NO_PACKAGE",Model)
+    };
+}
 public sealed record SavedBuild(Sheet Drawing,Placement Board);
 public sealed record Placement(ImmutableSortedDictionary<string,Seat> Seats,
     ImmutableSortedDictionary<string,string> Clips,ImmutableSortedSet<string> Locked)
@@ -93,6 +114,24 @@ public sealed record Placement(ImmutableSortedDictionary<string,Seat> Seats,
     {
         var id=e.Target;
         var board=c.Board;
+        if(e.Color!=null && e.Kind is not (Change.Recolor or Change.Jumper))throw new DomainError("COLOR_REQUIRES_JUMPER",id);
+        if(e.Kind==Change.Recolor)
+        {
+            var color=Seat.WireColor(e.Color);
+            var targets=e.Selection??[id];
+            if(targets.Length is 0 or >210 || targets.Distinct().Count()!=targets.Length ||
+               e.Selection!=null && id!="board")throw new DomainError("INVALID_SELECTION");
+            var seats=board.Seats;
+            foreach(var key in targets)
+            {
+                Circuit.Key(key);
+                if(board.Locked.Contains(key))throw new DomainError("LOCKED",key);
+                if(seats.GetValueOrDefault(key) is not {Model:"jumper"} wire)
+                    throw new DomainError("COLOR_REQUIRES_JUMPER",key);
+                seats=seats.SetItem(key,wire with {Color=color==Seat.Orange?null:color});
+            }
+            return c with {Board=board with {Seats=seats}};
+        }
         if(e.Kind==Change.KeepBuild)return c with { ExerciseCopy=new(c.Drawing,c.Board) };
         if(e.Kind==Change.RecallBuild)
         {
@@ -116,8 +155,30 @@ public sealed record Placement(ImmutableSortedDictionary<string,Seat> Seats,
         if(e.Kind==Change.Unclamp && board.Locked.Contains(id))
             return c with {Board=board with {Locked=board.Locked.Remove(id)}};
         if(board.Locked.Contains(id))throw new DomainError("LOCKED",id);
+        var old=board.Seats.GetValueOrDefault(id);
+        if(e.Kind is Change.AddPart or Change.BoardRate)
+        {
+            Seat seat;
+            if(e.Kind==Change.BoardRate)
+            {
+                if(old?.Value==null)throw new DomainError("NOT_BOARD_PART",id);
+                seat=old with {Value=e.Value};
+            }
+            else
+            {
+                if(old!=null || c.Drawing.Symbols.ContainsKey(id) || c.Drawing.Links.ContainsKey(id))
+                    throw new DomainError("ID_TAKEN",id);
+                seat=new(BoardMap.Get(e.First).Id,BoardMap.Get(e.Second).Id,e.Member??"",e.Value);
+            }
+            var part=seat.Part()??throw new DomainError("INVALID_RATING",id);
+            if(part.Unit!=e.Unit)throw new DomainError("UNIT_MISMATCH",part.Unit);
+            part.Validate(c.Library);
+            return c with {Board=board.Insert(id,seat)};
+        }
         if(e.Kind is Change.Fit or Change.Jumper)
         {
+            if(e.Kind==Change.Fit && old?.Value!=null)
+                return c with {Board=board.Insert(id,old with {First=BoardMap.Get(e.First).Id,Second=BoardMap.Get(e.Second).Id})};
             var model=Model(c.Drawing,id);
             if(e.Kind==Change.Jumper)
             {
@@ -125,7 +186,9 @@ public sealed record Placement(ImmutableSortedDictionary<string,Seat> Seats,
                 model="jumper";
             }
             if(model==null)throw new DomainError("NO_PACKAGE",id);
-            return c with {Board=board.Insert(id,new(BoardMap.Get(e.First).Id,BoardMap.Get(e.Second).Id,model))};
+            var color=e.Color==null?old?.Color:Seat.WireColor(e.Color);
+            return c with {Board=board.Insert(id,new(BoardMap.Get(e.First).Id,BoardMap.Get(e.Second).Id,model,
+                Color:color==Seat.Orange?null:color))};
         }
         if(!board.Seats.ContainsKey(id))throw new DomainError("NOT_PLACED",id);
         return e.Kind switch

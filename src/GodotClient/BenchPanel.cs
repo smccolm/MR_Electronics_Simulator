@@ -67,7 +67,18 @@ public partial class PanelView
             if(firstHole!=null)
             {
                 Ring(firstHole,"106f64",11);
-                if(Canvas.HasPoint(OwnerLab.Mouse))DrawLine(Board.ProjectSocket(firstHole),OwnerLab.Mouse,new Color("178976"),2,true);
+                if(Canvas.HasPoint(OwnerLab.Mouse))
+                {
+                    if(repeatingWire || Item?.Model=="jumper")
+                    {
+                        var color=repeatingWire?Dock.WireColor:Item?.Color??Seat.Orange;
+                        var points=socket!=null && socket!=firstHole
+                            ?Board.ProjectWire(firstHole,socket):new[]{Board.ProjectSocket(firstHole),OwnerLab.Mouse};
+                        DrawPolyline(points,new Color("516671"),7,true);
+                        DrawPolyline(points,new Color(color),4,true);
+                    }
+                    else DrawLine(Board.ProjectSocket(firstHole),OwnerLab.Mouse,new Color("178976"),2,true);
+                }
             }
             if((dragHole!=null || movingBody) && Item!=null)
             {
@@ -158,9 +169,14 @@ public partial class PanelView
         if(benchId!=null || clip!=null)
         {
             Box(0,y-48,w,84,Face,8,Rule);
-            string value=benchId!=null && Page.Symbols.TryGetValue(benchId,out var symbol)?Rating(symbol):"Jumper";
+            string value=LocalPart is { } part?Rating(part):
+                repeatingWire?"Jumper    ·    "+ColorName(Dock.WireColor):
+                Item?.Model=="jumper"?"Jumper    ·    "+ColorName(Item.Color??Seat.Orange):
+                benchId!=null && Page.Symbols.TryGetValue(benchId,out var symbol)?Rating(symbol):"Jumper";
             string detail=clip!=null?"Clip "+clip:benchId+"    "+value;
-            if(placing)detail+=$"    ·    Choose lead {(firstHole==null?1:2)}";
+            if(placing)detail+=pendingModel is "step" or "capacitor" ?
+                firstHole==null?"    ·    Choose positive (+)":"    ·    Choose negative (−)":
+                $"    ·    Choose lead {(firstHole==null?1:2)}";
             if(Item!=null)detail+=$"    ·    {Item.First} → {Item.Second}    ·    {BoardMap.Get(Item.First).Distance(BoardMap.Get(Item.Second))*2.54:0.##} mm";
             if(benchId!=null && showingPlan && suggestion?.Preview?.Seats.GetValueOrDefault(benchId) is { } target)
                 detail+=$"    ·    Plan   {target.First} → {target.Second}";
@@ -174,7 +190,14 @@ public partial class PanelView
                 Button(300,y-2,88,Fixed?"Unlock":"Lock","fix",Fixed,true,30);
                 Button(394,y-2,88,"Remove","unseat",false,!Fixed,30);
             }
-            if(message!="")LabelText(Item==null?14:494,y+19,w-(Item==null?28:505),message,14,valid?Teal:Amber);
+            float noteX=Item==null?14:494;
+            if(LocalPart!=null || Item?.Model=="jumper")
+            {
+                bool wire=Item?.Model=="jumper";
+                Button(noteX,y-2,104,wire?"Color…":"Value   E",wire?"wireEdit":"boardValue",false,!Fixed,30);
+                noteX+=114;
+            }
+            if(message!="")LabelText(noteX,y+19,w-noteX-12,message,14,valid?Teal:Amber);
             return;
         }
         string note=message;
@@ -207,13 +230,13 @@ public partial class PanelView
         var issue=problems.ElementAtOrDefault(issueIndex);
         string color=issue==null?Teal:Amber;
         Dot(1015,795,4,color);
-        LabelText(1029,801,361,issue==null?"Wiring matches the drawing":issue.Code+"   /   "+issue.Target,16,color);
-        string match=Report.EquivalentNets!=null?"Electrically equivalent. Values and probes agree.":
+        LabelText(1029,801,361,issue==null?Report.HasDrawing?"Wiring matches the drawing":"Ready to measure":issue.Code+"   /   "+issue.Target,16,color);
+        string match=!Report.HasDrawing?"Free build    ·    Measuring the board directly.":Report.EquivalentNets!=null?"Electrically equivalent. Values and probes agree.":
             "All component pins and probe nets agree.";
         LabelText(1009,829,383,issue?.Advice??match,14,Muted);
         int count=Report.Differences.Length,blocked=Report.Actual.Issues.Length;
         string summary=count+(count==1?" difference":" differences")+"   ·   "+blocked+(blocked==1?" run blocker":" run blockers");
-        LabelText(1009,855,problems.Length>1?264:381,issue==null?"Use F5 to measure the occupied contacts.":summary,14,Muted);
-        if(problems.Length>1)Button(1277,834,119,$"Next  {issueIndex+1}/{problems.Length}","nextIssue",false,true,30);
+        LabelText(1009,855,problems.Length>1?248:381,issue==null?"Use F5 to measure the occupied contacts.":summary,14,Muted);
+        if(problems.Length>1)Button(1264,834,119,$"Next  {issueIndex+1}/{problems.Length}","nextIssue",false,true,30);
     }
 }

@@ -88,7 +88,8 @@ public partial class Lab
                     throw new Exception("Missing repeated charge and discharge");
                 CaptureAssembly("capacitor-cycles");
                 GD.Print($"CAPACITOR_CYCLES_OK   {run.Raw.B[819]:0.000} V   {run.Raw.B[1638]:0.000} V");
-                GetTree().Quit();break;
+                ClickControl("closeRack");break;
+            default:TestFreeBuild();break;
         }
     }
 }

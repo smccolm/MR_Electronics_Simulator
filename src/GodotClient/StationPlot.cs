@@ -21,7 +21,7 @@ public partial class PanelView
         }
         Button(414,164,122,baseline==null?"Compare":"Ref   r"+baseline.Revision,"overlay",showOverlay,
             baseline!=null && chart=="Trace",32);
-        bool heldShot=Shot!=null && (!tracking || Shot.Revision!=State.Revision || Shot.Setup!=config);
+        bool heldShot=Shot!=null && (!tracking || !ValidReading(Shot.Revision) || Shot.Setup!=config);
         var state=Busy?"Acquiring":Shot==null?"Ready":heldShot?"Held":"Captured";
         Dot(572,180,4,Busy || heldShot?Amber:Teal);
         Text(587,185,state+(Shot==null?"":"   r"+Shot.Revision),14,heldShot?Amber:Teal);

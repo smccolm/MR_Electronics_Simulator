@@ -50,12 +50,14 @@ public partial class PanelView
     {
         boardPanning=orbiting=movingBody=placing=cursorDrag=false;
         firstHole=clip=dragHole=dragClip=null;
+        pendingModel=null;repeatingWire=false;
     }
 
     private void CancelTool()
     {
         CancelBoardDrag();
         benchId=lastSnap=null;
+        paintSelection.Clear();
         pulse=0;
         message="";
     }
@@ -78,6 +80,7 @@ public partial class PanelView
     {
         CancelBoardDrag();
         issueIndex=0;
+        paintSelection.RemoveWhere(id=>Built.Locked.Contains(id) || Built.Seats.GetValueOrDefault(id)?.Model!="jumper");
         if(EmptyBench){overview=false;ClosePlan();}
         else if(Stale)
         {
@@ -153,6 +156,7 @@ public partial class PanelView
     {
         overview=false;
         CancelBoardDrag();
+        paintSelection.Clear();
         benchId=id;message="";
         placing=Item==null || reroute;
         if(Fixed && reroute){placing=false;Feedback(false,id+" is locked.");}
@@ -160,13 +164,17 @@ public partial class PanelView
 
     private void SetSeat(string id,string a,string b)
     {
-        var cmd=Placement.Model(Page,id)==null?Change.Jumper:Change.Fit;
-        var e=new Edit(cmd,id,First:a,Second:b);
+        bool repeat=repeatingWire;
+        var cmd=Built.Seats.GetValueOrDefault(id)?.Value!=null || Placement.Model(Page,id)!=null?Change.Fit:Change.Jumper;
+        var e=pendingModel!=null
+            ? new Edit(Change.AddPart,id,pendingValue,LocalPart!.Unit,Member:pendingModel,First:a,Second:b)
+            : new Edit(cmd,id,First:a,Second:b,Color:repeat?Dock.WireColor:null);
         try {Placement.Apply(Design,e);}
         catch(DomainError ex){Feedback(false,ex.Code+"  /  "+ex.Message,b);return;}
         if(Send(e))
         {
-            benchId=id;
+            if(repeat)NewJumper();
+            else benchId=id;
             Feedback(true,$"{id}   ·   {a} → {b}   /   seated",b);
         }
     }
@@ -177,6 +185,7 @@ public partial class PanelView
         while(Built.Seats.ContainsKey("J"+n) || Placement.Model(Page,"J"+n)!=null)n++;
         if(!Dock.Hidden)Dock.Tab="Jumpers";
         SelectItem("J"+n);
+        repeatingWire=true;
     }
 
     private void SnapClip(string name,string at)
@@ -323,6 +332,7 @@ public partial class PanelView
         if(e is InputEventKey {Pressed:true,Echo:false} k)
         {
             if(EditingField){Type(k);return;}
+            if(k.Keycode==Key.E && LocalPart!=null && !Fixed){FreeBuildAction("boardValue");return;}
             if(clip!=null && k.Keycode==Key.Delete)
             {
                 var channel=clip;

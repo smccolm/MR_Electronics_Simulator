@@ -35,6 +35,15 @@ internal sealed partial class Breadboard
         return s.Model=="step" ? a+Vector3.Up*.93f :
             (a+b)*.5f+Vector3.Up*(s.Model switch{"capacitor"=>1.14f,"jumper"=>1.44f,_=>.55f});
     }
+    private static Vector3[] WirePath(Vector3 a,Vector3 b)
+    {
+        var up=Vector3.Up;
+        var span=b-a;
+        return [a,a+up*.88f,a+up*1.26f+span*.09f,a+up*1.45f+span*.28f,
+            b+up*1.45f-span*.28f,b+up*1.26f-span*.09f,b+up*.88f,b];
+    }
+    public Vector2[] ProjectWire(string first,string second)=>
+        WirePath(MountPoint(first),MountPoint(second)).Select(p=>Project(tray.ToGlobal(p))).ToArray();
     public Vector2 ProjectSocket(string id)=>Project(tray.ToGlobal(MountPoint(id)));
     public Vector2 ProjectBody(Seat s)=>Project(tray.ToGlobal(Center(s)));
     public Vector2 ProjectClip(string name,string socket)=>Project(tray.ToGlobal(ClipTop(name,socket)));
@@ -180,7 +189,7 @@ internal sealed partial class Breadboard
         {
             if(layer==ghost && c.Board.Seats.GetValueOrDefault(id)==p)continue;
             int start=layer.GetChildCount();
-            Mount(layer,p,c.Drawing.Symbols.GetValueOrDefault(id)?.Value??0);
+            Mount(layer,p,p.Value??c.Drawing.Symbols.GetValueOrDefault(id)?.Value??0);
             RegisterShapes(layer,start,shapes,new(id,false));
         }
         foreach(var (name,socket) in placement.Clips)
@@ -230,9 +239,7 @@ internal sealed partial class Breadboard
         }
         else if(seat.Model=="jumper")
         {
-            var span=b-a;
-            Cable(layer,[a,a+up*.88f,a+up*1.26f+span*.09f,a+up*1.45f+span*.28f,
-                b+up*1.45f-span*.28f,b+up*1.26f-span*.09f,b+up*.88f,b],.083f,"fc8e25");
+            Cable(layer,WirePath(a,b),.083f,seat.Color??Seat.Orange);
             foreach(var p in new[]{a,b})Rod(layer,p,p+up*.26f,.105f,"23323e");
         }
         else if(seat.Model=="capacitor")

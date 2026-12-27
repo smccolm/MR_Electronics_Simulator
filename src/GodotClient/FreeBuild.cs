@@ -1,0 +1,134 @@
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using System.Linq;
+using Godot;
+using Workshop.Core;
+
+namespace Workshop;
+
+public partial class PanelView
+{
+    private string? pendingModel;
+    private decimal pendingValue;
+    private bool repeatingWire;
+    private readonly HashSet<string> paintSelection=new(StringComparer.Ordinal);
+    private static readonly (string Name,string Hex)[] Insulation=[
+        ("Red","e84836"),("Black","191f28"),("Orange",Seat.Orange),("Yellow","ffda38"),
+        ("Green","37ae56"),("Blue","297ada"),("Purple","9556d8"),("White","f1f3f0"),
+        ("Brown","92522b"),("Grey","85939f")];
+
+    private static string ColorName(string hex)=>
+        Insulation.FirstOrDefault(p=>p.Hex==hex).Name??"#"+hex.ToUpperInvariant();
+
+    private Symbol? LocalPart=>pendingModel==null?Item?.Part():new Seat("","",pendingModel,pendingValue).Part();
+
+    private void BeginPart(string model)
+    {
+        var (prefix,value)=model switch
+        {
+            "resistor"=>("R",1000m),"capacitor"=>("C",10m),"step"=>("V",5m),
+            _=>throw new DomainError("NO_PACKAGE")
+        };
+        int number=1;
+        while(Built.Seats.ContainsKey(prefix+number) || Page.Symbols.ContainsKey(prefix+number) ||
+            Page.Links.ContainsKey(prefix+number))number++;
+        SelectItem(prefix+number);
+        pendingModel=model;pendingValue=value;
+    }
+
+    private bool FreeBuildAction(string command)
+    {
+        if(command.StartsWith("add/")){BeginPart(command[4..]);return true;}
+        if(command.StartsWith("color/")){Dock.WireColor=command[6..];return true;}
+        if(command.StartsWith("check/"))
+        {
+            var id=command[6..];
+            if(placing)CancelTool();
+            if(!paintSelection.Add(id))paintSelection.Remove(id);
+            return true;
+        }
+        switch(command)
+        {
+            case "wireCustom":
+                BeginField("Wire color  ·  #RRGGBB","#"+Dock.WireColor.ToUpperInvariant());return true;
+            case "wireEdit":
+                if(Item?.Model=="jumper")
+                {
+                    Dock.Hidden=false;Dock.Tab="Jumpers";Dock.WireColor=Item.Color??Seat.Orange;
+                    paintSelection.Clear();OwnerLab.ResizeWorkspace();
+                }
+                return true;
+            case "clearWires":paintSelection.Clear();return true;
+            case "paint":
+                var ids=PaintTargets();
+                if(ids.Length>0 && Send(new Edit(Change.Recolor,"board",Selection:ids,Color:Dock.WireColor)))
+                {
+                    Feedback(true,$"{ColorName(Dock.WireColor)}    ·    {ids.Length} updated");
+                    paintSelection.Clear();
+                }
+                return true;
+            case "boardValue":
+                if(LocalPart is { } part)
+                    BeginField("Value for "+benchId+"  ·  "+part.Unit,part.Value.ToString(CultureInfo.InvariantCulture));
+                return true;
+            default:return false;
+        }
+    }
+
+    private string[] PaintTargets()=>paintSelection.Count>0?paintSelection.Order(StringComparer.Ordinal).ToArray():
+        Item?.Model=="jumper" && !Fixed && !placing?[benchId!]:[];
+
+    private bool AcceptBuildField(string id)
+    {
+        if(id.StartsWith("Wire color"))
+        {
+            try{Dock.WireColor=Seat.WireColor(buffer.Trim());activeEntry=null;message="";}
+            catch(DomainError e){message=e.Message;}
+            return true;
+        }
+        if(!id.StartsWith("Value for ") || LocalPart is not { } part)return false;
+        try
+        {
+            if(!decimal.TryParse(buffer,NumberStyles.Float,CultureInfo.InvariantCulture,out var value))
+                throw new DomainError("INVALID_RATING");
+            (part with {Value=value}).Validate(Design.Library);
+            if(pendingModel!=null){pendingValue=value;activeEntry=null;message="";}
+            else if(Send(new Edit(Change.BoardRate,benchId!,value,part.Unit)))activeEntry=null;
+        }
+        catch(DomainError)
+        {
+            message=part.Shape switch
+            {
+                Shape.Resistor=>"Enter 1 to 10,000,000 ohms.",
+                Shape.Step=>"Enter 0.01 to 100 volts.",
+                _=>"Enter 0.001 to 10,000 µF."
+            };
+        }
+        return true;
+    }
+
+    private void DrawWirePalette(float w)
+    {
+        float span=w/Insulation.Length;
+        for(int i=0;i<Insulation.Length;i++)
+        {
+            var (name,hex)=Insulation[i];
+            float x=i*span+span/2;
+            var rect=new Rect2(groupOffset+new Vector2(i*span,137),new Vector2(span,42));
+            Buttons.Add((rect,"color/"+hex));
+            bool hover=rect.HasPoint(OwnerLab.Mouse),chosen=hex==Dock.WireColor;
+            Dot(x,158,18,chosen?Teal:hover?Ink:Rule);
+            Dot(x,158,16,Dark);Dot(x,158,13,hex);
+            if(hover)Center(i*span-15,190,span+30,name,12,Ink);
+        }
+        Dot(9,216,8,Dock.WireColor);
+        Text(26,221,ColorName(Dock.WireColor),15,Ink);
+        Button(w-282,198,107,"Custom…","wireCustom");
+        Button(w-165,198,165,"+  Add jumper   W","jumper",repeatingWire);
+        var targets=PaintTargets();
+        LabelText(0,266,w-226,targets.Length>0?$"{targets.Length} selected":"Select wires below",14,Muted);
+        Button(w-218,244,78,"Clear","clearWires",false,paintSelection.Count>0);
+        Button(w-132,244,132,"Apply color","paint",false,targets.Length>0);
+    }
+}

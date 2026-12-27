@@ -235,6 +235,28 @@ with tempfile.TemporaryDirectory() as tmp:
         assert first["projectId"] != second["projectId"] and second["canRedo"]
         assert first["circuit"] == second["circuit"] and second["assembly"]["matches"]
         print("PROJECT_SAVE_AS_AND_CAPACITOR_CYCLES_OK", flush=True)
+        assert "FREE_BUILD_OK" in evidence, evidence
+        divider = projects/"Free divider.mrlab"
+        free = command("inspect", file=divider)
+        copy = command("inspect", file=projects/"Divider copy.mrlab")
+        assert free["projectId"] != copy["projectId"] and free["circuit"] == copy["circuit"]
+        assert not free["assembly"]["hasDrawing"] and not free["assembly"]["actual"]["issues"]
+        assert not free["circuit"]["drawing"]["symbols"]
+        assert free["circuit"]["board"]["seats"]["J2"]["color"] == "9556d8"
+        for board in (divider, projects/"Divider copy.mrlab"):
+            scope = json.loads(subprocess.check_output([*cli, "measure", board, "--assembly"], timeout=20))["result"]
+            assert abs(scope["dcB"] - 2.5) < .00001
+        current = tool("inspect")
+        preview = tool("edit", projectId=pid, baseRevision=current["revision"], requestId="board-first",
+                       edits=[dict(kind="addPart", target="R99", member="resistor", value=220, unit="ohm",
+                                   first="H20", second="H24"),
+                              dict(kind="jumper", target="J99", first="I20", second="N14", color="#1256ff"),
+                              dict(kind="recolor", target="J99", color="f8104b")])
+        assert preview["code"] == "PREVIEW", preview
+        assert preview["circuit"]["board"]["seats"]["J99"]["color"] == "f8104b"
+        assert preview["circuit"]["board"]["seats"]["R99"]["value"] == 220
+        assert tool("inspect")["revision"] == current["revision"]
+        print("FREE_BUILD_REPLAY_OK", flush=True)
         # Assemble the same schematic using visible Godot controls and a
         # separate CLI/MCP journal. Compare the resulting pin partitions.
         ui_file = folder/"Visible controls.mrlab"

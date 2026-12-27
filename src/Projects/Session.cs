@@ -51,7 +51,7 @@ public sealed record Reply(bool Ok, string Code, long Revision = -1, Guid? Proje
     Remap[]? Remaps = null, bool CanUndo = false, bool CanRedo = false,
     string? Title = null, string[]? Tags = null, string? Source = null,
     ImmutableArray<Instrument>? Instruments = null, string[]? Operations = null, Network? Schematic = null,
-    Inspection? Assembly=null, Proposal? Proposal=null, BenchView? Camera=null,BoardViews? Views=null);
+    Inspection? Assembly=null, Proposal? Proposal=null, BenchView? Camera=null,BoardViews? Views=null,long ElectricalRevision=0);
 
 public static class Wire
 {
@@ -72,7 +72,9 @@ public static class Wire
 // Replaying the journal reconstructs undo boundaries and idempotency after restart.
 public sealed class Session
 {
-    private sealed record Frame(Circuit State, ImmutableStack<Circuit> Undo, ImmutableStack<Circuit> Redo);
+    public const int CurrentSchema=12;
+    private sealed record Frame(Circuit State, ImmutableStack<Circuit> Undo, ImmutableStack<Circuit> Redo,
+        long ElectricalRevision=0);
     private readonly List<Frame> frames = [new(Circuit.LabA(),ImmutableStack<Circuit>.Empty,ImmutableStack<Circuit>.Empty)];
     private readonly Dictionary<string,int> accepted = new(StringComparer.Ordinal);
     private readonly Action<Project>? persist;
@@ -94,12 +96,12 @@ public sealed class Session
             Events=project.Events.Select(e=>e with {ProjectId=id}).ToArray()};
     }
 
-    public static Project New(Request request) => new(11,request.ProjectId ?? Guid.NewGuid(),
+    public static Project New(Request request) => new(CurrentSchema,request.ProjectId ?? Guid.NewGuid(),
         Editing.Label(request.Title ?? "Lab A"),request.Tags ?? ["RC"],Editing.Label(request.Source ?? "Workshop / Lab A"),[]);
 
     public Session(Project data, Action<Project>? persist = null)
     {
-        if (data.Schema!=11) throw new DomainError("UNSUPPORTED_SCHEMA");
+        if (data.Schema!=CurrentSchema) throw new DomainError("UNSUPPORTED_SCHEMA");
         if (data.ProjectId==Guid.Empty || data.Events==null || data.Tags==null) throw new DomainError("INVALID_PROJECT");
         data.Camera?.Validate();
         if(data.Views!=null)
@@ -133,6 +135,18 @@ public sealed class Session
         if (q.ProjectId!=Id) throw new DomainError("PROJECT_CONFLICT");
         if (q.BaseRevision!=Revision) throw new DomainError("REVISION_CONFLICT");
         if (q.Operation!=Operation.Preview) Editing.Label(q.RequestId);
+        // Keep the capture's original revision as provenance. Only a change
+        // confined to insulation can reuse a running or displayed measurement.
+        Frame Next(Circuit state,ImmutableStack<Circuit> undo,ImmutableStack<Circuit> redo)
+        {
+            var prior=Head.State;
+            var a=prior.Board;
+            var b=state.Board;
+            bool paintOnly=prior==(state with {Board=a}) && a.Clips==b.Clips && a.Locked==b.Locked &&
+                a.Seats.Count==b.Seats.Count && a.Seats.All(pair=>
+                    b.Seats.TryGetValue(pair.Key,out var seat) && seat==(pair.Value with {Color=seat.Color}));
+            return new(state,undo,redo,paintOnly?Head.ElectricalRevision:Revision+1);
+        }
         switch (q.Operation)
         {
             case Operation.Apply:
@@ -142,11 +156,11 @@ public sealed class Session
                 if(q.Edits.Count(e=>e?.Kind==Change.Firmware)>16)throw new DomainError("FIRMWARE_BATCH");
                 var state = Head.State;
                 foreach (var edit in q.Edits) state = state.Apply(edit ?? throw new DomainError("INVALID_EDIT"));
-                return new(state,Head.Undo.Push(Head.State),ImmutableStack<Circuit>.Empty);
+                return Next(state,Head.Undo.Push(Head.State),ImmutableStack<Circuit>.Empty);
             case Operation.Undo when !Head.Undo.IsEmpty:
-                return new(Head.Undo.Peek(),Head.Undo.Pop(),Head.Redo.Push(Head.State));
+                return Next(Head.Undo.Peek(),Head.Undo.Pop(),Head.Redo.Push(Head.State));
             case Operation.Redo when !Head.Redo.IsEmpty:
-                return new(Head.Redo.Peek(),Head.Undo.Push(Head.State),Head.Redo.Pop());
+                return Next(Head.Redo.Peek(),Head.Undo.Push(Head.State),Head.Redo.Pop());
             default: throw new DomainError("HISTORY_EMPTY");
         }
     }
@@ -163,7 +177,7 @@ public sealed class Session
         var drawing=Network.Resolve(c);
         return new(true,code,index,Id,null,c,c.Compare(),c.Snapshot(index),remaps,
             !frame.Undo.IsEmpty,!frame.Redo.IsEmpty,project.Title,project.Tags,project.Source,Circuit.Instruments,
-            Enum.GetNames<Operation>().Select(JsonNamingPolicy.CamelCase.ConvertName).ToArray(),drawing,Continuity.Inspect(c,drawing),Camera:project.Camera,Views:project.Views);
+            Enum.GetNames<Operation>().Select(JsonNamingPolicy.CamelCase.ConvertName).ToArray(),drawing,Continuity.Inspect(c,drawing),Camera:project.Camera,Views:project.Views,ElectricalRevision:frame.ElectricalRevision);
     }
 
     public Reply Dispatch(Request q)

@@ -31,6 +31,9 @@ public partial class PanelView
     private Task<Measurement>? running;
     private CancellationTokenSource? stop;
 
+    private bool ValidReading(long revision)=>revision>=Desk.View.ElectricalRevision && revision<=State.Revision;
+    internal bool CurrentReading=>trace!=null && !held && ValidReading(trace.Revision);
+    private long runRevision;
     private double Duration=>Times[timeIndex]*10;
     private double OriginMs=>trace?.TriggerMs??0;
     private float Pos(double t) => PlotLocal.Position.X+(float)(t/Duration)*PlotLocal.Size.X;
@@ -62,6 +65,7 @@ public partial class PanelView
         }
         stop=new();
         message=spice?"Running independent ngspice check…":"Solving DC and transient…";
+        runRevision=State.Revision;
         running=Analysis.RunAsync(Desk.View.ProjectId!.Value,State.Revision,Design,spice,trigger,stop.Token,Physical);
     }
 
@@ -71,7 +75,7 @@ public partial class PanelView
         try
         {
             var result=running.GetAwaiter().GetResult();
-            if(result.Revision!=State.Revision || stop!.IsCancellationRequested) message="Run cancelled";
+            if(!ValidReading(result.Revision) || stop!.IsCancellationRequested) message="Run cancelled";
             else
             {
                 trace=result;held=false;
@@ -146,8 +150,8 @@ public partial class PanelView
         Text(1009,184,"Oscilloscope",20,Ink);
         if(Board.IsWorkbench)Button(1142,161,96,"Rack   F7","rack",true,true,32);
         string status=running!=null?"Running":trace==null?"Idle":
-            (held || trace.Revision!=State.Revision ? "Held  " : "")+trace.Engine+"  r"+trace.Revision;
-        Text(1250,182,status,14,trace?.Revision!=State.Revision && trace!=null?Amber:Muted,true);
+            (!CurrentReading ? "Held  " : "")+trace.Engine+"  r"+trace.Revision;
+        Text(1250,182,status,14,trace!=null && !CurrentReading?Amber:Muted,true);
         string Pin(string? value) => value==null?"—":value.Length>10?value[..9]+"…":value;
         Text(1010,219,"A  "+Pin(trace!=null?trace.ChannelA:Physical?Built.Clips.GetValueOrDefault("A"):Page.ChannelA),14,Amber,true);
         Text(1130,219,"B  "+Pin(trace!=null?trace.ChannelB:Physical?Built.Clips.GetValueOrDefault("B"):Page.ChannelB),14,Teal,true);

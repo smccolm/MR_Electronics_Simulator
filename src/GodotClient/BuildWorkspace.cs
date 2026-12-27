@@ -10,6 +10,7 @@ internal sealed class BuildPanel
 {
     internal float Width=460;
     internal bool Hidden;
+    internal string WireColor=Workshop.Core.Seat.Orange;
     internal string Tab="Components";
 }
 
@@ -67,7 +68,8 @@ public partial class PanelView
         switch(menu)
         {
             case "Build":
-                Add("Open…","openProject","Ctrl+O",Desk.Persistent);
+                Add("New build…","newBuild","Ctrl+N",Desk.Persistent);
+                Add("Open recent…","openProject","Ctrl+O",Desk.Persistent);
                 Add("Save","save","Ctrl+S",Desk.Persistent);
                 Add("Save As…","saveAs","Ctrl+Shift+S",Desk.Persistent);
                 break;
@@ -159,8 +161,12 @@ public partial class PanelView
             return;
         }
         menu="";
+        if(command=="newBuild"){ShowProjects(false,true);return;}
+        if(Physical && FreeBuildAction(command))return;
         if(command.StartsWith("tab/"))
         {
+            if(Physical && Dock.Tab!=command[4..] && (placing || clip!=null))CancelTool();
+            if(command!="tab/Jumpers")paintSelection.Clear();
             Dock.Tab=command[4..];
             shelf=0;
             return;
@@ -205,6 +211,8 @@ public partial class PanelView
             QueueRedraw();
             return true;
         }
+        if(e is InputEventKey {Pressed:true,Echo:false,CtrlPressed:true,Keycode:Key.N})
+        {menu="";ShowProjects(false,true);return true;}
         if(menu!="" && e is InputEventKey {Pressed:true} key)
         {
             menu="";QueueRedraw();

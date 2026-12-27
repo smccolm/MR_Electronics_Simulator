@@ -11,11 +11,13 @@ opens the same build. Shortcuts use the MR icon built into MRLab.exe.
 
 BUILD WORKSPACE
 
-Build opens, saves or copies projects. Choose Save As for a unique name.
+Choose Build > New build (Ctrl+N) for an empty board. Open recent (Ctrl+O)
+returns to a saved project. Save As makes an independent copy.
 Tab switches Breadboard and Schematic. Drag the left edge of the panel
 to resize it. Panel hides or restores it. Tools opens the other editors.
-Power and Components list the parts in the current project. Use Schematic
-to add more. Jumpers adds wires. Oscilloscope has the clips and graph.
+Use + in Power and Components to add parts directly. Pick two sockets.
+Press E to edit the value. Select a color under Jumpers, press W and pick
+two sockets per wire. Esc finishes. Oscilloscope has the clips and graph.
 Learn contains the exercise controls. See guides/build.md.
 
 BENCH OS   /   F12
@@ -30,7 +32,7 @@ For three stored sessions, open PowerShell in this directory and run
 Press F12. Cycle Slot and click Recall. Slot 1 is at the prompt. Press A
 twice in slot 2 to dock. Inspect the full return stack in slot 3. Reboot
 starts a clean OS. See guides/system.md for controls and automation.
-Keep copies for older builds. This version writes schema 11.
+Keep copies for older builds. This version writes schema 12.
 
 BYTE COMPILER   /   F12
 

@@ -4,9 +4,9 @@
 
 ## Build workspace
 
-Switch between **Breadboard** and **Schematic** with Tab. Drag the right panel's left edge to resize it, or choose **Panel** to give the whole window to the build. **Build** contains Open, Save and Save As. **Tools** opens the instrument rack, logic, PCB, library, firmware and computer. **Learn** keeps Lab A available when you want it.
+Switch between **Breadboard** and **Schematic** with Tab. Drag the right panel's left edge to resize it, or choose **Panel** to give the whole window to the build. **Build** contains New build, Open recent, Save and Save As. **Tools** opens the instrument rack, logic, PCB, library, firmware and computer. **Learn** keeps Lab A available when you want it.
 
-The [Build guide](docs/build.md) explains Power, Components, Jumpers and Oscilloscope. B1 uses parts from the current project. [B2–B8](ROADMAP.md#build) cover free placement, wire colors, real parts, supplies, live measurements and two-way generation.
+The [Build guide](docs/build.md) explains Power, Components, Jumpers and Oscilloscope. Start a blank build with **Ctrl+N**, place parts directly and choose jumper colors. The [B3–B8 roadmap](ROADMAP.md#build) covers manufacturer parts, supplies, live measurements and two-way generation.
 
 ## Boot Bench OS
 

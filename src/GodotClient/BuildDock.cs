@@ -56,18 +56,18 @@ public partial class PanelView
                 Button(0,196,w,"Draw a schematic wire    W","Wire",tool=="Wire",height:40);
                 return;
             }
-            Text(0,124,"Pick two sockets to connect them. Esc cancels.",15,Muted);
-            Button(0,145,w,"+   Add jumper     W","jumper",true,height:39);
+            Text(0,124,repeatingWire?"Click two sockets per wire. Esc finishes.":"Choose a color and add a wire, or recolor a selection.",15,Muted);
+            DrawWirePalette(w);
         }
         else if(power)
         {
-            Text(0,124,Drawing?"Add a step source or select one to edit its value.":"Choose a source below to place its two leads.",15,Muted);
-            Button(0,145,(w-8)/2,Drawing?"Add step source":"Edit schematic",Drawing?"Step":"sheet",true,height:39);
+            Text(0,124,Drawing?"Add a step source or select one to edit its value.":"Place positive first, then negative. E sets volts.",15,Muted);
+            Button(0,145,(w-8)/2,Drawing?"Add step source":"+   5 V step",Drawing?"Step":"add/step",true,height:39);
             if(Board.IsWorkbench)Button((w+8)/2,145,(w-8)/2,"Rack source settings","sourceRack",height:39);
         }
         else
         {
-            Text(0,124,Drawing?"Choose a symbol below or draw one on the grid.":"Select a part, then choose two sockets.",15,Muted);
+            Text(0,124,Drawing?"Choose a symbol below or draw one on the grid.":"Add a part and click two sockets. E edits its value.",15,Muted);
             if(Drawing)
             {
                 Button(0,145,(w-8)/2,"+   Capacitor","Capacitor",tool=="Capacitor",height:39);
@@ -75,52 +75,60 @@ public partial class PanelView
             }
             else
             {
-                Button(0,145,(w-8)/2,EmptyBench?"Draw from scratch":"Edit schematic","sheet",true,height:39);
-                Button((w+8)/2,145,(w-8)/2,"Blueprint library","library",height:39);
+                Button(0,145,(w-8)/2,"+   Capacitor    10 µF","add/capacitor",pendingModel=="capacitor",height:39);
+                Button((w+8)/2,145,(w-8)/2,"+   Resistor    1 kΩ","add/resistor",pendingModel=="resistor",height:39);
             }
         }
         string Model(string id)=>Built.Seats.GetValueOrDefault(id)?.Model??Placement.Model(Page,id)??"";
-        var ids=Stock().Where(id=>Model(id) switch
+        var ids=Stock().Where(id=>!Drawing || Page.Symbols.ContainsKey(id)).Where(id=>Model(id) switch
         {
             "jumper"=>jumpers,"step"=>power,_=>!power && !jumpers
         }).OrderBy(Model,StringComparer.Ordinal).ToArray();
         float bottom=height-146;
-        int rows=Math.Max(1,(int)((bottom-265)/66));
+        float shift=jumpers?96:0;
+        int rows=Math.Max(1,(int)((bottom-245-shift)/66));
         int pages=Math.Max(1,(ids.Length+rows-1)/rows);
         shelf=Math.Clamp(shelf,0,pages-1);
         string caption=jumpers?"ON THE BOARD":power?"STEP SOURCES":"CAPACITORS  /  RESISTORS";
-        Text(0,222,caption+"    "+ids.Length,13,Muted,true);
+        Text(0,222+shift,caption+"    "+ids.Length,13,Muted,true);
         if(pages>1)
         {
-            Button(w-152,200,46,"‹","prevParts",false,shelf>0,30);
-            Center(w-106,220,60,$"{shelf+1}/{pages}",13,Muted);
-            Button(w-46,200,46,"›","moreParts",false,shelf+1<pages,30);
+            Button(w-152,200+shift,46,"‹","prevParts",false,shelf>0,30);
+            Center(w-106,220+shift,60,$"{shelf+1}/{pages}",13,Muted);
+            Button(w-46,200+shift,46,"›","moreParts",false,shelf+1<pages,30);
         }
-        float y=242;
+        float y=242+shift;
         foreach(var id in ids.Skip(shelf*rows).Take(rows))
         {
             var seat=Built.Seats.GetValueOrDefault(id);
             bool active=Drawing?selected.Contains(id):benchId==id;
-            var zone=new Rect2(groupOffset+new Vector2(0,y),new Vector2(w,59));
+            if(jumpers)
+            {
+                bool marked=paintSelection.Contains(id);
+                Button(w-44,y+12,36,marked?"✓":"+", "check/"+id,marked,!Built.Locked.Contains(id));
+            }
+            float rowWidth=w-(jumpers?52:0);
+            var zone=new Rect2(groupOffset+new Vector2(0,y),new Vector2(rowWidth,59));
             if(!Drawing || Page.Symbols.ContainsKey(id))Buttons.Add((zone,(Drawing?"inspect/":"part:")+id));
-            Box(0,y,w,59,active?"18463f":zone.HasPoint(OwnerLab.Mouse)?"243f4b":Face,7,active?"469f91":Rule);
+            Box(0,y,rowWidth,59,active?"18463f":zone.HasPoint(OwnerLab.Mouse)?"243f4b":Face,7,active?"469f91":Rule);
             var model=Model(id);
-            PartIcon(y+29,model);
+            PartIcon(y+29,model,seat?.Color??Seat.Orange);
             string type=model switch{"jumper"=>"Jumper","step"=>"Step source","capacitor"=>"Capacitor",_=>"Resistor"};
-            string rating=!jumpers && Page.Symbols.TryGetValue(id,out var symbol)?Rating(symbol):"";
-            LabelText(66,y+24,w-202,id+"   ·   "+type,16,active?Teal:Ink);
-            DrawString(font,new(w-138,y+24),rating,HorizontalAlignment.Right,122,16,new Color(Ink));
-            string pair=seat==null?"Unplaced":seat.First+"   →   "+seat.Second;
+            string rating=jumpers?ColorName(seat?.Color??Seat.Orange):seat?.Part() is { } part?Rating(part):
+                Page.Symbols.TryGetValue(id,out var symbol)?Rating(symbol):"";
+            LabelText(66,y+24,rowWidth-196,id+"   ·   "+type,16,active?Teal:Ink);
+            DrawString(font,new(rowWidth-138,y+24),rating,HorizontalAlignment.Right,122,16,new Color(Ink));
+            string pair=seat==null?"Unplaced":seat.First+"   →   "+seat.Second+
+                (seat.Value!=null?"    ·    Board only":"");
             Text(66,y+45,pair+(Built.Locked.Contains(id)?"    ·    Locked":""),14,seat==null?Muted:Teal);
             y+=66;
         }
         if(ids.Length==0)
         {
-            Line(0,240,w,240);
-            Text(0,276,jumpers?"No jumpers yet.":power?"No sources in this project.":"No components yet.",17);
+            Line(0,240+shift,w,240+shift);
+            Text(0,276+shift,jumpers?"No jumpers yet.":power?"No sources in this project.":"No components yet.",17);
             if(!Drawing && !jumpers)
-                Text(0,304,power?"Add a step source in Schematic.":"Add parts in Schematic or start a guided build.",15,Muted);
-
+                Text(0,304,power?"Add a step source above. F5 uses one supply.":"Add parts here or switch to Schematic.",15,Muted);
         }
 
         if(Physical)
@@ -137,12 +145,12 @@ public partial class PanelView
         }
     }
 
-    private void PartIcon(float y,string model)
+    private void PartIcon(float y,string model,string insulation)
     {
         if(model=="jumper")
         {
             Line(15,y+12,15,y-3,Muted,3);Line(49,y+12,49,y-3,Muted,3);
-            DrawArc(new(32,y+2),17,Mathf.Pi,Mathf.Tau,24,new Color("ed9437"),4,true);
+            DrawArc(new(32,y+2),17,Mathf.Pi,Mathf.Tau,24,new Color(insulation),4,true);
         }
         else if(model=="step")
         {
