@@ -208,7 +208,7 @@ public partial class PanelView
             case "modFolder":
                 var dialog=new FileDialog {FileMode=FileDialog.FileModeEnum.OpenDir,Access=FileDialog.AccessEnum.Filesystem,
                     Title="Search module folder",CurrentDir=moduleFolder??Desk.ModuleDirectory,Exclusive=true};
-                AddChild(dialog);
+                Lab.AttachDialog(this,dialog);
                 dialog.DirSelected+=folder=>{
                     dialog.QueueFree();moduleFolder=folder;Desk.BrowseModules(folder);
                     moduleScope="all";SearchFromField();

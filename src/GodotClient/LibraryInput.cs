@@ -160,7 +160,7 @@ public partial class PanelView
     private void EditCredit()
     {
         var dialog=new Godot.AcceptDialog {Title="Local attribution · keep original permissions",Exclusive=true};
-        AddChild(dialog);
+        Lab.AttachDialog(this,dialog);
         var box=new Godot.VBoxContainer();dialog.AddChild(box);
         Godot.LineEdit Add(string title,string value)
         {

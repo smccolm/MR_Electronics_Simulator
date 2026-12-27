@@ -31,13 +31,14 @@ public partial class PanelView
         if(decision!=null)return;
         var dialog=new ConfirmationDialog {Title=title,DialogText=comparison==null?body:"",Exclusive=true,OkButtonText=primary};
         decision=dialog;decide=action;
-        AddChild(dialog);
+        Lab.AttachDialog(this,dialog);
         if(comparison!=null)
         {
             var box=new VBoxContainer();
             box.AddChild(new Label {Text=body});
             var compare=new TextEdit {Text=comparison,Editable=false,AccessibilityName="Draft and saved source",
                 CustomMinimumSize=new(820,410),WrapMode=TextEdit.LineWrappingMode.Boundary};
+            StyleReadout(compare);
             box.AddChild(compare);dialog.AddChild(box);
         }
         dialog.Confirmed+=()=>ResolveChoice(1);

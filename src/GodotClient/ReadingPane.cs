@@ -31,10 +31,19 @@ public partial class PanelView
         if(!active)readingDrag=false;
     }
 
+    private static void StyleReadout(TextEdit field)
+    {
+        field.AddThemeColorOverride("font_readonly_color",new Color(Ink));
+        var background=new StyleBoxFlat { BgColor=new Color(Face) };
+        background.SetContentMarginAll(8);
+        field.AddThemeStyleboxOverride("read_only",background);
+    }
+
     private void PrepareReader()
     {
         if(reader!=null)return;
         reader=new PanelContainer();
+        reader.AddThemeStyleboxOverride("panel",new StyleBoxFlat { BgColor=new Color(Dark) });
         AddChild(reader);
         var column=new VBoxContainer();
         reader.AddChild(column);
@@ -53,10 +62,13 @@ public partial class PanelView
         Add("×","Hide reading pane · Ctrl+R",()=>readingWidth=-1);
         readout=new TextEdit {Editable=false,WrapMode=TextEdit.LineWrappingMode.Boundary,
             SizeFlagsVertical=SizeFlags.ExpandFill,AccessibilityName="Workspace details"};
+        StyleReadout(readout);
         column.AddChild(readout);
         rows=new ItemList {SizeFlagsVertical=SizeFlags.ExpandFill,AccessibilityName="Rows · Enter to activate",
             MaxColumns=1,TextOverrunBehavior=TextServer.OverrunBehavior.TrimEllipsis};
         rows.AddThemeConstantOverride("v_separation",14);
+        rows.AddThemeColorOverride("font_color",new Color(Ink));
+        rows.AddThemeStyleboxOverride("panel",new StyleBoxFlat { BgColor=new Color(Face) });
         column.AddChild(rows);
         rows.ItemActivated+=i=>{
             var cmd=rowActions.ElementAtOrDefault((int)i);
@@ -136,7 +148,7 @@ public partial class PanelView
         else info=RackSignal(Shot?.Setup??config)+"\n"+stationNote+
             (Shot==null?"":$"\nRevision {Shot.Revision}\n{Shot.Setup.Rate} Hz · {Shot.Setup.Count} samples\n"+
                 string.Join("\n",Shot.Raw.A.Take(48).Select((v,i)=>$"{i}   {v:0.000} / {Shot.Raw.B[i]:0.000} V")));
-        string full=Desk.Title+" · r"+State.Revision+"\nCtrl+R · drag left edge\n\n"+info;
+        string full=Desk.Title+" · r"+State.Revision+"\nCtrl+R · hide pane\n\n"+info;
         if(readout!.Text!=full)
         {
             var scroll=readout.ScrollVertical;

@@ -10,12 +10,21 @@ public partial class Lab
 {
     private string? startupFile;
 
+    internal static void AttachDialog(Node owner,Window dialog)
+    {
+        // One-shot embedded dialogs. Godot 4.8 restores parent focus before it
+        // clears the exclusive child. Windows accessibility would otherwise
+        // send focus back to a window the viewport has already removed.
+        dialog.FocusExited+=()=>{if(!dialog.Visible)dialog.Exclusive=false;};
+        owner.AddChild(dialog);
+    }
+
     internal void BrowseProject(Action<string> open)
     {
         var picker=new FileDialog {FileMode=FileDialog.FileModeEnum.OpenFile,
             Access=FileDialog.AccessEnum.Filesystem,Title="Open project",Exclusive=true,
             Filters=["*.mrlab ; Workshop projects"],CurrentDir=Path.GetDirectoryName(Session?.File??startupFile)??ProjectSettings.GlobalizePath("user://")};
-        AddChild(picker);
+        AttachDialog(this,picker);
         picker.FileSelected+=file=>{picker.QueueFree();open(Path.GetFullPath(file));};
         picker.Canceled+=picker.QueueFree;
         picker.PopupCenteredRatio(.78f);

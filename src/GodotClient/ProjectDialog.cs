@@ -57,9 +57,10 @@ public partial class PanelView
     private void ReadDetails(string title,string details)
     {
         var dialog=new AcceptDialog {Title=title,Exclusive=true};
-        AddChild(dialog);
+        Lab.AttachDialog(this,dialog);
         var body=new TextEdit {Text=details,Editable=false,WrapMode=TextEdit.LineWrappingMode.Boundary,
             AccessibilityName=title,CustomMinimumSize=new(810,510)};
+        StyleReadout(body);
         body.AddThemeFontSizeOverride("font_size",18);
         dialog.AddChild(body);
         dialog.Confirmed+=dialog.QueueFree;

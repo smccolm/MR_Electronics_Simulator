@@ -52,17 +52,17 @@ public partial class PanelView
         if(analogMode)DrawAnalogLogic();
         else
         {
-            LabelText(47,185,233,program.Module=="Xor"?"Four NAND gates   /   XOR":KitName(program.Module),21,Ink);
+            LabelText(47,185,233,FitTip(program.Module=="Xor"?"XOR · 4 NAND gates":KitName(program.Module),230,21),21,Ink);
             if(schema.Root.Inputs.Length>0)
-        {
-            Button(288,163,98,FitTip(schema.Root.Inputs[logicInputPin]+"  I",89,14),"pinSelect");
-            for(int i=0;i<4;i++)
             {
-                char value="01XZ"[i];
-                Button(390+35*i,163,32,value.ToString(),"level:"+value);
+                Button(288,163,98,FitTip(schema.Root.Inputs[logicInputPin]+"  I",89,14),"pinSelect");
+                for(int i=0;i<4;i++)
+                {
+                    char value="01XZ"[i];
+                    Button(390+35*i,163,32,value.ToString(),"level:"+value);
+                }
             }
-        }
-        int tx=535;
+            int tx=535;
             foreach(string name in new[]{"Circuit","Gates","Vectors"})
             {Button(tx,163,111,name,"view:"+name,logicView==name);tx+=119;}
             Box(42,211,848,322,RackInk,8,Rule);

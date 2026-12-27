@@ -93,6 +93,12 @@ Use the packaged project, firmware, compiler, computer, logic and PCB trials alo
 | P1 · Execute and navigate | C01–C04, A02, A03, A05 | Protect drafts, name the active binary and execution time, avoid accidental history edits, use a touchpad, keyboard and larger text in wide and compact windows. |
 | P2 · Learn and refine | P04–P05, B02–B03, B06, M04–M05, D01, D04, C05, A04 | Place and identify parts and nets, distinguish power from stimulus, understand pinning and scope time, read non-color cues and recover the intended machine state. |
 
+### Windows regression check for dialogs
+
+In the 27 December 2026 Windows trial, canceling a draft prompt and choosing Discard both completed but logged a focus error on build `3f930a9`. With accessibility enabled, [Godot 4.8 removes the embedded window](https://github.com/godotengine/godot/blob/6b1d9928d/scene/main/viewport.cpp#L500-L547) before [parent focus can redirect to an exclusive child](https://github.com/godotengine/godot/blob/6b1d9928d/scene/main/window.cpp#L936-L955). The shared dialog setup releases exclusivity when the hidden dialog loses focus. A visible dialog keeps its modal behavior.
+
+Test with accessibility on in the packaged app. Type an unsaved change in F11 and request window close. Choose Cancel and check the editor retains the draft. Request close again and discard the test change. Repeat in F12. Check both logs for focus errors even if the button actions succeeded. Also exercise the compiler conflict dialog, the slot confirmation, project records and folder pickers.
+
 ## Moderated validation plan
 
 Recruit six learners and three experienced builders or programmers for an initial qualitative study. Include people who use a keyboard, touchpad or screen reader regularly, adding participants when needed. Use fresh files, three or four relevant tasks per session, breaks and counterbalanced alternate projects. Give the goal alone on the first attempt. Before consequential actions ask what the user expects. Record assistance and stop on a hard barrier.
