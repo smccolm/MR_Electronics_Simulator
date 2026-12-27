@@ -48,7 +48,9 @@ public partial class PanelView
         }
         Text(83,46,"Blueprint library",24);
         Line(319,22,319,54,"37515c");
-        LabelText(342,45,420,Desk.Title,17,Muted);
+        LabelText(342,45,253,Desk.Title,17,Muted);
+        if(draftMode=="" && Desk.Persistent && Board.IsWorkbench)
+            Button(601,21,168,"Module library","modules");
         Text(790,44,"REV  "+State.Revision.ToString("D3"),14,Teal,true);
         if(draftMode!="")
         {

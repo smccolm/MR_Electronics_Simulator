@@ -46,6 +46,16 @@ public sealed record Circuit(
     // fixed bench is retained for older journals and regression tests.
     public Sheet Drawing { get; init; } = Sheet.Empty;
     public Placement Board { get; init; } = Placement.Empty;
+    // Persistent per-board edit streams let the module library rebuild just
+    // the selected boards without trusting serialized runtime state or CPUs.
+    [System.Text.Json.Serialization.JsonIgnore]
+    public ImmutableList<Edit> LocalEdits {get;init;}=ImmutableList<Edit>.Empty;
+    public Circuit Record(Edit edit)
+    {
+        var updated=this.Apply(edit);
+        return edit.Kind==Change.Assembly?updated:updated with {LocalEdits=LocalEdits.Add(edit)};
+    }
+
     public BoardSet? Boards {get;init;}
     public SavedBuild? ExerciseCopy { get; init; }
     public PcbLayout Layout {get; init;}=new();

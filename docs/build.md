@@ -1,6 +1,26 @@
 # Build workspace
 
-[Start the simulator](getting-started.md) · [B1–B8 development plan](../ROADMAP.md#build) · [3D bench](assembly.md) · [Drawing](drawing.md)
+[Start the simulator](getting-started.md) · [B1–B9 development plan](../ROADMAP.md#build) · [3D bench](assembly.md) · [Drawing](drawing.md)
+
+## Module library
+
+**Ctrl+M** or **Build → Module library** opens an offline browser. You can also choose **Module library** on the board map or in the F10 blueprint library. Every step works with the app alone. The [API and MCP](projects.md#module-library) are optional.
+
+### Bring a circuit into another project
+
+1. In a new project named **Linked stages**, open **Boards → Two-stage demo**. It includes Stage@1 and two independent copies. Changes save automatically.
+2. Create another project with **Ctrl+N**. Open **Ctrl+M**, type **Linked stages** into the search box and press Enter. **AllBoards** is the complete assembly. **Stage@1** is the named module. The individual boards are available separately.
+3. Select **AllBoards**. Use the arrows in **Preview** to see each board. The colored rings correspond to named sockets. **Parts** shows values, packages and lead locations. **Connections** shows the cables, any open connections and the groups of pins that share a net. The miniature is a placement guide. Read ratings in Parts.
+4. Click **Project version**, enter **Pair** and press Enter. The source version number stays pinned. Set **Board name** to **Lab** and press Enter. Check the proposed names at the bottom. Choose **Import & place** to add the definition and the three boards in one undo step. **Import only** saves a definition without creating boards. **Place copy** reuses an available definition.
+5. Choose **Probes** on the board map. Connect A to Lab.A/OUT, B to Lab.B/OUT and Ref to Lab.Main/GND. **F5** gives 2 V and 1 V. Open Lab.K3 and repeat to see 2.5 V and 0 V. Select any board header and **Edit this board** to make changes. Other copies and source files remain independent.
+
+### Search, versions and limits
+
+The library looks in the folder containing the open project. Projects made through **Ctrl+N** share this folder. To browse a project from elsewhere, put a copy of its trusted `.mrlab` file beside your project and choose **Refresh**. Search terms are combined. Try `resistor 1k GND`, a part number, or a project title. **Saved** shows named module and group versions. **Boards** shows individual boards and unplaced schematics. **Groups** includes complete assemblies. **Kits** lists built-in examples. **Here** restricts the results to this project.
+
+**Boards → Save module** or **Save group** pins a version. Saving under the same name adds a new one. Ordinary boards and AllBoards are snapshots of a project's current revision. If you change the source, refresh the library and review the new snapshot. Earlier imports stay pinned. A project can hold 16 module versions and eight boards. To add a copy later, select its **Place** button in Boards or find the version again with **Ctrl+M**.
+
+Import copies the selected boards' local edit sequences, including any saved program edits and local clips. Internal cables travel with a group. Global scope probes belong to the destination. An imported module does not depend on the original file. Check the edit history for private material before sharing a project. If replay cannot reproduce the selected state, the library blocks import. A complete assembly may be a better choice when a board depends on another supply or load.
 
 ## Linked boards
 

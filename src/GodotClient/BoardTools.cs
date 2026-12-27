@@ -25,7 +25,8 @@ public partial class PanelView
             Button(316,194,140,"Save group…","linkEdit/saveGroup");
             var keys=ModuleKeys();
             kitPage=Math.Min(kitPage,(keys.Length-1)/5);
-            Text(18,269,"Module library",19);
+            Text(18,269,"Quick place",18);
+            Button(166,242,148,"Browse all…","modules",false,Desk.Persistent);
             Pager(327,246,"kitPage",kitPage,(keys.Length+4)/5);
             i=0;
             foreach(var key in keys.Skip(kitPage*5).Take(5))

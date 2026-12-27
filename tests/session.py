@@ -253,6 +253,19 @@ with tempfile.TemporaryDirectory() as tmp:
         result = json.loads(subprocess.check_output([*cli, "measure", saved_link, "--assembly"], timeout=20))["result"]
         assert abs(result["dcB"] - 1) < .00001 and result["channelB"] == "B/OUT"
         print("LINKED_BOARDS_OK", flush=True)
+        assert "MODULE_LIBRARY_OK" in evidence, evidence
+        copies = projects/"Module copies.mrlab"
+        imported = command("inspect", file=copies)["circuit"]["boards"]
+        assert imported["modules"]["Pair@5"]["pin"]["projectId"] == links["projectId"]
+        assert imported["modules"]["Stage@1"]["pin"]["key"] == "Stage@1"
+        assert len(imported["others"]) == 3
+        detached = folder/"detached"
+        detached.mkdir()
+        portable = detached/"Copy.mrlab"
+        portable.write_bytes(copies.read_bytes())
+        reading = json.loads(subprocess.check_output([*cli, "measure", portable, "--assembly"], timeout=20))["result"]
+        assert abs(reading["dcA"]-2)<1e-6 and abs(reading["dcB"]-1)<1e-6
+        print("MODULE_LIBRARY_OK", flush=True)
         power = command("inspect", file=projects/"Power test.mrlab")
         saved_power = command("inspect", file=projects/"Power copy.mrlab")
         assert power["projectId"] != saved_power["projectId"] and power["circuit"] == saved_power["circuit"]
@@ -340,6 +353,14 @@ with tempfile.TemporaryDirectory() as tmp:
         assert command("inspect")["revision"] == healthy["revision"]
         print("DRAWING_CLI_MCP_OK", flush=True)
         assert physical("boards") == command("boards")
+        def modules(**args):
+            response = rpc("tools/call", dict(name="module_library", arguments=args))
+            assert not response.get("isError"), response
+            assert json.loads(response["content"][0]["text"]) == command("modules", modules=args)
+            return json.loads(response["content"][0]["text"])["modules"]
+        kit = modules(action="search", scope="kits", query="lowpass capacitor")["items"][0]
+        plan = modules(action="preview", token=kit["token"], instance="Example")["preview"]
+        assert plan["destinations"] == ["Example"] and len(plan["ports"]) == 3
         review = physical("synchronize",**base)
         assert review == command("synchronize",**base)
         assert not review["sync"]["toBoard"]["steps"] and not review["sync"]["toDrawing"]["steps"]

@@ -316,7 +316,8 @@ public partial class Lab : Node3D
 
     public override void _Process(double delta)
     {
-        if (Session.Refresh()) Changed();
+        panel.PollModules();
+        if (!panel.ModuleBusy && Session.Refresh()) Changed();
         PollSolver();
         panel.PollMeasurement();
         panel.TickScope(delta);

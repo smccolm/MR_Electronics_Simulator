@@ -75,6 +75,17 @@ internal sealed class Inspector : IDisposable
         return true;
     }
 
+    public Reply QueryModules(ModuleQuery query,Guid projectId,long revision)=>
+        owner?.Dispatch(new(Operation.Modules,revision,ProjectId:projectId,Modules:query))??new(false,"NO_FILE");
+
+    public Reply ImportModule(ModuleQuery query,long revision)
+    {
+        var result=owner?.Dispatch(new(Operation.Modules,revision,Guid.NewGuid().ToString("N"),
+            ProjectId:visible.ProjectId,Modules:query))??new Reply(false,"NO_FILE");
+        if(result.Ok){visible=result;Status=null;}
+        return result;
+    }
+
     public void Send(Operation operation,params Edit[] edits)
     {
         var request=new Request(operation,Current.Revision,Guid.NewGuid().ToString("N"),

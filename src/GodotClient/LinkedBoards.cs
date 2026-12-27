@@ -95,6 +95,7 @@ public partial class PanelView
             }
             else if(!key.Echo)
             {
+                if(key.CtrlPressed && key.Keycode==Key.M && Desk.Persistent)OpenModules();
                 if(key.Keycode==Key.F5)LinkedRun();
                 if(key.CtrlPressed && key.Keycode is Key.Z or Key.Y or Key.S)
                     Act(key.Keycode==Key.S?"save":key.Keycode==Key.Y?"redo":"undo");
@@ -112,6 +113,7 @@ public partial class PanelView
         var arg=cmd[(cmd.IndexOf('/')+1)..];
         switch(cmd.Split('/')[0])
         {
+            case "modules":OpenModules();break;
             case "mapExit":ExitBoards();break;
             case "mapScope":ExitBoards(true);break;
             case "mapMeasure":LinkedRun();break;

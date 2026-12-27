@@ -181,6 +181,7 @@ public partial class PanelView
         if(command.StartsWith("draft/")){DraftCard(command[6..]);return;}
         switch(command)
         {
+            case "modules":ToggleLibrary();OpenBoards();OpenModules();break;
             case "exit":ToggleLibrary();break;
             case "sheet":ToggleLibrary();if(!Drawing)ToggleSheet();break;
             case "clear":category="";searchText="";libraryOffset=0;ListCards();break;

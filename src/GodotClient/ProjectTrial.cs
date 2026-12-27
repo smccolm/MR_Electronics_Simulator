@@ -13,7 +13,7 @@ public partial class Lab
     private string originalCircuit="";
     private void TestProjects()
     {
-        if(frames<6 || panel.Measuring || panel.StationBusy)return;
+        if(frames<6 || panel.ModuleBusy || panel.Measuring || panel.StationBusy)return;
         if(readyFrame==0){readyFrame=frames+3;return;}
         if(frames<readyFrame)return;
         readyFrame=0;

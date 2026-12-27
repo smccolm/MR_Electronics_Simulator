@@ -26,7 +26,8 @@ public partial class PanelView
         Box(0,0,size.X,58,"10212a");
         Button(16,12,142,"‹   Breadboard","mapExit");
         Text(179,36,"Linked boards",20);
-        LabelText(352,35,width-620,Desk.Title,16,Muted);
+        Button(353,12,155,"Module library","modules",false,Desk.Persistent);
+        LabelText(527,35,width-790,Desk.Title,16,Muted);
         Button(width-249,12,75,"Undo","undo",false,Desk.CanUndo);
         Button(width-167,12,75,"Redo","redo",false,Desk.CanRedo);
         Button(width-85,12,73,"Save","save",false,Desk.Persistent);
@@ -66,7 +67,8 @@ public partial class PanelView
             Text(x+19,y+34,FitTip(id,(int)cw-132,21),21,active?Teal:Ink);
             if(active)Text(x+cw-85,y+32,"ACTIVE",14,Teal,true);
             Text(x+19,y+59,FitTip(u.BoardInfo.Origin??"Project board",(int)cw-40,15),15,Muted);
-            Text(x+19,y+81,$"{u.Content.Board.Seats.Count} parts    ·    {u.BoardInfo.Ports.Count} ports",14,Muted);
+            int parts=u.Content.Board.Seats.Count,pins=u.BoardInfo.Ports.Count;
+            Text(x+19,y+81,$"{parts} {(parts==1?"part":"parts")}    ·    {pins} {(pins==1?"port":"ports")}",14,Muted);
             Line(x+16,y+94,x+cw-16,y+94);
             if(ports.Length==0)LabelText(x+19,y+135,cw-35,portPage>0?"No more ports":"Use Ports to name a socket.",15,Muted);
             int row=0;
@@ -92,6 +94,7 @@ public partial class PanelView
             }
         }
         int lane=0;
+        Vector2? badge=null;string badgeTitle="",badgeColor=Teal;
         foreach(var (id,k) in w.Cables)
         {
             if(!points.TryGetValue(k.First,out var a) || !points.TryGetValue(k.Second,out var b))continue;
@@ -111,9 +114,13 @@ public partial class PanelView
             if(selected)
             {
                 float ly=(a.Y+b.Y)/2;
-                Box(xx-35,ly-15,70,30,Dark,6,color);
-                Center(xx-34,ly+5,68,k.Open?"OPEN":id,14,color);
+                badge=new Vector2(xx,ly);badgeTitle=k.Open?"OPEN":id;badgeColor=color;
             }
+        }
+        if(badge is { } tagAt)
+        {
+            Box(tagAt.X-28,tagAt.Y-15,56,30,Dark,6,badgeColor);
+            Center(tagAt.X-27,tagAt.Y+5,54,FitTip(badgeTitle,50,14),14,badgeColor);
         }
         foreach(var (key,point) in points)
         {

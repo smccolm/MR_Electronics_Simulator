@@ -73,8 +73,13 @@ public sealed class Owner : IDisposable
 
     // A file-bound save-as keeps the source lease and revision stable. The
     // bridge stays bound to its original project, even after making a copy.
+    private ModuleLibrary? modules;
     private Reply Handle(Request q)
     {
+        if(q.Transfer!=null)throw new DomainError("INTERNAL_TRANSFER");
+        if(q.Operation==Operation.Modules)
+            return (modules??=new ModuleLibrary(path)).Run(session!,q);
+        if(q.Modules!=null)throw new DomainError("INVALID_MODULE_REQUEST");
         if(q.Operation!=Operation.SaveAs)return session!.Dispatch(q);
         var copy=session!.Copy(q);
         string target=Path.Combine(Path.GetDirectoryName(path)!,copy.Title+".mrlab");

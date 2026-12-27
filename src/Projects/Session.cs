@@ -6,11 +6,12 @@ using Bench8=Workshop.Core.Bench8;
 
 namespace Workshop.Projects;
 
-public enum Operation { Create, Inspect, Compare, Preview, Apply, Save, Undo, Redo, Replay, Recover, Plan, Orient, BoardView, Blueprint, SaveAs, Generate, Synchronize, Boards }
+public enum Operation { Create, Inspect, Compare, Preview, Apply, Save, Undo, Redo, Replay, Recover, Plan, Orient, BoardView, Blueprint, SaveAs, Generate, Synchronize, Boards, Modules }
 
 public sealed record Request([property:JsonRequired] Operation Operation, long? BaseRevision = null,
     string? RequestId = null, Edit[]? Edits = null, Guid? ProjectId = null, string? Title = null,
-    string[]? Tags = null, string? Source = null, long? AtRevision = null, BenchView? Camera = null, PcbView? View = null, string? Bookmark = null);
+    string[]? Tags = null, string? Source = null, long? AtRevision = null, BenchView? Camera = null, PcbView? View = null, string? Bookmark = null,
+    ModuleQuery? Modules=null,ModuleTransfer? Transfer=null);
 
 public sealed record BenchView(float Yaw,float Tilt,float Separation,float Zoom=1,float PanX=0,float PanY=0)
 {
@@ -52,7 +53,7 @@ public sealed record Reply(bool Ok, string Code, long Revision = -1, Guid? Proje
     string? Title = null, string[]? Tags = null, string? Source = null,
     ImmutableArray<Instrument>? Instruments = null, string[]? Operations = null, Network? Schematic = null,
     Inspection? Assembly=null, Proposal? Proposal=null, BenchView? Camera=null,BoardViews? Views=null,long ElectricalRevision=0,
-    DrawingDraft? Draft=null,SyncReview? Sync=null,LinkedReport? Linked=null,IReadOnlyDictionary<string,Module>? Kits=null);
+    DrawingDraft? Draft=null,SyncReview? Sync=null,LinkedReport? Linked=null,IReadOnlyDictionary<string,Module>? Kits=null,ModuleResult? Modules=null);
 
 public static class Wire
 {
@@ -73,7 +74,10 @@ public static class Wire
 // Replaying the journal reconstructs undo boundaries and idempotency after restart.
 public sealed class Session
 {
-    public const int CurrentSchema=17;
+    public const int CurrentSchema=18;
+    internal Circuit Current=>Head.State;
+    internal string Title=>project.Title;
+    internal Request? Accepted(string? id)=>id!=null && accepted.TryGetValue(id,out var index)?project.Events[index-1]:null;
     private sealed record Frame(Circuit State, ImmutableStack<Circuit> Undo, ImmutableStack<Circuit> Redo,
         long ElectricalRevision=0);
     private readonly List<Frame> frames = [new(Circuit.LabA(),ImmutableStack<Circuit>.Empty,ImmutableStack<Circuit>.Empty)];
@@ -136,6 +140,8 @@ public sealed class Session
         if (q.ProjectId!=Id) throw new DomainError("PROJECT_CONFLICT");
         if (q.BaseRevision!=Revision) throw new DomainError("REVISION_CONFLICT");
         if (q.Operation!=Operation.Preview) Editing.Label(q.RequestId);
+        if(q.Transfer!=null && (q.Operation is not (Operation.Apply or Operation.Preview) || q.Edits!=null))
+            throw new DomainError("INVALID_TRANSFER");
         // Keep the capture's original revision as provenance. Only a change
         // confined to insulation can reuse a running or displayed measurement.
         Frame Next(Circuit state,ImmutableStack<Circuit> undo,ImmutableStack<Circuit> redo)
@@ -143,7 +149,7 @@ public sealed class Session
             var prior=Head.State;
             var a=prior.Board;
             var b=state.Board;
-            bool paintOnly=prior==(state with {Board=a}) && a.Clips==b.Clips && a.Locked==b.Locked &&
+            bool paintOnly=prior==(state with {Board=a,LocalEdits=prior.LocalEdits}) && a.Clips==b.Clips && a.Locked==b.Locked &&
                 a.Seats.Count==b.Seats.Count && a.Seats.All(pair=>
                     b.Seats.TryGetValue(pair.Key,out var seat) && seat==(pair.Value with {Color=seat.Color}));
             return new(state,undo,redo,paintOnly?Head.ElectricalRevision:Revision+1);
@@ -152,11 +158,13 @@ public sealed class Session
         {
             case Operation.Apply:
             case Operation.Preview:
+                if(q.Transfer!=null)
+                    return Next(q.Transfer.Install(Head.State),Head.Undo.Push(Head.State),ImmutableStack<Circuit>.Empty);
                 if (q.Edits is not { Length: >0 and <=128 }) throw new DomainError("INVALID_BATCH");
                 if(q.Edits.Count(e=>e?.Kind==Change.Computer)>16)throw new DomainError("COMPUTER_BATCH");
                 if(q.Edits.Count(e=>e?.Kind==Change.Firmware)>16)throw new DomainError("FIRMWARE_BATCH");
                 var state = Head.State;
-                foreach (var edit in q.Edits) state = state.Apply(edit ?? throw new DomainError("INVALID_EDIT"));
+                foreach (var edit in q.Edits) state = state.Record(edit ?? throw new DomainError("INVALID_EDIT"));
                 return Next(state,Head.Undo.Push(Head.State),ImmutableStack<Circuit>.Empty);
             case Operation.Undo when !Head.Undo.IsEmpty:
                 return Next(Head.Undo.Peek(),Head.Undo.Pop(),Head.Redo.Push(Head.State));

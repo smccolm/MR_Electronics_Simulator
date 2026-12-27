@@ -17,17 +17,17 @@ public static class BoardKits
         var ports=BoardSet.Map<string>();
         if(source)
         {
-            c=c.Apply(new(Change.AddPart,"V1",5,"V",Member:"step",First:"P1",Second:"N1"));
+            c=c.Record(new(Change.AddPart,"V1",5,"V",Member:"step",First:"P1",Second:"N1"));
             ports=ports.Add("VIN","P2").Add("GND","N2");
         }
         else
         {
-            c=c.Apply(new(Change.AddPart,"R1",1000,"ohm",Member:"resistor",First:"A3",Second:"A8"));
-            c=c.Apply(filter?new(Change.AddPart,"C1",10,"uF",Member:"capacitor",First:"C8",Second:"C13"):
+            c=c.Record(new(Change.AddPart,"R1",1000,"ohm",Member:"resistor",First:"A3",Second:"A8"));
+            c=c.Record(filter?new(Change.AddPart,"C1",10,"uF",Member:"capacitor",First:"C8",Second:"C13"):
                 new(Change.AddPart,"R2",1000,"ohm",Member:"resistor",First:"C8",Second:"C13"));
             ports=ports.Add("IN","B3").Add("OUT","B8").Add("GND","B13");
         }
-        c=c.Apply(BoardDrawing.Preview(c).Edit??throw new DomainError("KIT_DRAWING",id));
+        c=c.Record(BoardDrawing.Preview(c).Edit??throw new DomainError("KIT_DRAWING",id));
         return new("MR Lab / "+title,BoardSet.Map<BoardUnit>().Add(id,new(new(ports),c)),BoardSet.Map<Cable>(),false);
     }
 
@@ -44,8 +44,8 @@ public static class BoardKits
         Do(new("select","Seed"));
         Do(new("save","Stage",Source:"MR Lab / Divider@1"));
         Do(new("select","Main"));Do(new("remove","Seed"));
-        c=c.Apply(new(Change.AddPart,"V1",5,"V",Member:"step",First:"P1",Second:"N1"));
-        c=c.Apply(BoardDrawing.Preview(c).Edit!);
+        c=c.Record(new(Change.AddPart,"V1",5,"V",Member:"step",First:"P1",Second:"N1"));
+        c=c.Record(BoardDrawing.Preview(c).Edit!);
         Do(new("port","VIN","P2"));Do(new("port","GND","N2"));
         Do(new("place","A",Module:"Stage@1"));Do(new("place","B",Module:"Stage@1"));
         Do(new("connect","K1","Main/VIN","A/IN",Color:"ff796c"));

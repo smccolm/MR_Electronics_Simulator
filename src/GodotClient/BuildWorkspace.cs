@@ -73,6 +73,7 @@ public partial class PanelView
         {
             case "Build":
                 Add("New build…","newBuild","Ctrl+N",Desk.Persistent);
+                Add("Module library…","modules","Ctrl+M",Board.IsWorkbench && Desk.Persistent);
                 Add("Linked boards…","boards","",Board.IsWorkbench);
                 Add("Generate breadboard…","generateBoard","",Board.IsWorkbench && Page.Symbols.Count>0);
                 Add("Synchronize…","sync","",Board.IsWorkbench && !EmptyBench);
@@ -171,6 +172,7 @@ public partial class PanelView
             return;
         }
         menu="";
+        if(command=="modules"){OpenBoards();OpenModules();return;}
         if(command=="boards"){OpenBoards();return;}
         if(command is "sync" or "generateBoard"){StartSync();return;}
         if(command=="generate"){ReviewBoard();return;}
@@ -213,10 +215,13 @@ public partial class PanelView
 
     internal bool WorkspaceInput(InputEvent e)
     {
+        if(modulesOpen){ModulesInput(e);return true;}
         if(boardsOpen){BoardsInput(e);return true;}
         if(Review!=null)return SyncInput(e);
         if(Reviewing)return ReviewInput(e);
         if(EditingField)return false;
+        if(Board.IsWorkbench && Desk.Persistent && e is InputEventKey {Pressed:true,Echo:false,CtrlPressed:true,Keycode:Key.M})
+        {menu="";OpenBoards();OpenModules();return true;}
         if(menu=="" && !resizing && HandlePin(e))return true;
         if(resizing)
         {

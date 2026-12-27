@@ -375,6 +375,41 @@ public partial class Lab
                     throw new Exception("Reconnected scope failed / "+panel.Notice);
                 CaptureAssembly("linked-scope");
                 GD.Print("LINKED_BOARDS_OK   demo / open cable / reconnect / retap / active board / 1 V");
+                Hit(Key.N,true);break;
+            case 158:panel.ProjectField!.Text="Module copies";Hit(Key.Enter);break;
+            case 159:Hit(Key.M,true);break;
+            case 160:ClickControl("modEdit/search");TextEntry("Linked stages");break;
+            case 161:ClickControl("modResult/1");break;
+            case 162:CaptureAssembly("module-library");ClickControl("modTab/Parts");break;
+            case 163:CaptureAssembly("module-parts");ClickControl("modTab/Connections");break;
+            case 164:CaptureAssembly("module-nets");ClickControl("modEdit/alias");TextEntry("Pair");break;
+            case 165:ClickControl("modEdit/instance");TextEntry("Lab");break;
+            case 166:ClickControl("modPlace");break;
+            case 167:
+                if(circuit.Boards?.Modules["Pair@5"].Pin?.Title!="Linked stages" ||
+                   circuit.Boards.Cables.Count!=4 || circuit.Boards.Others["Lab.A"].Content.Board.Seats.Count!=2)
+                    throw new Exception("Missing pinned assembly");
+                ClickControl("undo");break;
+            case 168:
+                if(circuit.Boards!=null)throw new Exception("Undo must remove the entire import and placement");
+                ClickControl("redo");break;
+            case 169:ClickControl("linkTab/Probes");break;
+            case 170:ClickControl("linkProbe/A");ClickControl("mapPort/Lab.A/OUT");break;
+            case 171:ClickControl("linkProbe/B");ClickControl("mapPort/Lab.B/OUT");break;
+            case 172:ClickControl("linkProbe/Ref");ClickControl("mapPort/Lab.Main/GND");break;
+            case 173:Hit(Key.F5);break;
+            case 174:
+                if(!panel.CurrentReading || panel.Displayed is not { } copy ||
+                   Math.Abs(copy.Raw.DcA-2)>.00001 || Math.Abs(copy.Raw.DcB-1)>.00001)
+                    throw new Exception("Module voltage mismatch / "+panel.Notice);
+                CaptureAssembly("module-placed");
+                ClickControl("modules");break;
+            case 175:ClickControl("modEdit/search");TextEntry("Stage@1");break;
+            case 176:ClickControl("modImport");break;
+            case 177:
+                if(circuit.Boards?.Modules.Count!=2 || circuit.Boards.Others.Count!=3)
+                    throw new Exception("Import only changed the physical build");
+                GD.Print("MODULE_LIBRARY_OK   search / preview / alias / place / undo / redo / probes / import only");
                 GetTree().Quit();break;
         }
     }

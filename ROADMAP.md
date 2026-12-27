@@ -20,7 +20,7 @@
 | [M9](#m9) | Build a computer, run a program and explain its execution | M5, M7, M8 |
 | [C1–C3](docs/roadmap-compiler.md) | Compile Byte, trace source to the circuit and compare emission strategies | M9 |
 | [S1–S3](docs/roadmap-system.md) | Boot a single-task OS, launch linked applications and trace services | M9, C1–C3 |
-| [B1–B8](#build) | Build freely, compare physical and schematic designs, then reuse assemblies | M1–M4, M7 |
+| [B1–B9](#build) | Build freely, compare physical and schematic designs, then reuse assemblies across projects | M1–M4, M7 |
 
 The [Build series](#build) is the current development priority. The milestone numbers give the preferred order. The original Lab A preview remains available with `--legacy`. M1 introduced project history, subcircuits and assistant control. M2 added schematic editing and the first scope. M3 links the drawing to an editable assembly. Library scale, advanced instruments and processor support build on these foundations.
 
@@ -31,7 +31,7 @@ The [Build series](#build) is the current development priority. The milestone nu
 
 [Workspace design and decisions](docs/build.md) · [Editor and layer model](docs/workspaces.md) · [Testing](docs/verification.md)
 
-The earlier milestones remain available. These follow-ups prioritize the breadboard. All stages include offline manual controls, automation for project operations, undo and recovery, migration of older files, documentation and representative tests. B1–B8 are implemented.
+The earlier milestones remain available. These follow-ups prioritize the breadboard. All stages include offline manual controls, automation for project operations, undo and recovery, migration of older files, documentation and representative tests. B1–B9 are implemented.
 
 ### B1 · Make room for the build
 
@@ -88,6 +88,15 @@ The earlier milestones remain available. These follow-ups prioritize the breadbo
 - **Exit demo** Reuse a saved module twice across boards, probe across a connector, isolate a wiring fault and reopen the complete project offline. Verify independent instances, provenance, reproducibility and interaction performance.
 
 [Linked boards](docs/build.md#linked-boards) · [Automation](docs/projects.md#linked-boards). The offline library includes a divider, low-pass filter and step supply. The project trial places Stage@1 twice, opens and reconnects K3, changes the output probe and reads the far board. LinkedBoardTests also verifies qualified names, immutable module revisions, grouped cables, distinct PCB and program states, alternate paths and replay. Layout, logic and software remain board-specific editors. The cable solver joins physical ports.
+
+### B9 · Cross-project module library
+
+- **Standalone first.** Open **Build → Module library** or press **Ctrl+M**. Search neighboring saved projects by title, part number, value or port. Review the board, component list and connections. Import only or import and place in a single undoable step. Neither account access nor an AI service is required.
+- Preserve version, origin, per-board state and cables. Prevent silent changes when a source is edited or moved. Keep imported assemblies usable offline after the original disappears.
+- Expose the same search, preview, import and placement through the [project API and optional MCP tool](docs/projects.md#module-library). Manual and automated actions share validation and revision checks.
+- **Exit demo** Save two linked dividers in one project, find the assembly in a blank second project and name the copy. Undo, redo, attach probes and check 2 V and 1 V. Move the second file to an empty folder and repeat the measurement. Import a single stage without placing it.
+
+[Manual workflow](docs/build.md#module-library) · ModuleLibraryTests covers pinned replay, duplicate IDs, stale sources, unreadable neighbors, independent overrides and invalid transfers. The Godot project trial exercises the manual controls. The integration test compares CLI and MCP and reopens the detached copy.
 
 ## Rules for finishing work
 

@@ -7,8 +7,9 @@ public sealed record AssemblyStep(string Action,string? Id=null,string? First=nu
 public sealed record BoardInfo(ImmutableSortedDictionary<string,string> Ports,string? Origin=null);
 public sealed record BoardUnit(BoardInfo BoardInfo,Circuit Content);
 public sealed record Cable(string First,string Second,string Color,bool Open=false);
+public sealed record ModulePin(Guid ProjectId,string Title,long Revision,string Key,string Kind,string Digest);
 public sealed record Module(string Source,ImmutableSortedDictionary<string,BoardUnit> Units,
-    ImmutableSortedDictionary<string,Cable> Cables,bool Group);
+    ImmutableSortedDictionary<string,Cable> Cables,bool Group,ModulePin? Pin=null);
 
 // Each editor works on the active circuit. Stored boards and module snapshots
 // are detached, so no snapshot can contain the workspace or another library.

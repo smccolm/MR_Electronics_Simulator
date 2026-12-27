@@ -11,6 +11,10 @@ opens the same build. Shortcuts use the MR icon built into MRLab.exe.
 
 BUILD WORKSPACE
 
+Press Ctrl+M for the offline module library. Search saved projects in the
+same folder, review the parts and connections, then choose Import & place.
+The copy works independently of the original. AI is optional.
+
 Try Ctrl+N, name a project and choose Boards > Two-stage demo.
 Measure with F5. Open K3, measure again and reconnect the cable.
 
@@ -61,7 +65,7 @@ For three stored sessions, open PowerShell in this directory and run
 Press F12. Cycle Slot and click Recall. Slot 1 is at the prompt. Press A
 twice in slot 2 to dock. Inspect the full return stack in slot 3. Reboot
 starts a clean OS. See guides/system.md for controls and automation.
-Keep copies for older builds. This version writes schema 17.
+Keep copies for older builds. This version writes schema 18.
 
 BYTE COMPILER   /   F12
 

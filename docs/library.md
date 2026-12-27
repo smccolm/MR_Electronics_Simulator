@@ -2,6 +2,8 @@
 
 [Start here](getting-started.md) · [Project commands](projects.md) · [Results and limits](m7-results.md)
 
+For complete projects, boards and saved module versions, open the [module library](build.md#module-library) with **Ctrl+M**. You can also reach it from the **Module library** button in this view.
+
 Press **F10** from the 3D bench or the drawing. The library shares a collection between projects in the same folder. **Return** takes you back to the previous view. **Schematic** opens the drawing.
 
 ![The blueprint library in Godot](figures/library.jpg)

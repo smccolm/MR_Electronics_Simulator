@@ -82,6 +82,7 @@ public partial class PanelView : Control
         Buttons.Clear();
         UpdateMonitor();
         groupOffset=Vector2.Zero;
+        if(modulesOpen){DrawModules();return;}
         if(boardsOpen){DrawBoards();return;}
         if(Review!=null){DrawSync();return;}
         if(Reviewing){DrawBoardReview();return;}

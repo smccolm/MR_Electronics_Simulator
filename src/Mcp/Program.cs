@@ -42,6 +42,12 @@ public sealed class LabTools(ProjectLocation location)
     [McpServerTool(Name="project_compare"), Description("Compare intended nets and actual contact groups. Report opens, shorts and missing models.")]
     public string Compare() => Run(new(Operation.Compare));
 
+    [McpServerTool(Name="module_library"), Description("Offline module discovery and placement. search by project name, version, value, component, port or type. Scope all, here, saved, boards, groups or kits. preview the exact token for parts, connections, warnings, suggested local name and independent instance. import pins a copy. place imports if needed and places it in one undo step. Optional alias and instance are IDs. For writes pass projectId, baseRevision and a unique requestId.")]
+    public string Modules(string action="search",string? query=null,string scope="all",int offset=0,int limit=24,
+        string? token=null,string? alias=null,string? instance=null,Guid? projectId=null,long? baseRevision=null,string? requestId=null)=>
+        Run(new(Operation.Modules,baseRevision,requestId,ProjectId:projectId,
+            Modules:new(action,query,scope,offset,limit,token,alias,instance)));
+
     [McpServerTool(Name="assembly_boards"), Description("Inspect named boards, pinned module kits, qualified nets, cable continuity, warnings and probes. In project_edit use kind assembly, target boards, assembly object with action and id. Actions new, select, remove, port (first socket), removePort, save or saveGroup (id module name, optional source), place (module Name@1), connect (first and second Board/Port, optional hex color), open, close, removeCable, tap (id A/B/Ref, first Board/Port or Board/#socket, omit to detach), linked, local or demo (blank project).")]
     public string Boards()=>Run(new(Operation.Boards));
 
