@@ -198,7 +198,7 @@ public partial class PanelView
             }
             string info=bad?"Short to "+f.Plane:contact==null?f.Layer==4 && Layout.Fault=="Open"?"Open track":"Y   /   Pad":"0.30 mm gap";
             Text(812,y-5,info,14,bad?Unknown:Ink);
-            if(hidden)Button(811,y+2,163,$"Layer hidden · Show L{f.Layer}","reveal:"+f.Layer,false,true,29);
+            if(hidden)Button(811,y+2,163,$"L{f.Layer} hidden · Show","reveal:"+f.Layer,false,true,29);
             else Text(812,y+17,"Layer visible",14,Muted);
             Zone(58,y-15,127,31,"solo:"+f.Layer);
         }

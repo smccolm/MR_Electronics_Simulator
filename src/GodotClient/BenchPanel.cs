@@ -126,10 +126,16 @@ public partial class PanelView
 
     private void DrawBoardHints(string? socket)
     {
+        float tools=Page.Symbols.Count==0?0:PreviewVisible?470:225;
+        int available=(int)(Canvas.Size.X-tools-215);
+        const string full="420 sockets    ·    2.54 mm pitch    ·    Rails split at 15 / 16";
+        const string compact="420 sockets  ·  Rail split at 15 / 16";
+        string BoardInfo()=>font.GetStringSize(full,fontSize:14).X<=available?full:
+            font.GetStringSize(compact,fontSize:14).X<=available?compact:"Rail split at 15 / 16";
         var what=Board.Tilt==0?"EDGE ON   /   Drag down to tilt away from 0°":
             Board.Tilt<0?"UNDERSIDE   /   inspection only":
             !Board.CanPick?"BELOW DECK   /   Drag down to reveal sockets":
-            socket==null?"420 sockets    ·    2.54 mm pitch    ·    Rails split at 15 / 16":
+            socket==null?BoardInfo():
             socket+"   /   "+BoardMap.Get(socket).Strip+"   /   "+(Built.Occupant(socket)??"empty");
         if(socket!=null && showingPlan && suggestion?.Preview is { } plan)
         {
@@ -143,8 +149,7 @@ public partial class PanelView
         else if(dragHole!=null)what="Move lead · "+benchId+" from "+dragHole;
         else if(dragClip!=null)what="Move probe "+dragClip;
         DrawAt(Canvas.Position);
-        float tools=Page.Symbols.Count==0?0:PreviewVisible?470:225;
-        LabelText(8,25,Canvas.Size.X-tools-215,what,14,Muted);
+        LabelText(8,25,available,FitTip(what,available,14),14,Muted);
         float y=Canvas.Size.Y-36;
         Button(0,y,88,"Top view","topView",Board.Tilt==90,height:31);
         Button(94,y,68,"Orbit","orbitView",Board.Tilt>0 && Board.Tilt<90,height:31);
