@@ -35,7 +35,7 @@ public sealed class PowerFlow
             if(a==b && d.A!=d.B)
             {
                 string ids=string.Join(" + ",sources.Where(s=>Root(s.A)==a).Select(s=>s.Id));
-                throw new DomainError("SOURCE_CONFLICT",ids+" form a source loop. Separate outputs or switch one off.");
+                throw new DomainError("SOURCE_CONFLICT",ids+" conflict. Turn one off or rewire.");
             }
             if(d.A==d.B && d.Model=="step")throw new DomainError("SOURCE_SHORT",d.Id+" is shorted.");
             parent[a]=b;
@@ -134,7 +134,7 @@ public sealed class PowerFlow
                 var s=sources[i];
                 if(s.Limit==null)continue;
                 if(rhs[Row(i)]< -1e-8 || Voltage(rhs,s)< -1e-8)
-                    throw new DomainError("SOURCE_BACKFEED",s.Id+" would absorb power. Check polarity and other sources.");
+                    throw new DomainError("SOURCE_BACKFEED",s.Id+" is backfed. Check other sources and polarity.");
             }
             return rhs;
         }
@@ -165,7 +165,7 @@ public sealed class PowerFlow
             for(int i=k+1;i<size;i++)
                 if(Math.Abs(m[i,k])>Math.Abs(m[pivot,k]))pivot=i;
             if(Math.Abs(m[pivot,k])<1e-15)
-                throw new DomainError("POWER_SINGULAR","No unique operating point. Check returns and source wiring.");
+                throw new DomainError("POWER_SINGULAR","No unique solution. Check returns and sources.");
             swaps[k]=pivot;
             if(pivot!=k)for(int j=1;j<size;j++)(m[k,j],m[pivot,j])=(m[pivot,j],m[k,j]);
             for(int i=k+1;i<size;i++)

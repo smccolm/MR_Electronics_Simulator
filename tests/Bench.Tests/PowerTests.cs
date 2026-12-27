@@ -91,7 +91,10 @@ public class PowerTests
         var trace=(await Run(common)).Raw;
         Assert.Equal(5,trace.DcA);Assert.Equal(3,trace.DcB);
         var fault=common.Apply(new(Change.Jumper,"J2",First:"C4",Second:"G4"));
-        Assert.Equal("SOURCE_CONFLICT",Assert.Single(Inspect(fault).Issues).Code);
+        var conflict=Assert.Single(Inspect(fault).Issues);
+        Assert.Equal("SOURCE_CONFLICT",conflict.Code);
+        Assert.Contains("PS1 + PS2",conflict.Advice);
+        Assert.Contains("Turn one off",conflict.Advice);
         Assert.Empty(Inspect(fault.Apply(Set("off",id:"PS2"))).Issues);
         var series=Probe(Build(Supply(),Supply("PS2","B9","B14"),Load(b:"D14",r:20)),b:"A9",r:"B14");
         Assert.Equal(10,(await Run(series)).Raw.DcA);

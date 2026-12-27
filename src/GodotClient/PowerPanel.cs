@@ -162,6 +162,15 @@ public partial class PanelView
             reading?.Mode=="CC" && reading.Volts<1e-8?"Short circuit   ·   Separate the terminals.":
             !settings.Enabled?"Output off   ·   Changing range disables output.":
             issue?.Advice??(mode=="CC"?"Voltage reduced to hold the current limit.":"Readings update as you edit the circuit.");
+        // Long user-assigned IDs may fill the entire line. Keep the remedy
+        // visible even at the minimum dock width.
+        if(fault && font.GetStringSize(hint,fontSize:14).X>inner)
+            hint=issue?.Code switch
+            {
+                "SOURCE_CONFLICT"=>"Source conflict. Turn one output off or rewire.",
+                "SOURCE_BACKFEED"=>"Backfeed. Check polarity and other sources.",
+                _=>hint
+            };
         LabelText(16,500,inner,FitTip(hint,(int)inner,14),14,fault || issue!=null && settings.Enabled?Amber:Muted);
         if(id!=null)
         {
