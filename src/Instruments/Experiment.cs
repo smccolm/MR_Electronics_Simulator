@@ -100,8 +100,8 @@ public static class Experiment
                 if(net.Devices.Any(d=>d.Model=="supply"))
                     throw new DomainError("DC_SUPPLY","Use Run build for regulated DC. The rack drives a single step port.");
                 if(physical?net.Devices.Any(p=>p.Model is not ("step" or "resistor" or "capacitor")):
-                    view.Circuit.Drawing.Symbols.Values.Any(s=>s.Shape is Shape.Nand or Shape.Diode))
-                    throw new DomainError("STEP_ONLY","Use Run build (F5) for diode and NAND circuits.");
+                    view.Circuit.Drawing.Symbols.Values.Any(s=>s.Shape is Shape.Nand or Shape.And or Shape.Or or Shape.Xor or Shape.Diode))
+                    throw new DomainError("STEP_ONLY","Use Run build (F5) for diode and logic circuits.");
                 var sheet=view.Circuit.Drawing;
                 var clips=view.Circuit.Boards is {Linked:true} w?w.Probes:view.Circuit.Board.Clips;
                 a=physical?clips["A"]:sheet.ChannelA!;b=physical?clips["B"]:sheet.ChannelB!;

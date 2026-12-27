@@ -92,6 +92,7 @@ public partial class PanelView
         if(CircuitUnderTest.Issues.Length>0)
         {
             var i=CircuitUnderTest.Issues[0];
+            if(i.Code=="PROBE_FLOATING")trace=null;
             message=i.Target+"   /   "+i.Advice;return;
         }
         stop=new();
@@ -249,7 +250,15 @@ public partial class PanelView
         }
         if(trace==null)
         {
-            Center(1034,plot.GetCenter().Y-7,plot.Size.X,"Connect A, B and reference",16,Ink);
+            var problem=CircuitUnderTest.Issues is [var first,..]?first:null;
+            string empty=problem?.Code switch
+            {
+                "PROBE_FLOATING"=>"No signal · "+problem.Target+" floating",
+                "PROBE_UNBOUND"=>"Connect "+problem.Target,
+                "MISSING_POWER" or "OUTPUT_OFF"=>"No signal · power off",
+                _=>problem==null?"Ready to measure":"No capture"
+            };
+            Center(1034,plot.GetCenter().Y-7,plot.Size.X,empty,16,Ink);
             Center(1034,plot.GetCenter().Y+18,plot.Size.X,"Live for cycles    ·    F5 for a single step",14,Teal);
         }
         else DrawWaveforms(this,plot);

@@ -9,7 +9,29 @@ public partial class PanelView
 {
     private bool browseParts,browseSymbols;
     private PackagePin? drawingPin;
-    private string partFilter="";
+    private string partFilter="",stockCategory="";
+    private int stockPage;
+    private const int PageSize=6;
+    private static readonly string[] Families=["Capacitors","Chips","Diodes","LEDs","Resistors","Switches"];
+    private static readonly StockPart[] Featured=Families.Select(g=>PartCatalogue.All.First(p=>p.Group==g)).ToArray();
+    private (string Filter,string Category)? cachedQuery;
+    private StockPart[] matches=[];
+    private StockPart[] Results()
+    {
+        if(cachedQuery!=(partFilter,stockCategory))
+        {
+            matches=stockCategory=="" && partFilter==""?Featured:
+                PartCatalogue.Search(partFilter).Where(p=>stockCategory=="" || p.Group==stockCategory).ToArray();
+            cachedQuery=(partFilter,stockCategory);
+        }
+        return matches;
+    }
+    private void Browse(string filter="",string group="",int page=0)
+    {
+        CancelTool();partFilter=filter;stockCategory=group;partTurns=0;
+        stockPage=Math.Clamp(page,0,Math.Max(0,(Results().Length-1)/PageSize));
+        selectedPart=Results().ElementAtOrDefault(stockPage*PageSize)??selectedPart;
+    }
     internal LineEdit? PartSearch {get;private set;}
     private void OpenPartSearch()
     {
@@ -30,9 +52,7 @@ public partial class PanelView
         if(!submit && !cancel && !outside)return true; // Native text editing, including clipboard and IME.
         if(submit)
         {
-            CancelTool();partFilter=field.Text.Trim();
-            var matches=PartCatalogue.Search(partFilter);
-            selectedPart=matches.FirstOrDefault()??selectedPart;partTurns=0;
+            Browse(field.Text.Trim());
             message=matches.Length==0?"No matching parts.":$"{matches.Length} matches. Selected {selectedPart.Number}.";
         }
         field.Hide();field.QueueFree();PartSearch=null;
@@ -51,10 +71,14 @@ public partial class PanelView
         {
             SelectItem(command[8..]);command="specs";
         }
+        if(command.StartsWith("family/"))
+        {
+            Browse(group:command[7..]);return true;
+        }
         if(command.StartsWith("stock/"))
         {
             CancelTool();
-            selectedPart=PartCatalogue.Search().Single(p=>p.Number==command[6..]);
+            selectedPart=Results().Single(p=>p.Number==command[6..]);
             partTurns=0;
             return true;
         }
@@ -66,7 +90,9 @@ public partial class PanelView
                 return true;
             case "filterParts":
                 OpenPartSearch();return true;
-            case "allParts":partFilter="";message="";return true;
+            case "allParts":Browse();return true;
+            case "prevStock":Browse(partFilter,stockCategory,stockPage-1);return true;
+            case "nextStock":Browse(partFilter,stockCategory,stockPage+1);return true;
             case "turnStock":
                 partTurns=NextOrientation(selectedPart,partTurns);message="";return true;
             case "datasheet":
@@ -89,7 +115,7 @@ public partial class PanelView
                 Send(new Edit(Change.Actuate,benchId!,Text:p.Pressed?"release":"press"));return true;
             case "specs" when Item?.Stock() is { } entry:
                 selectedPart=entry;partTurns=Item.Package!.Turns;
-                partFilter="";browseParts=true;Dock.Tab="Components";Dock.Hidden=false;
+                partFilter=entry.Number;stockCategory="";stockPage=0;browseParts=true;Dock.Tab="Components";Dock.Hidden=false;
                 OwnerLab.ResizeWorkspace();return true;
             default:return false;
         }
@@ -124,23 +150,23 @@ public partial class PanelView
         return fitExample;
     }
 
-    private void PlaceStock(StockPart part,string first,int turns)
+    private void PlaceStock(StockPart part,string first,int turns,string? second=null)
     {
         var edit=new Edit(Change.MountPart,benchId!,Definition:part.Number,Version:part.Version,
-            First:first,Turns:turns);
+            First:first,Turns:turns,Second:second);
         try { Placement.Apply(Design,edit); }
-        catch(DomainError ex){Feedback(false,ex.Message+"   ·   "+PinExample(),first);return;}
+        catch(DomainError ex){Feedback(false,ex.Message+(part.AcrossGap?"   ·   "+PinExample():""),second??first);return;}
         if(!Send(edit))return;
-        var seat=part.Place(first,turns);
+        var seat=part.Place(first,turns,second:second);
         if(!part.AcrossGap && BoardMap.Get(first).Strip==BoardMap.Get(seat.Second).Strip)
-            Feedback(false,$"{first} and {seat.Second} share a strip. Part bypassed. Undo and rotate.",first);
+            Feedback(false,$"{first} and {seat.Second} share a strip. Part bypassed. Move one lead.",first);
         else Feedback(true,part.Number+"    ·    Pin 1 at "+first,first);
     }
 
     private void DrawParts(float w,float height)
     {
-        var results=PartCatalogue.Search(partFilter);
-        Text(0,90,"Parts catalogue",22);
+        var results=Results();
+        Text(0,90,$"Catalogue   ·   {PartCatalogue.All.Length:N0}",20);
         Button(w-146,64,146,"‹   Project parts","browse");
         if(PartSearch!=null)
         {
@@ -148,33 +174,53 @@ public partial class PanelView
             PartSearch.Size=new(w-81,34);
         }
         Button(0,109,w-81,partFilter==""?"Search by name, value or package…":FitTip(partFilter,(int)w-106,15),"filterParts",accessible:"Find parts "+partFilter);
-        Button(w-74,109,74,"Clear","allParts",false,partFilter!="");
+        Button(w-74,109,74,"Reset","allParts",false,partFilter!="" || stockCategory!="");
+        float tab=(w-10)/3;
+        for(int i=0;i<Families.Length;i++)
+            Button(i%3*(tab+5),150+i/3*33,tab,Families[i],"family/"+Families[i],stockCategory==Families[i],height:29);
         if(results.Length==0)
         {
-            Text(0,192,"No matching parts.",18);
-            Text(0,219,"Try 10 uF, NAND, 14 pin or DO-35.",15,Muted);
+            Text(0,246,"No matching parts.",18);
+            Text(0,274,"Try 10 uF, NAND, 14 pin or DO-35.",15,Muted);
             return;
         }
 
-        float row=Math.Clamp((height-584)/5,42,57);
-        float y=158;
-        foreach(var entry in results)
+        bool featured=stockCategory=="" && partFilter=="";
+        int start=stockPage*PageSize,count=Math.Min(PageSize,results.Length-start);
+        int row=(int)Math.Clamp((height-610)/PageSize,28,47);
+        float y=218;
+        if(featured)Text(0,y+20,"Quick picks    ·    Select a type above for all parts",14,Muted);
+        else
+        {
+            Button(0,y,59,"‹ Prev","prevStock",false,start>0,28);
+            Center(60,y+20,w-120,$"{start+1}–{start+count}  of  {results.Length}",15,Muted);
+            Button(w-59,y,59,"Next ›","nextStock",false,start+count<results.Length,28);
+        }
+        y+=34;
+        foreach(var entry in results.Skip(start).Take(count))
         {
             bool active=entry==selectedPart;
-            var zone=new Rect2(groupOffset+new Vector2(0,y),new Vector2(w,row-4));
+            var zone=new Rect2(groupOffset+new Vector2(0,y),new Vector2(w,row-3));
             RegisterAction(zone,"stock/"+entry.Number,$"{entry.Name}, {entry.Rating}, {entry.Package}, {entry.Number}",active);
-            Box(0,y,w,row-4,active?"18463f":zone.HasPoint(OwnerLab.Mouse)?"243f4b":Face,6,active?"469f91":Rule);
-            if(active)Line(5,y+6,5,y+row-10,Teal,3);
+            Box(0,y,w,row-3,active?"18463f":zone.HasPoint(OwnerLab.Mouse)?"243f4b":Face,5,active?"469f91":Rule);
+            if(active)Line(4,y+5,4,y+row-8,Teal,3);
             float mid=y+row/2-2;
-            SymbolSample(31,mid,entry.Model,active?Teal:Muted);
-            Text(63,mid+5,entry.Group,15,active?Teal:Ink);
-            DrawString(font,new(158,mid+5),entry.Number,HorizontalAlignment.Right,w-173,16,new Color(active?Teal:Ink));
+            if(entry.IsLed)Dot(26,mid,8,entry.Tint!);
+            else SymbolSample(26,mid,entry.Model,active?Teal:Muted);
+            string label=entry.Model switch
+            {
+                "resistor"=>PartCatalogue.Ohms(entry.Value),
+                "capacitor"=>$"{entry.Value} µF  {entry.Volts} V",
+                "switch"=>$"NO  {entry.Height} mm",_=>entry.Name
+            };
+            LabelText(54,mid+5,w-239,label,14,active?Teal:Ink);
+            DrawString(font,new(w-183,mid+5),entry.Number,HorizontalAlignment.Right,173,14,new Color(active?Teal:Ink));
             y+=row;
         }
-        y+=12;
+        y+=4;
         var p=selectedPart;
         var color="0a171e";
-        float preview=Math.Clamp(height-y-314,96,175);
+        float preview=Math.Clamp(height-y-259,93,148);
         Box(0,y,w,preview,color,8,Rule);
         DrawPinMap(w/2,y+preview/2,p,partTurns);
         Text(12,y+21,"TOP",12,Muted,true);
@@ -184,19 +230,19 @@ public partial class PanelView
         DrawString(font,new(w/2-12,y),p.Maker+"   ·   v"+p.Version,HorizontalAlignment.Right,w/2+12,15,new Color(Muted));
         Text(0,y+27,p.Rating,16,Teal);
         Text(0,y+53,$"{p.Package}    ·    {p.Length} × {p.Width} × {p.Height} mm",15);
-        Text(0,y+77,(p.AcrossGap?"Pitch    ":"Fixed footprint    ·    ")+p.Pitch,15,Muted);
+        Text(0,y+77,p.AcrossGap?"Pitch    "+p.Pitch:$"Lead span   {p.MinSpan:0.##}–{p.MaxSpan:0.##} mm    ·    {p.Pitch}",14,Muted);
         Text(0,y+101,p.Marking,15,Ink);
-        if(!Drawing && p.Model is "capacitor" or "resistor")
-            LabelText(0,y+125,w,"Diagonal leads? Project parts → + "+(p.Model=="resistor"?"Resistor":"Capacitor"),15,Teal);
-        else Text(0,y+125,p.Fidelity,15,Muted);
-        Text(0,y+154,p.AcrossGap?partTurns==0?"Pin 1 on F    ·    extends right across the gap":
+        LabelText(0,y+125,w,p.Fidelity,14,Muted);
+        LabelText(0,y+154,w,p.AcrossGap?partTurns==0?"Pin 1 on F    ·    extends right across the gap":
             "Pin 1 on E    ·    extends left across the gap":
-            "Pin 1   "+p.Pins[0].Name+"      →      Pin 2   "+p.Pins[1].Name,15,Amber);
+            (firstHole==null?$"Click 1 ({p.Pins[0].Name}), then 2 ({p.Pins[1].Name})   ·   diagonals OK":
+             $"{firstHole}   →   choose pin 2 ({p.Pins[1].Name})"),15,Amber);
         Button(0,y+173,112,"Datasheet","datasheet",height:39);
-        Button(120,y+173,115,p.AcrossGap?"Turn 180°":"Turn 90°","turnStock",height:39);
-        Button(243,y+173,w-243,Drawing?"Place on sheet":mounting!=null?"Click pin 1":"Place on board","mountStock",true,height:39);
+        Button(120,y+173,115,p.AcrossGap?"Turn 180°":"Turn 90°","turnStock",false,p.AcrossGap || Drawing,39);
+        Button(243,y+173,w-243,Drawing?"Place on sheet":mounting!=null?firstHole==null?"Click pin 1":"Click pin 2":"Place on board","mountStock",true,height:39);
         if(height-y>254)
-            LabelText(0,y+242,w,Drawing?"Click the grid after choosing Place on sheet.":PinExample()+"   ·   Esc cancels",14,Muted);
+            LabelText(0,y+242,w,Drawing?"Click the grid after choosing Place on sheet.":
+                !p.AcrossGap?"Pick two free sockets   ·   Esc cancels":PinExample()+"   ·   Esc cancels",14,Muted);
     }
 
     private void SymbolSample(float x,float y,string model,string color)
@@ -214,6 +260,10 @@ public partial class PanelView
                 L(-10,0,-7,0);L(-7,-9,-7,9);L(-7,-9,7,0);L(-7,9,7,0);L(7,-9,7,9);L(7,0,10,0);break;
             case "switch":
                 Dot(x-10,y,3,color);Dot(x+10,y,3,color);L(-10,0,8,-9);L(0,-12,0,-7);break;
+            case "and": case "or": case "xor":
+                Box(x-12,y-11,23,22,Dark,2,color);
+                Center(x-12,y+5,23,model=="and"?"&":model=="or"?"≥1":"=1",13,color);
+                L(-19,5,-12,5);break;
             case "nand":
                 Box(x-12,y-11,21,22,Dark,2,color);
                 Center(x-12,y+5,21,"&",14,color);Dot(x+11,y,3,color);Dot(x+11,y,1,Dark);
@@ -238,12 +288,12 @@ public partial class PanelView
         {
             float half=(float)p.Length*mm/2;
             Box(x-half,y-24,half*2,48,"293c49",5,"607c86");
-            if(p.Model=="nand")
+            if(p.Group=="Chips")
             {
                 Center(x-56,y+5,112,p.Number,14,Ink);
                 Dot(x+(turns==0?-1:1)*(half-10),y+(turns==0?13:-13),4,Amber);
             }
-            else {Dot(x,y,20,"778d99");Dot(x,y,16,"f1ebcd");}
+            else {Dot(x,y,20,"778d99");Dot(x,y,16,p.Tint!);}
         }
         else
         {
@@ -253,7 +303,8 @@ public partial class PanelView
                 DrawLine(a,b,new Color(color),radius,true);
             }
             Segment(-center.Length(),center.Length(),3,Muted);
-            if(p.Model=="capacitor")
+            if(p.IsLed){Dot(x,y,24,p.Tint!);Segment(21,24,24,Dark);}
+            else if(p.Model=="capacitor")
             {
                 Dot(x,y,31,"226593");Dot(x,y,24,"b6cbd4");
                 Segment(26,30,16,Ink);
@@ -265,8 +316,8 @@ public partial class PanelView
                 if(p.Model=="diode")Segment(h*.4f,h*.75f,d,"28232c");
                 else
                 {
-                    string[] bands=["72351b","1e2328","cd352b","d59931"];
-                    for(int i=0;i<4;i++)Segment(h*(i*.4f-.7f),h*(i*.4f-.56f),d,bands[i]);
+                    string[] bands=Breadboard.Bands(p.Value,p.Maker=="Vishay");
+                    for(int i=0;i<bands.Length;i++)Segment(h*(i*.32f-.7f),h*(i*.32f-.56f),d,bands[i]);
                 }
             }
         }

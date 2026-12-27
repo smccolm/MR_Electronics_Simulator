@@ -10,7 +10,7 @@ public readonly record struct Grid(int X,int Y)
     public bool InBounds() => X is >= -1000000 and <= 1000000 && Y is >= -1000000 and <= 1000000;
 }
 
-public enum Shape { Resistor, Capacitor, Step, Ground, Dot, Label, Bus, Block, Missing, Supply, Diode, Switch, Nand }
+public enum Shape { Resistor, Capacitor, Step, Ground, Dot, Label, Bus, Block, Missing, Supply, Diode, Switch, Nand, And, Or, Xor }
 
 public sealed record Symbol(Shape Shape, Grid At, int Turns=0, bool Mirror=false,
     decimal Value=0, string Unit="", string? Name=null, int Width=2,
@@ -38,7 +38,7 @@ public sealed record Symbol(Shape Shape, Grid At, int Turns=0, bool Mirror=false
             if(Shape.ToString().ToLowerInvariant()!=part.Model || Value!=part.Value ||
                 Package!.Pressed && Shape!=Shape.Switch)throw new DomainError("PACKAGE_MISMATCH");
         }
-        else if(Shape is Shape.Diode or Shape.Nand or Shape.Switch)throw new DomainError("PART_VERSION");
+        else if(Shape is Shape.Diode or Shape.Nand or Shape.And or Shape.Or or Shape.Xor or Shape.Switch)throw new DomainError("PART_VERSION");
         switch (Shape)
         {
             case Shape.Resistor when Unit!="ohm" || Value is <1 or >10000000:
@@ -63,7 +63,7 @@ public sealed record Symbol(Shape Shape, Grid At, int Turns=0, bool Mirror=false
         void Add(string pin,int x=0,int y=0) => pins.Add(id+"."+pin,Transform(new(x,y)));
         switch (Shape)
         {
-            case Shape.Nand: case Shape.Switch:
+            case Shape.And: case Shape.Or: case Shape.Xor: case Shape.Nand: case Shape.Switch:
                 int half=Stock()!.Pins.Length/2;
                 for(int i=0;i<half;i++)
                 {

@@ -1,6 +1,6 @@
 namespace Workshop.Core;
 
-public sealed record Device(string Id,string Model,string A,string B,decimal Value,decimal? Limit=null);
+public sealed record Device(string Id,string Model,string A,string B,decimal Value,decimal? Limit=null,PackagePin? Package=null);
 public sealed record Issue(string Code,string Target,string Advice);
 public sealed record Network(SortedDictionary<string,string> Nets,Device[] Devices,Issue[] Issues,
     string? Ground,string? A,string? B,string? Reference,OutputReading[]? Power=null,string[]? Rated=null)
@@ -61,7 +61,7 @@ public sealed record Network(SortedDictionary<string,string> Nets,Device[] Devic
                     Join(pin,id+".2");Join(id+".3",id+".4");
                     if(s.Package!.Pressed)Join(pin,id+".3");
                     break;
-                case Shape.Nand:break;
+                case Shape.And: case Shape.Or: case Shape.Xor: case Shape.Nand:break;
                 case Shape.Supply:
                     if(s.Supply!.Enabled)devices.Add(new(id,"supply",pin,id+".2",s.Value,s.Supply.Amps));
                     break;
@@ -102,13 +102,13 @@ public sealed record Network(SortedDictionary<string,string> Nets,Device[] Devic
         if (ground==null) issues.Insert(0,new("GROUND_MISSING","GND","Place ground and connect the source return."));
         var packages=sheet.Symbols.Where(p=>p.Value.Package!=null).Select(p=>p.Key).ToArray();
         var rated=packages.Length==0?null:packages;
-        var elements=devices.Select(d=>d with {A=nets[d.A],B=nets[d.B]}).ToArray();
-        if(sheet.Symbols.Values.Any(s=>s.Supply!=null || s.Shape is Shape.Nand or Shape.Switch or Shape.Diode))
+        var elements=devices.Select(d=>d with {A=nets[d.A],B=nets[d.B],Package=sheet.Symbols.GetValueOrDefault(d.Id)?.Package}).ToArray();
+        if(sheet.Symbols.Values.Any(s=>s.Supply!=null || s.Shape is Shape.Nand or Shape.And or Shape.Or or Shape.Xor or Shape.Switch or Shape.Diode))
         {
             var all=elements.ToList();
             var (flow,_,readings)=Continuity.Evaluate(all,nets,issues,
                 sheet.Symbols.Where(p=>p.Value.Supply!=null).Select(p=>(p.Key,p.Value.Supply!)).ToArray(),
-                sheet.Symbols.Where(p=>p.Value.Shape==Shape.Nand).Select(p=>p.Key).ToArray());
+                sheet.Symbols.Where(p=>p.Value.Stock()?.Group=="Chips").Select(p=>(p.Key,p.Value.Stock()!.Model)).ToArray());
             var aa=Probe(sheet.ChannelA,"A");var bb=Probe(sheet.ChannelB,"B");var rr=Probe(sheet.Reference,"Ref");
             if(flow!=null)
             {

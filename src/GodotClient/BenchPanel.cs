@@ -11,6 +11,7 @@ public partial class PanelView
     private void DrawWorkbench()
     {
         string? socket=Canvas.HasPoint(OwnerLab.Mouse)?Board.SocketAt(OwnerLab.Mouse):null;
+        if(socket==null || !Board.CanPick)Board.ShowDraft(null);
         DrawBoardTargets(socket);
         MaskCanvas();
         DrawBoardHints(socket);
@@ -85,18 +86,19 @@ public partial class PanelView
             Dot(p.X,p.Y,11,Dark);Dot(p.X,p.Y,9,Amber);
             Center(p.X-10,p.Y+5,20,"1",14,Dark);
         }
-        if(mounting!=null && socket!=null)
+        if(mounting!=null && socket!=null && (mounting.AcrossGap || firstHole!=null))
             {
                 string[] pins=[socket];string color="e04b34";
                 try
                 {
-                    var seat=mounting.Place(socket,partTurns);
+                    var seat=mounting.Place(firstHole??socket,partTurns,second:firstHole==null?null:socket);
                     pins=seat.Sockets();Built.Insert(benchId!,seat);
+                    if(firstHole!=null)Board.ShowDraft(seat);
                     color="108274";
                 }
-                catch(DomainError){ /* The click reports the exact conflict. */ }
+                catch(DomainError){Board.ShowDraft(null);}
                 foreach(var pin in pins)Ring(pin,color,11);
-            MarkOne(socket);
+            if(firstHole==null)MarkOne(socket);
             }
             if(firstHole!=null)
             {
@@ -231,7 +233,8 @@ public partial class PanelView
                 Item?.Model=="jumper"?"Jumper    ·    "+ColorName(Item.Color??Seat.Orange):
                 benchId!=null && Page.Symbols.TryGetValue(benchId,out var symbol)?Rating(symbol):"Jumper";
             string detail=clip!=null?"Clip "+clip:benchId+"    "+value;
-            if(mounting!=null)detail+="    ·    Click pin 1"+(mounting.AcrossGap?(partTurns==0?" on F":" on E"):"")+"    ·    R to rotate";
+            if(mounting is {AcrossGap:false})detail+=firstHole==null?"   ·   Choose pin 1":"   ·   "+firstHole+" → choose pin 2";
+            else if(mounting!=null)detail+="    ·    Click pin 1"+(mounting.AcrossGap?(partTurns==0?" on F":" on E"):"")+"    ·    R to rotate";
             else if(placing)detail+=pendingModel is "step" or "supply" or "capacitor" ?
                 firstHole==null?"    ·    Choose positive (+)":"    ·    Choose negative (−)":
                 $"    ·    Choose lead {(firstHole==null?1:2)}";
@@ -245,7 +248,7 @@ public partial class PanelView
             {
                 Button(12,y-2,90,"Rotate","rotatePart",false,!Fixed,30);
                 if(Item.Model=="switch")Button(108,y-2,90,Item.Package!.Pressed?"Release":"Press","push",Item.Package.Pressed,!Fixed,30);
-                else if(Item.Model!="nand")Button(108,y-2,90,"Reverse","reverse",false,!Fixed,30);
+                else if(Item.Stock()?.Group!="Chips")Button(108,y-2,90,"Reverse","reverse",false,!Fixed,30);
                 else Button(108,y-2,90,"Pinout","specs",height:30);
                 Button(204,y-2,90,"Reroute","again",false,!Fixed,30);
                 Button(300,y-2,88,Fixed?"Unlock":"Lock","fix",Fixed,true,30);
@@ -253,7 +256,7 @@ public partial class PanelView
             }
             float noteX=Item==null?14:494;
             if(Item?.Supply!=null){Button(noteX,y-2,86,"Power","ps/open",height:30);noteX+=96;}
-            if(Item?.Package!=null && Item.Model!="nand"){Button(noteX,y-2,86,"Specs","specs",height:30);noteX+=96;}
+            if(Item?.Package!=null && Item.Stock()?.Group!="Chips"){Button(noteX,y-2,86,"Specs","specs",height:30);noteX+=96;}
             if(LocalPart!=null || Item?.Model=="jumper")
             {
                 bool wire=Item?.Model=="jumper";
@@ -303,7 +306,7 @@ public partial class PanelView
         if(issueIndex>=problems.Length)issueIndex=0;
         var issue=problems.ElementAtOrDefault(issueIndex);
         bool blocked=Report.Actual.Issues.Length!=0;
-        string status=blocked?"Run blocked":Report.Differences.Length>0?"Can run · differs from drawing":
+        string status=Report.Actual.Issues.FirstOrDefault()?.Code=="PROBE_FLOATING"?"No signal · floating probe":blocked?"Run blocked":Report.Differences.Length>0?"Can run · differs from drawing":
             Report.HasDrawing?"Can run · wiring matches drawing":"Can run · occupied sockets";
         LabelText(1009,792,302,status,16,blocked?Amber:Teal);
         if(problems.Length>1)Button(1306,773,91,$"Next {issueIndex+1}/{problems.Length}","nextIssue",height:27);

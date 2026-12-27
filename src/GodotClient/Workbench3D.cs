@@ -31,8 +31,8 @@ internal sealed partial class Breadboard
         new Vector3(name=="B"?-.59f:-.24f,1.27f,name=="A"?-.55f:.45f);
     private static Vector3 Center(Seat s)
     {
-        if(s.Stock() is { } part)
-            return FootprintCenter(s)+Vector3.Up*Mm*(float)(part.Height*.5+(part.Model=="capacitor"?1.15:.4));
+        if(PhysicalPackage(s) is { } part)
+            return FootprintCenter(s)+Vector3.Up*Mm*(float)(part.Height*.5+(part.Standoff(s)));
         var a=MountPoint(s.First);var b=MountPoint(s.Second);
         return s.Model is "step" or "supply" ? a+Vector3.Up*.93f :
             (a+b)*.5f+Vector3.Up*(s.Model switch{"capacitor"=>1.14f,"jumper"=>1.44f,_=>.55f});
@@ -98,7 +98,7 @@ internal sealed partial class Breadboard
         // Only the editable bench needs these scene-owned nodes.
         tray=new();rails=new();fitted=new();ghost=new();
         scene.AddChild(tray);scene.AddChild(rails);
-        tray.AddChild(fitted);tray.AddChild(ghost);
+        tray.AddChild(fitted);tray.AddChild(ghost);forming=new();tray.AddChild(forming);
         Box(tray,new(0,-.34f,0),new(23.48f,.45f,14.3f),"8d9b9d");
         Box(tray,new(0,-.1f,0),new(23.34f,.12f,14.18f),"bdc8c6");
         foreach(int side in new[]{-1,1})
@@ -187,11 +187,12 @@ internal sealed partial class Breadboard
         Clear(layer);
         shapes.Clear();
         if(placement==null)return;
+        var light=layer==fitted?LedDrive(c):null;
         foreach(var (id,p) in placement.Seats)
         {
             if(layer==ghost && c.Board.Seats.GetValueOrDefault(id)==p)continue;
             int start=layer.GetChildCount();
-            Mount(layer,p,p.Value??c.Drawing.Symbols.GetValueOrDefault(id)?.Value??0);
+            Mount(layer,p,p.Value??c.Drawing.Symbols.GetValueOrDefault(id)?.Value??0,light?.GetValueOrDefault(id)??0);
             RegisterShapes(layer,start,shapes,new(id,false));
         }
         foreach(var (name,socket) in placement.Clips)
@@ -201,6 +202,21 @@ internal sealed partial class Breadboard
             Clip(layer,name,socket);
             RegisterShapes(layer,start,shapes,new(name,true));
         }
+    }
+
+    private Node3D? forming;
+    private Seat? draft;
+    public void ShowDraft(Seat? seat)
+    {
+        if(draft==seat || forming==null)return;
+        draft=seat;
+        Clear(forming);
+        if(seat==null)return;
+        Mount(forming,seat,seat.Value!.Value,0);
+        var tint=new StandardMaterial3D{AlbedoColor=new Color("39d8bca3"),
+            Transparency=BaseMaterial3D.TransparencyEnum.Alpha,ShadingMode=BaseMaterial3D.ShadingModeEnum.Unshaded};
+        foreach(MeshInstance3D node in forming.GetChildren())
+            if(node.Visible){node.MaterialOverride=tint;node.CastShadow=GeometryInstance3D.ShadowCastingSetting.Off;}
     }
 
     public void Hint(Circuit c,Placement? proposed)
@@ -222,14 +238,11 @@ internal sealed partial class Breadboard
         Rod(owner,b-axis*.16f,b,.153f,"253847");
     }
 
-    private void Mount(Node3D layer,Seat seat,decimal value)
+    private void Mount(Node3D layer,Seat seat,decimal value,float drive)
     {
-        if(seat.Stock() is { } part){MountPackage(layer,seat,part);return;}
+        if(PhysicalPackage(seat) is { } part){MountPackage(layer,seat,part,value,drive);return;}
         var a=MountPoint(seat.First);var b=MountPoint(seat.Second);
-        var axis=(b-a).Normalized();
         var up=Vector3.Up;
-        var mid=(a+b)*.5f;
-        var center=mid+up*.55f;
         if(seat.Model is "step" or "supply")
         {
             foreach(var (tip,s,color) in new[]{(a,-1,"e84836"),(b,1,"273543")})
@@ -246,37 +259,6 @@ internal sealed partial class Breadboard
         {
             Cable(layer,WirePath(a,b),.083f,seat.Color??Seat.Orange);
             foreach(var p in new[]{a,b})Rod(layer,p,p+up*.26f,.105f,"23323e");
-        }
-        else if(seat.Model=="capacitor")
-        {
-            Cable(layer,[a,a+up*.27f,center-axis*.17f],.047f,Silver);
-            Cable(layer,[b,b+up*.27f,center+axis*.17f],.047f,Silver);
-            Rod(layer,center,center+up*1.32f,.53f,"156495");
-            Rod(layer,center+up*1.32f,center+up*1.36f,.48f,Silver);
-            Rod(layer,center+up*.04f,center+up*.14f,.54f,"152e42");
-            Rod(layer,center+axis*.51f+up*.13f,center+axis*.51f+up*1.27f,.056f,"b2d6e4");
-            for(int sign=-1;sign<=1;sign+=2)
-                Rod(layer,center+new Vector3(-.25f,1.36f,sign*.25f),center+new Vector3(.25f,1.36f,-sign*.25f),.018f,"384554");
-        }
-        else
-        {
-            Cable(layer,[a,a+up*.55f,b+up*.55f,b],.044f,Silver);
-            Rod(layer,center-axis*.97f,center+axis*.97f,.256f,"ddbd8a");
-            foreach(int sign in new[]{-1,1})
-                Rod(layer,center+axis*(sign*.72f),center+axis*(sign*.96f),.284f,"e2c896");
-            string[] colors=["202429","70361d","cb3026","ed841d","ebcb49","2b8652","285ac0","79379b","817e80","f5f5f2"];
-            if(value<=0)return;
-            int exp=(int)Math.Floor(Math.Log10((double)value))-1;
-            double scaled=(double)value/Math.Pow(10,exp);
-            int digits=(int)Math.Round(scaled);
-            // Arbitrary precise values keep their printed rating in the inspector.
-            if(Math.Abs(scaled-digits)>1e-6 || digits<10 || digits>99)return;
-            string[] rings=[colors[digits/10],colors[digits%10],exp<0?Brass:colors[exp],Brass];
-            for(int i=0;i<4;i++)
-            {
-                float t=i==3?.48f:-.65f+.29f*i;
-                Rod(layer,center+axis*t,center+axis*(t+.135f),.264f,rings[i]);
-            }
         }
     }
 }

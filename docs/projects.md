@@ -210,7 +210,7 @@ Read `circuit.board.seats.PS1.supply` for controls and `assembly.actual.power` f
 
 ## Catalogue edits
 
-Use MCP `part_catalogue` with an optional `query` or the in-process `PartCatalogue.Search` to list the [offline parts](build.md#five-reference-parts). Each entry contains ordered pins with offsets in socket pitches relative to pin 1, dimensions in mm, manufacturer, model, limits, markings, source and version. The MCP `project_edit` tool and CLI project requests accept the same edits. Preview first with the observed revision. For example, this places a pushbutton and holds it down.
+Use MCP `part_catalogue` with optional `query`, zero-based `offset` and `limit` (default 100, maximum 250) or the in-process `PartCatalogue.Search` to list the [offline parts](build.md#five-reference-parts). Each entry contains ordered pins with offsets in socket pitches relative to pin 1, dimensions in mm, manufacturer, model, limits, markings, source and version. The MCP `project_edit` tool and CLI project requests accept the same edits. Preview first with the observed revision. For example, this places a pushbutton and holds it down.
 
 ```json
 [
@@ -219,7 +219,9 @@ Use MCP `part_catalogue` with an optional `query` or the in-process `PartCatalog
 ]
 ```
 
-Use `release` to open the button. Repeat `mountPart` with the same identifier, number and version to move a package. Turns are clockwise quarter turns from the displayed default. Two-row parts accept 0 or 2. A seat's first and second fields are only the first two pins. Read all actual contacts through project inspection. Ratings are fixed and the journal resolves the exact stored version. An unknown version fails with `PART_VERSION`. Placement, lock, undo, Save As and replay preserve package identity. Use `unseat` before exchanging types.
+Use `release` to open the button. For flexible two-terminal parts add an explicit `second` socket to choose the end of each lead. For example, `{"kind":"mountPart","target":"R1","definition":"CFR-25JB-52-1K","version":1,"first":"P5","second":"A10"}`. Omitting `second` uses the original formed pattern and turns. For rigid parts omit `second`. Read actual contacts from the seat's sockets. Catalogue offsets describe the default only.
+
+ Repeat `mountPart` with the same identifier, number and version to move a package. Turns are clockwise quarter turns from the displayed default. Two-row parts accept 0 or 2. A seat's first and second fields are only the first two pins. Read all actual contacts through project inspection. Ratings are fixed and the journal resolves the exact stored version. An unknown version fails with `PART_VERSION`. Placement, lock, undo, Save As and replay preserve package identity. Use `unseat` before exchanging types.
 
 ## Board-first edits
 

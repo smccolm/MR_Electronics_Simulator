@@ -62,7 +62,7 @@ public sealed record Seat(string First,string Second,string Model,decimal? Value
     }
 
     public StockPart? Stock()=>Package is { } p?PartCatalogue.Resolve(p.Number,p.Version):null;
-    public string[] Sockets()=>Stock()?.Sockets(First,Package!.Turns)??[First,Second];
+    public string[] Sockets()=>Stock() is {AcrossGap:true} p?p.Sockets(First,Package!.Turns):[First,Second];
 
     public Symbol? Part() => Value==null || Package!=null || Supply!=null ? null : Model switch
     {
@@ -95,7 +95,7 @@ public sealed record Placement(ImmutableSortedDictionary<string,Seat> Seats,
         if(a==b) throw new DomainError("SAME_SOCKET",a.Id);
         if(Seats.TryGetValue(id,out var old) && old.Model!=seat.Model)throw new DomainError("PACKAGE_MISMATCH",id);
         var sockets=seat.Sockets();
-        if(seat.Stock() is { } part && seat!=part.Place(seat.First,seat.Package!.Turns,seat.Package.Pressed))
+        if(seat.Stock() is { } part && seat!=part.Place(seat.First,seat.Package!.Turns,seat.Package.Pressed,part.AcrossGap?null:seat.Second))
             throw new DomainError("PACKAGE_MISMATCH",id);
         foreach(var (key,p) in Seats)
         {
@@ -120,7 +120,7 @@ public sealed record Placement(ImmutableSortedDictionary<string,Seat> Seats,
             }
         }
         double span=a.Distance(b);
-        if(seat.Model=="resistor" && span is <3 or >11 || seat.Model=="capacitor" && span is <1 or >9)
+        if(seat.Package==null && (seat.Model=="resistor" && span is <3 or >11 || seat.Model=="capacitor" && span is <1 or >9))
             throw new DomainError("LEAD_SPAN",id+" / "+(seat.Model=="resistor"?"3–11 pitches":"1–9 pitches"));
         return this with { Seats=Seats.SetItem(id,seat) };
     }
@@ -194,8 +194,8 @@ public sealed record Placement(ImmutableSortedDictionary<string,Seat> Seats,
             if(old!=null && (old.Package?.Number!=part.Number || old.Package.Version!=part.Version)
                 || c.Drawing.Symbols.TryGetValue(id,out var drawn) && drawn.Package?.Number!=part.Number || c.Drawing.Links.ContainsKey(id))
                 throw new DomainError("ID_TAKEN",id);
-            if(e.Value!=null || e.Second!=null || e.Unit!=null)throw new DomainError("FIXED_PACKAGE",id);
-            var mounted=part.Place(BoardMap.Get(e.First).Id,e.Turns,old?.Package?.Pressed??false);
+            if(e.Value!=null || e.Unit!=null)throw new DomainError("FIXED_PACKAGE",id);
+            var mounted=part.Place(BoardMap.Get(e.First).Id,e.Turns,old?.Package?.Pressed??false,e.Second);
             return c with {Board=board.Insert(id,mounted)};
         }
         if(e.Kind==Change.Actuate)

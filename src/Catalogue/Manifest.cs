@@ -119,7 +119,7 @@ public static class Starters
         [..board.Seats.Select(p=>p.Value.Supply is { } supply?
             new Edit(Change.AddSupply,p.Key,First:p.Value.First,Second:p.Value.Second,Supply:supply with {Enabled=false}):
             p.Value.Package is { } pin?
-            new Edit(Change.MountPart,p.Key,Definition:pin.Number,Version:pin.Version,First:p.Value.First,Turns:pin.Turns):
+            new Edit(Change.MountPart,p.Key,Definition:pin.Number,Version:pin.Version,First:p.Value.First,Second:p.Value.Stock()!.AcrossGap?null:p.Value.Second,Turns:pin.Turns):
             new Edit(p.Value.Model=="jumper"?Change.Jumper:p.Value.Value!=null?Change.AddPart:Change.Fit,
             p.Key,p.Value.Value,p.Value.Part()?.Unit,Member:p.Value.Model,Color:p.Value.Color,
             First:p.Value.First,Second:p.Value.Second)),

@@ -19,7 +19,7 @@ public partial class PanelView
         Shape.Step=>$"{s.Value:0.###} V",Shape.Capacitor=>$"{s.Value:0.###} µF",
         Shape.Supply=>s.Supply!.Enabled?$"{s.Value:0.###} V / {s.Supply.Amps:0.###} A":"Off",
         Shape.Diode=>s.Package!.Number,Shape.Switch=>s.Package!.Pressed?"Closed":"Open",
-        Shape.Nand=>s.Package!.Number,
+        Shape.Nand or Shape.And or Shape.Or or Shape.Xor=>s.Package!.Number,
         Shape.Ground=>"GND",Shape.Bus=>$"{s.Name}[0…{s.Width-1}]",
         _=>s.Name??""
     };
@@ -53,8 +53,16 @@ public partial class PanelView
             case Shape.Diode:
                 Segment(-3,0,-.75f,0);Segment(.75f,0,3,0);
                 Segment(-.75f,-.8f,-.75f,.8f);Segment(-.75f,-.8f,.75f,0);Segment(-.75f,.8f,.75f,0);
-                Segment(.75f,-.8f,.75f,.8f);break;
-            case Shape.Nand: case Shape.Switch:
+                Segment(.75f,-.8f,.75f,.8f);
+                if(s.Stock()?.IsLed==true)
+                    foreach(float start in new[]{-.45f,.14f})
+                    {
+                        Segment(start,-.92f,start+.57f,-1.49f);
+                        Segment(start+.57f,-1.49f,start+.24f,-1.49f);
+                        Segment(start+.57f,-1.49f,start+.57f,-1.16f);
+                    }
+                break;
+            case Shape.And: case Shape.Or: case Shape.Xor: case Shape.Nand: case Shape.Switch:
                 var pads=s.Stock()!.Pins;
                 int half=pads.Length/2;
                 Box(-4*f,-half*f,8*f,2*half*f,"18353d",4,ink);
@@ -100,7 +108,7 @@ public partial class PanelView
         }
         DrawSetTransform(Vector2.Zero);
         if(pitch<(previewOf==null?10:8) && !mark)return;
-        if(s.Shape is Shape.Nand or Shape.Switch)
+        if(s.Shape is Shape.Nand or Shape.And or Shape.Or or Shape.Xor or Shape.Switch)
         {
             int half=s.Stock()!.Pins.Length/2;
             Center(x-87,y-(vertical?5:half)*pitch-10,174,id+"   "+Rating(s),14,ink);

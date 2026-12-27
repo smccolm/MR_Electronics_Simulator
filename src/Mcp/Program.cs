@@ -36,8 +36,8 @@ public sealed class LabTools(ProjectLocation location)
     [McpServerTool(Name="project_inspect"), Description("Read projectId, revision, units, component IDs, locks and pinned blueprints. Regulated DC settings are on board.seats[id].supply and readbacks are under assembly.actual.power.")]
     public string Inspect() => Run(new(Operation.Inspect));
 
-    [McpServerTool(Name="part_catalogue"), Description("Search offline parts by type, number, value, package or pin count. Pin offsets are in grid pitches from pin 1. Multi-row packages require F at 0 turns or E at 2 turns.")]
-    public string Catalogue(string query="") => Wire.Encode(PartCatalogue.Search(query));
+    [McpServerTool(Name="part_catalogue"), Description("Search offline parts by type, number, value, package or pin count. Returns up to 100 by default. Page with offset and limit. Flexible parts accept an optional second socket on mountPart. Default pin offsets are in grid pitches from pin 1. Multi-row packages require F at 0 turns or E at 2 turns.")]
+    public string Catalogue(string query="",int offset=0,int limit=100) => Wire.Encode(PartCatalogue.Search(query).Skip(Math.Max(0,offset)).Take(Math.Clamp(limit,1,250)).ToArray());
 
     [McpServerTool(Name="project_compare"), Description("Compare intended nets and actual contact groups. Report opens, shorts and missing models.")]
     public string Compare() => Run(new(Operation.Compare));

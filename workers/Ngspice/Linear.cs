@@ -8,16 +8,18 @@ internal static class Linear
 {
     internal static void Ratings(Network n,Placement? board,Func<Device,double> voltage)
     {
-        if(board!=null || n.Rated!=null)
+        if(board!=null || n.Rated!=null || n.Devices.Any(d=>d.Package!=null))
         {
             foreach(var d in n.Devices)
             {
-                if(board?.Seats.GetValueOrDefault(d.Id)?.Package==null && n.Rated?.Contains(d.Id)!=true)continue;
+                var pin=d.Package??board?.Seats.GetValueOrDefault(d.Id)?.Package;
+                if(pin==null && n.Rated?.Contains(d.Id)!=true)continue;
+                var part=pin==null?null:PartCatalogue.Resolve(pin.Number,pin.Version);
                 double bias=voltage(d);
                 if(d.Model=="capacitor" && bias < -1e-6)
                     throw new DomainError("REVERSE_BIAS",d.Id+" is reversed. Put pin 1 (+) at the higher DC voltage.");
-                if(d.Model=="capacitor" && bias>25.000001 || d.Model=="resistor" && bias*bias/(double)d.Value>.250001 ||
-                    d.Model=="diode" && (bias < -75.000001 || (bias-(double)d.Value)/10>.300001))
+                if(d.Model=="capacitor" && bias>(part?.Volts??25)+1e-6 || d.Model=="resistor" && bias*bias/(double)d.Value>(part?.Watts??.25)+1e-6 ||
+                    d.Model=="diode" && (bias < -(part?.Volts??75)-1e-6 || (bias-(double)d.Value)/10>(part?.Amps??.3)+1e-6))
                     throw new DomainError("PART_LIMIT",d.Id+" exceeds its DC rating. Check the source and load.");
             }
         }

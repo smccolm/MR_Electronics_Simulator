@@ -143,11 +143,11 @@ public partial class Lab
             case 42:
                 if(seats["S1"].Package?.Pressed!=true)throw new Exception("Actuation");
                 ClickControl("stock/1N4148-TAP");break;
-            case 43:ClickControl("mountStock");SocketClick("H14");break;
+            case 43:ClickControl("mountStock");SocketClick("H14");SocketClick("H17");break;
             case 44:ClickControl("stock/CFR-25JB-52-1K");break;
-            case 45:ClickControl("mountStock");SocketClick("B15");break;
+            case 45:ClickControl("mountStock");SocketClick("B15");SocketClick("D19");break;
             case 46:ClickControl("stock/ECEA1EKS100");break;
-            case 47:ClickControl("mountStock");SocketClick("B21");break;
+            case 47:ClickControl("mountStock");SocketClick("B21");SocketClick("A22");break;
             case 48:
                 if(seats.Count!=5)throw new Exception("Package placement / "+panel.Notice);
                 HoverAt(Board.ProjectBody(seats["U1"]));break;

@@ -55,7 +55,7 @@ public static class LinkedCircuit
         var nodes=new SortedDictionary<string,string>(StringComparer.Ordinal);
         var devices=new List<Device>();
         var supplies=new List<(string,BenchSupply)>();
-        var chips=new List<string>();
+        var chips=new List<(string,string)>();
         var rated=new List<string>();
         var errors=new List<Issue>();
         foreach(var (path,unit) in all)
@@ -69,7 +69,7 @@ public static class LinkedCircuit
                 for(int i=0;i<sockets.Length;i++)nodes[id+"."+(i+1)]=Strip(path,sockets[i]);
                 if(seat.Model is "switch" or "jumper")continue;
                 if(seat.Package!=null)rated.Add(id);
-                if(seat.Model=="nand"){chips.Add(id);continue;}
+                if(seat.Stock()?.Group=="Chips"){chips.Add((id,seat.Model));continue;}
                 var a=nodes[id+".1"];var b=nodes[id+".2"];
                 if(seat.Supply is { } p)
                 {
@@ -87,10 +87,10 @@ public static class LinkedCircuit
                     if(seat.Model=="step")errors.Add(new("SOURCE_SHORT",id,"Separate the source terminals."));
                     else warnings.Add(new("BYPASSED",id,"Both leads join the same conductive group."));
                 }
-                devices.Add(new(id,seat.Model,a,b,seat.Value??sheet.Symbols[name].Value));
+                devices.Add(new(id,seat.Model,a,b,seat.Value??sheet.Symbols[name].Value,Package:seat.Package));
             }
         }
-        var (flow,ground,power)=Continuity.Evaluate(devices,nodes,errors,[..supplies],[..chips]);
+        var (flow,ground,power)=Continuity.Evaluate(devices,nodes,errors,[..supplies],[..chips],warnings);
         string? Probe(string name)
         {
             if(!w.Probes.TryGetValue(name,out var endpoint))

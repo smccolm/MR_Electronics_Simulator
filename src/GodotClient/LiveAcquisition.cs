@@ -64,6 +64,7 @@ public partial class PanelView
         catch(DomainError e)
         {
             DropLiveScope();
+            if(e.Code=="PROBE_FLOATING")trace=null;
             scopeNote=message=e.Message;
         }
     }
@@ -124,6 +125,7 @@ public partial class PanelView
         catch(DomainError e)
         {
             DropLiveScope();
+            if(e.Code=="PROBE_FLOATING")trace=null;
             scopeNote=message=e.Message;QueueRedraw();
         }
     }

@@ -9,7 +9,7 @@ public static class DrawingExport
     public static Model Capture(Circuit circuit)
     {
         var page=circuit.Drawing;
-        if(page.Symbols.Values.Any(s=>s.Shape is Shape.Block or Shape.Missing or Shape.Bus or Shape.Diode or Shape.Switch or Shape.Nand or Shape.Supply))
+        if(page.Symbols.Values.Any(s=>s.Shape is Shape.Block or Shape.Missing or Shape.Bus or Shape.Diode or Shape.Switch or Shape.Nand or Shape.And or Shape.Or or Shape.Xor or Shape.Supply))
             throw new DomainError("USE_FLAT_RC_DRAWING");
         var network=Network.Resolve(circuit);
         var sources=network.Devices.Where(d=>d.Model=="step").ToArray();

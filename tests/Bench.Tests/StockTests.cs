@@ -22,11 +22,11 @@ public class StockTests
     [Fact]
     public void SearchAndPackageGeometry()
     {
-        Assert.Equal(new[]{"Capacitors","Chips","Diodes","Resistors","Switches"},
-            PartCatalogue.Search().Select(p=>p.Group));
+        Assert.Equal(new[]{"Capacitors","Chips","Diodes","LEDs","Resistors","Switches"},
+            PartCatalogue.Search().Select(p=>p.Group).Distinct());
         Assert.Equal(Chip,PartCatalogue.Search("NAND 14pin pdip").Single().Number);
-        Assert.Equal(Cap,PartCatalogue.Search("10 uF").Single().Number);
-        Assert.Equal(Res,PartCatalogue.Search("1 kohm").Single().Number);
+        Assert.Contains(PartCatalogue.Search("10 uF"),p=>p.Number==Cap);
+        Assert.Contains(PartCatalogue.Search("1 kohm"),p=>p.Number==Res);
         var c=Build(Mount("U1",Chip,"F7"));
         Assert.Equal(new[]{"F7","F8","F9","F10","F11","F12","F13","E13","E12","E11","E10","E9","E8","E7"},
             c.Board.Seats["U1"].Sockets());
@@ -87,7 +87,8 @@ public class StockTests
     public async Task AllFourNandGates(bool a,bool b,int volts)
     {
         var c=Supply(Build(Mount("U1",Chip,"F7")),"P1","N1","F9");
-        Assert.Contains(Continuity.Inspect(c).Actual.Issues,i=>i.Code=="CHIP_POWER");
+        Assert.Contains(Continuity.Inspect(c).Differences,i=>i.Code=="UNPOWERED");
+        Assert.Contains(Continuity.Inspect(c).Actual.Issues,i=>i.Code=="PROBE_FLOATING");
         int k=1;
         void WireTo(string socket,bool high)
         {
@@ -95,12 +96,90 @@ public class StockTests
             c=c.Apply(new(Change.Jumper,"J"+k,First:socket,Second:(high?"P":"N")+k));
         }
         WireTo("A7",true);WireTo("I13",false);
-        Assert.Contains(Continuity.Inspect(c).Actual.Issues,i=>i.Code=="LOGIC_INPUT");
+        Assert.Contains(Continuity.Inspect(c).Differences,i=>i.Code=="LOGIC_INPUT");
         foreach(var pin in new[]{"I7","I10","A12","A9"})WireTo(pin,a);
         foreach(var pin in new[]{"I8","I11","A11","A8"})WireTo(pin,b);
         foreach(var y in new[]{"F9","F12","E13","E10"})
             Assert.Equal(volts,(await Run(c.Apply(new(Change.Clip,"B",First:y)))).DcB,5);
         WireTo("I9",false);
         Assert.Contains(Continuity.Inspect(c).Actual.Issues,i=>i.Code=="OUTPUT_CONFLICT");
+    }
+
+    [Fact]
+    public void EveryOrderCodeCanBePlacedAndInspected()
+    {
+        var all=PartCatalogue.Search();
+        Assert.True(all.Length>2200);
+        Assert.Equal(all.Length,all.Select(p=>p.Number).Distinct().Count());
+        Assert.Equal(8,PartCatalogue.Search("LEDs").Length);
+        Assert.Equal(1000,PartCatalogue.Resolve("MBB02070C1001FCT00",1).Value);
+        Assert.Equal(330,PartCatalogue.Resolve("MBA02040C3300FCT00",1).Value);
+        foreach(var p in all)
+        {
+            var seat=p.Place(p.AcrossGap?"F5":"B5",0);
+            Assert.Equal(p.Pins.Length,seat.Sockets().Length);
+            Assert.Equal(p,Placement.Empty.Insert("T1",seat).Seats["T1"].Stock());
+        }
+    }
+
+    [Fact]
+    public void FormedLeadsRetainEndpointsAndLimits()
+    {
+        var board=Build(Mount("R1",Res,"P5") with {Second="A10"},
+            Mount("C1",Cap,"C10") with {Second="N8"});
+        Assert.Equal(new[]{"P5","A10"},board.Board.Seats["R1"].Sockets());
+        Assert.Equal(new[]{"C10","N8"},board.Board.Seats["C1"].Sockets());
+        Assert.Equal(6.3,board.Board.Seats["R1"].Stock()!.Length);
+        Assert.Equal(5,board.Board.Seats["C1"].Stock()!.Width);
+        Assert.Equal("LEAD_SPAN",Assert.Throws<DomainError>(()=>Build(Mount("C1",Cap,"B1") with {Second="E27"})).Code);
+        Assert.Equal("LEAD_SPAN",Assert.Throws<DomainError>(()=>Build(Mount("R1",Res,"B1") with {Second="C2"})).Code);
+        Assert.Equal("FIXED_PACKAGE",Assert.Throws<DomainError>(()=>Build(Mount("U1",Chip,"F1") with {Second="H3"})).Code);
+        Assert.Equal("BODY_CLEARANCE",Assert.Throws<DomainError>(()=>Build(Mount("R1",Res,"A2") with {Second="E6"},
+            Mount("R2",Res,"A6") with {Second="E2"})).Code);
+    }
+
+    [Fact]
+    public async Task FloatingChipAndSparePartsDoNotKillTheScope()
+    {
+        var c=Supply(Build(Mount("R1",Res,"A3"),Mount("C1",Cap,"B7"),
+            Mount("U1",Chip,"F18"),Mount("C2",Cap,"I4"),Mount("D1",Diode,"J15",3)),"D3","D8","B7");
+        var report=Continuity.Inspect(c);
+        Assert.Empty(report.Actual.Issues);
+        Assert.DoesNotContain(report.Actual.Devices,d=>d.Id.StartsWith("U1"));
+        Assert.Equal(5*(1-Math.Exp(-1)),(await Run(c)).At(10),2);
+        var live=new LiveScope(Guid.NewGuid(),1,c,true);
+        var floating=c.Apply(new(Change.Clip,"B",First:"F20"));
+        Assert.False(live.Rebind(2,floating));
+        Assert.Equal("PROBE_FLOATING",(await Assert.ThrowsAsync<DomainError>(()=>Run(floating))).Code);
+    }
+
+    [Theory]
+    [InlineData("WP710A10ID",1.9)]
+    [InlineData("WP7113GD",2)]
+    [InlineData("WP7113QBC/D",3.3)]
+    public async Task IndicatorSlopeAndCurrentLimit(string number,double vf)
+    {
+        var c=Supply(Build(Mount("R1","MBB02070C3300FCT00","A3"),Mount("LED1",number,"B7")),"D3","D8","B7");
+        double knee=vf-(vf>3?.2:.1);
+        Assert.Equal(knee+10*(5-knee)/340,(await Run(c)).DcB,5);
+        var direct=Supply(Build(Mount("LED1",number,"A7")),"D7","D8","A7");
+        Assert.Equal("PART_LIMIT",(await Assert.ThrowsAsync<DomainError>(()=>Run(direct))).Code);
+    }
+
+    [Theory]
+    [InlineData("SN74HC08N",0,0,0,5)]
+    [InlineData("SN74HC32N",0,5,5,5)]
+    [InlineData("SN74HC86N",0,5,5,0)]
+    public async Task ChipUsesItsOwnTruthTable(string number,int a,int b,int c,int d)
+    {
+        int[] expected=[a,b,c,d];
+        for(int n=0;n<4;n++)
+        {
+            var board=Supply(Build(Mount("U1",number,"F7")),"P1","N1","F9");
+            string[] sockets=["A7","I13","I7","I8"];
+            bool[] rails=[true,false,(n&2)!=0,(n&1)!=0];
+            for(int i=0;i<4;i++)board=board.Apply(new(Change.Jumper,"J"+i,First:sockets[i],Second:(rails[i]?"P":"N")+(i+2)));
+            Assert.Equal(expected[n],(await Run(board)).DcB,5);
+        }
     }
 }

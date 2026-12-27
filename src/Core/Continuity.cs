@@ -82,7 +82,7 @@ public static class Continuity
                 errors.Add(new("STALE_PART",id,"Unseat this part or restore its original drawing symbol."));
                 continue;
             }
-            if(piece.Model is "switch" or "nand")
+            if(piece.Stock() is { AcrossGap:true })
             {
                 var sockets=piece.Sockets();
                 for(int i=0;i<sockets.Length;i++)Bind(id+"."+(i+1),sockets[i],drawing.Nets.GetValueOrDefault(id+"."+(i+1)));
@@ -100,7 +100,7 @@ public static class Continuity
                 if(piece.Model=="step")errors.Add(new("SOURCE_SHORT",id,"Separate the two supply terminals before running."));
                 else reports.Add(new("BYPASSED",id,"The leads are on the same conductive group."));
             }
-            devices.Add(new(id,piece.Model,p1.Actual,p2.Actual,piece.Value??c.Drawing.Symbols[id].Value));
+            devices.Add(new(id,piece.Model,p1.Actual,p2.Actual,piece.Value??c.Drawing.Symbols[id].Value,Package:piece.Package));
         }
         foreach(var (id,s) in c.Drawing.Symbols)
         {
@@ -125,7 +125,7 @@ public static class Continuity
 
         var (flow,ground,power)=Evaluate(devices,nodes,errors,
             board.Seats.Where(p=>p.Value.Supply!=null).Select(p=>(p.Key,p.Value.Supply!)).ToArray(),
-            board.Seats.Where(p=>p.Value.Model=="nand").Select(p=>p.Key).ToArray());
+            board.Seats.Where(p=>p.Value.Stock()?.Group=="Chips").Select(p=>(p.Key,p.Value.Model)).ToArray(),reports);
         string? Probe(string name,string? intended)
         {
             if(!board.Clips.TryGetValue(name,out var socket))
@@ -134,7 +134,7 @@ public static class Continuity
                 return null;
             }
             var pin=Bind("clip/"+name,socket,intended);
-            if(flow!=null && flow.Domain(pin.Actual)==null)errors.Add(new("PROBE_FLOATING",name,"Move the clip onto a connected strip."));
+            if(flow!=null && flow.Domain(pin.Actual)==null)errors.Add(new("PROBE_FLOATING",name,"No signal. This strip has no DC reference."));
             bool matches=equivalent!=null ? equivalent.GetValueOrDefault(pin.Actual)==intended :
                 expected.Any(p=>p.Intended==intended && p.Actual==pin.Actual);
             // Generated probe-only islands have a label but no device pin
@@ -163,7 +163,7 @@ public static class Continuity
     // the component models and operating-point checks are shared.
     internal static (PowerFlow? Flow,string? Ground,OutputReading[]? Power) Evaluate(
         List<Device> devices,SortedDictionary<string,string> nodes,List<Issue> errors,
-        (string Id,BenchSupply Supply)[] supplies,string[] chips)
+        (string Id,BenchSupply Supply)[] supplies,(string Id,string Function)[] chips,List<Issue>? observations=null)
     {
         var source=devices.Where(d=>d.Model is "step" or "supply").ToArray();
         var steps=source.Where(d=>d.Model=="step").ToArray();
@@ -176,11 +176,15 @@ public static class Continuity
         string? ground=source.FirstOrDefault()?.B;
         if(source.Length>0)
         {
-            foreach(var group in chips.GroupBy(id=>source.FirstOrDefault(s=>s.A!=s.B &&
-                nodes[id+".14"]==s.A && nodes[id+".7"]==s.B)))
+            foreach(var group in chips.GroupBy(chip=>source.FirstOrDefault(s=>s.A!=s.B &&
+                nodes[chip.Id+".14"]==s.A && nodes[chip.Id+".7"]==s.B)))
             {
-                if(group.Key==null)errors.Add(new("CHIP_POWER",group.First(),"Connect pin 14 to +2–6 V and pin 7 to its return."));
-                else ResolveGates(group,nodes,group.Key,source,devices,errors);
+                if(group.Key==null)
+                {
+                    foreach(var chip in group)
+                        observations?.Add(new("UNPOWERED",chip.Id,"No supply across 14 and 7. Outputs are undriven."));
+                }
+                else ResolveGates(group,nodes,group.Key,source,devices,errors,observations);
             }
         }
         PowerFlow? flow=null;
@@ -191,6 +195,10 @@ public static class Continuity
             try
             {
                 flow=new PowerFlow(devices);
+                // A spare, disconnected passive island has no absolute potential.
+                // Keep its contacts for inspection but omit it from the physical solve.
+                if(observations!=null)
+                    devices.RemoveAll(d=>flow.Domain(d.A)==null && flow.Domain(d.B)==null);
                 foreach(var d in devices)
                     if(flow.Domain(d.A)==null || flow.Domain(d.B)==null)
                         errors.Add(new("FLOATING",d.Id,"A lead has no DC return. Inspect occupied strips."));
@@ -200,7 +208,7 @@ public static class Continuity
                 {
                     var point=flow.Solve();
                     readouts.AddRange(flow.Read(point));
-                    foreach(var id in chips)
+                    foreach(var (id,function) in chips)
                     {
                         var rail=source.FirstOrDefault(d=>d.A==nodes[id+".14"] && d.B==nodes[id+".7"]);
                         if(rail!=null && flow.Voltage(point,rail)<2-1e-8)
@@ -220,13 +228,13 @@ public static class Continuity
 
     // Inputs must have a known rail or gate driver. Resolve cascaded combinational
     // stages in dependency order. Model each driven output with a finite resistance.
-    private static void ResolveGates(IEnumerable<string> chips,SortedDictionary<string,string> pins,Device supply,Device[] sources,
-        List<Device> devices,List<Issue> errors)
+    private static void ResolveGates(IEnumerable<(string Id,string Function)> chips,SortedDictionary<string,string> pins,Device supply,Device[] sources,
+        List<Device> devices,List<Issue> errors,List<Issue>? observations)
     {
         var rails=new Dictionary<string,string>{{supply.A,supply.A},{supply.B,supply.B}};
         var drivers=new HashSet<string>(sources.SelectMany(s=>new[]{s.A,s.B}));
-        var waiting=new List<(string Id,string A,string B,string Y)>();
-        foreach(var id in chips)
+        var waiting=new List<(string Id,string A,string B,string Y,string Function)>();
+        foreach(var (id,function) in chips)
         {
             string Pin(int n)=>pins[id+"."+n];
             if(Pin(14)!=supply.A || Pin(7)!=supply.B || supply.Value is <2 or >6)
@@ -238,7 +246,7 @@ public static class Continuity
             {
                 if(!drivers.Add(Pin(y)))
                     errors.Add(new("OUTPUT_CONFLICT",id+"."+y,"Separate outputs from other drivers and supply rails."));
-                else waiting.Add((id+"."+y,Pin(a),Pin(b),Pin(y)));
+                else waiting.Add((id+"."+y,Pin(a),Pin(b),Pin(y),function));
             }
         }
         while(waiting.Count>0)
@@ -246,11 +254,17 @@ public static class Continuity
             int ready=waiting.FindIndex(g=>rails.ContainsKey(g.A) && rails.ContainsKey(g.B));
             if(ready<0)
             {
-                errors.Add(new("LOGIC_INPUT",waiting[0].Id,"Drive all inputs from rails or other gates. Feedback and analog inputs are unsupported."));
+                observations?.Add(new("LOGIC_INPUT",waiting[0].Id,"No known logic level. Unresolved outputs are undriven."));
                 break;
             }
             var gate=waiting[ready];waiting.RemoveAt(ready);
-            var level=rails[gate.A]==supply.A && rails[gate.B]==supply.A?supply.B:supply.A;
+            bool highA=rails[gate.A]==supply.A,highB=rails[gate.B]==supply.A;
+            bool high=gate.Function switch
+            {
+                "nand"=>!(highA && highB),"and"=>highA && highB,"or"=>highA || highB,
+                "xor"=>highA ^ highB,_=>throw new DomainError("MODEL_MISSING")
+            };
+            var level=high?supply.A:supply.B;
             rails.Add(gate.Y,level);
             devices.Add(new(gate.Id,"resistor",gate.Y,level,25));
         }

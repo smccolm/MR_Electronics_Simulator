@@ -85,7 +85,7 @@ public partial class PanelView
                 foreach(var p in pads)Dot(p.X,p.Y,pitch*.28f,"637677");
                 Box(left-pitch*.32f,top+.27f*pitch,width+.64f*pitch,height-.54f*pitch,"1d292d",4,"556268");
                 Dot(a.X,a.Y,3,Amber);
-                if(part.Model=="nand")Center(left,top+height*.5f+4,width,"NAND",12,Ink);
+                if(part.Model is "nand" or "and" or "or" or "xor")Center(left,top+height*.5f+4,width,part.Model.ToUpperInvariant(),12,Ink);
                 else Dot(left+width/2,top+height/2,pitch*.65f,"4b555c");
                 continue;
             }

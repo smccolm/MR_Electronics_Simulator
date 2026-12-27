@@ -291,7 +291,7 @@ internal sealed class BoardRouter
             if(p.Model=="jumper")install.Add(new(Change.Jumper,id,First:p.First,Second:p.Second,Color:p.Color));
             else if(p.Package is { } pkg)
             {
-                if(!retained)install.Add(new(Change.MountPart,id,Definition:pkg.Number,Version:pkg.Version,First:p.First,Turns:pkg.Turns));
+                if(!retained)install.Add(new(Change.MountPart,id,Definition:pkg.Number,Version:pkg.Version,First:p.First,Second:p.Stock()!.AcrossGap?null:p.Second,Turns:pkg.Turns));
                 if(pkg.Pressed!=(retained && old!.Package!.Pressed))
                     install.Add(new(Change.Actuate,id,Text:pkg.Pressed?"press":"release"));
             }

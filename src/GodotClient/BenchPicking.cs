@@ -17,7 +17,14 @@ internal sealed partial class Breadboard
         for(int i=start;i<end;i++)
         {
             var part=layer.GetChild<MeshInstance3D>(i);
+            if(part.Mesh is ArrayMesh surface)
+            {
+                var bounds=part.Transform*surface.GetAabb();
+                shapes.Add(new(target,bounds.GetCenter(),Vector3.Up,0,0,bounds.Size/2));
+            }
             if(part.Mesh is BoxMesh box)shapes.Add(new(target,part.Position,Vector3.Up,0,0,box.Size/2));
+            if(part.Mesh is SphereMesh dome)
+                shapes.Add(new(target,part.Position,Vector3.Up,dome.Height/2,dome.Radius));
             if(part.Mesh is CylinderMesh cylinder)
                 shapes.Add(new(target,part.Position,part.Transform.Basis.Y,cylinder.Height/2,cylinder.TopRadius));
         }
