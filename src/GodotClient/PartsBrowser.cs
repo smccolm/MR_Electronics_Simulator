@@ -130,7 +130,11 @@ public partial class PanelView
             First:first,Turns:turns);
         try { Placement.Apply(Design,edit); }
         catch(DomainError ex){Feedback(false,ex.Message+"   ·   "+PinExample(),first);return;}
-        if(Send(edit))Feedback(true,part.Number+"    ·    Pin 1 at "+first,first);
+        if(!Send(edit))return;
+        var seat=part.Place(first,turns);
+        if(!part.AcrossGap && BoardMap.Get(first).Strip==BoardMap.Get(seat.Second).Strip)
+            Feedback(false,$"{first} and {seat.Second} share a strip. Part bypassed. Undo and rotate.",first);
+        else Feedback(true,part.Number+"    ·    Pin 1 at "+first,first);
     }
 
     private void DrawParts(float w,float height)
@@ -180,9 +184,11 @@ public partial class PanelView
         DrawString(font,new(w/2-12,y),p.Maker+"   ·   v"+p.Version,HorizontalAlignment.Right,w/2+12,15,new Color(Muted));
         Text(0,y+27,p.Rating,16,Teal);
         Text(0,y+53,$"{p.Package}    ·    {p.Length} × {p.Width} × {p.Height} mm",15);
-        Text(0,y+77,"Pitch    "+p.Pitch,15,Muted);
+        Text(0,y+77,(p.AcrossGap?"Pitch    ":"Fixed footprint    ·    ")+p.Pitch,15,Muted);
         Text(0,y+101,p.Marking,15,Ink);
-        Text(0,y+125,p.Fidelity,15,Muted);
+        if(!Drawing && p.Model is "capacitor" or "resistor")
+            LabelText(0,y+125,w,"Diagonal leads? Project parts → + "+(p.Model=="resistor"?"Resistor":"Capacitor"),15,Teal);
+        else Text(0,y+125,p.Fidelity,15,Muted);
         Text(0,y+154,p.AcrossGap?partTurns==0?"Pin 1 on F    ·    extends right across the gap":
             "Pin 1 on E    ·    extends left across the gap":
             "Pin 1   "+p.Pins[0].Name+"      →      Pin 2   "+p.Pins[1].Name,15,Amber);

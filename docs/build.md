@@ -148,6 +148,14 @@ The standalone model uses the nominal ranges in the [FLIR specification](https:/
 
 In **Breadboard → Components → Catalogue**, choose a part or search for a name, order number, package, value or pin count. Try **NAND**, **10 uF** or **14 pin**, then press Enter. **Clear** restores the full list. The drawing shows the package from above, with pin 1 in amber. Use **Turn**, choose **Place**, then click the socket for pin 1. **R** also turns the part during placement. A red ring signals a blocked footprint. Click for the specific reason. **Esc** cancels.
 
+### Choosing both sockets
+
+The green **Plan** can show diagonal leads. For example, Lab A puts R1 from P5 to A10 and C1 from C10 to N8. Use the project part already named in the plan to fit that specific component. For an extra part use **Components → Project parts → + Resistor** or **+ Capacitor**. Click each socket, positive first for a capacitor. These adjustable parts use generic illustrations. Adding a second component does not fit an existing schematic symbol.
+
+A catalogued part currently keeps a fixed socket pattern. Its body dimensions and the distance between the chosen sockets are separate measurements. The [Yageo CFR-25 drawing, page 3](https://yageogroup.com/content/datasheet/asset/file/YAGEO-CFR_DATASHEET#page=3) gives a nominal 6.3 × 2.4 mm body. The model bends the leads to span four 2.54 mm intervals. The [Panasonic ECEA1EKS100](https://industrial.panasonic.com/ww/products/pt/aluminum-cap-lead/models/ECEA1EKS100) can measures 5 mm in diameter and height. Its [2 mm lead spacing](https://uk.farnell.com/panasonic/ecea1eks100/cap-10-f-25v-20/dp/1902004) spreads to one socket interval. These are simplified renderings. The generic resistor and capacitor have different proportions. Dimensions checked 27 December 2026.
+
+Check the strip as well as the span. F14 through J14 are already connected. A resistor between those sockets is bypassed. A same-strip catalogue placement remains possible for learning and gives immediate feedback. Undo and rotate or choose another strip.
+
 The two-row packages bridge the center gap. Start on F and extend right, or turn 180° and start on E extending left. The other parts turn in 90° increments. The complete footprint moves together. Drag the body or use **Reroute** to choose a new anchor. Hover for each contact, its socket and its connections. Select **Specs** or **Pinout** to inspect a mounted part. **Project parts** returns to the installed list and the editable ideal components. Manufacturer values are fixed. Pick **Place** again for another copy.
 
 ### Five reference parts

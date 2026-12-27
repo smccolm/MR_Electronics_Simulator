@@ -83,7 +83,11 @@ public partial class PanelView
         if(ComputerOpen)CpuAct(cmd);
         else if(FirmwareOpen)FirmwareAction(cmd);
         else if(LibraryOpen)LibraryTry(()=>LibraryAction(cmd));
-        else if(PcbOpen)PcbAction(cmd);
+        else if(PcbOpen)
+        {
+            if(copperRev==State.Revision && renderedView==Lens)PcbAction(cmd);
+            if(PcbOpen)SyncPcb();
+        }
         else if(DigitalOpen)LogicAction(cmd);
         else if(StationOpen)StationCommand(cmd);
     }

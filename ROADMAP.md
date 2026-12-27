@@ -43,6 +43,8 @@ Use the B9 walkthrough from 27 December 2026 as the baseline. Preserve the physi
 
 The [post-P2 reassessment](docs/human-factors-p3.md) records the baseline, priorities and individual acceptance tests. The next milestone is moderated validation of independent completion and recovery, including Narrator, touchpad, scaling and the remaining pointer interactions. Keep participant results separate from automated coverage.
 
+**Placement follow-up** · [Package review](docs/build.md#choosing-both-sockets). Preserve the two-click interaction shown in Plan. For bendable catalogue parts, support choosing both sockets, including diagonals, while keeping body dimensions, part identity and polarity. Check lead reach, same-strip bypasses, physical clearance, undo, save/reopen and automation parity. Keep rigid packages anchored and old placements reproducible.
+
 <a id="build"></a>
 ## Build series · From exercise to open workshop
 
