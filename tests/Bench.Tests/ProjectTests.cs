@@ -1,4 +1,5 @@
 using Workshop.Core;
+using Workshop.Instruments;
 using Workshop.Ngspice;
 using Workshop.Projects;
 using Index = Workshop.Catalogue.Index;
@@ -17,6 +18,71 @@ public sealed class ProjectTests : IDisposable
     private Request History(Operation op) => new(op,session.Revision,Guid.NewGuid().ToString(),ProjectId:session.Id);
     private Reply Read() => session.Dispatch(new(Operation.Inspect));
     public void Dispose() => dir.Delete(true);
+
+    [Fact]
+    public async Task SaveAsCopiesTheProjectAndMeasurementsWithIndependentHistory()
+    {
+        var made=Bridge.Invoke(PathA,Create);
+        var id=made.ProjectId!.Value;
+        var drawing=Bridge.Invoke(PathA,new Request(Operation.Apply,0,"sheet",Exercise.LoadedRc(),id));
+        var edits=Planner.Propose(drawing.Circuit!).Edits;
+        var built=Bridge.Invoke(PathA,new Request(Operation.Apply,1,"build",
+            [..edits,new(Change.Rate,"C1",22,"uF"),new(Change.Clamp,"C1"),new(Change.KeepBuild,"lesson")],id));
+        Assert.True(built.Assembly!.Matches);
+        var view=Bridge.Invoke(PathA,new Request(Operation.Orient,2,ProjectId:id,Camera:new(10,40,0,2)));
+        var m=await Analysis.RunAsync(id,2,view.Circuit!,false,physical:true);
+        Readings.Save(PathA,m);
+        var rack=Experiment.Capture(view,Setup.Preset(Fixture.Drawing));
+        var first=Studies.Save(PathA,rack);
+        var second=Studies.Save(PathA,rack,first.Id);
+        var before=File.ReadAllBytes(PathA);
+        var req=new Request(Operation.SaveAs,2,ProjectId:id,Title:"RC trial 2");
+        var copy=Bridge.Invoke(PathA,req);
+        Assert.Equal("SAVED_AS",copy.Code);
+        var path=Path.Combine(dir.FullName,"RC trial 2.mrlab");
+        var other=copy.ProjectId!.Value;
+        Assert.NotEqual(id,other);
+        var reopened=Bridge.Invoke(path,new Request(Operation.Inspect));
+        Assert.Equal(2,reopened.Revision);
+        Assert.Equal("RC trial 2",reopened.Title);
+        Assert.Equal(view.Tags,reopened.Tags);
+        Assert.Equal(view.Camera,reopened.Camera);
+        Assert.Equal(Wire.Encode(view.Circuit),Wire.Encode(reopened.Circuit));
+        Assert.Equal(m.Raw.DcB,Readings.Latest(path,other,"assembly").Raw.DcB);
+        Assert.Equal(first.Id,Studies.Read(path,other,second.Id).Baseline);
+        Assert.Equal(other,Studies.Read(path,other,first.Id).Data.ProjectId);
+        Assert.Equal(id,Studies.Read(PathA,id,first.Id).Data.ProjectId);
+        var undo=Bridge.Invoke(path,new Request(Operation.Undo,2,"back",ProjectId:other));
+        Assert.True(undo.CanRedo);
+        Assert.Empty(undo.Circuit!.Board.Seats);
+        Assert.Equal(10,undo.Circuit.Drawing.Symbols["C1"].Value);
+        Assert.Equal("ALREADY_EXISTS",Bridge.Invoke(PathA,req).Code);
+        Assert.Equal(3,Bridge.Invoke(path,new Request(Operation.Inspect)).Revision);
+        Assert.Equal(before,File.ReadAllBytes(PathA));
+    }
+
+    [Fact]
+    public void SaveAsRejectsInvalidNamesConflictsAndIncompleteArchives()
+    {
+        var made=Bridge.Invoke(PathA,Create);
+        var req=new Request(Operation.SaveAs,0,ProjectId:made.ProjectId,Title:"Trial");
+        var dest=Path.Combine(dir.FullName,"Trial.mrlab");
+        foreach(string name in new[]{"","  ","..","../wrong","bad\\name","A:stream","?","CON.txt","Aux","bad."})
+            Assert.Equal("INVALID_PROJECT_NAME",Bridge.Invoke(PathA,req with {Title=name}).Code);
+        Assert.Equal("PROJECT_CONFLICT",Bridge.Invoke(PathA,req with {ProjectId=Guid.NewGuid()}).Code);
+        Assert.Equal("REVISION_CONFLICT",Bridge.Invoke(PathA,req with {BaseRevision=1}).Code);
+        using(var held=new Owner(dest))Assert.Equal("BUSY",Bridge.Invoke(PathA,req).Code);
+        Assert.False(File.Exists(dest));
+        File.WriteAllText(dest+".bak","protected");
+        Assert.Equal("ALREADY_EXISTS",Bridge.Invoke(PathA,req).Code);
+        Assert.Equal("protected",File.ReadAllText(dest+".bak"));
+        File.Delete(dest+".bak");
+        Directory.CreateDirectory(PathA+".captures");
+        File.WriteAllText(Path.Combine(PathA+".captures",$"{made.ProjectId:N}-broken.json"),"{");
+        Assert.Equal("INVALID_ARCHIVE",Bridge.Invoke(PathA,req).Code);
+        Assert.False(File.Exists(dest));
+        Assert.False(Directory.Exists(dest+".captures"));
+    }
 
     [Fact]
     public void GeometryDoesNotDriveConnectivity()

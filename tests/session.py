@@ -104,6 +104,10 @@ with tempfile.TemporaryDirectory() as tmp:
         assert len(json.loads(lab.read_text(encoding="utf-8"))["events"]) == 1
         visible = command("inspect")
         assert visible["ok"] and visible["revision"] == 1, visible
+        fork = tool("save_as", projectId=pid, baseRevision=1, title="Independent study")
+        assert fork["code"] == "SAVED_AS" and fork["projectId"] != pid
+        assert command("inspect", file=folder/"Independent study.mrlab")["circuit"] == visible["circuit"]
+        assert tool("inspect")["projectId"] == pid
         assert "firmware_lab" in names
         assert "computer_lab" in names
         def model(tool_name,**request):
@@ -217,6 +221,20 @@ with tempfile.TemporaryDirectory() as tmp:
         assert abs(after["result"]["t63Ms"]-6) <= .06
         assert json.loads(subprocess.check_output([*cli, "measure", lab, "--revision="+str(rev)])) == measured
         print("DRAW_REPLAY_AND_ASSISTED_RERUN_OK", flush=True)
+        projects = folder/"save-as"
+        projects.mkdir()
+        original = projects/"Original.mrlab"
+        assert command("create", file=original, title="Save As trial")["ok"]
+        trial_log = projects/"save-as.log"
+        subprocess.run([*game, "--headless", "--log-file", trial_log, "--", "--lab-file",
+                        original, "--project-test", "--test-project"], check=True, timeout=40)
+        evidence = trial_log.read_text(encoding="utf-8", errors="replace")
+        assert "PROJECT_SAVE_AS_OK" in evidence and "CAPACITOR_CYCLES_OK" in evidence, evidence
+        first = command("inspect", file=original)
+        second = command("inspect", file=projects/"Capacitor study.mrlab")
+        assert first["projectId"] != second["projectId"] and second["canRedo"]
+        assert first["circuit"] == second["circuit"] and second["assembly"]["matches"]
+        print("PROJECT_SAVE_AS_AND_CAPACITOR_CYCLES_OK", flush=True)
         # Assemble the same schematic using visible Godot controls and a
         # separate CLI/MCP journal. Compare the resulting pin partitions.
         ui_file = folder/"Visible controls.mrlab"

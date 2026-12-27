@@ -6,6 +6,21 @@ Press **F7** or choose **Rack** in the schematic editor or on the 3D bench. Choo
 
 ## Exercises
 
+### Watch C1 charge and discharge
+
+Open the loaded RC exercise in **Schematic** and press **F5**. A measures the 5 V input. B measures the voltage across C1 relative to ground. The source steps up once and stays high. The two 1 kΩ resistors divide 5 V down to 2.5 V. The 10 µF capacitor charges toward that voltage. Current through the capacitor falls toward zero while the resistors still conduct.
+
+At 5 ms the teal B trace should reach about 1.58 V, or 63% of its final value. The resistance seen by C1 is 1 kΩ in parallel with 1 kΩ, or 500 Ω. The time constant is 500 Ω × 10 µF = 5 ms. You can also work backward from the measured 63% time to check the capacitance.
+
+To repeat the cycle on this same drawing, press **F7** and select **Schematic**. Click each numeric value, type its replacement and press **Enter**.
+
+1. Under **Meter**, set **Record length** to **8192** points. Leave the sample rate at 32768 samples/s.
+2. Under **Scope**, set **Time per division** to **10 ms**. Leave the rising trigger on A at 2.5 V.
+3. Under **Source**, set **Frequency** to **20 Hz**, **DC offset** to **2.5 V**, **Peak amplitude** to **2.5 V** and **Square duty** to **50%**. Click **Step** twice to cycle through **Sine** to **Square**.
+4. Press **F5** for a single capture. Each cycle lasts 50 ms. Orange A alternates between 0 and 5 V. Teal B rises toward 2.5 V for 25 ms and discharges toward zero through both resistors for 25 ms. The screen holds two cycles for inspection. Try changing the frequency to 100 Hz and watch the capacitor run out of time to settle.
+
+Selecting **Breadboard** instead tests the actual wiring and clips. Selecting a target resets the rack, so select it before entering settings. The rack changes the stimulus for the measurement only.
+
 ### Find the missing capacitor
 
 1. Choose **RC filter**. A is a 128 Hz sine wave with a peak of 1 V. B measures the output across a 1 µF capacitor after a 1 kΩ series resistor. Look at which crest arrives first.

@@ -4,7 +4,7 @@ using Workshop.Core;
 
 namespace Workshop.Projects;
 
-public static class ProjectFile
+public static partial class ProjectFile
 {
     private sealed record Legacy(int Schema, Guid ProjectId, string Title, string Lead);
 
@@ -71,13 +71,28 @@ public sealed class Owner : IDisposable
 
     private void Save(Project data) => ProjectFile.Write(path,data,false);
 
+    // A file-bound save-as keeps the source lease and revision stable. The
+    // bridge stays bound to its original project, even after making a copy.
+    private Reply Handle(Request q)
+    {
+        if(q.Operation!=Operation.SaveAs)return session!.Dispatch(q);
+        var copy=session!.Copy(q);
+        string target=Path.Combine(Path.GetDirectoryName(path)!,copy.Title+".mrlab");
+        if(File.Exists(target) || File.Exists(target+".bak"))throw new DomainError("ALREADY_EXISTS");
+        using var destination=new Owner(target);
+        var verified=new Session(copy);
+        var reply=verified.Dispatch(new(Operation.Inspect));
+        ProjectFile.PublishCopy(path,session.Id,target,copy);
+        return reply with {Code="SAVED_AS"};
+    }
+
     public Reply Dispatch(Request q)
     {
         lock (gate)
         {
             try
             {
-                if (session!=null) return session.Dispatch(q);
+                if (session!=null) return Handle(q);
                 bool exists = File.Exists(path);
                 if (q.Operation==Operation.Create)
                 {
@@ -92,7 +107,7 @@ public sealed class Owner : IDisposable
                 {
                     try { session = new Session(ProjectFile.Read(path),Save); }
                     catch (DomainError e) when (q.Operation==Operation.Recover && e.Code!="UNSUPPORTED_SCHEMA") { }
-                    if (session!=null) return session.Dispatch(q);
+                    if (session!=null) return Handle(q);
                 }
                 if (q.Operation!=Operation.Recover) throw new DomainError("NOT_FOUND");
                 if (!File.Exists(path+".bak")) throw new DomainError("BACKUP_MISSING");

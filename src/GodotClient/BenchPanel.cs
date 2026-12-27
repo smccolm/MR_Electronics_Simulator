@@ -29,11 +29,13 @@ public partial class PanelView
         }
         else Text(625,44,"REV "+State.Revision.ToString("D3"),14,Muted,true);
         DrawAt(Workspace.TopRight);
-        Button(816,21,67,"Undo","undo",false,Desk.CanUndo);
-        Button(890,21,67,"Redo","redo",false,Desk.CanRedo);
-        Button(964,21,67,"Save","save",false,Desk.Persistent);
-        Button(1042,18,176,running!=null?"Stop":Drawing?"▶    Run circuit    F5":"▶    Run build    F5","run",true,true,40);
-        Button(1227,18,189,"Verify ngspice    F6","spice",false,running==null,40);
+        Button(733,21,58,"Undo","undo",false,Desk.CanUndo);
+        Button(798,21,58,"Redo","redo",false,Desk.CanRedo);
+        Button(866,21,57,"Open","openProject",false,Desk.Persistent);
+        Button(930,21,57,"Save","save",false,Desk.Persistent);
+        Button(994,21,83,"Save As…","saveAs",false,Desk.Persistent);
+        Button(1088,18,148,running!=null?"Stop":Drawing?"▶  Run circuit  F5":"▶  Run build  F5","run",true,true,40);
+        Button(1246,18,170,"Verify ngspice   F6","spice",false,running==null,40);
     }
 
     private void DrawWorkbench()

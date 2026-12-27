@@ -251,6 +251,7 @@ public partial class PanelView
                 if(Send(new Edit(Change.RecallBuild,"lesson")))Feedback(true,"Saved exercise restored. Undo returns to the last build.");
                 break;
             case "shelf":shelf=(shelf+1)%Math.Max(1,(Stock().Length+6)/7);break;
+            case "openProject":case "saveAs":
             case "undo":case "redo":case "save":case "record":case "recall":
             case "time":case "volts":case "gate":case "run":case "spice":Act(command);break;
         }
@@ -330,6 +331,8 @@ public partial class PanelView
                     Feedback(true,"Detached "+channel);
                 return;
             }
+            if(k.CtrlPressed && (k.Keycode==Key.O || k.Keycode==Key.S && k.ShiftPressed))
+            {ShowProjects(k.Keycode==Key.S);return;}
             BoardAction(k.Keycode switch
             {
                 Key.Escape=>"cancel",Key.F5=>"run",Key.F6=>"spice",Key.Home=>"orbitView",

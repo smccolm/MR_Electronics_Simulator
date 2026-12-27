@@ -89,8 +89,12 @@ public partial class PanelView : Control
         if(PcbOpen){DrawPcb();return;}
         if(DigitalOpen){DrawLogic();return;}
         if(StationOpen){DrawStation();return;}
-        if (Drawing) { DrawEditor(); return; }
-        if (Board.IsWorkbench) { DrawWorkbench(); return; }
+        if (Drawing || Board.IsWorkbench)
+        {
+            if(Drawing)DrawEditor();else DrawWorkbench();
+            if(ProjectDialog)DrawProjectDialog();
+            return;
+        }
         Box(0,0,1440,77,"102029");
         Line(0,76,1440,76);
         Box(25,17,43,43,"183f3e",9,"38766e");

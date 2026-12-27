@@ -94,6 +94,10 @@ public sealed class LabTools(ProjectLocation location)
     [McpServerTool(Name="project_save"), Description("Checkpoint the current revision. Accepted edits are also saved automatically.")]
     public string Save(Guid projectId,long baseRevision) => Run(new(Operation.Save,baseRevision,ProjectId:projectId));
 
+    [McpServerTool(Name="project_save_as"), Description("Save a complete independent project beside the configured file under an unused name. Returns the copy's projectId. This connection stays with the original.")]
+    public string SaveAs(Guid projectId,long baseRevision,string title) =>
+        Run(new(Operation.SaveAs,baseRevision,ProjectId:projectId,Title:title));
+
     [McpServerTool(Name="project_replay"), Description("Read an earlier revision without changing the current project.")]
     public string Replay(long atRevision) => Run(new(Operation.Replay,AtRevision:atRevision));
 

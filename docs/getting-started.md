@@ -2,6 +2,14 @@
 
 On a fresh 3D bench choose **Start Lab A → Apply all → Run build**. Press **Tab** to see the drawing. Press **F5** in either workspace to measure that target. A populated assembly opens on the board. The unplaced Lab A example reopens with its green preview. Other drawing-only projects open in the schematic editor. See the [assembly exercise](assembly.md) or [drawing exercise](drawing.md).
 
+## Save an independent project
+
+On the bench or schematic choose **Save As…** or press **Ctrl+Shift+S**. Type a new name such as `Capacitor study` and press **Enter**. Spaces are fine. The app adds `.mrlab` and switches to the copy. Check the title bar before editing. **Open** or **Ctrl+O** lists the projects in the same folder. Type part of a name to filter them, then click the file you want. The original starter project is `LabA.mrlab`.
+
+The desktop launcher remembers the last project. Launching with an explicit `--lab-file` always opens that file. The copy preserves component values, the drawing, seats, jumpers, clips, saved exercise, camera, all other project workspaces and undo history. It also copies saved scope and rack records. Library entries stay shared in the folder. Save a trace before switching projects if you want to keep it.
+
+For a first experiment with your copy, [watch the capacitor charge and discharge](instruments.md#watch-c1-charge-and-discharge).
+
 ## Boot Bench OS
 
 On the bench or schematic press **F12** and choose **OS** beside Byte. Try Echo, Monitor, a linked Byte client and Landing. Click **Recover** to restore your previous computer session. The [system lab](system.md) explains the guest prompt, nested calls and deliberate stack faults. From the extracted directory, open the three saved exercises with
@@ -62,7 +70,7 @@ ngspice is optional. For the independent simulation check, install a console bui
 
 ## Project files
 
-A normal launch opens or creates `user://LabA.mrlab` in Godot's application data directory. On Windows the default is `%APPDATA%\Godot\app_userdata\MR Electronics Simulator\LabA.mrlab`. Accepted edits save automatically and preserve undo across launches. Firmware and computer source text stays in a draft until **Save source**, **Build** or **Return**. Save before quitting. Projects written by this build use schema 11. Keep a copy before upgrading if you need to reopen a file with an older release. To open another existing file, use `MRLab.exe -- --lab-file "C:\Labs\first.mrlab"`. An explicit missing file is an error. Add `--draw` or `--bench` after the separator to choose a starting workspace. To experiment without saving, launch with `-- --fault` and press J to reconnect the jumper.
+The first launch opens or creates `user://LabA.mrlab` in Godot's application data directory. On Windows the default is `%APPDATA%\Godot\app_userdata\MR Electronics Simulator\LabA.mrlab`. Accepted edits save automatically and preserve undo across launches. Firmware and computer source text stays in a draft until **Save source**, **Build** or **Return**. Save before quitting. Projects written by this build use schema 11. Keep a copy before upgrading if you need to reopen a file with an older release. To open another existing file, use `MRLab.exe -- --lab-file "C:\Labs\first.mrlab"`. An explicit missing file is an error. Add `--draw` or `--bench` after the separator to choose a starting workspace. To experiment without saving, launch with `-- --fault` and press J to reconnect the jumper.
 
 The package includes the CLI and MCP adapter in `tools`. See the [project walkthrough](projects.md) for creating projects, sharing a session with an assistant, searching and recovery.
 

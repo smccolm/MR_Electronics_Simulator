@@ -6,7 +6,7 @@ using Bench8=Workshop.Core.Bench8;
 
 namespace Workshop.Projects;
 
-public enum Operation { Create, Inspect, Compare, Preview, Apply, Save, Undo, Redo, Replay, Recover, Plan, Orient, BoardView, Blueprint }
+public enum Operation { Create, Inspect, Compare, Preview, Apply, Save, Undo, Redo, Replay, Recover, Plan, Orient, BoardView, Blueprint, SaveAs }
 
 public sealed record Request([property:JsonRequired] Operation Operation, long? BaseRevision = null,
     string? RequestId = null, Edit[]? Edits = null, Guid? ProjectId = null, string? Title = null,
@@ -82,6 +82,17 @@ public sealed class Session
     public Guid Id => project.ProjectId;
     public BenchView? Camera => project.Camera;
     public BoardViews? Views => project.Views;
+
+    internal Project Copy(Request q)
+    {
+        if(q.ProjectId!=Id)throw new DomainError("PROJECT_CONFLICT");
+        if(q.BaseRevision!=Revision)throw new DomainError("REVISION_CONFLICT");
+        if(q.Edits!=null)throw new DomainError("INVALID_BATCH");
+        var name=ProjectFile.ProjectName(q.Title);
+        var id=Guid.NewGuid();
+        return project with {ProjectId=id,Title=name,
+            Events=project.Events.Select(e=>e with {ProjectId=id}).ToArray()};
+    }
 
     public static Project New(Request request) => new(11,request.ProjectId ?? Guid.NewGuid(),
         Editing.Label(request.Title ?? "Lab A"),request.Tags ?? ["RC"],Editing.Label(request.Source ?? "Workshop / Lab A"),[]);

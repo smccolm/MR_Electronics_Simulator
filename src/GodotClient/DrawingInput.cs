@@ -309,6 +309,7 @@ public partial class PanelView
             case "library":ToggleLibrary();break;
             case "computer":ToggleComputer();break;
             case "firmware":ToggleFirmware();break;
+            case "openProject":case "saveAs":ShowProjects(command=="saveAs");break;
             case "undo": case "redo": case "save":
                 Desk.Send(command=="undo"?Operation.Undo:command=="redo"?Operation.Redo:Operation.Save);
                 message=Desk.Status ?? ""; OwnerLab.Changed();break;
@@ -351,7 +352,8 @@ public partial class PanelView
                 case Key.C:Copy();break;
                 case Key.X:Copy();DeleteSelected();break;
                 case Key.V:Paste();break;
-                case Key.S:Act("save");break;
+                case Key.S:Act(key.ShiftPressed?"saveAs":"save");break;
+                case Key.O:ShowProjects(false);break;
                 case Key.Z:Act(key.ShiftPressed?"redo":"undo");break;
                 case Key.Y:Act("redo");break;
             }

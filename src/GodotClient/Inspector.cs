@@ -23,6 +23,18 @@ internal sealed class Inspector : IDisposable
     public string? Issue => visible.Comparison!.Findings.Length>0 ? visible.Comparison.Findings[0].Code : null;
     public bool Persistent => owner!=null;
 
+    public Inspector SaveAs(string name,long revision)
+    {
+        if(owner==null)throw new DomainError("NO_FILE");
+        var reply=owner.Dispatch(new(Operation.SaveAs,revision,ProjectId:visible.ProjectId,Title:name));
+        if(!reply.Ok)throw new DomainError(reply.Code);
+        var path=System.IO.Path.Combine(System.IO.Path.GetDirectoryName(File!)!,reply.Title+".mrlab");
+        var next=new Inspector(path,false);
+        if(next.View.ProjectId==reply.ProjectId)return next;
+        next.Dispose();
+        throw new DomainError("PROJECT_CONFLICT");
+    }
+
     public Inspector(string? path,bool createDefault)
     {
         File=path;
