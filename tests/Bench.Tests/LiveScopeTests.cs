@@ -24,6 +24,8 @@ public sealed class LiveScopeTests
         var measured=live.Snapshot(10);
         Assert.Equal(10001,measured.Raw.Ms.Length);
         Assert.Equal(41,measured.Revision);
+        Assert.Equal(5m,measured.StepVolts);
+        Assert.False(measured.LinkedBoards);
         Assert.Equal(20,measured.Frame!.Hertz);
         Assert.Contains("24999u 50000u",measured.Plan.Transient);
         var reference=File.Exists("/usr/bin/ngspice")?

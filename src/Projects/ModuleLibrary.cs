@@ -6,7 +6,7 @@ namespace Workshop.Projects;
 
 // Like Open recent, discover only neighboring project files. The cache is
 // disposable and holds search terms, never live sessions or placement data.
-internal sealed class ModuleLibrary(string path)
+internal sealed class ModuleLibrary(string path,string? desktopFolder=null)
 {
     private sealed record Entry(ModuleCard Card,string Terms,string? File);
     private sealed record Cached(long Written,long Length,Entry[] Items);
@@ -73,7 +73,7 @@ internal sealed class ModuleLibrary(string path)
         if(q.Scope!="kits")items.AddRange(Index(session,null));
         if(q.Scope is not ("kits" or "here"))
         {
-            var files=Directory.EnumerateFiles(Path.GetDirectoryName(path)!,"*.mrlab",SearchOption.TopDirectoryOnly)
+            var files=Directory.EnumerateFiles(desktopFolder??Path.GetDirectoryName(path)!,"*.mrlab",SearchOption.TopDirectoryOnly)
                 .Where(f=>!f.Equals(path,PathComparison)).ToHashSet(StringComparer.Ordinal);
             foreach(var missing in cache.Keys.Where(k=>!files.Contains(k)).ToArray())cache.Remove(missing);
             foreach(var file in files)
@@ -95,7 +95,8 @@ internal sealed class ModuleLibrary(string path)
         if(q.Scope is "all" or "kits")
             foreach(var (name,kit) in BoardKits.Library)
                 items.Add(Describe(Builtin,"MR Lab",1,name,"kit",kit,null));
-        string[] words=Normalize(q.Query??"").Split(' ',StringSplitOptions.RemoveEmptyEntries);
+        var query=System.Text.RegularExpressions.Regex.Replace(Normalize(q.Query??""),@"(?<=\d)\s*(?=(?:[km]?ohm|[unp]?f)\b)"," ");
+        string[] words=query.Split(' ',StringSplitOptions.RemoveEmptyEntries);
         bool Show(Entry e)=>q.Scope switch
         {
             "saved"=>e.Card.Pin.Kind is "module" or "group",

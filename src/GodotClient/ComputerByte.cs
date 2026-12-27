@@ -38,8 +38,10 @@ public partial class PanelView
         if(error)
         {
             var problem=cpuPage.Error!;
-            Text(47,571,$"{problem.Line}:{problem.Column}  {problem.Code}",14,CpuRed,true);
-            LabelText(47,599,309,problem.Detail,14,Amber);
+            Text(47,565,$"{problem.Line}:{problem.Column}  {problem.Code}",14,CpuRed,true);
+            Text(47,586,"Build failed · previous ROM active",14,Amber);
+            Button(270,551,92,"Fix source","fixByte",height:29);
+            LabelText(47,607,309,problem.Detail,14,Amber);
         }
         else if(changed && !active)
         {

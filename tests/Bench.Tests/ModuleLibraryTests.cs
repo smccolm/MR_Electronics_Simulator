@@ -24,6 +24,25 @@ public sealed class ModuleLibraryTests : IDisposable
         owner.Dispatch(new(Operation.Modules,Modules:new(Query:query,Scope:scope))).Modules!;
 
     [Fact]
+    public void DesktopFolderIsExplicitAndDoesNotWidenBridgeSearch()
+    {
+        using var target=Open("Build",out _);
+        var sub=dir.CreateSubdirectory("Other");
+        using(var owner=new Owner(Path.Combine(sub.FullName,"Stage.mrlab")))
+        {
+            var source=owner.Dispatch(new(Operation.Create,Title:"ScopeFilter"));
+            Assert.True(Apply(owner,source.ProjectId!.Value,Board("demo")).Ok);
+            Assert.Contains("demo",owner.History.Undo);
+        }
+        target.SelectModuleFolder(sub.FullName);
+        ModuleResult Find(string filter)=>target.DesktopModules(new(Operation.Modules,Modules:new(Query:"ScopeFilter "+filter))).Modules!;
+        Assert.NotEmpty(Find("1 kΩ").Items);
+        Assert.Equal(Find("1 kΩ").Total,Find("1kΩ").Total);
+        Assert.Equal(Find("1000 Ω").Total,Find("1000Ω").Total);
+        Assert.Empty(Search(target,"ScopeFilter").Items);
+    }
+
+    [Fact]
     public async Task WholeGroupIsIndependentAndPortableAfterSourceDisappears()
     {
         using var target=Open("Build",out var id);

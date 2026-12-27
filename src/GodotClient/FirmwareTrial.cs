@@ -72,7 +72,12 @@ public partial class Lab
                 panel.SourceEditor.SetCaretLine(1);panel.SourceEditor.SetCaretColumn(0);
                 panel.SourceEditor.InsertTextAtCaret("badop ");
                 break;
-            case 21:ClickControl("buildFw");break;
+            case 21:
+                ClickControl("reloadFw");
+                if(!panel.AwaitingChoice)throw new Exception("Unguarded reload");
+                panel.ResolveChoice(0);
+                if(!panel.SourceEditor.Text.Contains("badop"))throw new Exception("Canceled reload lost draft");
+                ClickControl("buildFw");break;
             case 22:
                 if(page?.Failed?.Error?.At!=new Fw.Location("main.s",2,1) || page.ActiveHash!=workingImage || page.Control.Tick!=128)
                     throw new Exception("Lost previous image");

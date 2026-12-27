@@ -408,7 +408,7 @@ public partial class PanelView
                     Key.Key5=>"Dot",Key.Key6 or Key.W=>"Wire",Key.Key7=>"Label",Key.Key8=>"Bus",Key.Key9=>"Block",
                     Key.A=>"A",Key.B=>"B",Key.G=>"Ref",Key.Q=>"Select",Key.Delete=>"delete",
                     Key.R=>"rotate",Key.M=>"mirror",Key.Home=>"home",Key.Enter or Key.E=>"value",
-                    Key.Z=>"undo",Key.Y=>"redo",Key.F5=>"run",Key.F6=>"spice",_=>""
+                    Key.F5=>"run",Key.F6=>"spice",_=>""
                 };
                 if(cmd!="")Act(cmd);
                 break;

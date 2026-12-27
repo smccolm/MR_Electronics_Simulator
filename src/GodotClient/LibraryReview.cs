@@ -119,16 +119,21 @@ public partial class PanelView
             Text(861,444,m.SourceHash!=null?"SOURCE   /   SHA-256":"MODEL   /   SHA-256",13,Muted,true);
             Text(861,474,(m.SourceHash??m.ModelHash)[..36]+"…",16,Ink,true);
             Text(861,519,"LOCAL ONLY",14,Amber,true);
-            var issues=(m.Gaps??[]).Concat(m.Warnings()).Distinct().Take(6).ToArray();
-            for(int i=0;i<issues.Length;i++)LabelText(861,550+i*25,514,issues[i].Replace("_"," "),16,Amber);
-            LabelText(861,731,520,exchange?"Original text will not be retained.":"No sharing permission recorded.",15,Muted);
-            LabelText(861,757,520,"Use the library API to record authorship and permissions.",15,Muted);
+            var gaps=m.Gaps??[];
+            var credit=m.Warnings().Except(gaps).ToArray();
+            LabelText(861,550,514,$"Electrical omissions   {gaps.Length}    ·    Devices retained   {m.Model.Devices?.Length??0}",16,gaps.Length==0?Teal:Amber);
+            LabelText(861,578,514,FitTip(string.Join("   ",gaps),511,15),15,Amber);
+            Text(861,619,$"Credit and usage   {credit.Length}",16,Ink);
+            LabelText(861,645,514,FitTip(string.Join("   ",credit),510,14),14,Muted);
+            Button(861,673,255,"All issues and source","importDetails");
+            Button(1125,673,244,"Edit attribution…","editCredit");
+            LabelText(861,757,520,exchange?"Compare before saving. Original text stays outside the library.":"Local use only.",15,Muted);
         }
         else Text(860,275,"Review your changes before saving.",17,Muted);
         LabelText(25,848,825,shelfNote==""?"Local entries are available to other projects in the same folder.":shelfNote,16,
             shelfNote==""?Muted:Amber);
         Button(874,816,129,"Cancel","cancelDraft",false,true,45);
         Button(1015,816,169,"Review changes","review",false,true,45);
-        Button(1196,816,220,"Save locally","keep",true,review!=null,45);
+        Button(1196,816,220,review?.Manifest.Gaps?.Length>0?"Save partial draft":"Save locally","keep",true,review!=null,45);
     }
 }

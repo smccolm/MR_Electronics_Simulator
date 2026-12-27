@@ -90,6 +90,26 @@ public sealed class Session
     public BenchView? Camera => project.Camera;
     public BoardViews? Views => project.Views;
 
+    internal (string Undo,string Redo) History()
+    {
+        var undo=new Stack<string>();
+        var redo=new Stack<string>();
+        foreach(var r in project.Events)
+        {
+            if(r.Operation==Operation.Apply)
+            {
+                var edit=r.Edits?.FirstOrDefault();
+                var label=r.Transfer!=null ? (r.Transfer.Instance==null?"import definition":"place "+r.Transfer.Instance) :
+                    edit?.Assembly is { } step ? $"{step.Action} {step.Id}" :
+                    r.Edits?.Length>1 ? $"{r.Edits.Length} edits" : $"{edit?.Kind} {edit?.Target}";
+                undo.Push(label);redo.Clear();
+            }
+            else if(r.Operation==Operation.Undo && undo.TryPop(out var a))redo.Push(a);
+            else if(r.Operation==Operation.Redo && redo.TryPop(out var b))undo.Push(b);
+        }
+        return (undo.FirstOrDefault()??"",redo.FirstOrDefault()??"");
+    }
+
     internal Project Copy(Request q)
     {
         if(q.ProjectId!=Id)throw new DomainError("PROJECT_CONFLICT");

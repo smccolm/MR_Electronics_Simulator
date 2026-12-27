@@ -231,7 +231,9 @@ public partial class Lab
             case 88:ClickControl("tab/Components");break;
             case 89:CaptureAssembly("scope-pin");ClickControl("tab/Oscilloscope");break;
             case 90:ClickControl("scope/pin");ClickControl("scope/hz");break;
-            case 91:ClickControl("scope/compare");break;
+            case 91:
+                if(!panel.ScopeState.Contains("20 Hz") || !panel.ScopeState.Contains("Held"))throw new Exception("Changed the held trace label");
+                ClickControl("scope/live");ClickControl("scope/compare");break;
             case 92:
                 if(!panel.Comparing)throw new Exception("Comparison failed. "+panel.Notice);
                 if(panel.ScopeTick<5100){freeStage--;break;}
@@ -385,13 +387,16 @@ public partial class Lab
                 GD.Print("LINKED_BOARDS_OK   demo / open cable / reconnect / retap / active board / 1 V");
                 Hit(Key.N,true);break;
             case 158:panel.ProjectField!.Text="Module copies";Hit(Key.Enter);break;
-            case 159:Hit(Key.M,true);break;
-            case 160:ClickControl("modEdit/search");TextEntry("Linked stages");break;
+            case 159:
+                Hit(Key.Z);Hit(Key.Y);
+                if(Session.Current.Revision!=0)throw new Exception("Plain history shortcut");
+                Hit(Key.M,true);break;
+            case 160:ClickControl("modEdit/search");panel.TrialModuleText("search","Linked stages");break;
             case 161:ClickControl("modResult/1");break;
             case 162:CaptureAssembly("module-library");ClickControl("modTab/Parts");break;
             case 163:CaptureAssembly("module-parts");ClickControl("modTab/Connections");break;
-            case 164:CaptureAssembly("module-nets");ClickControl("modEdit/alias");TextEntry("Pair");break;
-            case 165:ClickControl("modEdit/instance");TextEntry("Lab");break;
+            case 164:CaptureAssembly("module-nets");ClickControl("modEdit/alias");panel.TrialModuleText("alias","Pair",false);break;
+            case 165:ClickControl("modEdit/instance");panel.TrialModuleText("instance","Lab");break;
             case 166:ClickControl("modPlace");break;
             case 167:
                 if(circuit.Boards?.Modules["Pair@5"].Pin?.Title!="Linked stages" ||
@@ -412,7 +417,7 @@ public partial class Lab
                     throw new Exception("Module voltage mismatch / "+panel.Notice);
                 CaptureAssembly("module-placed");
                 ClickControl("modules");break;
-            case 175:ClickControl("modEdit/search");TextEntry("Stage@1");break;
+            case 175:ClickControl("modEdit/search");panel.TrialModuleText("search","Stage@1");break;
             case 176:ClickControl("modImport");break;
             case 177:
                 if(circuit.Boards?.Modules.Count!=2 || circuit.Boards.Others.Count!=3)

@@ -19,6 +19,7 @@ public partial class Lab : Node3D
     internal double CursorMs { get; private set; } = 5;
     internal bool Compare { get; private set; } = true;
     internal Vector2 Mouse { get; private set; } = new(-1,-1);
+    internal void SetPointer(Vector2 value)=>Mouse=value;
     private PanelView panel = null!;
     private Task<Capture>? job;
     private CancellationTokenSource? cancel;
@@ -30,6 +31,7 @@ public partial class Lab : Node3D
 
     public override void _Ready()
     {
+        GetTree().AutoAcceptQuit=false;
         if (Has("--benchmark"))
         {
             AddChild(new RenderTrial());
@@ -46,25 +48,29 @@ public partial class Lab : Node3D
             if ((Has("--system-test")||Has("--compiler-test")||Has("--computer-test")||Has("--firmware-test")||Has("--library-test")||Has("--draw-test")||Has("--assembly-test")||Has("--pcb-test")||Has("--logic-test")||Has("--rack-test")) && at>=0 && !Has("--test-project")) throw new DomainError("TEST_FILE_REQUIRED");
             if ((Has("--resume-test") || Has("--project-test")) && (at<0 || !Has("--test-project"))) throw new DomainError("TEST_FILE_REQUIRED");
             if (Has("--session-test") && at<0) throw new DomainError("TEST_FILE_REQUIRED");
-            Session = at>=0 ? new Inspector(args[at+1],false) : temporary ? new Inspector(null,false) : OpenProfile();
+            Session = at>=0 ? new Inspector(startupFile=args[at+1],false) : temporary ? new Inspector(null,false) : OpenProfile();
             UpdateProjectTitle();
         }
         catch (Exception e)
         {
             GD.PrintErr("Project open failed: "+e.Message);
-            AddChild(new Label { Position=new Vector2(40,40), Text="Cannot open project   /   "+e.Message+
-                "\nClose other copies or inspect this file with the CLI. Your project has not been replaced." });
+            RecoverStartup(e);
             SetProcess(false);
             SetProcessInput(false);
             if (Has("--project-test") || Has("--system-test") || Has("--compiler-test") || Has("--computer-test") || Has("--firmware-test") || Has("--library-test") || Has("--session-test") || Has("--draw-test") || Has("--assembly-test") || Has("--offline-test") || Has("--resume-test") || Has("--pcb-test") || Has("--logic-test") || Has("--rack-test") || Has("--capture")) GetTree().Quit(1);
             return;
         }
+        StartWorkshop();
+    }
+
+    private void StartWorkshop()
+    {
         Board = new Breadboard(this);
         bool reference=Has("--legacy") || Has("--fault") || Has("--session-test") || Has("--smoke") ||
             (Has("--capture") && !Has("--project-test") && !Has("--system-test") && !Has("--compiler-test") && !Has("--computer-test") && !Has("--firmware-test") && !Has("--library-test") && !Has("--pcb-test") && !Has("--logic-test") && !Has("--rack-test") && !Has("--assembly") && !Has("--assembly-test") && !Has("--draw-test") && !Has("--draw"));
         if(!reference)Board.EnableWorkbench(this,Session.View.Camera??Breadboard.DefaultView);
         panel = new PanelView { OwnerLab = this, MouseFilter = Control.MouseFilterEnum.Ignore };
-        AddChild(panel);
+        AddChild(panel);panel.CheckDraftFiles();
         GetViewport().SizeChanged+=ResizeWorkspace;
         GetWindow().MouseExited+=ClearHover;
         ResizeWorkspace();
@@ -93,6 +99,7 @@ public partial class Lab : Node3D
         panel.Position=layout.Offset;
         panel.Size=WorkspaceLayout.Reference;
         Board.Resize(layout);
+        panel.ArrangeTools();
         panel.ResizePcb();
         panel.QueueRedraw();
     }
@@ -206,8 +213,10 @@ public partial class Lab : Node3D
 
     public override void _Input(InputEvent e)
     {
+        if(panel.AwaitingChoice)return;
         if(e is InputEventMouse && panel.Position!=Vector2.Zero)
             e=panel.MakeInputLocal(e);
+        if(panel.ReadingInput(e) || panel.ModuleInput(e))return;
         if(panel.AccessInput(e))return;
         if(panel.ProjectDialog)
         {
@@ -285,8 +294,8 @@ public partial class Lab : Node3D
             Command(key.Keycode switch
             {
                 Key.J => Session.Current.Connected ? "fault" : "repair",
-                Key.Z => key.ShiftPressed ? "redo" : "undo",
-                Key.Y => "redo", Key.F => "flip", Key.R => "turn", Key.L => "layers",
+                Key.Z when key.CtrlPressed => key.ShiftPressed ? "redo" : "undo",
+                Key.Y when key.CtrlPressed => "redo", Key.F => "flip", Key.R => "turn", Key.L => "layers",
                 Key.P => "plan", Key.Home => "reset", Key.S => key.CtrlPressed ? "save" : "spice",
                 Key.Key1 => "R1", Key.Key2 => "R2", Key.Key3 => "C1", Key.C => "compare", _ => ""
             });
@@ -317,6 +326,7 @@ public partial class Lab : Node3D
 
     public override void _Process(double delta)
     {
+        panel.ArrangeTools();
         panel.PollModules();
         if (!panel.ModuleBusy && Session.Refresh()) Changed();
         PollSolver();
@@ -435,7 +445,7 @@ public partial class Lab : Node3D
                 if (!Session.Current.Connected) throw new Exception("Undo failed");
                 _Input(new InputEventKey { Keycode = Key.J, Pressed = true });
                 if (Session.Current.Connected) throw new Exception("J shortcut did not move the lead");
-                _Input(new InputEventKey { Keycode = Key.Z, Pressed = true });
+                _Input(new InputEventKey { Keycode = Key.Z, CtrlPressed=true, Pressed = true });
                 if (!Session.Current.Connected) throw new Exception("Z shortcut did not repair the circuit");
                 GD.Print("BENCH_SMOKE_OK");
                 GetTree().Quit();

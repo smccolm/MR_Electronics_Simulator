@@ -40,8 +40,10 @@ public partial class PanelView
             }
             Button(16,620,250,"Two-stage demo","mapDemo",false,Design.Boards==null && EmptyBench);
             Button(277,620,179,"Remove board…","linkEdit/remove",false,w.Others.Count>0);
-            Text(18,685,"Start with Ctrl+N for the demo.",15,Muted);
-            Text(18,713,"Save group keeps all boards and their cables.",15,Muted);
+            Button(16,667,211,"Save board as project…","mapCopy",false,Desk.Persistent);
+            if(placedBoard!=null && MapOrder().Contains(placedBoard))
+                Button(236,667,220,FitTip("Open "+placedBoard,200,15),"openPlaced");
+            Text(18,726,w.BoardInfo.Ports.Count==0?"Save module requires a named port.":"Save group keeps boards and cables.",15,Muted);
             note="Place a module, then select its header to edit.";
         }
         else if(linkTab=="Ports")
@@ -140,6 +142,8 @@ public partial class PanelView
             _=>"Choose a unique ID starting with a letter."
         },15,Muted);
         Box(34,291,405,48,Dark,6,Teal);
+        if(linkField=="socket" && BoardMap.Holes.Any(p=>p.Id==linkValue.ToUpperInvariant()))
+            Text(34,448,"Selected socket  "+linkValue.ToUpperInvariant()+"  ·  "+BoardMap.Get(linkValue.ToUpperInvariant()).Strip,16,Teal);
         Text(47,321,FitTip(linkValue+"│",378,18),18);
         Text(34,366,FitTip(message,399,14),14,Amber);
         Button(34,393,156,"Cancel","linkCancel");

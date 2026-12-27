@@ -128,7 +128,8 @@ public partial class PanelView
             Dot(point.X,point.Y,8,Dark);
             Dot(point.X,point.Y,5,cableStart==key?Teal:lead?.Color??Muted);
         }
-        LabelText(26,h-132,width-56,"Select a board header to edit it. Choose two ports to wire them, or use Probes to take a reading.",15,Muted);
+        var history=Desk.History;
+        LabelText(26,h-132,width-56,"Undo   "+(Desk.CanUndo?history.Undo:"—")+"       /       Redo   "+(Desk.CanRedo?history.Redo:"—")+"       ·       Selecting a board adds a history step.",15,Muted);
         Box(22,h-108,width-44,84,Face,9,Rule);
         int i=0;
         foreach(string probe in new[]{"A","B","Ref"})

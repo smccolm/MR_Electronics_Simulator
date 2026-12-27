@@ -55,7 +55,11 @@ public partial class Lab
                 if(Read().Cursor.Registers.Leds!=0 || Read().Cursor.Registers.A!=16)throw new Exception("Cursor");
                 ComputerImage("computer");ClickControl("bit/4");break;
             case 13:ClickControl("storeCpu");break;
-            case 14:ClickControl("wire");break;
+            case 14:
+                ClickControl("storeCpu");
+                if(!panel.AwaitingChoice)throw new Exception("Store replaced an occupied slot");
+                panel.ResolveChoice(0);
+                ClickControl("wire");break;
             case 15:Press(Key.F5);break;
             case 16:
                 if(Read().Comparison.Mismatch!="A" || Read().Current.Retired!=2)throw new Exception("Missing mismatch");

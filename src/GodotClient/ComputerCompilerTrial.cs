@@ -80,6 +80,9 @@ public partial class Lab
             case 22:
                 if(page!.Error?.Code!="BYTE_RANGE" || !page.Dirty || Read().Current.Edge!=16 ||
                     panel.CpuEditor.GetSelectedText()!="256")throw new Exception("Bad draft replaced ROM");
+                var revision=Session.Current.Revision;
+                Press(Key.F5);
+                if(Session.Current.Revision!=revision)throw new Exception("Ran a hidden ROM");
                 ByteImage("compiler-error");ClickControl("recallCpu");break;
             case 23:
                 panel.CpuEditor.SelectAll();panel.CpuEditor.InsertTextAtCaret("out(42)");break;
@@ -88,7 +91,9 @@ public partial class Lab
                 break;
             case 25:
                 if(page!.Language!="asm" || panel.CpuEditor.Text!="out(42)")throw new Exception("Draft lost to another editor");
-                ClickControl("saveCpu");break;
+                ClickControl("saveCpu");
+                if(!panel.AwaitingChoice)throw new Exception("Missing source conflict comparison");
+                panel.ResolveChoice(1);break;
             case 26:
                 if(page!.Language!="byte" || page.Source!="out(42)" || !page.Dirty ||
                     page.Live.Board.Compiled!=null)throw new Exception("Draft lost language or replaced ROM");

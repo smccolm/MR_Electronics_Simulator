@@ -54,7 +54,7 @@ public partial class PanelView
         Button(746,19,115,"Single   F5","single",false,!Busy,38);
         Button(869,19,82,"Hold","hold",!tracking,true,38);
         Button(983,19,101,"Pin ref","pin",false,!Busy && Shot!=null,38);
-        Button(1092,19,101,"Save","archive",false,!Busy && Shot!=null && Desk.Persistent,38);
+        Button(1092,19,101,"Save study","archive",false,!Busy && Shot!=null && Desk.Persistent,38);
         Button(1201,19,103,"History","history",false,!Busy && Desk.Persistent,38);
         Button(1312,19,104,"CSV   ↗","export",false,!Busy && Shot!=null && Desk.Persistent,38);
         int x=24;

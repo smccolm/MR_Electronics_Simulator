@@ -49,7 +49,10 @@ public partial class PanelView
         }
         Line(362,13,362,35);
         Button(371,7,78,"Boards","boards",Linked,Board.IsWorkbench);
-        var label=Design.Boards is { } w?w.Active+"   /   "+Desk.Title:Desk.Title;
+        var label=(Design.Boards is { } w?w.Active+" / ":"")+Desk.Title;
+        if(Desk.Persistent)label=Desk.Identity+"  "+label;
+        if(PendingDraft!="")label=PendingDraft;
+        else if(Desk.ExternalSummary!=null)label="External · "+label;
         LabelText(462,30,width/2-600,FitTip(label,(int)(width/2-602),16),16,Muted);
         Button(width/2-125,7,123,"Breadboard","bench",!Drawing);
         Button(width/2+2,7,123,"Schematic","sheet",Drawing);
@@ -74,18 +77,19 @@ public partial class PanelView
         {
             case "Build":
                 Add("New build…","newBuild","Ctrl+N",Desk.Persistent);
+                Add("Open project…","openProject","Ctrl+O",Desk.Persistent);
+                Add("Save project","save","Ctrl+S",Desk.Persistent);
+                Add("Save As…","saveAs","Ctrl+Shift+S",Desk.Persistent);
+                Add(Desk.ExternalSummary!=null?"Records · external change…":"Project records…","records","",Desk.Persistent);
                 Add("Module library…","modules","Ctrl+M",Board.IsWorkbench && Desk.Persistent);
                 Add("Linked boards…","boards","",Board.IsWorkbench);
                 Add("Generate breadboard…","generateBoard","",Board.IsWorkbench && Page.Symbols.Count>0);
                 Add("Synchronize…","sync","",Board.IsWorkbench && !EmptyBench);
                 Add("Generate schematic","generate","",Physical && Built.Seats.Count>0);
-                Add("Open recent…","openProject","Ctrl+O",Desk.Persistent);
-                Add("Save","save","Ctrl+S",Desk.Persistent);
-                Add("Save As…","saveAs","Ctrl+Shift+S",Desk.Persistent);
                 break;
             case "Edit":
-                Add("Undo","undo","Ctrl+Z",Desk.CanUndo);
-                Add("Redo","redo","Ctrl+Y",Desk.CanRedo);
+                Add("Undo "+Desk.History.Undo,"undo","Ctrl+Z",Desk.CanUndo);
+                Add("Redo "+Desk.History.Redo,"redo","Ctrl+Y",Desk.CanRedo);
                 if(Drawing)
                 {
                     Add("Copy","copy","Ctrl+C",selected.Count>0);
@@ -113,6 +117,7 @@ public partial class PanelView
                     Add("Fit board","fitBoard","0");
                     Add("Top view","topView","P");
                     Add("Orbit","orbitView","Home");
+                    Add("Pan tool","panTool","Space + drag");
                     Add("Side view","sideView","V");
                     Add("Flip","invert","F");
                     Add("Turn 90°","quarter","T");
@@ -160,7 +165,7 @@ public partial class PanelView
                 RegisterAction(zone,row.Cmd,row.Title);
                 if(zone.HasPoint(OwnerLab.Mouse))Box(6,y,274,36,"254550",5);
             }
-            Text(18,y+23,row.Title,16,row.Enabled?Ink:"708690");
+            Text(18,y+23,FitTip(row.Title,row.Key==""?248:174,16),16,row.Enabled?Ink:"708690");
             DrawString(font,new(167,y+23),row.Key,HorizontalAlignment.Right,100,14,new Color(row.Enabled?Muted:"708690"));
             y+=36;
         }
@@ -174,8 +179,9 @@ public partial class PanelView
             return;
         }
         menu="";
+        if(command=="records"){ProjectRecords();return;}
         if(command=="connections"){OpenConnections();return;}
-        if(command=="modules"){OpenBoards();OpenModules();return;}
+        if(command=="modules"){OpenModules();return;}
         if(command=="boards"){OpenBoards();return;}
         if(command is "sync" or "generateBoard"){StartSync();return;}
         if(command=="generate"){ReviewBoard();return;}
@@ -224,7 +230,7 @@ public partial class PanelView
         if(Reviewing)return ReviewInput(e);
         if(EditingField)return false;
         if(Board.IsWorkbench && Desk.Persistent && e is InputEventKey {Pressed:true,Echo:false,CtrlPressed:true,Keycode:Key.M})
-        {menu="";OpenBoards();OpenModules();return true;}
+        {menu="";OpenModules();return true;}
         if(menu=="" && !resizing && HandlePin(e))return true;
         if(resizing)
         {

@@ -109,7 +109,10 @@ public partial class Lab
             case 31:
                 if(lens.Alpha(2)!=0 || !panel.CheckBoard.Issues.Any(i=>i.Code=="PLANE_SHORT"))
                     throw new Exception("Hidden short");
-                PcbImage("short");ClickControl("undo");break;
+                PcbImage("short");ClickControl("reveal:2");
+                if(Session.View.Views!.Current.Alpha(2)==0 || Session.View.Circuit!.Layout.Fault!="Ground")
+                    throw new Exception("Reveal should change visibility only");
+                ClickControl("undo");break;
             case 32:
                 if(!panel.CheckBoard.Ok)throw new Exception("Undo short");
                 ClickControl("mode:Package");break;

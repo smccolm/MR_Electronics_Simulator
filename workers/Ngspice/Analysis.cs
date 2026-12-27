@@ -33,7 +33,9 @@ public sealed record Measurement(Guid ProjectId,long Revision,string Engine,stri
     string Reference,Plan Plan,Trace Raw,double Threshold,double? TriggerMs,double? T63Ms,string Target="drawing",OutputReading[]? Power=null,
     ScopeFrame? Frame=null)
 {
-    public object Summary() => new { ProjectId,Revision,Engine,Target,ChannelA,ChannelB,Reference,
+    public decimal? StepVolts {get;init;}
+    public bool? LinkedBoards {get;init;}
+    public object Summary() => new { StepVolts,LinkedBoards,ProjectId,Revision,Engine,Target,ChannelA,ChannelB,Reference,
         Raw.DcA,Raw.DcB,Power,TriggerMs,Threshold,T63Ms,Frame,points=Raw.Ms.Length,
         samples=new[]{5,10,50}.Select(t=>new{ms=t,a=Raw.At(t,true),b=Raw.At(t)}),Plan };
 }
@@ -119,7 +121,7 @@ public static class Analysis
         return new(project,revision,spice?repeatHz==0?"ngspice":$"ngspice {repeatHz} Hz":regulated?stimulus==null?"DC":"DC+step":"RC",
             physical?LinkedCircuit.Label(c,"A")!:s.ChannelA!,physical?LinkedCircuit.Label(c,"B")!:s.ChannelB!,
             physical?LinkedCircuit.Label(c,"Ref")!:s.Reference!,plan,trace,gate,trigger,
-            t63>=trigger ? t63-trigger : null,physical?"assembly":"drawing",n.Power);
+            t63>=trigger ? t63-trigger : null,physical?"assembly":"drawing",n.Power){StepVolts=stimulus?.Value,LinkedBoards=physical && c.Boards?.Linked==true};
     }
 
     private static async Task<Trace> Independent(Plan plan,CancellationToken token)

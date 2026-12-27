@@ -71,6 +71,7 @@ public partial class PanelView
     private void LoadLogic()
     {
         if(computedAt==State.Revision)return;
+        inspectedRow=-1;logicInputPin=0;
         if(digitalField!=null && digitalField!="threshold")
         {
             digitalField=null;digitalNote="Project changed. Review inputs before editing.";
@@ -154,6 +155,7 @@ public partial class PanelView
         vectorOffset=(Pattern.Length-1)/6*6;
     }
 
+    private int inspectedRow=-1,logicInputPin;
     private void UseRow(int i)
     {
         if(truth==null)return;
@@ -223,8 +225,13 @@ public partial class PanelView
             case "initial":TextField("initial",program.Initial??"");break;
             case "demo":CommitLogic(LogicDesign.Demo(Design,program.Module));SetLogicCursors();break;
             case "formula":TextField("formula","Parity = A ^ B ^ C");break;
-            case "row":UseRow(value);break;
-            case "page":tableOffset+=value;LoadTable();break;
+            case "row":inspectedRow=value;break;
+            case "applyRow":if(inspectedRow>=0)UseRow(inspectedRow);break;
+            case "pinSelect":logicInputPin=(logicInputPin+1)%schema.Root.Inputs.Length;break;
+            case "level":
+                var bits=Pattern[^1].Bits.ToCharArray();bits[logicInputPin]=key[1][0];
+                AppendLogic(new string(bits));break;
+            case "page":inspectedRow=-1;tableOffset+=value;LoadTable();break;
             case "gates":gateOffset+=value;break;
             case "vectors":vectorOffset+=value;break;
             case "edges":edgeOffset+=value;break;
@@ -280,7 +287,11 @@ public partial class PanelView
                 if(k.Echo)return;
                 string cmd=k.Keycode switch
                 {
-                    Key.F8 or Key.Escape=>"return",Key.Z=>k.ShiftPressed?"redo":"undo",Key.Y=>"redo",
+                    Key.F8 or Key.Escape=>"return",Key.Z when k.CtrlPressed=>k.ShiftPressed?"redo":"undo",Key.Y when k.CtrlPressed=>"redo",
+                    Key.I when !analogMode && schema.Root.Inputs.Length>0=>"pinSelect",
+                    Key.Key0 or Key.Key1 or Key.X or Key.Z when !analogMode && !k.CtrlPressed && k.AltPressed && schema.Root.Inputs.Length>0=>
+                        "level:"+(k.Keycode==Key.Key0?"0":k.Keycode==Key.Key1?"1":k.Keycode.ToString()),
+                    Key.Enter when !analogMode && inspectedRow>=0=>"applyRow",
                     Key.Space when !analogMode=>"clock",Key.S when k.CtrlPressed=>"save",_=>""
                 };
                 if(cmd!="")LogicAction(cmd);return;

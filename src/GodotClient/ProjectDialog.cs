@@ -11,14 +11,69 @@ public partial class PanelView
 {
     internal LineEdit? ProjectField {get;private set;}
     internal bool ProjectDialog=>ProjectField!=null;
-    private bool naming,creating;
+    private bool naming,creating,examples;
+    private string? copyExample;
+    private string ExampleFolder=>Path.Combine(Path.GetDirectoryName(OS.GetExecutablePath())!,"examples");
+    private string HomeFolder=>Path.GetDirectoryName(Desk.File!)!;
+    private string ListFolder=>examples?ExampleFolder:HomeFolder;
+
+    private void ListProjects()
+    {
+        projectOffset=0;projectFiles=[];projectError="";
+        try
+        {
+            projectFiles=Directory.EnumerateFiles(ListFolder,"*.mrlab")
+                .Where(path=>!File.GetAttributes(path).HasFlag(System.IO.FileAttributes.ReparsePoint))
+                .OrderByDescending(File.GetLastWriteTimeUtc).ThenBy(p=>p,StringComparer.OrdinalIgnoreCase).ToArray();
+        }
+        catch(Exception e) when(e is IOException or UnauthorizedAccessException)
+        {projectError=examples?"Examples are available in the desktop package.":"Could not read the project folder.";}
+    }
+
+    private void ProjectRecords()
+    {
+        string Records(string ext)
+        {
+            var folder=Desk.File+ext;
+            try
+            {
+                var names=Directory.Exists(folder)?Directory.GetFiles(folder,$"{Desk.View.ProjectId:N}-*.json")
+                    .OrderByDescending(File.GetLastWriteTimeUtc).Select(p=>$"{File.GetLastWriteTime(p):g}    {Path.GetFileName(p)}").ToList():[];
+                return names.Count==0?"None":string.Join("\n",names);
+            }
+            catch(Exception){return "Folder unavailable";}
+        }
+        var origin=Desk.CopyOrigin==null?"":$"\nExisting automation connections still target {Desk.CopyOrigin}. Reconnect to edit this copy.";
+        var info=$"{Desk.Title}   ·   {Desk.Identity}   ·   r{State.Revision}\n{Desk.File}{origin}\n"+
+            "Accepted edits save automatically. Save As includes project history and archived measurements. Editor drafts and temporary traces stay separate.\n"+
+            $"Exercise checkpoint   ·   {(Design.ExerciseCopy==null?"None":"Learn → Restore")}\n"+
+            $"Firmware F11   ·   {(Design.Firmware==null?0:2)} files    /    Computer F12   ·   {(Design.Computer==null?"No saved program":Design.Computer.Language+" · "+Design.Computer.Live.Board.Program.Hash[..8])}\n"+
+            $"PCB views   ·   A {(Desk.View.Views?.First==null?"empty":"saved")}    B {(Desk.View.Views?.Second==null?"empty":"saved")}\n"+
+            $"Board versions   ·   {string.Join(", ",Design.Boards?.Modules.Keys??[])}\n"+
+            $"{Desk.ExternalSummary}\nUndo on the bench reverses the latest editable change.\n\nScope captures   ·   .captures\n{Records(".captures")}\n\nRack studies   ·   .studies\n{Records(".studies")}";
+        ReadDetails("Project records",info);
+    }
+
+    private void ReadDetails(string title,string details)
+    {
+        var dialog=new AcceptDialog {Title=title,Exclusive=true};
+        AddChild(dialog);
+        var body=new TextEdit {Text=details,Editable=false,WrapMode=TextEdit.LineWrappingMode.Boundary,
+            AccessibilityName=title,CustomMinimumSize=new(810,510)};
+        body.AddThemeFontSizeOverride("font_size",18);
+        dialog.AddChild(body);
+        dialog.Confirmed+=dialog.QueueFree;
+        dialog.Canceled+=dialog.QueueFree;
+        dialog.PopupCentered();
+        body.GrabFocus();
+    }
     private int projectOffset;
     private long projectRevision;
     private string projectError="";
     private string[] projectFiles=[];
     private const int PageRows=6;
 
-    private void ShowProjects(bool saveAs,bool blank=false)
+    private void ShowProjects(bool saveAs,bool blank=false,string? example=null)
     {
         if(!Desk.Persistent || ProjectDialog)return;
         CancelGesture();CancelBoardDrag();
@@ -28,17 +83,8 @@ public partial class PanelView
         projectOffset=0;
         projectError="";
         Buttons.Clear();
-        if(!naming)
-        {
-            try
-            {
-                projectFiles=Directory.EnumerateFiles(Path.GetDirectoryName(Desk.File!)!,"*.mrlab")
-                    .Where(path=>!File.GetAttributes(path).HasFlag(System.IO.FileAttributes.ReparsePoint))
-                    .OrderByDescending(File.GetLastWriteTimeUtc).ThenBy(p=>p,StringComparer.OrdinalIgnoreCase).ToArray();
-            }
-            catch(Exception e) when(e is IOException or UnauthorizedAccessException)
-            {projectError="Could not read the project folder.";}
-        }
+        examples=false;copyExample=example;
+        if(!naming)ListProjects();
         var field=new LineEdit {
             Position=new Vector2(401,naming?387:250),Size=new Vector2(638,48),MaxLength=80,
             PlaceholderText=naming?"Enter a unique project name":"Find a project…",
@@ -64,18 +110,24 @@ public partial class PanelView
 
     private void DrawProjectDialog()
     {
-        Buttons.Clear();
+        Buttons.Clear();accessActions.Clear();
         DrawAt(Vector2.Zero);
         DrawRect(Workspace.Bounds,new Color("03090fc9"));
         int y=naming?258:139;
         Box(369,y,702,naming?384:622,Face,14,"42636a");
-        Text(401,y+50,creating?"New build":naming?"Save project as":"Open recent projects",25);
-        LabelText(401,y+83,637,"Current file    /    "+Path.GetFileName(Desk.File),16,Muted);
+        Text(401,y+50,creating?"New build":copyExample!=null?"Copy example to your project folder":naming?"Save project as":"Open project",25);
+        if(!naming)
+        {
+            Button(610,155,124,"My folder","folder",!examples);
+            Button(742,155,156,"Examples","examples",examples);
+            Button(906,155,133,"Browse…","browse");
+        }
+        LabelText(401,y+83,637,naming?"Destination   /   "+HomeFolder:ListFolder,16,Muted);
         if(naming)
         {
             Text(401,375,"PROJECT NAME",14,Teal,true);
             Text(402,463,"The new .mrlab file opens here. Your original stays unchanged.",16,Ink);
-            Text(402,491,creating?"Starts with an empty breadboard and schematic. All parts are available.":"Includes the drawing, values, layout, history and saved measurements.",15,Muted);
+            Text(402,491,copyExample!=null?"The packaged example stays unchanged.":creating?"Starts with an empty breadboard and schematic. All parts are available.":"Includes history, saved code and measurements. Clients stay on the original.",15,Muted);
             LabelText(402,534,637,projectError,16,Amber);
             Button(702,568,129,"Cancel","dismissProject",false,true,43);
             Button(842,568,197,creating?"Create build":"Save As","confirmProject",true,true,43);
@@ -90,8 +142,8 @@ public partial class PanelView
             bool hover=new Rect2(401,row,638,42).HasPoint(OwnerLab.Mouse);
             Box(401,row,638,42,current?"18463f":hover?"304853":"1d303a",6);
             LabelText(416,row+27,505,FitTip(Path.GetFileNameWithoutExtension(path),502,16),16,current?Teal:Ink);
-            Text(940,row+26,current?"Current":"Open  ›",15,current?Teal:Muted);
-            if(!current)Buttons.Add((new Rect2(401,row,638,42),"project/"+i));
+            Text(940,row+26,current?"Current":examples?"Copy…":"Open  ›",15,current?Teal:Muted);
+            if(!current)RegisterAction(new Rect2(401,row,638,42),"project/"+i,(examples?"Copy ":"Open ")+Path.GetFileNameWithoutExtension(path));
         }
         if(files.Length==0)Text(402,352,"No matching projects.",17,Muted);
         LabelText(402,643,637,projectError,16,Amber);
@@ -115,6 +167,18 @@ public partial class PanelView
         QueueRedraw();
         switch(command)
         {
+            case "folder":case "examples":
+                examples=command=="examples";ProjectField!.Clear();ListProjects();return;
+            case "browse":
+                OwnerLab.BrowseProject(path=>
+                {
+                    if(string.Equals(path,Desk.File,StringComparison.OrdinalIgnoreCase)){DismissProject();return;}
+                    if(string.Equals(Path.GetDirectoryName(path),ExampleFolder,StringComparison.OrdinalIgnoreCase))
+                    {CopySelected(path);return;}
+                    try{OwnerLab.SwitchProject(new Inspector(path,false),false);}
+                    catch(Exception e){projectError="Could not open · "+e.Message;QueueRedraw();}
+                });
+                return;
             case "dismissProject":DismissProject();return;
             case "nextProject":projectOffset+=PageRows;return;
             case "previousProject":projectOffset-=PageRows;return;
@@ -122,7 +186,8 @@ public partial class PanelView
         Inspector next;
         try
         {
-            if(creating)next=Desk.NewBuild(ProjectField!.Text);
+            if(copyExample!=null)next=new Inspector(ProjectFile.OpenCopy(copyExample,HomeFolder,ProjectField!.Text),false);
+            else if(creating)next=Desk.NewBuild(ProjectField!.Text);
             else if(naming)next=Desk.SaveAs(ProjectField!.Text,projectRevision);
             else
             {
@@ -130,6 +195,7 @@ public partial class PanelView
                 int index=projectOffset+(command.StartsWith("project/")?int.Parse(command[8..]):0);
                 if(index>=choices.Length)return;
                 if(choices[index]==Desk.File){DismissProject();return;}
+                if(examples){CopySelected(choices[index]);return;}
                 next=new Inspector(choices[index],false);
             }
         }
@@ -149,7 +215,14 @@ public partial class PanelView
         }
         catch(Exception e) when(e is IOException or UnauthorizedAccessException)
         {projectError="Cannot access that project. Check its name and folder permissions.";return;}
-        OwnerLab.SwitchProject(next,naming,creating);
+        OwnerLab.SwitchProject(next,naming && copyExample==null,creating);
+    }
+
+    private void CopySelected(string path)
+    {
+        DismissProject();ShowProjects(true,false,path);
+        ProjectField!.Text=Path.GetFileNameWithoutExtension(path)+" copy";
+        ProjectField.SelectAll();
     }
 
     internal void ProjectInput(InputEvent input)

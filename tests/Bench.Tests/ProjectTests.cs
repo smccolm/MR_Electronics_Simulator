@@ -20,6 +20,29 @@ public sealed class ProjectTests : IDisposable
     public void Dispose() => dir.Delete(true);
 
     [Fact]
+    public void StartupRecoveryReplaysBackupAsIndependentCopy()
+    {
+        var original=Bridge.Invoke(PathA,Create);
+        var changed=Bridge.Invoke(PathA,new Request(Operation.Apply,0,"resistor",[ChangeR],original.ProjectId));
+        Assert.True(changed.Ok);
+        var backup=File.ReadAllBytes(PathA+".bak");
+        File.WriteAllText(PathA,"broken");
+        using(var busy=new Owner(PathA))
+            Assert.Equal("BUSY",Assert.Throws<DomainError>(()=>ProjectFile.ValidateBackup(PathA)).Code);
+        Assert.Equal(0,ProjectFile.ValidateBackup(PathA));
+        var restored=ProjectFile.OpenCopy(PathA,dir.FullName,"Recovered",true);
+        var copy=ProjectFile.Read(restored);
+        Assert.NotEqual(original.ProjectId,copy.ProjectId);
+        Assert.Equal(0,new Session(copy).Revision);
+        Assert.Equal("Recovered",copy.Title);
+        Assert.Equal("broken",File.ReadAllText(PathA));
+        Assert.Equal(backup,File.ReadAllBytes(PathA+".bak"));
+        Assert.Throws<DomainError>(()=>ProjectFile.OpenCopy(PathA,dir.FullName,"Recovered",true));
+        File.WriteAllText(PathA+".bak","bad");
+        Assert.Throws<DomainError>(()=>ProjectFile.ValidateBackup(PathA));
+    }
+
+    [Fact]
     public async Task SaveAsCopiesTheProjectAndMeasurementsWithIndependentHistory()
     {
         var made=Bridge.Invoke(PathA,Create);

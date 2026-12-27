@@ -23,14 +23,16 @@ public partial class PanelView
             Line(39+i*8,25,39+i*8,51,Teal,2);
         }
         Box(37,28,20,20,"1b4647",3,Teal);Dot(43,34,2,Teal);
-        Text(80,46,"Bench-8",22);
-        Button(182,21,48,"ASM","language/asm",!ByteMode && !OsMode,!CpuDirty && !OsMode);
-        Button(235,21,52,"Byte","language/byte",ByteMode,!CpuDirty && !OsMode);
-        Button(292,21,42,"OS",OsMode?"tab/Desk":"boot",OsMode,!CpuDirty || OsMode);
-        Button(343,21,112,"Clock   F2","clock",false,!halted);
-        Button(464,21,110,"Cycle   F3","cycle",false,!halted);
-        Button(583,18,123,"Step   F6","step",!halted,!halted,40);
-        Button(715,18,134,"Run 128   F5","run",false,!halted,40);
+        Text(74,45,"B8",21);
+        Button(123,21,103,"Load ASM","language/asm",!ByteMode && !OsMode,!CpuDirty && !OsMode);
+        Button(232,21,101,"Load Byte","language/byte",ByteMode,!CpuDirty && !OsMode);
+        Button(339,21,43,"OS",OsMode?"tab/Desk":"boot",OsMode,!CpuDirty || OsMode);
+        Button(388,21,88,"Clock F2","clock",false,!halted && !PreviousRom);
+        Button(482,21,92,"Cycle F3","cycle",false,!halted && !PreviousRom);
+        Button(583,18,113,PreviousRom?"Step prior":"Step   F6",PreviousRom?"previous/step":"step",!halted,!halted,40);
+        Button(703,18,149,PreviousRom?"Run previous ROM":"Run 128   F5",PreviousRom?"previous/run":"run",false,!halted,40);
+        Text(397,73,$"ROM {board.Program.Hash[..8]} · viewing edge {RunCpu.Cursor} · runs from {RunCpu.Edge}",13,PreviousRom?Amber:Muted,true);
+        Text(125,73,"Load Carry example",13,Muted);
         Button(858,21,93,"Reset","reset");
         Button(971,21,77,"Undo","undoCpu",false,Desk.CanUndo && !CpuDirty);
         Button(1057,21,77,"Redo","redoCpu",false,Desk.CanRedo && !CpuDirty);
@@ -54,7 +56,8 @@ public partial class PanelView
         Button(568,94,145,cpuBit==0?"Carry seed":(open?"Connect C":"Open C")+cpuBit,"wire",open,cpuBit>0);
         var slot=cpuPage.Slots.FirstOrDefault(s=>s.Number==cpuSlot);
         Button(731,94,113,"Slot "+cpuSlot+(slot!=null?"   ●":"   ○"),"slotCpu");
-        Button(853,94,83,"Store","storeCpu",false,!CpuDirty && !cpuPage.Dirty);
+        if(slot!=null)LabelText(735,143,460,$"Slot {cpuSlot} · "+SlotDescription(slot.Run),13,Muted);
+        Button(853,94,83,slot==null?"Store":"Replace…","storeCpu",false,!CpuDirty && !cpuPage.Dirty);
         Button(945,94,91,"Recall","recallCpu",false,slot!=null && !CpuDirty && (!OsMode || slot.Run.Board.Os!=null));
         string status=cpuTrace.System?.Prompt==true?"PROMPT":RunCpu.Stop.Replace("_"," ");
         string tone=RunCpu.Stop is "DIVERGED" or "STACK_OVERFLOW" or "STACK_UNDERFLOW"?CpuRed:halted && RunCpu.Stop!="HALT"?Amber:Teal;
@@ -69,7 +72,7 @@ public partial class PanelView
     {
         Box(24,146,356,480,"12242e",9,"324a57");
         string[] tabs=OsMode?["Desk","ASM","ROM","Trace","Client"]:ByteMode?["Source","ASM","ROM","Trace","Active"]:["Source","ROM","Trace","Active"];
-        for(int i=0;i<tabs.Length;i++)Button(36+(ByteMode || OsMode?67:84)*i,157,ByteMode || OsMode?64:80,tabs[i],"tab/"+tabs[i],cpuTab==tabs[i],true,30);
+        for(int i=0;i<tabs.Length;i++)Button(36+(ByteMode || OsMode?67:84)*i,157,ByteMode || OsMode?64:80,tabs[i]=="ASM"?"Listing":tabs[i],"tab/"+tabs[i],cpuTab==tabs[i],true,30);
         Box(35,197,334,300,CpuDark,5);
         if(cpuTab is "ROM" or "Trace")
         {
@@ -103,7 +106,7 @@ public partial class PanelView
         }
         if(OsMode){DrawOsDesk();return;}
         if(ByteMode){DrawByteSource();return;}
-        Button(36,507,86,"Save","saveCpu",false,cpuTab!="Active",32);
+        Button(36,507,86,"Save code","saveCpu",false,cpuTab!="Active",32);
         Button(129,507,89,"Reload","reloadCpu",false,CpuDirty || cpuConflict,32);
         Button(225,507,143,"Build   F4","assemble",CpuDirty || cpuPage.Dirty,!cpuConflict && cpuTab!="Active",32);
         var image=CpuBoard.Program;

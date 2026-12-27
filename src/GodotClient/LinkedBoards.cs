@@ -123,7 +123,19 @@ public partial class PanelView
             case "portPage":portPage=int.Parse(arg);break;
             case "kitPage":kitPage=int.Parse(arg);break;
             case "cablePage":cablePage=int.Parse(arg);break;
-            case "linkEdit":linkField=arg;linkValue="";break;
+            case "openPlaced":
+                if(placedBoard!=null && LinkEdit(new("select",placedBoard)))ExitBoards();
+                break;
+            case "mapCopy":ExitBoards();ShowProjects(true);break;
+            case "linkEdit":
+                if(arg is "save" or "saveGroup")
+                {
+                    var units=w.All(Design).Where(p=>arg=="saveGroup" || p.Key==w.Active).ToArray();
+                    if(units.All(p=>p.Value.Content.Board.Seats.Count==0)){message="Place a part first, or save the project.";break;}
+                    if(units.All(p=>p.Value.BoardInfo.Ports.Count==0))
+                    {linkTab="Ports";arg="port";message="Name a connection before saving a module.";}
+                }
+                linkField=arg;linkValue="";break;
             case "linkCancel":linkField="";cableStart=null;break;
             case "linkEnter":CommitBoardField();break;
             case "mapPick":if(arg!=w.Active)LinkEdit(new("select",arg));break;

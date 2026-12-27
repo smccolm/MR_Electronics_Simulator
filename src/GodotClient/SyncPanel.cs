@@ -98,7 +98,14 @@ public partial class PanelView
                 toBoard=command=="toBoard";row=finding=0;syncNote="";ShowSyncBoard();break;
             case "syncNext":row=Math.Min(Direction.Steps.Length-1,(row/RowsPerPage+1)*RowsPerPage);break;
             case "syncPrev":row=Math.Max(0,(row/RowsPerPage-1)*RowsPerPage);break;
-            case "syncIssue":finding++;break;
+            case "syncIssue":
+                var issues=Findings;
+                if(issues.Length==0)break;
+                var issue=issues[finding++%issues.Length];
+                int match=Array.FindIndex(Direction.Steps,s=>issue.Target.Split('.')[0]==s.Target || issue.Target==s.Target);
+                if(match>=0)row=match;
+                else ReadDetails("Other issue · "+issue.Target,issue.Code+"   "+issue.Advice);
+                break;
             case "syncOne":CommitSync(false);break;
             case "syncAll":CommitSync(true);break;
             case "syncLock" when Item!=null:
@@ -212,11 +219,12 @@ public partial class PanelView
         float top=h-277;
         Line(0,top,w,top);
         var issues=Findings;
-        var issue=issues.Length==0?null:issues[finding%issues.Length];
-        string title=issue==null?"No wiring conflicts":issue.Code+"   /   "+issue.Target;
+        var target=steps.ElementAtOrDefault(row);
+        var issue=target==null?issues.FirstOrDefault():issues.FirstOrDefault(i=>i.Target==target.Target || i.Target.Split('.')[0]==target.Target);
+        string title=target!=null?target.Action+"   /   "+target.Target:issue==null?"No wiring conflicts":issue.Code+"   /   "+issue.Target;
         LabelText(0,top+32,w-136,FitTip(title,(int)w-142,16),16,issue==null || issue.Code=="EQUIVALENT"?Teal:Amber);
-        if(issues.Length>1)Button(w-129,top+9,129,$"Next   {finding%issues.Length+1}/{issues.Length}","syncIssue",height:32);
-        string advice=issue?.Advice??"Review the changes before applying them.";
+        if(issues.Length>0)Button(w-129,top+9,129,$"Other issues {issues.Length}","syncIssue",height:32);
+        string advice=issue?.Advice??(target==null?"Review the changes before applying them.":target.Before+" → "+target.After);
         int cut=advice.Length;
         while(cut>1 && font.GetStringSize(advice[..cut],fontSize:15).X>w-4)cut--;
         if(cut<advice.Length && advice.LastIndexOf(' ',cut)>0)cut=advice.LastIndexOf(' ',cut);
@@ -239,7 +247,7 @@ public partial class PanelView
             Button(w-220,h-60,220,"Review schematic…","syncAll",true,true,42);
         else
         {
-            Button(w-313,h-60,161,"Apply selected","syncOne",false,steps.Length>0,42);
+            Button(w-313,h-60,161,target==null?"Apply selected":FitTip("Apply "+target.Target,151,15),"syncOne",false,steps.Length>0,42);
             Button(w-142,h-60,142,"Apply all","syncAll",true,steps.Length>0 && plan.Conflicts.Length==0,42);
         }
     }

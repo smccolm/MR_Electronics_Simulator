@@ -17,6 +17,7 @@ public partial class PanelView
     private string? benchId,firstHole,clip,dragHole,dragClip;
     private string? lastSnap;
     private Vector2 dragPoint;
+    private bool panTool;
     private bool boardPanning,orbiting,movingBody,placing;
     private float pulse;
     private bool valid;
@@ -99,7 +100,7 @@ public partial class PanelView
             else ClosePlan();
         }
         if(benchId!=null && Item==null && !Page.Symbols.ContainsKey(benchId))benchId=null;
-        if(Desk.Status=="External edit")message="Updated by another client.";
+        if(Desk.Status=="External edit")message="External change · Build → Project records for details.";
     }
 
     private void Camera(BenchView view,bool save=true)
@@ -240,6 +241,14 @@ public partial class PanelView
             case "computer":ToggleComputer();break;
             case "firmware":ToggleFirmware();break;
             case "nextIssue":issueIndex++;break;
+            case "locate":
+                var issue=Report.Actual.Issues.Concat(Report.Differences).ElementAtOrDefault(issueIndex);
+                var id=issue?.Target.Split('.')[0];
+                if(id!=null && Built.Seats.ContainsKey(id)){SelectItem(id);Camera(Board.Fit());}
+                if(issue!=null)Feedback(false,issue.Target+" · "+issue.Advice);
+                break;
+            case "zoomIn":case "zoomOut":Camera(Board.ZoomAt(Canvas.GetCenter(),command=="zoomIn"?1.2f:1/1.2f));break;
+            case "panTool":panTool=!panTool;break;
             case "lab":
                 if(Page.Symbols.Count==0 && Send(Exercise.LoadedRc()))ShowPreview(blueprint:true);
                 break;
@@ -277,7 +286,7 @@ public partial class PanelView
                 break;
             case "unseat" when item!=null:Send(new Edit(Change.Unseat,benchId!));break;
             case "fix" when item!=null:Send(new Edit(Fixed?Change.Unclamp:Change.Clamp,benchId!));break;
-            case "keep":if(Send(new Edit(Change.KeepBuild,"lesson"))) Feedback(true,"Exercise saved   ·   Drawing and current wiring preserved.");break;
+            case "keep":if(Send(new Edit(Change.KeepBuild,"lesson"))) Feedback(true,"Exercise saved   ·   Learn → Restore in "+Desk.Title);break;
             case "restore":
                 ClosePlan();
                 if(Send(new Edit(Change.RecallBuild,"lesson")))Feedback(true,"Saved exercise restored. Undo returns to the last build.");
@@ -357,6 +366,15 @@ public partial class PanelView
         if(e is InputEventKey {Pressed:true,Echo:false} k)
         {
             if(EditingField){Type(k);return;}
+            if(k.Keycode is Key.Left or Key.Right or Key.Up or Key.Down)
+            {
+                var view=Board.Orientation;
+                int step=k.ShiftPressed?4:32;
+                Camera(view with {PanX=view.PanX+(k.Keycode==Key.Left?-step:k.Keycode==Key.Right?step:0),
+                    PanY=view.PanY+(k.Keycode==Key.Up?-step:k.Keycode==Key.Down?step:0)});
+                return;
+            }
+            if(k.Keycode==Key.Escape && panTool){panTool=false;return;}
             if(k.Keycode==Key.E && Item?.Supply!=null && !Fixed){PowerAction("ps/volts");return;}
             if(k.Keycode==Key.E && LocalPart!=null && !Fixed){FreeBuildAction("boardValue");return;}
             if(clip!=null && k.Keycode==Key.Delete)
@@ -374,7 +392,7 @@ public partial class PanelView
                 Key.Escape=>"cancel",Key.F5=>"run",Key.F6=>"spice",Key.Home=>"orbitView",
                 Key.P=>"topView",Key.V when !k.CtrlPressed=>"sideView",Key.L=>"explode",Key.F=>"invert",
                 Key.R=>"rotatePart",Key.T=>"quarter",Key.Key0=>"fitBoard",
-                Key.Z=>k.ShiftPressed?"redo":"undo",Key.Y=>"redo",Key.Delete=>"unseat",Key.K=>"fix",
+                Key.Z when k.CtrlPressed=>k.ShiftPressed?"redo":"undo",Key.Y when k.CtrlPressed=>"redo",Key.Delete=>"unseat",Key.K=>"fix",
                 Key.W=>"jumper",Key.A=>"clipA",Key.B=>"clipB",Key.G=>"clipRef",Key.S when k.CtrlPressed=>"save",_=>""
             });
             return;
@@ -400,7 +418,7 @@ public partial class PanelView
             return;
         }
         if(e is not InputEventMouseButton b)return;
-        if(b.ButtonIndex==MouseButton.Middle)
+        if(b.ButtonIndex==MouseButton.Middle || b.ButtonIndex==MouseButton.Left && (panTool || boardPanning || Input.IsKeyPressed(Key.Space)))
         {
             if(!b.Pressed && boardPanning)Camera(Board.Orientation);
             boardPanning=b.Pressed && Canvas.HasPoint(p);

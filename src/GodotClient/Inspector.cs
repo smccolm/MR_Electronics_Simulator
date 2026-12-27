@@ -1,4 +1,5 @@
 using System;
+using System.Linq;
 using Workshop.Core;
 using Workshop.Projects;
 
@@ -17,6 +18,9 @@ internal sealed class Inspector : IDisposable
     public bool CanUndo => visible.CanUndo;
     public bool CanRedo => visible.CanRedo;
     public bool Locked(string id) => visible.Circuit!.Locks.Contains(id);
+    public string Identity=>visible.ProjectId!.Value.ToString("N")[..8];
+    public string? CopyOrigin {get;set;}
+    public string? ExternalSummary {get;private set;}
     public string Title => visible.Title!;
     public string? Status { get; private set; }
     public int Findings => visible.Comparison!.Findings.Length;
@@ -70,17 +74,34 @@ internal sealed class Inspector : IDisposable
     public bool Refresh()
     {
         if (owner==null || (owner.Revision==Current.Revision && owner.Camera==visible.Camera && owner.Views==visible.Views)) return false;
+        var before=visible;
         visible=owner.Dispatch(new(Operation.Inspect));
+        ExternalSummary=$"External change · r{before.Revision} → r{visible.Revision}";
+        if(before.Revision!=visible.Revision)
+        {
+            try
+            {
+                var log=ProjectFile.Read(File!);
+                var recent=log.Events.Skip((int)before.Revision).TakeLast(12);
+                ExternalSummary+="\n"+string.Join("\n",recent.Select(r=>$"r{r.BaseRevision+1}   {r.Operation}   "+
+                    string.Join(", ",(r.Edits??[]).Select(e=>$"{e.Kind} {e.Target}"))));
+            }
+            catch(Exception){ExternalSummary+=" · Details unavailable";}
+        }
+        else ExternalSummary+=" · View changed";
         Status="External edit";
         return true;
     }
 
+    public string ModuleDirectory=>System.IO.Path.GetDirectoryName(File!)!;
+    public void BrowseModules(string folder)=>owner!.SelectModuleFolder(folder);
+    public (string Undo,string Redo) History=>owner?.History??("","");
     public Reply QueryModules(ModuleQuery query,Guid projectId,long revision)=>
-        owner?.Dispatch(new(Operation.Modules,revision,ProjectId:projectId,Modules:query))??new(false,"NO_FILE");
+        owner?.DesktopModules(new(Operation.Modules,revision,ProjectId:projectId,Modules:query))??new(false,"NO_FILE");
 
     public Reply ImportModule(ModuleQuery query,long revision)
     {
-        var result=owner?.Dispatch(new(Operation.Modules,revision,Guid.NewGuid().ToString("N"),
+        var result=owner?.DesktopModules(new(Operation.Modules,revision,Guid.NewGuid().ToString("N"),
             ProjectId:visible.ProjectId,Modules:query))??new Reply(false,"NO_FILE");
         if(result.Ok){visible=result;Status=null;}
         return result;
@@ -93,7 +114,7 @@ internal sealed class Inspector : IDisposable
         var reply=owner?.Dispatch(request) ?? scratch!.Dispatch(request);
         if (reply.Ok) visible=reply;
         else Refresh();
-        Status=reply.Ok ? (operation==Operation.Save ? "Saved" : null) : reply.Code;
+        Status=reply.Ok ? (operation==Operation.Save ? $"Project saved · {Title} · r{visible.Revision}" : null) : reply.Code;
     }
 
     public void BoardView(PcbView view,string? bookmark)

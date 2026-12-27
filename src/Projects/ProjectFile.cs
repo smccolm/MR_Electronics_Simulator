@@ -73,7 +73,36 @@ public sealed class Owner : IDisposable
 
     // A file-bound save-as keeps the source lease and revision stable. The
     // bridge stays bound to its original project, even after making a copy.
-    private ModuleLibrary? modules;
+    private ModuleLibrary? modules,desktopModules;
+    public void SelectModuleFolder(string folder)
+    {
+        lock(gate)desktopModules=new ModuleLibrary(path,Path.GetFullPath(folder));
+    }
+    public Reply DesktopModules(Request q)
+    {
+        lock(gate)
+        {
+            if(desktopModules==null)return Dispatch(q);
+            if(q.Operation!=Operation.Modules || q.Transfer!=null)return new(false,"INVALID_MODULE_REQUEST");
+            try{return desktopModules.Run(session!,q);}
+            catch(DomainError e){return new(false,e.Code);}
+            catch(Exception e) when(e is IOException or UnauthorizedAccessException){return new(false,"FILE_ERROR");}
+        }
+    }
+    private long historyRevision=-1;
+    private (string,string) history;
+    public (string Undo,string Redo) History
+    {
+        get
+        {
+            lock(gate)
+            {
+                if(session!=null && historyRevision!=session.Revision)
+                {history=session.History();historyRevision=session.Revision;}
+                return history;
+            }
+        }
+    }
     private Reply Handle(Request q)
     {
         if(q.Transfer!=null)throw new DomainError("INTERNAL_TRANSFER");

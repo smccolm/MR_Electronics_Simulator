@@ -14,8 +14,12 @@ public partial class PanelView
     internal bool ModuleBusy=>moduleJob!=null;
     private string moduleQuery="",moduleScope="all",moduleTab="Preview",moduleNotice="",moduleField="";
     private string? moduleAlias,moduleInstance;
-    private string moduleText="";
-    private bool selectModuleText;
+    private readonly System.Collections.Generic.Dictionary<string,LineEdit> moduleEditors=new();
+    private string? moduleFolder;
+    private bool namesEdited,focusSearch;
+    private int nextRow;
+    private string? placedBoard;
+    private string ReturnSurface=>LibraryOpen?"Library":boardsOpen?"Boards":Drawing?"Schematic":"Bench";
     private int resultPage,moduleRow,unitPage,detailPage;
     private long moduleRevision;
     private ModuleCard[] moduleHits=[];
@@ -26,7 +30,7 @@ public partial class PanelView
     private void OpenModules()
     {
         if(!Desk.Persistent || ModuleBusy)return;
-        modulesOpen=true;moduleField="";moduleQuery="";moduleScope="all";resultPage=0;
+        modulesOpen=true;focusSearch=true;moduleField="";moduleQuery="";moduleScope="all";resultPage=0;
         SearchModules();
     }
 
@@ -41,14 +45,15 @@ public partial class PanelView
 
     private void SearchModules()
     {
-        moduleRow=0;moduleField="";moduleHits=[];moduleTotal=moduleSkipped=0;
+        ClearNames();
+        moduleRow=0;moduleHits=[];moduleTotal=moduleSkipped=0;
         FetchModules(new(Query:moduleQuery,Scope:moduleScope,Limit:ResultsPerPage,Offset:resultPage*ResultsPerPage));
     }
 
     private void InspectModule(int index,bool reset=true)
     {
         moduleRow=index;
-        if(reset){unitPage=detailPage=0;moduleTab="Preview";moduleAlias=moduleInstance=null;}
+        if(reset){ClearNames();unitPage=detailPage=0;moduleTab="Preview";moduleAlias=moduleInstance=null;}
         if(Highlighted is { } card)
             FetchModules(new("preview",Token:card.Token,Alias:moduleAlias,Instance:moduleInstance));
     }
@@ -73,7 +78,8 @@ public partial class PanelView
             return;
         }
         moduleHits=r.Modules.Items;moduleTotal=r.Modules.Total;moduleSkipped=r.Modules.Skipped;
-        if(moduleHits.Length>0)InspectModule(0);
+        if(moduleHits.Length>0)InspectModule(Math.Min(nextRow,moduleHits.Length-1));
+        nextRow=0;
     }
 
     private static string ModuleProblem(string code)=>code switch
@@ -93,7 +99,11 @@ public partial class PanelView
         var result=Desk.ImportModule(new(place?"place":"import",Token:hit.Token,Alias:moduleAlias,
             Instance:place?view.Instance:null),moduleRevision);
         if(!result.Ok){moduleNotice=ModuleProblem(result.Code);return;}
-        modulesOpen=false;linkTab="Boards";kitPage=Math.Max(0,Array.IndexOf(ModuleKeys(),view.LocalKey)/5);
+        CloseModules();
+        if(LibraryOpen)ToggleLibrary();
+        if(!boardsOpen)OpenBoards();
+        placedBoard=place?view.Destinations[0]:null;
+        linkTab="Boards";kitPage=Math.Max(0,Array.IndexOf(ModuleKeys(),view.LocalKey)/5);
         cableStart=null;
         if(place)
         {
@@ -105,31 +115,60 @@ public partial class PanelView
         QueueRedraw();
     }
 
-    private void BeginModuleField(string field)
+    private void ClearNames()
     {
-        moduleField=field;
-        moduleText=field switch
-        {
-            "search"=>moduleQuery,"alias"=>moduleView!.LocalKey.Split('@')[0],_=>moduleView!.Instance
-        };
-        selectModuleText=true;moduleNotice="";
+        foreach(var key in new[]{"alias","instance"})
+            if(moduleEditors.Remove(key,out var field)){field.Hide();field.QueueFree();}
+        namesEdited=false;
+    }
+
+    private void CloseModules()
+    {
+        modulesOpen=false;moduleField="";
+        foreach(var field in moduleEditors.Values){field.Hide();field.QueueFree();}
+        moduleEditors.Clear();Buttons.Clear();QueueRedraw();
+    }
+
+    private void SearchFromField()
+    {
+        moduleQuery=moduleEditors["search"].Text.Trim();resultPage=0;
+        SearchModules();
     }
 
     private void ApplyModuleField()
     {
-        var value=moduleText.Trim();
-        if(moduleField=="search")
+        if(ModuleBusy)return;
+        if(moduleField=="search"){SearchFromField();return;}
+        string? Validate(string field)
         {
-            moduleQuery=value;resultPage=0;SearchModules();return;
+            if(!moduleEditors.TryGetValue(field,out var editor))return null;
+            var name=editor.Text.Trim();
+            return name==""?null:Core.Circuit.Key(name);
         }
-        if(value!="")
+        try
         {
-            try{Core.Circuit.Key(value);}
-            catch(Core.DomainError){moduleNotice=ModuleProblem("INVALID_ID");return;}
+            var alias=Validate("alias");var id=Validate("instance");
+            moduleAlias=alias;moduleInstance=id;
         }
-        if(moduleField=="alias")moduleAlias=value==""?null:value;
-        else moduleInstance=value==""?null:value;
+        catch(Core.DomainError){moduleNotice=ModuleProblem("INVALID_ID");QueueRedraw();return;}
+        namesEdited=false;
+        foreach(var editor in moduleEditors.Values)editor.ReleaseFocus();
         moduleField="";InspectModule(moduleRow,false);
+    }
+
+    private void MoveResult(int step)
+    {
+        int next=resultPage*ResultsPerPage+moduleRow+step;
+        if(next<0 || next>=moduleTotal)return;
+        if(next/ResultsPerPage==resultPage){InspectModule(next%ResultsPerPage);return;}
+        resultPage=next/ResultsPerPage;nextRow=next%ResultsPerPage;SearchModules();
+    }
+
+    internal bool ModuleInput(InputEvent e)
+    {
+        if(!modulesOpen)return false;
+        if(e is InputEventMouse mouse)OwnerLab.SetPointer(mouse.Position);
+        ModulesInput(e);return true;
     }
 
     private void ModulesInput(InputEvent e)
@@ -137,58 +176,66 @@ public partial class PanelView
         QueueRedraw();
         if(e is InputEventKey {Pressed:true,Keycode:Key.Escape})
         {
-            if(moduleField!=""){moduleField="";moduleNotice="";}
-            else modulesOpen=false;
-            return;
+            if(moduleField is "alias" or "instance")
+            {moduleEditors[moduleField].ReleaseFocus();moduleField="";}
+            else CloseModules();
+            GetViewport().SetInputAsHandled();return;
         }
-        if(ModuleBusy)return;
         if(e is InputEventKey {Pressed:true} k)
         {
-            if(moduleField!="")
-            {
-                if(k.Keycode is Key.Enter or Key.KpEnter){ApplyModuleField();return;}
-                if(k.CtrlPressed && k.Keycode==Key.A){selectModuleText=true;return;}
-                if(k.Keycode==Key.Backspace)
-                    moduleText=selectModuleText || moduleText.Length==0?"":moduleText[..^1];
-                else if(k.Unicode is >=32 and <65535 && !k.CtrlPressed)
-                {
-                    if(selectModuleText)moduleText="";
-                    if(moduleText.Length<(moduleField=="search"?100:48))moduleText+=(char)k.Unicode;
-                }
-                else return;
-                selectModuleText=false;return;
-            }
-            if(k.CtrlPressed && k.Keycode==Key.F)BeginModuleField("search");
-            else if(k.Keycode==Key.Down && moduleRow+1<moduleHits.Length)InspectModule(moduleRow+1);
-            else if(k.Keycode==Key.Up && moduleRow>0)InspectModule(moduleRow-1);
-            else if(k.Keycode==Key.F5)SearchModules();
-            return;
+            if(k.CtrlPressed && k.Keycode==Key.F)moduleEditors["search"].GrabFocus();
+            else if(k.Keycode is Key.Down or Key.Up && !ModuleBusy)MoveResult(k.Keycode==Key.Down?1:-1);
+            else if(k.Keycode==Key.F5 && !ModuleBusy)SearchFromField();
+            else return;
+            GetViewport().SetInputAsHandled();return;
         }
         if(e is not InputEventMouseButton {Pressed:true} click)return;
-        if(click.ButtonIndex==MouseButton.Right){moduleField="";return;}
+        if(click.ButtonIndex==MouseButton.Right){CloseModules();return;}
+        if(click.ButtonIndex is MouseButton.WheelDown or MouseButton.WheelUp && !ModuleBusy)
+        {MoveResult(click.ButtonIndex==MouseButton.WheelDown?1:-1);return;}
         if(click.ButtonIndex!=MouseButton.Left)return;
         var cmd=Buttons.FirstOrDefault(b=>b.Zone.HasPoint(click.Position)).Command;
-        if(cmd==null)return;
-        if(moduleField!="" && cmd is not ("modSearch" or "modBack" or "modClear" or "modConfirm") && !cmd.StartsWith("modEdit/"))
-        {ApplyModuleField();return;}
+        if(cmd!=null)ModuleCommand(cmd);
+    }
+
+    private void ModuleCommand(string cmd)
+    {
+        if(cmd=="modBack"){CloseModules();return;}
+        if(ModuleBusy)return;
         var arg=cmd[(cmd.IndexOf('/')+1)..];
         switch(cmd.Split('/')[0])
         {
-            case "modBack":modulesOpen=false;moduleField="";break;
-            case "modRefresh":SearchModules();break;
+            case "modFolder":
+                var dialog=new FileDialog {FileMode=FileDialog.FileModeEnum.OpenDir,Access=FileDialog.AccessEnum.Filesystem,
+                    Title="Search module folder",CurrentDir=moduleFolder??Desk.ModuleDirectory,Exclusive=true};
+                AddChild(dialog);
+                dialog.DirSelected+=folder=>{
+                    dialog.QueueFree();moduleFolder=folder;Desk.BrowseModules(folder);
+                    moduleScope="all";SearchFromField();
+                };
+                dialog.Canceled+=dialog.QueueFree;
+                dialog.PopupCenteredRatio(.75f);
+                break;
+            case "modRefresh":case "modSearch":SearchFromField();break;
             case "modReset":moduleScope="all";goto case "modClear";
-            case "modClear":moduleQuery="";resultPage=0;SearchModules();break;
-            case "modSearch":if(moduleField=="search")ApplyModuleField();else BeginModuleField("search");break;
+            case "modClear":moduleEditors["search"].Clear();SearchFromField();break;
             case "modConfirm":ApplyModuleField();break;
-            case "modEdit":BeginModuleField(arg);break;
-            case "modScope":moduleScope=arg;resultPage=0;SearchModules();break;
+            case "modEdit":moduleEditors[arg].GrabFocus();moduleEditors[arg].SelectAll();break;
+            case "modScope":moduleScope=arg;SearchFromField();break;
             case "modResult":InspectModule(int.Parse(arg));break;
             case "modPage":resultPage=int.Parse(arg);SearchModules();break;
             case "modUnit":unitPage=int.Parse(arg);detailPage=0;break;
             case "modDetail":detailPage=int.Parse(arg);break;
             case "modTab":moduleTab=arg;detailPage=0;break;
-            case "modImport":SaveModuleCopy(false);break;
-            case "modPlace":SaveModuleCopy(true);break;
+            case "modImport":if(!namesEdited)SaveModuleCopy(false);break;
+            case "modPlace":if(!namesEdited)SaveModuleCopy(true);break;
         }
+        QueueRedraw();
+    }
+
+    internal void TrialModuleText(string field,string value,bool submit=true)
+    {
+        var editor=moduleEditors[field];editor.Text=value;editor.EmitSignal(LineEdit.SignalName.TextChanged,value);
+        if(submit)editor.EmitSignal(LineEdit.SignalName.TextSubmitted,value);
     }
 }

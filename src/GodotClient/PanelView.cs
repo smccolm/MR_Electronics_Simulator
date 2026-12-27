@@ -90,12 +90,16 @@ public partial class PanelView : Control
         // Fixed-size tool pages cover the bench even outside the reference frame.
         if(ComputerOpen || FirmwareOpen || LibraryOpen || PcbOpen || DigitalOpen || StationOpen)
             DrawRect(Workspace.Bounds,new Color(Dark));
-        if(ComputerOpen){DrawComputer();return;}
-        if(FirmwareOpen){DrawFirmware();return;}
-        if(LibraryOpen){DrawLibrary();return;}
-        if(PcbOpen){DrawPcb();return;}
-        if(DigitalOpen){DrawLogic();return;}
-        if(StationOpen){DrawStation();return;}
+        if(Advanced)
+        {
+            if(ComputerOpen)DrawComputer();
+            else if(FirmwareOpen)DrawFirmware();
+            else if(LibraryOpen)DrawLibrary();
+            else if(PcbOpen)DrawPcb();
+            else if(DigitalOpen)DrawLogic();
+            else DrawStation();
+            DrawReader();return;
+        }
         if (Drawing || Board.IsWorkbench)
         {
             if(Drawing)DrawEditor();else DrawWorkbench();

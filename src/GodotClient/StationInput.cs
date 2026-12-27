@@ -159,7 +159,7 @@ public partial class PanelView
     {
         if(Desk.File==null || Shot==null)return;
         saved??=Studies.Save(Desk.File,Shot,showOverlay?referenceFile?.Id:null);
-        stationNote=csv?"CSV   /   "+Studies.Export(Desk.File,saved):"Saved   /   "+saved.Id+"   ·   r"+Shot.Revision;
+        stationNote=csv?"CSV   /   "+Studies.Export(Desk.File,saved):"Study saved in "+Desk.Title+".studies   /   "+saved.Id+"   ·   r"+Shot.Revision;
         history=0;
     }
 

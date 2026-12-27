@@ -121,6 +121,11 @@ public partial class PanelView
             case "flip":ViewPcb(v with {Back=!v.Back});break;
             case "turn":ViewPcb(v with {Turns=(v.Turns+1)%4});break;
             case "gap":ViewPcb(v with {Gap=Math.Clamp(v.Gap+n,0,100)});break;
+            case "reveal":
+                var opacity=v.Opacity?.ToArray()??[100,100,100,100];
+                opacity[n-1]=100;
+                ViewPcb(v with {Visible=v.Visible|bit,Solo=0,Depth=0,Opacity=opacity});
+                pcbNote="Layer visible. Connectivity unchanged.";break;
             case "show":ViewPcb(v with {Visible=v.Visible^bit,Solo=0});break;
             case "solo":ViewPcb(v with {Solo=v.Solo==n?0:n,Visible=v.Visible|bit,Depth=0});break;
             case "opacity":
@@ -159,7 +164,7 @@ public partial class PanelView
             string cmd=k.Keycode switch
             {
                 Key.F9 or Key.Escape=>"exit",Key.F8=>"logic",Key.F=>"flip",Key.R=>"turn",
-                Key.Home=>"home",Key.Z=>k.ShiftPressed?"redo":"undo",Key.Y=>"redo",
+                Key.Home=>"home",Key.Z when k.CtrlPressed=>k.ShiftPressed?"redo":"undo",Key.Y when k.CtrlPressed=>"redo",
                 Key.S when k.CtrlPressed=>"save",Key.Pageup=>"depth:-1",Key.Pagedown=>"depth:1",_=>""
             };
             if(cmd!="")PcbAction(cmd);

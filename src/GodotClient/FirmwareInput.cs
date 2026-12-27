@@ -54,7 +54,7 @@ public partial class PanelView
         AddChild(editor);SourceEditor=editor;
         editor.TextChanged+=()=>{
             if(settingSource || viewImage || !FirmwareOpen)return;
-            ReadDraft();PaintSource(false);QueueRedraw();
+            ReadDraft();TrackDraft(false);PaintSource(false);QueueRedraw();
         };
         editor.BreakpointToggled+=line=>{
             if(settingSource || !FirmwareOpen)return;
@@ -69,7 +69,7 @@ public partial class PanelView
         if(FirmwareOpen)
         {
             ReadDraft();
-            if(DirtySource && !CommitDraft())return;
+            if(GuardSource("leave firmware",ToggleFirmware))return;
             SourceEditor.ReleaseFocus();SourceEditor.Hide();FirmwareOpen=false;QueueRedraw();return;
         }
         if(!CanOpenLibrary || LibraryOpen)return;
@@ -77,7 +77,7 @@ public partial class PanelView
         if(SourceEditor==null)MakeEditor();
         FirmwareOpen=true;viewImage=false;sourceFile="main.s";sourceConflict=false;FirmwareNote="";
         fwPage=Design.Firmware??Fw.ProgramPage.New();draft=fwPage.Files;
-        SourceEditor!.Show();firmwareRevision=-1;SyncFirmware(true);
+        SourceEditor!.Show();firmwareRevision=-1;SyncFirmware(true);RestoreDraft(false);
     }
 
     private void ReadDraft()
@@ -164,6 +164,7 @@ public partial class PanelView
         bool changesFiles=commands.Any(c=>c.Action is "build" or "save" or "example");
         if(changesFiles){viewImage=false;sourceConflict=false;draft=Design.Firmware!.Files;}
         SyncFirmware(changesFiles);
+        if(changesFiles)TrackDraft(false);
         var error=fwPage.Failed?.Error;
         if(changesFiles && error!=null)
         {
@@ -173,7 +174,7 @@ public partial class PanelView
         return true;
     }
 
-    private bool CommitDraft()=>!sourceConflict && IssueFirmware(new Fw.Command("save",Files:draft));
+    private bool PreviousBinary=>fwPage.Active!=null && (fwPage.Failed!=null || draft!=fwPage.Active.Source);
 
     private void FollowEvent(int tick)
     {
@@ -200,11 +201,16 @@ public partial class PanelView
         {
             case "closeFw":ToggleFirmware();return;
             case "activeSource":viewImage=!viewImage;PaintSource(true);break;
-            case "reloadFw":draft=fwPage.Files;viewImage=false;sourceConflict=false;PaintSource(true);break;
+            case "reloadFw":
+                if(!GuardSource("reload firmware",()=>ReloadSource(false)))ReloadSource(false);
+                break;
             case "profile":
                 if(!viewImage)draft=draft with {Profile=draft.Profile=="debug"?"fast":"debug"};
-                PaintSource(false);break;
-            case "saveFw":IssueFirmware(new Fw.Command("save",Files:draft));break;
+                TrackDraft(false);PaintSource(false);break;
+            case "saveFw":
+                if(sourceConflict)GuardSource("resolve firmware changes",()=>{});
+                else SaveDraft(false);
+                break;
             case "buildFw":
                 if(sourceConflict){FirmwareNote="Choose Save source or Reload first.";break;}
                 IssueFirmware(new Fw.Command("build",Files:draft));break;

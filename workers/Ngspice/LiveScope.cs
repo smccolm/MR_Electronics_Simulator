@@ -9,6 +9,7 @@ public sealed record ScopeFrame(long StartTick,long HeadTick,int Hertz,double Ms
 
 public sealed class LiveScope
 {
+    private readonly bool linkedSource;
     public const int TicksPerMs=100, MaxBatch=512;
     private const int Capacity=2*100*TicksPerMs+2;
     private readonly double[] va=new double[Capacity],vb=new double[Capacity];
@@ -42,7 +43,7 @@ public sealed class LiveScope
     public LiveScope(Guid id,long revision,Circuit circuit,bool assembly,int hertz=20)
     {
         CheckFrequency(hertz);
-        physical=assembly;
+        physical=assembly;linkedSource=assembly && circuit.Boards?.Linked==true;
         project=id;
         network=Resolve(circuit);
         var step=network.Devices.FirstOrDefault(d=>d.Model=="step");
@@ -174,6 +175,6 @@ public sealed class LiveScope
         }
         return new(project,Revision,"Live",labelA,labelB,reference,plan,
             new(ms,chA,chB,dc[a]-dc[r],dc[b]-dc[r]),threshold,offset,null,
-            physical?"assembly":"drawing",network.Power,new(start,Tick,Hertz,msDiv,edge));
+            physical?"assembly":"drawing",network.Power,new(start,Tick,Hertz,msDiv,edge)){StepVolts=network.Devices.FirstOrDefault(d=>d.Model=="step")?.Value,LinkedBoards=linkedSource};
     }
 }

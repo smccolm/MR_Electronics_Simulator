@@ -52,8 +52,17 @@ public partial class PanelView
         if(analogMode)DrawAnalogLogic();
         else
         {
-            LabelText(47,185,410,program.Module=="Xor"?"Four NAND gates   /   XOR":KitName(program.Module),21,Ink);
-            int tx=535;
+            LabelText(47,185,233,program.Module=="Xor"?"Four NAND gates   /   XOR":KitName(program.Module),21,Ink);
+            if(schema.Root.Inputs.Length>0)
+        {
+            Button(288,163,98,FitTip(schema.Root.Inputs[logicInputPin]+"  I",89,14),"pinSelect");
+            for(int i=0;i<4;i++)
+            {
+                char value="01XZ"[i];
+                Button(390+35*i,163,32,value.ToString(),"level:"+value);
+            }
+        }
+        int tx=535;
             foreach(string name in new[]{"Circuit","Gates","Vectors"})
             {Button(tx,163,111,name,"view:"+name,logicView==name);tx+=119;}
             Box(42,211,848,322,RackInk,8,Rule);
@@ -113,7 +122,7 @@ public partial class PanelView
             float y=239+n*(truth.Total<=4?48:31);
             float h=truth.Total<=4?43:29;
             var area=new Rect2(947,y,448,h);
-            bool active=activeRow==tableOffset+n;
+            bool active=inspectedRow<0?activeRow==tableOffset+n:inspectedRow==n;
             Box(947,y,448,h,active?"163f3d":area.HasPoint(OwnerLab.Mouse)?"29404a":n%2==0?"0e2028":"12222a",5,active?"43887c":"");
             Zone(947,y,448,h,"row:"+n);
             string[] cells=xor?(row.Inputs+row.Intermediate+row.Outputs).Select(c=>c.ToString()).ToArray():
@@ -130,11 +139,15 @@ public partial class PanelView
         if(xor)
         {
             Text(949,463,"Y = A ^ B",18,Ink,true);
-            Text(949,493,"Select a column to probe it, or a row to drive it.",15,Muted);
+            Text(949,489,"Rows show settled output. The trace follows time.",15,Muted);
         }
-        string hint=state?(truth.Clock==null?"Latch level":"Rising CLK")+"    /    "+string.Join("  ",truth.Inputs):
-            xor?"High when exactly one input is high.":"Select a row to append its inputs to the trace.";
-        LabelText(948,527,442,hint,15,Muted);
+        if(inspectedRow>=0 && inspectedRow<truth.Rows.Length)
+        {
+            var choice=truth.Rows[inspectedRow];
+            LabelText(948,523,214,state?$"{choice.Before} → {choice.After} · replaces {Pattern.Length}":$"{choice.Inputs} → {choice.Outputs} settled",15,Amber);
+            Button(1160,500,235,state?"Start new test from state":"Append inputs","applyRow",true,height:36);
+        }
+        else LabelText(948,523,444,"Select a row to inspect. Undo restores a replaced test.",15,Muted);
     }
 
     private void DrawVectors()

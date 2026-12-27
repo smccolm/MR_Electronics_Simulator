@@ -62,7 +62,7 @@ public partial class PanelView
         edit.SyntaxHighlighter=syntax;
         edit.TextChanged+=()=>{
             if(cpuPainting || !ComputerOpen || cpuTab!="Source")return;
-            cpuDraft=edit.Text;byteCheck=null;edit.ClearExecutingLines();QueueRedraw();
+            cpuDraft=edit.Text;TrackDraft(true);byteCheck=null;edit.ClearExecutingLines();QueueRedraw();
         };
         AddChild(edit);CpuEditor=edit;
     }
@@ -71,8 +71,7 @@ public partial class PanelView
     {
         if(ComputerOpen)
         {
-            if(CpuDirty && (cpuConflict || !CpuSend(new Cpu.Command("save",Source:cpuDraft,Language:draftLanguage,Profile:draftProfile))))
-            {if(cpuConflict)CpuNote="Choose Save or Reload to resolve the draft.";return;}
+            if(GuardSource("leave the computer",ToggleComputer))return;
             CpuEditor.ReleaseFocus();CpuEditor.Hide();ComputerOpen=false;QueueRedraw();return;
         }
         if(!CanOpenLibrary || FirmwareOpen || LibraryOpen)return;
@@ -80,7 +79,7 @@ public partial class PanelView
         if(CpuEditor==null)MakeCpuEditor();
         ComputerOpen=true;cpuRevision=-1;cpuTab="Source";cpuConflict=false;CpuNote="";
         cpuPage=Design.Computer??Cpu.Computer.New(Design);
-        cpuDraft=cpuPage.Source;cpuGate=-1;watchValues=true;valuePage=0;SyncComputer(true);
+        cpuDraft=cpuPage.Source;cpuGate=-1;watchValues=true;valuePage=0;SyncComputer(true);RestoreDraft(true);
     }
 
     private void ShowCpuSource(bool scroll=true)
@@ -180,12 +179,34 @@ public partial class PanelView
         bool replace=commands.Any(c=>c.Action is "save" or "build" or "compile" or "example" or "recall");
         if(replace){cpuConflict=false;cpuDraft=Design.Computer!.Source;cpuTab="Source";}
         CpuNote=cpuConflict?"Source changed remotely. Save or reload before building.":"";
-        SyncComputer(replace);return true;
+        SyncComputer(replace);
+        if(replace)TrackDraft(true);
+        if(commands.Any(c=>c.Action=="recover"))RestoreDraft(true);
+        return true;
     }
 
+    private bool PreviousRom=>!OsMode && (CpuDirty || cpuPage.Dirty || cpuPage.Error!=null);
+    private static string SlotDescription(Cpu.RunState run)
+    {
+        var board=run.Board;
+        var name=board.Os!=null?"Bench OS":board.Compiled!=null?
+            Cpu.ByteCompiler.Examples.FirstOrDefault(s=>Cpu.ByteCompiler.Example(s)==board.SourceText())??"Byte":
+            Cpu.Programs.Names.FirstOrDefault(s=>Cpu.Programs.Get(s)==board.SourceText())??"ASM";
+        return $"{name} · ROM {board.Program.Hash[..8]} · edge {run.Edge}";
+    }
+    private void StoreSlot(int number)
+    {
+        if(!CpuSend(new Cpu.Command("store",Slot:number)))return;
+        cpuSlot=number;CpuNote=$"Saved in {Desk.Title} · slot {number}. Undo restores the previous slot.";
+    }
     private void CpuAct(string id)
     {
         CpuEditor.ReleaseFocus();CpuNote="";QueueRedraw();
+        if(id=="closeCpu"){ToggleComputer();return;}
+        if(id=="fixByte"){cpuTab="Source";ShowCpuSource();CpuEditor.GrabFocus();return;}
+        if(PreviousRom && (id is "clock" or "cycle" or "step" or "run" || id.StartsWith("key/")))
+        {CpuNote="ROM differs from source. Rebuild or explicitly run the previous ROM.";return;}
+        if(id.StartsWith("previous/"))id=id[9..];
         if(id.StartsWith("tab/")){cpuTab=id[4..];ShowCpuSource();return;}
         if(id.StartsWith("bit/"))
         {
@@ -217,10 +238,15 @@ public partial class PanelView
         }
         if(id.StartsWith("edge/")){CpuSend(new Cpu.Command("cursor",Edge:int.Parse(id[5..])));return;}
         if(id=="saveCpu" && cpuTab is "ASM" or "Active")return;
-        if(id=="saveCpu"){CpuSend(new Cpu.Command("save",Source:cpuDraft,Language:draftLanguage,Profile:draftProfile));return;}
+        if(id=="saveCpu")
+        {
+            if(cpuConflict)GuardSource("resolve computer changes",()=>{});
+            else SaveDraft(true);
+            return;
+        }
         if(id=="reloadCpu")
         {
-            cpuTab="Source";SyncComputer(true);return;
+            if(!GuardSource("reload source",()=>ReloadSource(true)))ReloadSource(true);return;
         }
         if(cpuConflict){CpuNote="Save or reload to resolve the draft.";return;}
         if(id=="valuePage"){watchValues=!watchValues;return;}
@@ -248,7 +274,7 @@ public partial class PanelView
             return;
         }
         if(id=="assemble" && cpuTab is "Active" or "ASM"){CpuNote="Choose Source to build the draft.";return;}
-        if(id=="assemble"){CpuSend(new Cpu.Command("build",Source:cpuDraft));return;}
+        if(id=="assemble"){CpuSend(new Cpu.Command("build",Source:cpuDraft,Language:draftLanguage,Profile:draftProfile));return;}
         if(CpuDirty && (id.StartsWith("language/") || id.StartsWith("program/") || id is "storeCpu" or "recallCpu" or "undoCpu" or "redoCpu"))
         {CpuNote="Save your changes or reload first.";return;}
         if(id.StartsWith("language/"))
@@ -268,8 +294,19 @@ public partial class PanelView
                 CpuSend(new Cpu.Command("cursor",Edge:Math.Clamp(RunCpu.Cursor+(id=="nextCpu"?1:-1),0,RunCpu.Edge)));break;
             case "ram-":case "ram+":cpuRam=Math.Clamp(cpuRam+(id=="ram+"?1:-1),0,3);break;
             case "slotCpu":cpuSlot=cpuSlot%3+1;break;
-            case "storeCpu":case "recallCpu":
-                CpuSend(new Cpu.Command(id=="storeCpu"?"store":"recall",Slot:cpuSlot));break;
+            case "storeCpu":
+                var existing=cpuPage.Slots.FirstOrDefault(s=>s.Number==cpuSlot);
+                int slot=cpuSlot;
+                if(existing==null){StoreSlot(slot);break;}
+                int free=Enumerable.Range(1,3).FirstOrDefault(n=>cpuPage.Slots.All(s=>s.Number!=n));
+                long rev=State.Revision;
+                ConfirmChange($"Replace slot {slot}?",SlotDescription(existing.Run)+"\nReplace with "+SlotDescription(RunCpu)+"?","Replace slot",
+                    free==0?null:$"Use empty slot {free}",answer=>{
+                        if(rev!=State.Revision){CpuNote="Project changed. Review the slot again.";return;}
+                        StoreSlot(answer==2?free:slot);
+                    });
+                break;
+            case "recallCpu":CpuSend(new Cpu.Command("recall",Slot:cpuSlot));break;
             case "undoCpu":case "redoCpu":
                 Act(id=="undoCpu"?"undo":"redo");SyncComputer(true);break;
             case "wire":CpuSend(new Cpu.Command("wire",Bit:cpuBit));break;

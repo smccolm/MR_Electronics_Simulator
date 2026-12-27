@@ -146,12 +146,42 @@ public partial class PanelView
 
     private void DraftCard(string mode,string sourceText="")
     {
+        creditAuthor=creditLicence=creditRevision=creditDate=creditText="";
         draftMode=mode;draftId="Local"+Guid.NewGuid().ToString("N")[..5];draftSource="";
         draftText=mode=="spice" && sourceText==""?SampleSpice:sourceText;
         var item=entry?.Model.Devices?.FirstOrDefault();
         draftMember=item?.Id??"R1";
         draftValue=item is {Model:"resistor",Value:1000}?"2200":item?.Value.ToString(CultureInfo.InvariantCulture)??"";
         CheckDraft();
+    }
+
+    private string creditAuthor="",creditLicence="",creditRevision="",creditDate="",creditText="";
+
+    private void EditCredit()
+    {
+        var dialog=new Godot.AcceptDialog {Title="Local attribution · keep original permissions",Exclusive=true};
+        AddChild(dialog);
+        var box=new Godot.VBoxContainer();dialog.AddChild(box);
+        Godot.LineEdit Add(string title,string value)
+        {
+            box.AddChild(new Godot.Label {Text=title});
+            var field=new Godot.LineEdit {Text=value,AccessibilityName=title,MaxLength=1024,CustomMinimumSize=new(640,40)};
+            box.AddChild(field);return field;
+        }
+        var author=Add("Author",creditAuthor);
+        var source=Add("Source or citation",draftSource);
+        var revision=Add("Source revision",creditRevision);
+        var date=Add("Retrieved (YYYY-MM-DD)",creditDate);
+        var licence=Add("Licence",creditLicence);
+        var credit=Add("Attribution",creditText);
+        dialog.Confirmed+=()=>{
+            creditAuthor=author.Text;draftSource=source.Text;creditLicence=licence.Text;
+            creditRevision=revision.Text;creditDate=date.Text;creditText=credit.Text;
+            dialog.QueueFree();LibraryTry(CheckDraft);QueueRedraw();
+        };
+        dialog.AddCancelButton("Cancel");
+        dialog.Canceled+=dialog.QueueFree;
+        dialog.PopupCentered();author.GrabFocus();
     }
 
     private void CheckDraft()
@@ -163,6 +193,7 @@ public partial class PanelView
         if(fork)value=decimal.TryParse(draftValue,NumberStyles.AllowDecimalPoint,CultureInfo.InvariantCulture,out var n)
             ?n:throw new DomainError("Enter a numeric value");
         var credit=new Credit(fork?"adapted":draftMode is "layout" or "experiment" or "drawing"?"original":"third-party",
+            Author:creditAuthor,Licence:creditLicence,Revision:creditRevision,Retrieved:creditDate,Attribution:creditText,
             Source:fork?entry!.Key:draftSource,Changes:fork?draftMember+" = "+draftValue:null);
         var desc=new Description(draftId,draftId,Function:fork?entry!.Info.Function:draftMode,Tags:["local"],Credit:credit);
         var request=new LibraryRequest(Format:draftMode,Info:desc,Document:draftText,Key:entry?.Key,
@@ -181,7 +212,7 @@ public partial class PanelView
         if(command.StartsWith("draft/")){DraftCard(command[6..]);return;}
         switch(command)
         {
-            case "modules":ToggleLibrary();OpenBoards();OpenModules();break;
+            case "modules":OpenModules();break;
             case "exit":ToggleLibrary();break;
             case "sheet":ToggleLibrary();if(!Drawing)ToggleSheet();break;
             case "clear":category="";searchText="";libraryOffset=0;ListCards();break;
@@ -196,6 +227,13 @@ public partial class PanelView
             case "undo":case "redo":Act(command);upgradeTarget="";shelfNote=Desk.Status??"History updated";break;
             case "cancelDraft":draftMode="";review=null;break;
             case "review":CheckDraft();break;
+            case "editCredit":EditCredit();break;
+            case "importDetails" when review!=null:
+                var manifest=review.Manifest;
+                ReadDetails("Review source and omissions","Electrical omissions\n"+string.Join("\n",manifest.Gaps??[])+
+                    "\n\nCredit and usage\n"+string.Join("\n",manifest.Warnings().Except(manifest.Gaps??[]))+
+                    "\n\nRetained model\n"+Workshop.Projects.Wire.Encode(manifest.Model)+"\n\nOriginal for comparison · this review only\n"+draftText);
+                break;
             case "gaps":DraftCard("spice",SampleFault);break;
             case "paste":
                 string input=DisplayServer.ClipboardGet();

@@ -43,7 +43,9 @@ public partial class Lab
             case 1:
                 if(!panel.DigitalOpen)throw new Exception("Missing logic workspace");
                 ClickControl("row:2");break;
-            case 2:ClickControl("probe:P");break;
+            case 2:
+                if(Session.Current.Revision!=0)throw new Exception("Inspecting a truth row edited the project");
+                ClickControl("applyRow");ClickControl("probe:P");break;
             case 3:
                 if(page?.Probe!="P" || trace.Final["P"]!='1' || trace.Final["Y"]!='1')throw new Exception("XOR row or internal probe");
                 LogicImage("logic");ClickControl("mode");break;
@@ -61,7 +63,15 @@ public partial class Lab
             case 9:
                 if(trace.Samples[^1].Outputs!="1001" || panel.SelectedLogicRow!=17)throw new Exception("Clock step or active state");
                 GD.Print("LOGIC_HISTORY "+Wire.Encode(trace.Events));
-                LogicImage("counter");ClickControl("kit:Drivers");break;
+                LogicImage("counter");
+                var original=Wire.Encode(page);
+                ClickControl("row:0");
+                if(Wire.Encode(Session.View.Circuit!.Digital)!=original)throw new Exception("Row inspection replaced the sequence");
+                KeyPress(Key.Enter);
+                if(Wire.Encode(Session.View.Circuit!.Digital)==original)throw new Exception("Transition did not start");
+                ClickControl("undo");
+                if(Wire.Encode(Session.View.Circuit!.Digital)!=original)throw new Exception("Counter history lost");
+                ClickControl("kit:Drivers");break;
             case 10:
                 if(!trace.Diagnostics.Any(a=>a.Code=="CONTENTION"))throw new Exception("Bus conflict");
                 ClickControl("kit:Floating");break;

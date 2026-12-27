@@ -23,10 +23,20 @@ public partial class PanelView
     private string RunLabel=>live==null?"▶  Live":live.Held?"Resume":"Ⅱ  Hold";
     internal long ScopeTick=>live?.Tick??0;
     internal bool Comparing=>comparison!=null;
-    private string ScopeState=>running!=null?"Measuring…":
-        trace==null?live==null?"Ready":"Acquiring…":
-        (!CurrentReading?"Held":live!=null?live.Single?"Single":"Live":trace.Engine)+
-        $"   r{trace.Revision}"+(trace.Frame is { } f?$"   {f.HeadTick/100d:0.0} ms":"");
+    internal string ScopeState
+    {
+        get
+        {
+            if(trace==null)return running!=null?"Measuring…":live==null?"Ready":"Acquiring…";
+            var target=trace.Target=="drawing"?"Drawing":trace.LinkedBoards==true?"Linked":trace.LinkedBoards==null?"Assembly":"Board";
+            var mode=live!=null && !live.Held && CurrentReading?live.Single?"Single":"Live":"Held";
+            var volts=trace.StepVolts is decimal v?$"{v:0.###} V ":"";
+            var signal=trace.Frame is {Hertz:>0} f?$"{f.Hertz} Hz square wave":
+                trace.Engine.Contains(" Hz")?trace.Engine+" square wave":
+                trace.Engine=="DC" || trace is {Engine:"Live",StepVolts:null,LinkedBoards:not null}?"steady DC":"one "+volts+"step";
+            return $"{target} · {mode} · {signal} · r{trace.Revision}";
+        }
+    }
 
     private void DropLiveScope()
     {
@@ -84,7 +94,7 @@ public partial class PanelView
 
     internal void TickScope(double delta)
     {
-        if(!OnWorkspace || ProjectDialog || live==null || live.Held)return;
+        if(!OnWorkspace || modulesOpen || ProjectDialog || live==null || live.Held)return;
         try
         {
             // 50 ms simulated per second. Drop wall-time debt on slow frames,
@@ -130,7 +140,8 @@ public partial class PanelView
             case "scope/reset":StartSweep(false);break;
             case "scope/hz":
                 frequencyIndex=(frequencyIndex+1)%Frequencies.Length;
-                if(live!=null)StartSweep(false);
+                if(live is {Held:false})StartSweep(false);
+                else if(live!=null){DropLiveScope();scopeNote="Held trace unchanged. Live starts the new stimulus.";}
                 break;
             case "scope/edge":
                 edgeIndex=(edgeIndex+1)%Edges.Length;

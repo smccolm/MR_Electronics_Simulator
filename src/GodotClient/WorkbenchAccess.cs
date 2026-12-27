@@ -32,7 +32,7 @@ public partial class PanelView
     private void RegisterAction(Rect2 area,string command,string title,bool selected=false)
     {
         Buttons.Add((area,command));
-        if(!WorkbenchAccess && !RackAccess)return;
+        if(!WorkbenchAccess && !RackAccess && !modulesOpen && !ProjectDialog)return;
         string name=command switch
         {
             "dock"=>Dock.Hidden?"Show panel":"Hide panel",
@@ -65,7 +65,7 @@ public partial class PanelView
     {
         syncingAccess=false;
         if(!IsInsideTree() || IsQueuedForDeletion())return;
-        if(!WorkbenchAccess && !RackAccess)accessActions.Clear();
+        if(!WorkbenchAccess && !RackAccess && !modulesOpen && !ProjectDialog)accessActions.Clear();
         // Update in place. Rebuilding on each redraw loses screen-reader focus
         // during hover, camera movement and live acquisition.
         var seen=new HashSet<string>();
@@ -98,7 +98,7 @@ public partial class PanelView
         announcement.Visible=seen.Count!=0;
         if(announcement.Visible)
         {
-            var status=RackAccess ? RackSignal(Shot?.Setup??config)+" "+stationNote :
+            var status=modulesOpen?$"Module {resultPage*ResultsPerPage+moduleRow+1} of {moduleTotal}. {Highlighted?.Pin.Title} {moduleNotice}":ProjectDialog?projectError: RackAccess ? RackSignal(Shot?.Setup??config)+" "+stationNote :
                 (Drawing?"Schematic. ":"Breadboard. ")+PlacementPrompt()+" "+message+" "+ReadingText();
             if(announcement.Text!=status){announcement.Text=status;announcement.AccessibilityName=status;}
         }
@@ -114,6 +114,8 @@ public partial class PanelView
             try{StationCommand(command);}
             catch(Exception e){StationError(e);}
         }
+        else if(modulesOpen)ModuleCommand(command);
+        else if(ProjectDialog)ProjectCommand(command);
         else if(WorkbenchAccess)
         {
             var prior=menu;

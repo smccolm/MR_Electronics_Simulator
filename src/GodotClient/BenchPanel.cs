@@ -137,6 +137,11 @@ public partial class PanelView
             foreach(var (name,at) in plan.Clips)
                 if(at==socket)what+="   ·   Plan   "+name;
         }
+        if(panTool || boardPanning)what="Pan · drag anywhere · Esc to exit";
+        else if(orbiting)what="Orbit board";
+        else if(movingBody)what="Move body · "+benchId;
+        else if(dragHole!=null)what="Move lead · "+benchId+" from "+dragHole;
+        else if(dragClip!=null)what="Move probe "+dragClip;
         DrawAt(Canvas.Position);
         float tools=Page.Symbols.Count==0?0:PreviewVisible?470:225;
         LabelText(8,25,Canvas.Size.X-tools-215,what,14,Muted);
@@ -148,7 +153,10 @@ public partial class PanelView
         Button(296,y,88,"Contacts","explode",Board.Separation>0,height:31);
         Button(390,y,74,"Side  V","sideView",Board.Tilt==0,height:31);
         Button(470,y,70,"Fit  0","fitBoard",height:31);
-        Text(Canvas.Size.X-180,y+21,$"{Board.Zoom*100:0}%  ·  {Board.Tilt:0.#}° tilt",14,Muted,true);
+        Button(546,y,39,"−","zoomOut",height:31);
+        Button(591,y,39,"+","zoomIn",height:31);
+        Button(636,y,60,"Pan","panTool",panTool,height:31);
+        Text(Canvas.Size.X-155,y+21,$"{Board.Zoom*100:0}% · {Board.Tilt:0.#}°",14,Muted,true);
     }
 
     private void DrawBenchTools()
@@ -267,15 +275,17 @@ public partial class PanelView
         var problems=Report.Actual.Issues.Concat(Report.Differences).ToArray();
         if(issueIndex>=problems.Length)issueIndex=0;
         var issue=problems.ElementAtOrDefault(issueIndex);
-        string color=issue==null?Teal:Amber;
-        Dot(1015,795,4,color);
-        LabelText(1029,801,361,issue==null?Report.HasDrawing?"Wiring matches the drawing":"Ready to measure":issue.Code+"   /   "+issue.Target,16,color);
-        string match=!Report.HasDrawing?"Free build    ·    Measuring the board directly.":Report.EquivalentNets!=null?"Electrically equivalent. Values and probes agree.":
-            "All component pins and probe nets agree.";
-        LabelText(1009,829,383,issue?.Advice??match,14,Muted);
-        int count=Report.Differences.Length,blocked=Report.Actual.Issues.Length;
-        string summary=count+(count==1?" difference":" differences")+"   ·   "+blocked+(blocked==1?" run blocker":" run blockers");
-        LabelText(1009,855,problems.Length>1?248:381,issue==null?"Use F5 to measure the occupied contacts.":summary,14,Muted);
-        if(problems.Length>1)Button(1264,834,119,$"Next  {issueIndex+1}/{problems.Length}","nextIssue",false,true,30);
+        bool blocked=Report.Actual.Issues.Length!=0;
+        string status=blocked?"Run blocked":Report.Differences.Length>0?"Can run · differs from drawing":
+            Report.HasDrawing?"Can run · wiring matches drawing":"Can run · occupied sockets";
+        LabelText(1009,792,302,status,16,blocked?Amber:Teal);
+        if(problems.Length>1)Button(1306,773,91,$"Next {issueIndex+1}/{problems.Length}","nextIssue",height:27);
+        LabelText(1009,821,388,issue==null?"F5 measures this board.":FitTip(issue.Target+"   "+issue.Advice,386,14),14,issue==null?Muted:Amber);
+        if(issue!=null)
+        {
+            Button(1009,832,83,"Locate","locate",height:32);
+            Button(1098,832,141,showingPlan?"Hide intended":"Show intended","blueprint",showingPlan,Report.HasDrawing,32);
+            Button(1245,832,152,"Preview repair","proposeRepair",false,Report.HasDrawing,32);
+        }
     }
 }

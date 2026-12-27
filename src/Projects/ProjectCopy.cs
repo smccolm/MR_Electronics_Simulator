@@ -23,6 +23,27 @@ public static partial class ProjectFile
 
     // Archived measurements carry their project ID both in the filename
     // and in the record. Retain record IDs, baseline links and history order.
+    public static long ValidateBackup(string path)
+    {
+        using var lease = new Owner(path);
+        return new Session(Read(path+".bak")).Revision;
+    }
+
+    // Desktop-only. The user picks a local example or a locked project's backup.
+    // Never replace the source, lease the destination and replay before publishing.
+    public static string OpenCopy(string path, string folder, string title, bool backup=false)
+    {
+        using var lease = backup ? new Owner(path) : null;
+        var data = Read(backup ? path+".bak" : path);
+        var original = new Session(data);
+        var copy = original.Copy(new(Operation.SaveAs,original.Revision,ProjectId:original.Id,Title:title));
+        var target = Path.Combine(folder,copy.Title+".mrlab");
+        using var destination = new Owner(target);
+        _ = new Session(copy);
+        PublishCopy(path,original.Id,target,copy);
+        return target;
+    }
+
     private static void CopyArchive(string source,Guid previous,string target,Guid next,bool rack)
     {
         if(!Directory.Exists(source))return;

@@ -149,11 +149,11 @@ public partial class PanelView
     {
         Box(484,641,932,236,"12242e",9,"324a57");
         var (start,end)=CpuSpan();
-        Text(502,675,"CONTROL TRACE",14,CpuSky,true);
+        Text(502,675,"ROM "+CpuBoard.Program.Hash[..8],14,CpuSky,true);
         Text(658,675,$"Edge {RunCpu.Cursor} / {RunCpu.Edge}",15,Amber,true);
         Button(942,653,108,"‹  Prev","prevCpu",false,RunCpu.Cursor>0,29);
         Button(1059,653,108,"Next  ›","nextCpu",false,RunCpu.Cursor<RunCpu.Edge,29);
-        Button(1176,653,219,"Live    "+RunCpu.Edge+" edges","liveCpu",RunCpu.Cursor==RunCpu.Edge,true,29);
+        Button(1176,653,219,RunCpu.Cursor==RunCpu.Edge?"Live · "+RunCpu.Edge+" edges":"Return to live · "+RunCpu.Edge,"liveCpu",RunCpu.Cursor==RunCpu.Edge,true,29);
         float X(int i)=>WaveLeft+WaveLength*(i-start)/(float)(end-start);
         Box(WaveLeft-9,694,WaveLength+18,151,CpuDark,5);
         for(int i=start;i<=end;i+=4)

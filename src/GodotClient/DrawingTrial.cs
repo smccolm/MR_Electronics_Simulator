@@ -55,7 +55,7 @@ public partial class Lab
             foreach(char digit in "1500") Stroke(Key.None,false,digit);
             Stroke(Key.Enter);
             if(Session.View.Circuit!.Drawing.Symbols["R1"].Value!=1500) throw new Exception("Value entry failed");
-            Stroke(Key.Z);
+            Stroke(Key.Z,true);
             if(Session.View.Circuit!.Drawing.Symbols["R1"].Value!=1000) throw new Exception("Undo failed");
             // A drag around R1 and V1 includes their shared wire. Verify that
             // copy, cut and undo do not silently change any probe binding.
@@ -68,11 +68,11 @@ public partial class Lab
                 throw new Exception("Box copy lost a symbol or link");
             Stroke(Key.X,true);
             if(Session.View.Circuit!.Drawing.Symbols.Count!=6) throw new Exception("Cut did not remove copies");
-            Stroke(Key.Z);Stroke(Key.Z);
+            Stroke(Key.Z,true);Stroke(Key.Z,true);
             Stroke(Key.Escape);Click(0,0);Stroke(Key.Delete);
             if(Session.View.Circuit!.Drawing.ChannelB!="C1.1" || Session.View.Schematic!.B!=null)
                 throw new Exception("Probe rebound to another part after deletion");
-            Stroke(Key.Z);Stroke(Key.Escape);
+            Stroke(Key.Z,true);Stroke(Key.Escape);
             if(Session.View.Schematic!.Issues.Length!=0)throw new Exception("Undo lost connectivity");
             Stroke(Key.F5);
             GD.Print("HAND_DRAW_OK");

@@ -29,7 +29,7 @@ public partial class PanelView
         LabelText(321,674,564,owner,16,Ink);
         Button(914,653,133,"‹  Prev edge","prevFw",false,at.Tick>0,29);
         Button(1056,653,128,"Next edge  ›","nextFw",false,at.Tick<live.Tick,29);
-        Button(1194,653,203,"Live    "+live.Tick+" instructions","nowFw",at.Tick==live.Tick,true,29);
+        Button(1194,653,203,at.Tick==live.Tick?"Live · "+live.Tick+" instructions":"Return to live · "+live.Tick,"nowFw",at.Tick==live.Tick,true,29);
         Box(WaveX-8,695,WaveW+16,149,CodeBg,5);
         for(int i=0;i<=8;i++)
         {

@@ -14,18 +14,16 @@ public partial class Lab
     {
         var home=ProjectSettings.GlobalizePath("user://");
         lastProject=Path.Combine(home,"last-project.txt");
-        try
+        startupFile=Path.Combine(home,"LabA.mrlab");
+        if(File.Exists(lastProject))
         {
-            if(System.IO.File.Exists(lastProject))
-            {
-                var name=ProjectFile.ProjectName(System.IO.File.ReadAllText(lastProject));
-                var file=Path.Combine(home,name+".mrlab");
-                if(System.IO.File.Exists(file))return new Inspector(file,false);
-            }
+            string name;
+            try { name=ProjectFile.ProjectName(File.ReadAllText(lastProject)); }
+            catch(DomainError){return new Inspector(startupFile,true);}
+            startupFile=Path.Combine(home,name+".mrlab");
+            return new Inspector(startupFile,false);
         }
-        catch(Exception e) when(e is DomainError or IOException or UnauthorizedAccessException)
-        {GD.PushWarning("Could not resume last project. Opening Lab A. "+e.Message);}
-        return new Inspector(Path.Combine(home,"LabA.mrlab"),true);
+        return new Inspector(startupFile,true);
     }
 
     private void UpdateProjectTitle()
@@ -46,23 +44,29 @@ public partial class Lab
         panel.CloseScratchShelf();
         panel.Hide();
         panel.QueueFree();
+        if(savedAs && !blank)next.CopyOrigin=$"{Session.Title} · {Session.Identity}";
         Session.Dispose();
         Session=next;
         UpdateProjectTitle();
         Board.Hint(Session.View.Circuit!,null);
         panel=new PanelView {OwnerLab=this,MouseFilter=Control.MouseFilterEnum.Ignore};
-        AddChild(panel);
+        AddChild(panel);panel.CheckDraftFiles();
         ResizeWorkspace();
         Changed();
         if(drawing)panel.ToggleSheet();
         else if(!savedAs)panel.ResumeUnplacedLab();
 
         // Explicit --lab-file launches never redirect the desktop shortcut.
-        if(lastProject!=null)
+        RememberProject();
+    }
+
+    private void RememberProject()
+    {
+        if(lastProject!=null && Path.GetDirectoryName(Session.File)==Path.GetDirectoryName(lastProject))
         {
             try
             {
-                System.IO.File.WriteAllText(lastProject+".tmp",Path.GetFileNameWithoutExtension(next.File));
+                System.IO.File.WriteAllText(lastProject+".tmp",Path.GetFileNameWithoutExtension(Session.File));
                 System.IO.File.Move(lastProject+".tmp",lastProject,true);
             }
             catch(Exception e) when(e is IOException or UnauthorizedAccessException)

@@ -22,8 +22,8 @@ public partial class PanelView
         Button(455,21,119,(viewImage ? fwPage.Active!.Source : draft).Profile=="debug"?"Debug  1 MHz":"Fast  8 MHz","profile",false,!viewImage);
         Button(586,21,118,"Save source","saveFw",false,!viewImage);
         Button(717,18,129,"Build    F4","buildFw",!loaded || DirtySource,!viewImage && !sourceConflict,40);
-        Button(857,18,139,"Run 128    F5","runFw",loaded && good,active,40);
-        Button(1008,18,118,"Step    F6","stepFw",false,active,40);
+        Button(857,18,139,PreviousBinary?"Run previous":"Run 128    F5","runFw",loaded && good,active,40);
+        Button(1008,18,118,PreviousBinary?"Step prior":"Step    F6","stepFw",false,active,40);
         Button(1138,21,93,"Reset","resetFw",false,loaded);
         Button(1244,21,172,"Return    F11","closeFw");
 
@@ -34,7 +34,8 @@ public partial class PanelView
             var lesson=Fw.Lessons.Example(name);
             Button(118+i*102,99,94,name,"demo/"+name,draft.Main==lesson.Main && draft.Io==lesson.Io);
         }
-        Text(556,120,"ACTIVE",13,Muted,true);
+        Text(556,120,PreviousBinary?"PRIOR":"ACTIVE",13,PreviousBinary?Amber:Muted,true);
+        if(loaded)Text(825,73,$"{fwPage.Active!.Hash[..8]} · viewing tick {fwPage.Control.Cursor} · runs from {fwPage.Control.Tick}",13,PreviousBinary?Amber:Muted,true);
         Text(624,121,loaded?fwPage.Active!.Hash[..12]:"No binary",16,loaded?Teal:Amber,true);
         Text(771,121,loaded?fwPage.Active!.Code.Length+" bytes":"",14,Muted);
         if(loaded)Text(880,121,fwPage.Active!.Source.Hz/1000000+" MHz",14,Muted);

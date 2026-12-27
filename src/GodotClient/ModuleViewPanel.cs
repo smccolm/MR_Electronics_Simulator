@@ -9,14 +9,20 @@ public partial class PanelView
 {
     private void ModuleField(float x,float y,float width,string field,string text,string placeholder)
     {
-        bool editing=field==moduleField;
-        var area=new Rect2(groupOffset+new Vector2(x,y),new Vector2(width,42));
-        Buttons.Add((area,"modEdit/"+field));
-        Box(x,y,width,42,Dark,6,editing?Teal:area.HasPoint(OwnerLab.Mouse)?"789da6":"38505c");
-        if(editing && selectModuleText && moduleText.Length>0)Box(x+7,y+6,width-14,30,"275753",4);
-        string current=editing?moduleText:text;
-        Text(x+13,y+27,FitTip(current.Length==0 && !editing?placeholder:current+(editing?"│":""),(int)width-26,16),
-            16,current.Length==0 && !editing?Muted:Ink);
+        if(!moduleEditors.TryGetValue(field,out var edit))
+        {
+            edit=new LineEdit {Text=text,PlaceholderText=placeholder,MaxLength=field=="search"?100:48,
+                AccessibilityName=field=="alias"?"Local module name":field=="instance"?"Board name":"Search modules"};
+            edit.AddThemeFontSizeOverride("font_size",17);
+            edit.FocusEntered+=()=>{moduleField=field;QueueRedraw();};
+            edit.FocusExited+=()=>{if(moduleField==field)moduleField="";};
+            edit.TextChanged+=_=>{if(field!="search")namesEdited=true;moduleNotice="";QueueRedraw();};
+            edit.TextSubmitted+=_=>{moduleField=field;ApplyModuleField();};
+            moduleEditors[field]=edit;AddChild(edit);
+        }
+        edit.Position=groupOffset+new Vector2(x,y);edit.Size=new(width,42);
+        Buttons.Add((new Rect2(edit.Position,edit.Size),"modEdit/"+field));
+        if(field=="search" && focusSearch){focusSearch=false;edit.GrabFocus();}
     }
 
     private void DrawModules()
@@ -26,33 +32,37 @@ public partial class PanelView
         DrawAt(Workspace.TopLeft);
         Box(0,0,w,h,Paper);
         Box(0,0,w,66,"10212a");
-        Button(17,15,109,"‹   Boards","modBack");
+        Button(17,15,109,"‹ "+ReturnSurface,"modBack");
         Text(149,41,"Module library",23);
         Text(rail+25,40,"Into",16,Muted);
-        Text(rail+70,41,FitTip(Desk.Title,(int)w-rail-420,18),18);
-        Dot(w-300,33,4,Teal);Text(w-285,39,"Local projects",15,Muted);
+        Text(rail+70,30,FitTip(Desk.Title,(int)w-rail-420,18),18);
+        var path=moduleFolder??Desk.ModuleDirectory;
+        LabelText(rail+70,52,w-rail-396,FitTip(path,(int)w-rail-398,14),14,Muted);
+        if(live is {Held:false})Text(151,60,"Scope paused",14,Amber);
+        Button(w-315,15,150,"Change folder…","modFolder");
         Button(w-155,15,136,"Refresh   F5","modRefresh");
         Box(0,66,rail,h-66,"0f1e26");
         Line(rail,66,rail,h);
         ModuleField(18,87,270,"search",moduleQuery,"Name, port, part or value");
         Button(295,87,95,"Search","modSearch",moduleField=="search",height:42);
-        int x=18;
-        foreach(var (name,label,width) in new[]{("all","All",44),("saved","Saved",67),("boards","Boards",70),
-            ("groups","Groups",72),("kits","Kits",47),("here","Here",52)})
+        int x=18,yFilter=138;
+        foreach(var (name,label,width) in new[]{("all","All in this folder",140),("saved","Named modules",135),("here","This project",97),
+            ("boards","Boards",76),("groups","Groups",76),("kits","Kits",55)})
         {
-            Button(x,144,width,label,"modScope/"+name,moduleScope==name,height:31);
+            if(name=="boards"){x=18;yFilter+=36;}
+            Button(x,yFilter,width,label,"modScope/"+name,moduleScope==name,height:31);
             x+=width+4;
         }
-        Text(20,210,moduleTotal+(moduleTotal==1?" result":" results"),15,Muted);
-        if(moduleQuery!="")Button(277,187,112,"Clear search","modClear",height:30);
+        if(moduleQuery!="")Button(242,174,148,"Clear search","modClear",height:31);
+        Text(20,228,moduleTotal>0?$"Result {resultPage*ResultsPerPage+moduleRow+1} of {moduleTotal}":"0 results",15,Muted);
         float row=Math.Min(101,(h-320)/ResultsPerPage);
         for(int n=0;n<moduleHits.Length;n++)
         {
             var card=moduleHits[n];var pin=card.Pin;
-            float y=227+n*row;
+            float y=239+n*row;
             bool selected=n==moduleRow;
             var rect=new Rect2(groupOffset+new Vector2(16,y),new Vector2(376,row-8));
-            Buttons.Add((rect,"modResult/"+n));
+            RegisterAction(rect,"modResult/"+n,pin.Title+" "+pin.Key,selected);
             var accent=pin.Kind switch{"kit"=>Amber,"board"=>"93b9fa","assembly" or "group"=>"c9abff",_=>Teal};
             Box(16,y,376,row-8,selected?"163b3c":rect.HasPoint(OwnerLab.Mouse)?"20353e":Face,8,selected?"43ad9b":Rule);
             Text(32,y+26,FitTip(pin.Key,237,18),18,selected?Teal:Ink);
@@ -69,7 +79,7 @@ public partial class PanelView
             Center(0,h*.47f,w,ModuleBusy?"Reading local projects…":moduleNotice!=""?moduleNotice:"No matching circuits",21,Ink);
             if(!ModuleBusy)
             {
-                Center(0,h*.47f+41,w,"Try a component value or a port name, or choose All.",16,Muted);
+                Center(0,h*.47f+41,w,"Try All in this folder or change the search folder.",16,Muted);
                 Button(w/2-76,h*.47f+72,152,"Clear filters","modReset");
             }
             return;
@@ -103,21 +113,21 @@ public partial class PanelView
         DrawAt(Workspace.TopLeft+new Vector2(rail,h-149));
         Line(26,0,w-26,0);
         float field=(w-442)*.5f;
-        Text(27,28,"Project version",14,Muted);
+        Text(27,28,"Local module name   ·   v"+view.LocalKey.Split('@').Last(),14,Muted);
         if(view.Installed || item.Local && source.Kind=="kit")
         {
             Box(26,41,field,42,Face,6,Rule);
             Text(39,68,FitTip(view.LocalKey,(int)field-28,16),16,Muted);
         }
-        else ModuleField(26,41,field,"alias",view.LocalKey,"Module name");
+        else ModuleField(26,41,field,"alias",view.LocalKey.Split('@')[0],"Module name");
         Text(40+field,28,"Board name",14,Muted);
         ModuleField(40+field,41,field,"instance",view.Instance,"Instance ID");
-        bool editing=moduleField!="";
-        if(editing)Button(w-367,41,340,"Confirm   ↵","modConfirm",true,height:42);
+        bool editing=namesEdited;
+        if(editing)Button(w-367,41,340,"Preview names   ↵","modConfirm",true,height:42);
         else
         {
-            Button(w-367,41,139,view.Installed?"Available":"Import only","modImport",false,!view.Installed && view.ImportBlock==null,42);
-            Button(w-216,41,190,view.Installed?"+   Place copy":"+   Import & place","modPlace",true,view.PlaceBlock==null,42);
+            Button(w-367,41,168,view.Installed?"Available":"Add definition only","modImport",false,!view.Installed && view.ImportBlock==null,42);
+            Button(w-190,41,164,$"Place {view.Destinations.Length} board(s)","modPlace",true,view.PlaceBlock==null,42);
         }
         string info=view.Installed?"Ready in this project. Each copy is independently editable.":
             "Includes board edits and saved code. The source project stays unchanged.";

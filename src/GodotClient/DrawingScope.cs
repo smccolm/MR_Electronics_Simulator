@@ -104,7 +104,7 @@ public partial class PanelView
         {
             var record=trace.Frame is { } f?trace with {Frame=f with {X=cursorX,Y=cursorY,ViewMsDiv=Duration/10,VoltsDiv=Volts[voltIndex]}}:trace;
             Readings.Save(Desk.File,record);
-            scopeNote=message=$"Saved {record.Target} capture   ·   r{record.Revision}";
+            scopeNote=message=$"Saved {record.Target} in {Desk.Title}.captures   ·   r{record.Revision}";
         }
         catch(Exception e){scopeNote=message="Capture failed   /   "+e.Message;}
     }
@@ -190,7 +190,7 @@ public partial class PanelView
         if(Board.IsWorkbench)Button(1140,155,80,"Rack  F7","rack",height:32);
         Button(1228,155,71,pinned?"Unpin":"Pin","scope/pin",pinned,height:32);
         Button(1307,155,93,scopeWindow!=null?"Close":"Detach","scope/detach",scopeWindow!=null,height:32);
-        LabelText(1010,207,380+ScopeExtra,(Physical?Linked?"Linked":"Board":"Drawing")+"   /   "+ScopeState,14,held || trace!=null && !CurrentReading?Amber:Teal);
+        LabelText(1010,207,380+ScopeExtra,ScopeState,14,held || trace!=null && !CurrentReading?Amber:Teal);
         string Pin(string? value) => value==null?"—":value.Length>10?value[..9]+"…":value;
         Text(1010,228,"A  "+Pin(trace!=null?trace.ChannelA:Physical?LinkedCircuit.Label(Design,"A"):Page.ChannelA),14,Amber,true);
         Text(1130,228,"B  "+Pin(trace!=null?trace.ChannelB:Physical?LinkedCircuit.Label(Design,"B"):Page.ChannelB),14,Teal,true);
@@ -226,12 +226,12 @@ public partial class PanelView
         Button(1117,507,91,"Single","scope/single",live?.Single==true,running==null,34);
         Button(1215,507,83,"Restart","scope/reset",false,running==null,34);
         int hz=Frequencies[frequencyIndex];
-        Button(1305,507,95,!HasStimulus?"DC":hz==0?"Step":hz+" Hz","scope/hz",false,HasStimulus && running==null,34);
+        Button(1305,507,95,!HasStimulus?"DC":hz==0?"Next step":"Next "+hz+" Hz","scope/hz",false,HasStimulus && running==null,34);
         foreach(bool first in new[]{true,false})
         {
             var t=first?cursorX:cursorY;
             int y=first?563:585;
-            Text(1009,y,$"{(first?"X":"Y")}  {t,5:0.00} ms",14,Muted,true);
+            Text(1009,y,$"{(first?"T1":"T2")}  {t,5:0.00} ms",14,Muted,true);
             Text(1144,y,CursorValue(t,true),14,Amber,true);
             Text(1261,y,CursorValue(t,false),14,Teal,true);
         }
@@ -241,7 +241,7 @@ public partial class PanelView
         Button(1151,618,129,"Recall latest","recall",false,Desk.Persistent && running==null,29);
         Button(1287,618,113,comparison==null?"Compare":"Clear ref","scope/compare",comparison!=null,Desk.Persistent,29);
         LabelText(1009,688,390,FitTip(ScopeDetail(),388,14),14,comparison!=null?Violet:Muted);
-        Text(1008,716,trace?.Frame is {Hertz:>0}?"High-state DC":"DC voltmeter",20);
+        Text(1008,716,trace?.Frame is {Hertz:>0}?"High-state DC":"Final DC",20);
         Text(1260,715,trace==null?"Idle":$"r{trace.Revision}  /  DC",14,Muted,true);
         Text(1009,746,"A",16,Amber,true);Text(1030,748,trace==null?"—":$"{trace.Raw.DcA:0.000} V",22,Amber,true);
         Text(1210,746,"B",16,Teal,true);Text(1231,748,trace==null?"—":$"{trace.Raw.DcB:0.000} V",22,Teal,true);
