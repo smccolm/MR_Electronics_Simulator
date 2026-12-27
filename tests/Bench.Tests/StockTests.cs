@@ -46,7 +46,9 @@ public class StockTests
     [Fact]
     public async Task ChargeThroughOneKAndCheckPolarity()
     {
-        var c=Supply(Build(Mount("R1",Res,"A3"),Mount("C1",Cap,"B7")),"C3","C8","B7");
+        var board=Build(Mount("R1",Res,"A3"),Mount("C1",Cap,"B7"));
+        Assert.Equal("BODY_CLEARANCE",Assert.Throws<DomainError>(()=>Supply(board,"C3","C8","B7")).Code);
+        var c=Supply(board,"D3","D8","B7");
         Assert.Equal(5*(1-Math.Exp(-1)),(await Run(c)).At(10),2);
         Assert.Equal("B7",Continuity.Inspect(c).Contacts.Single(p=>p.Pin=="C1.1").Socket);
         var moved=c.Apply(Mount("C1",Cap,"B8",2));
