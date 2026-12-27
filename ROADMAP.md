@@ -31,7 +31,7 @@ The [Build series](#build) is the current development priority. The milestone nu
 
 [Workspace design and decisions](docs/build.md) · [Editor and layer model](docs/workspaces.md) · [Testing](docs/verification.md)
 
-The earlier milestones remain available. These follow-ups prioritize the breadboard. All stages include offline manual controls, automation for project operations, undo and recovery, migration of older files, documentation and representative tests. B1 and B2 are implemented. B3–B8 are planned.
+The earlier milestones remain available. These follow-ups prioritize the breadboard. All stages include offline manual controls, automation for project operations, undo and recovery, migration of older files, documentation and representative tests. B1–B3 are implemented. B4–B8 are planned.
 
 ### B1 · Make room for the build
 
@@ -48,6 +48,8 @@ The earlier milestones remain available. These follow-ups prioritize the breadbo
 - **Exit demo** Build a divider board-first, add jumpers of three colors, recolor and reroute, then Save As. Reload both builds, compare voltages and prove that a color edit alone leaves the measurement valid. Replay with the API.
 
 ### B3 · Real part catalogue
+
+[Five reference parts and model boundaries](docs/build.md#five-reference-parts) · [Automation](docs/projects.md#catalogue-edits). The project trial checks placement, blocked orientation, inspection, actuation and offline replay. StockTests covers mechanical fit, RC response, diode direction, all four NAND gates and switch connectivity. These are educational models with a single step supply. Board-to-drawing conversion is scheduled for B6.
 
 - Define versioned manufacturer, package, geometry, pin map, markings, limits, model fidelity, license and datasheet records. Validate against mechanical drawings and reference circuits. Browse alphabetically by type and part, search, rotate and inspect before placement.
 - **Exit demo** Pick a verified through-hole part in each initial group. Demonstrate correct polarity, body fit, pin mapping and simulated behavior. Explain a blocked placement. Reopen offline with pinned catalogue versions.

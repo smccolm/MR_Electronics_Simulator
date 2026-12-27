@@ -2,6 +2,28 @@
 
 [Start the simulator](getting-started.md) · [B1–B8 development plan](../ROADMAP.md#build) · [3D bench](assembly.md) · [Drawing](drawing.md)
 
+## Parts catalogue · B3
+
+In **Breadboard → Components → Catalogue**, choose a part or search for a name, order number, package, value or pin count. Try **NAND**, **10 uF** or **14 pin**, then press Enter. **Clear** restores the full list. The drawing shows the package from above, with pin 1 in amber. Use **Turn**, choose **Place**, then click the socket for pin 1. **R** also turns the part during placement. A red ring signals a blocked footprint. Click for the specific reason. **Esc** cancels.
+
+The two-row packages bridge the center gap. Start on F and extend right, or turn 180° and start on E extending left. The other parts turn in 90° increments. The complete footprint moves together. Drag the body or use **Reroute** to choose a new anchor. Hover for each contact, its socket and its connections. Select **Specs** or **Pinout** to inspect a mounted part. **Project parts** returns to the installed list and the editable ideal components. Manufacturer values are fixed. Pick **Place** again for another copy.
+
+### Five reference parts
+
+The first five through-hole models use catalogue version 1. Sources and drawings were checked on 27 December 2026. The interactive geometry uses nominal dimensions or the stated envelope, with stylized markings. Socket patterns for flexible leads reflect the simulated 2.54 mm grid. The model checks socket occupancy and rectangular body clearances in plan view. It does not predict lead stress, insertion force, variation between manufactured samples or every possible collision between flexible wires.
+
+| Group and source | Package and identification | Model and check |
+| --- | --- | --- |
+| Capacitors · [Panasonic ECEA1EKS100](https://industrial.panasonic.com/ww/products/pt/aluminum-cap-lead/models/ECEA1EKS100) | Polar KS-A, 5 mm diameter × 5 mm, 2 mm lead spacing formed to 2.54 mm. Pin 1 positive, stripe negative. | Nominal 10 µF ±20%, 25 V. Ideal capacitance. With 1 kΩ in series on a 5 V step, expect about 3.16 V at 10 ms. Reversed DC bias raises an error. |
+| Chips · [TI SN74HC00N](https://www.ti.com/lit/ds/symlink/sn74hc00.pdf) · [mechanical drawing](https://www.ti.com/lit/ml/mpdi002c/mpdi002c.pdf) | PDIP-14. Model body 19.3 × 6.35 mm, height 4.3 mm. Rows 7.62 mm apart, 2.54 mm pitch. Dot marks pin 1. | Power pin 14 at 2–6 V, return 7. Gates 1,2 → 3 and 4,5 → 6 and 9,10 → 8 and 12,13 → 11. A NAND output is low only with both inputs high. Wire every input directly to a rail or another driven gate. |
+| Diodes · [Vishay 1N4148-TAP](https://www.vishay.com/docs/81857/1n4148.pdf) | DO-35, 3.4 × 1.75 mm envelope, leads formed to 7.62 mm. Pin 1 anode, band on cathode K. | 75 V reverse, 300 mA continuous forward absolute limit. Teaching approximation of 0.65 V plus 10 Ω above the knee with 1 GΩ shunt. Expect about 0.693 V across the conducting diode with 5 V and 1 kΩ in series. |
+| Resistors · [Yageo CFR-25JB-52-1K](https://www.newark.com/yageo/cfr-25jb-52-1k/res-1k-0-25w-axial-carbon-film/dp/49AK4870) · [CFR drawing](https://www.mouser.com/datasheet/2/447/Yageo_08272021_CFR_Series-2530393.pdf) | 6.3 ±0.5 mm by 2.4 ±0.2 mm, 10.16 mm formed span. Brown, black, red, gold. | Ideal 1 kΩ, ±5% nameplate, 0.25 W. Either direction gives 2.5 V in an equal pair across 5 V. |
+| Switches · [Omron B3F-1000, p. 4](https://components.omron.com/us-en/datasheet_pdf/A070-E1.pdf) | 6 × 6 mm body, 4.3 mm tall. Drawing pitch 4.5 × 6.5 mm formed to 5.08 × 7.62 mm in this simulation. | Normally open, 3–24 V DC at 1–50 mA resistive load. Pins 1 and 2 are permanently paired, as are 3 and 4. **Press** holds the button down until **Release**. Run again after each change. |
+
+**Try a switch.** Start a blank build. Place the switch at F7 and the catalogue resistor at G9, both unrotated. Add the 5 V step from D7 to H13. Clip A to D7, B to D9 and Reference to H13. Run with F5. B should read 0 V. Select the switch, choose **Press**, then F5. B should read 5 V. Release it and run again. Try placing a second switch on F9 to see the occupied socket message.
+
+**Model boundaries.** The circuits above are calculated examples covered by automated tests. The built-in solver uses static NAND levels with a nominal 25 Ω driver. It rejects unpowered chips, undriven inputs, feedback and tied drivers. It omits propagation delays, analog thresholds, output load effects on downstream logic and contact bounce. DC checks cover the catalogue capacitor, resistor and diode. Limits are not a complete protection model. There is no tolerance sampling, leakage model for the capacitor, diode recovery or thermal simulation. F6 can check the same reduced deck in ngspice. For chips and diodes use F5 or F6 on the board. The separate rack supports linear circuits. The **Datasheet** button needs internet access. Part records, original model code and project replay work offline. Vendor documents remain with their owners and are linked only.
+
 ## Free build · B2
 
 Choose **Build → New build** (Ctrl+N), enter a unique name and press Enter. You get an empty board and drawing in a separate file. You can also continue an existing board. **Build → Open recent** (Ctrl+O) lists the projects in the current folder. **Build → Save As** switches to an independent named copy, including the drawing, values, board, history and saved measurements. **Save** writes the current project. The exercise checkpoint under Learn is a separate operation. See [project ownership and recovery](projects.md).
@@ -47,7 +69,7 @@ Under **Oscilloscope** put Clip A on P2, Clip B on C8 and Reference on N2. Press
 - **Plan** shows the schematic blueprint. **Propose repair** considers what is installed. Check the proposed changes, then use Fit next or Apply all. **Hide** dismisses the preview. Right-click and Esc cancel the active tool and leave the preview available.
 - Hover over either a green proposal or a real component for its identity, value, pins, socket addresses and connections. The three single-ended items at P3, D10 and N2 in the example are A, B and reference clips. They are measurement points.
 - The wiring checker can recognize equivalent connections even with identical resistors exchanged. Keep stable part IDs for editing. Compare electrically significant values, polarity and probe nets. A positioning difference alone need not be a fault.
-- B2 uses ideal components. Manufacturer-specific parts are planned in B3. Existing files open with their original values, wiring and orange jumpers.
+- B2 uses ideal components. Use Catalogue for the fixed manufacturer parts. Existing files open with their original values, wiring and orange jumpers.
 
 ## Product decisions for the next builds
 
@@ -69,7 +91,7 @@ W repeats placement until canceled and remembers the last choice in the session.
 
 Offer unlimited quantities of breadboard-compatible parts. Group types alphabetically, then sort entries A–Z within each group. Support filtering by name, part number, value, pin count and package. Start with capacitors, chips, diodes, resistors and switches. Show a rotatable preview, dimensions, pitch, pinout, polarity, markings, schematic symbol, ratings, model limits and source datasheet. Give each catalogue entry an exact manufacturer and orderable part number. Keep ideal teaching elements clearly identified.
 
-Candidate records for verification include Panasonic ECE-A1EKS100, TI SN74HC00N, Vishay 1N4148-TAP, Yageo CFR-25JB-52-1K and Omron B3F-1000. These are research candidates. Check each ordering code, drawing, lead spacing, tolerances, pin map, operating range, model licensing and measured or reference behavior before publishing an entry. Render the correct body and leads, check holes and clearances and explain any unsupported behavior. Carry pin identity into symbols, package choices and PCB footprints. Keep the [blueprint library](library.md) available for whole circuits, adaptations, provenance and reuse.
+B3 includes the five [reference parts](#five-reference-parts). Future work will carry pin identity into symbols, package choices and PCB footprints. Keep the [blueprint library](library.md) available for whole circuits, adaptations, provenance and reuse.
 
 ### Power and measurement
 

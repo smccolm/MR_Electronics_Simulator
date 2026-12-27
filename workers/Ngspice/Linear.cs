@@ -2,11 +2,11 @@ using Workshop.Core;
 
 namespace Workshop.Ngspice;
 
-// Single grounded voltage step, linear R and C. Eliminate both known
+// Single grounded voltage step, linear R and C plus piecewise conducting diodes. Eliminate both known
 // potentials. Factor the nodal conductance once for each distinct timestep.
 internal static class Linear
 {
-    public static Trace Solve(Network n,CancellationToken cancel)
+    public static Trace Solve(Network n,CancellationToken cancel,Placement? board=null)
     {
         var supply=n.Devices.Single(d=>d.Model=="step");
         var nodes=new Dictionary<string,int> { [n.Ground!]=0,[supply.A]=1 };
@@ -19,14 +19,23 @@ internal static class Linear
         int a=nodes[n.A!],b=nodes[n.B!],reference=nodes[n.Reference!];
         double input=(double)supply.Value;
         var parts=n.Devices.Where(d=>d.Model!="step").Select(d=>
-            (A:nodes[d.A],B:nodes[d.B],C:d.Model=="capacitor",Value:(double)d.Value)).ToArray();
+            (A:nodes[d.A],B:nodes[d.B],C:d.Model=="capacitor",Diode:d.Model=="diode",Value:(double)d.Value)).ToArray();
 
+        var conducting=new bool[parts.Length];
+        var diodes=Enumerable.Range(0,parts.Length).Where(i=>parts[i].Diode).ToArray();
         Action<double[],double[]> Factor(double stepUs)
         {
             var g=new double[size,size];
-            foreach(var p in parts)
+            var bias=new double[size];
+            for(int k=0;k<parts.Length;k++)
             {
-                double y=!p.C ? 1/p.Value : stepUs==0 ? 0 : p.Value/stepUs;
+                var p=parts[k];
+                if(p.Diode && conducting[k])
+                {
+                    bias[p.A]+=p.Value/10;
+                    bias[p.B]-=p.Value/10;
+                }
+                double y=p.Diode ? 1e-9+(conducting[k] ? 0.1 : 0) : !p.C ? 1/p.Value : stepUs==0 ? 0 : p.Value/stepUs;
                 g[p.A,p.A]+=y; g[p.B,p.B]+=y;
                 g[p.A,p.B]-=y; g[p.B,p.A]-=y;
             }
@@ -42,7 +51,7 @@ internal static class Linear
             return (last,outcome)=>
             {
                 outcome[1]=input;
-                for(int i=2;i<size;i++) outcome[i]=-g[i,1]*input;
+                for(int i=2;i<size;i++) outcome[i]=bias[i]-g[i,1]*input;
                 if(stepUs>0)
                     foreach(var p in parts)
                         if(p.C)
@@ -71,15 +80,49 @@ internal static class Linear
         var chB=new double[count];
         var old=new double[size];
         var next=new double[size];
-        Factor(0)(old,next);
+        // Reuse the factorization until a diode crosses its knee. Never emit
+        // a partial trace when an active set fails to settle.
+        Action<double[],double[]>? advance=null;
+        void SolveStep(int step)
+        {
+            for(int pass=0;pass<32;pass++)
+            {
+                cancel.ThrowIfCancellationRequested();
+                var solve=step==10 ? (advance??=Factor(step)) : Factor(step);
+                solve(old,next);
+                bool settled=true;
+                foreach(int k in diodes)
+                {
+                    var p=parts[k];
+                    var on=next[p.A]-next[p.B]>p.Value+1e-10;
+                    if(on==conducting[k])continue;
+                    conducting[k]=on;settled=false;advance=null;
+                }
+                if(settled)return;
+            }
+            throw new DomainError("DIODE_CONVERGENCE","Diodes did not settle. Check the circuit.");
+        }
+        SolveStep(0);
+        if(board!=null)
+        {
+            foreach(var d in n.Devices)
+            {
+                if(board.Seats.GetValueOrDefault(d.Id)?.Package==null)continue;
+                double bias=next[nodes[d.A]]-next[nodes[d.B]];
+                if(d.Model=="capacitor" && bias < -1e-6)
+                    throw new DomainError("REVERSE_BIAS",d.Id+" is reversed. Put pin 1 (+) at the higher DC voltage.");
+                if(d.Model=="capacitor" && bias>25.000001 || d.Model=="resistor" && bias*bias/(double)d.Value>.250001 ||
+                    d.Model=="diode" && (bias < -75.000001 || (bias-(double)d.Value)/10>.300001))
+                    throw new DomainError("PART_LIMIT",d.Id+" exceeds its DC rating. Check the source and load.");
+            }
+        }
         double dcA=next[a]-next[reference],dcB=next[b]-next[reference];
-        var advance=Factor(10);
         for(int i=1;i<count;i++)
         {
             cancel.ThrowIfCancellationRequested();
             ms[i]=i==1 ? .001 : (i-1)*.01;
             // Backward Euler companion model, with an explicit 1 us source edge.
-            (i==1 ? Factor(1) : i==2 ? Factor(9) : advance)(old,next);
+            SolveStep(i==1?1:i==2?9:10);
             chA[i]=next[a]-next[reference];
             chB[i]=next[b]-next[reference];
             (old,next)=(next,old);

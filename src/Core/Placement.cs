@@ -49,7 +49,7 @@ public static class BoardMap
 
 // A value belongs to a physical-only part. A linked part always reads its
 // rating from the sheet. Wire insulation never participates in connectivity.
-public sealed record Seat(string First,string Second,string Model,decimal? Value=null,string? Color=null)
+public sealed record Seat(string First,string Second,string Model,decimal? Value=null,string? Color=null,PackagePin? Package=null)
 {
     public const string Orange="fc8e25";
 
@@ -61,7 +61,10 @@ public sealed record Seat(string First,string Second,string Model,decimal? Value
         return hex.ToLowerInvariant();
     }
 
-    public Symbol? Part() => Value==null ? null : Model switch
+    public StockPart? Stock()=>Package is { } p?PartCatalogue.Resolve(p.Number,p.Version):null;
+    public string[] Sockets()=>Stock()?.Sockets(First,Package!.Turns)??[First,Second];
+
+    public Symbol? Part() => Value==null || Package!=null ? null : Model switch
     {
         "resistor"=>new(Shape.Resistor,default,Value:Value.Value,Unit:"ohm"),
         "capacitor"=>new(Shape.Capacitor,default,Value:Value.Value,Unit:"uF"),
@@ -78,7 +81,7 @@ public sealed record Placement(ImmutableSortedDictionary<string,Seat> Seats,
         ImmutableSortedDictionary.Create<string,string>(StringComparer.Ordinal),
         ImmutableSortedSet.Create<string>(StringComparer.Ordinal));
 
-    public string? Occupant(string socket) => Seats.FirstOrDefault(p=>p.Value.First==socket || p.Value.Second==socket).Key;
+    public string? Occupant(string socket) => Seats.FirstOrDefault(p=>p.Value.Sockets().Contains(socket)).Key;
     public static string? Model(Shape shape) => shape switch
     {
         Shape.Step=>"step",Shape.Resistor=>"resistor",Shape.Capacitor=>"capacitor",_=>null
@@ -91,9 +94,21 @@ public sealed record Placement(ImmutableSortedDictionary<string,Seat> Seats,
         var a=BoardMap.Get(seat.First); var b=BoardMap.Get(seat.Second);
         if(a==b) throw new DomainError("SAME_SOCKET",a.Id);
         if(Seats.TryGetValue(id,out var old) && old.Model!=seat.Model)throw new DomainError("PACKAGE_MISMATCH",id);
+        var sockets=seat.Sockets();
+        if(seat.Stock() is { } part && seat!=part.Place(seat.First,seat.Package!.Turns,seat.Package.Pressed))
+            throw new DomainError("PACKAGE_MISMATCH",id);
         foreach(var (key,p) in Seats)
         {
             if(key==id)continue;
+            if(seat.Package!=null || p.Package!=null)
+            {
+                var occupied=p.Sockets();
+                var clash=sockets.Intersect(occupied).FirstOrDefault();
+                if(clash!=null)throw new DomainError("OCCUPIED",clash+" already holds "+key+". Choose another socket.");
+                if(Keepout.Body(seat).Any(body=>Keepout.Body(p).Any(body.Hits)))
+                    throw new DomainError("BODY_CLEARANCE","Body overlaps "+key+". Leave more space or rotate.");
+                continue;
+            }
             if(p.First==a.Id || p.Second==a.Id)throw new DomainError("OCCUPIED",a.Id+" / "+key);
             if(p.First==b.Id || p.Second==b.Id)throw new DomainError("OCCUPIED",b.Id+" / "+key);
             if(seat.Model is "resistor" or "capacitor" && p.Model is "resistor" or "capacitor")
@@ -156,6 +171,24 @@ public sealed record Placement(ImmutableSortedDictionary<string,Seat> Seats,
             return c with {Board=board with {Locked=board.Locked.Remove(id)}};
         if(board.Locked.Contains(id))throw new DomainError("LOCKED",id);
         var old=board.Seats.GetValueOrDefault(id);
+        if(e.Kind==Change.MountPart)
+        {
+            var part=PartCatalogue.Resolve(e.Definition,e.Version);
+            if(old!=null && (old.Package?.Number!=part.Number || old.Package.Version!=part.Version)
+                || c.Drawing.Symbols.ContainsKey(id) || c.Drawing.Links.ContainsKey(id))
+                throw new DomainError("ID_TAKEN",id);
+            if(e.Value!=null || e.Second!=null || e.Unit!=null)throw new DomainError("FIXED_PACKAGE",id);
+            var mounted=part.Place(BoardMap.Get(e.First).Id,e.Turns,old?.Package?.Pressed??false);
+            return c with {Board=board.Insert(id,mounted)};
+        }
+        if(e.Kind==Change.Actuate)
+        {
+            if(old is not {Model:"switch",Package:{ } pin} || e.Text is not ("press" or "release"))
+                throw new DomainError("SWITCH_ACTION","Select a pushbutton and press or release it.");
+            return c with {Board=board.Insert(id,old with {Package=pin with {Pressed=e.Text=="press"}})};
+        }
+        if(old?.Package!=null && e.Kind is Change.BoardRate or Change.Fit or Change.Jumper)
+            throw new DomainError("FIXED_PACKAGE","Use mountPart to move a catalogue part. Its rating and pin spacing are fixed.");
         if(e.Kind is Change.AddPart or Change.BoardRate)
         {
             Seat seat;

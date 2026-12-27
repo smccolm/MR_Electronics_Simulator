@@ -39,6 +39,7 @@ public partial class PanelView
 
     private bool FreeBuildAction(string command)
     {
+        if(PartsCommand(command))return true;
         if(command.StartsWith("add/")){BeginPart(command[4..]);return true;}
         if(command.StartsWith("color/")){Dock.WireColor=command[6..];return true;}
         if(command.StartsWith("check/"))
@@ -81,6 +82,13 @@ public partial class PanelView
 
     private bool AcceptBuildField(string id)
     {
+        if(id.StartsWith("Find parts"))
+        {
+            CancelTool();partFilter=buffer.Trim();activeEntry=null;
+            selectedPart=PartCatalogue.Search(partFilter).FirstOrDefault()??selectedPart;
+            partTurns=0;
+            return true;
+        }
         if(id.StartsWith("Wire color"))
         {
             try{Dock.WireColor=Seat.WireColor(buffer.Trim());activeEntry=null;message="";}

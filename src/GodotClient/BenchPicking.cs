@@ -17,18 +17,35 @@ internal sealed partial class Breadboard
         for(int i=start;i<end;i++)
         {
             var part=layer.GetChild<MeshInstance3D>(i);
+            if(part.Mesh is BoxMesh box)shapes.Add(new(target,part.Position,Vector3.Up,0,0,box.Size/2));
             if(part.Mesh is CylinderMesh cylinder)
                 shapes.Add(new(target,part.Position,part.Transform.Basis.Y,cylinder.Height/2,cylinder.TopRadius));
         }
     }
 
-    private readonly record struct HoverShape(Target Target,Vector3 Center,Vector3 Axis,float Half,float Radius)
+    private readonly record struct HoverShape(Target Target,Vector3 Center,Vector3 Axis,float Half,float Radius,Vector3 Extent=default)
     {
         // Intersect the cylinder's axial slab with the radial interval along
         // the same ray. Distance is signed relative to the camera pivot plane.
         public float Entry(Vector3 point,Vector3 ray,float tolerance)
         {
             var offset=point-Center;
+            if(Extent!=Vector3.Zero)
+            {
+                float enter=float.NegativeInfinity,exit=float.PositiveInfinity;
+                for(int i=0;i<3;i++)
+                {
+                    float extent=Extent[i]+tolerance;
+                    if(Math.Abs(ray[i])<1e-6f)
+                    {
+                        if(Math.Abs(offset[i])>extent)return float.PositiveInfinity;
+                        continue;
+                    }
+                    float t=-offset[i]/ray[i],span=extent/Math.Abs(ray[i]);
+                    enter=Math.Max(enter,t-span);exit=Math.Min(exit,t+span);
+                }
+                return enter<=exit?enter:float.PositiveInfinity;
+            }
             float y=offset.Dot(Axis),dy=ray.Dot(Axis);
             float half=Half+tolerance,radius=Radius+tolerance;
             float near=float.NegativeInfinity,far=float.PositiveInfinity;

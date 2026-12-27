@@ -78,6 +78,8 @@ public static class Experiment
                 bool physical=target==Fixture.Assembly;
                 net=physical?view.Assembly!.Actual:view.Schematic!;
                 if(net.Issues.Length!=0)throw new DomainError(net.Issues[0].Code,net.Issues[0].Advice);
+                if(physical && view.Circuit.Board.Seats.Values.Any(p=>p.Model is "nand" or "diode"))
+                    throw new DomainError("STEP_ONLY","Use Run build (F5) for diode and NAND circuits.");
                 var sheet=view.Circuit.Drawing;
                 var clips=view.Circuit.Board.Clips;
                 a=physical?clips["A"]:sheet.ChannelA!;b=physical?clips["B"]:sheet.ChannelB!;

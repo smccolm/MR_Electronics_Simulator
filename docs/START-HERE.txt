@@ -11,6 +11,11 @@ opens the same build. Shortcuts use the MR icon built into MRLab.exe.
 
 BUILD WORKSPACE
 
+Breadboard > Components > Catalogue lists five through-hole parts.
+Select a part, turn the preview, choose Place and click pin 1.
+For a chip or pushbutton, start at F or turn 180 degrees and start at E.
+See guides/build.md for a working pushbutton example and model limits.
+
 Choose Build > New build (Ctrl+N) for an empty board. Open recent (Ctrl+O)
 returns to a saved project. Save As makes an independent copy.
 Tab switches Breadboard and Schematic. Drag the left edge of the panel
@@ -32,7 +37,7 @@ For three stored sessions, open PowerShell in this directory and run
 Press F12. Cycle Slot and click Recall. Slot 1 is at the prompt. Press A
 twice in slot 2 to dock. Inspect the full return stack in slot 3. Reboot
 starts a clean OS. See guides/system.md for controls and automation.
-Keep copies for older builds. This version writes schema 12.
+Keep copies for older builds. This version writes schema 13.
 
 BYTE COMPILER   /   F12
 

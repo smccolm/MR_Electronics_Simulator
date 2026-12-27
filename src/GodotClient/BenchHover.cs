@@ -43,6 +43,19 @@ public partial class PanelView
         if(seat==null)
             return new(layer,id=="Ref"?"Reference":"Clip "+id,"Probe","High impedance",
                 [Lead(id=="Ref"?"R":id,board.Clips[id])]);
+        if(seat.Stock() is { } part)
+        {
+            var leads=seat.Sockets().Select((socket,i)=>{
+                var lead=Lead((i+1).ToString(),socket);
+                return lead with {Pin=part.Model=="resistor"?lead.Pin:lead.Pin+" "+part.Pins[i].Name};
+            }).ToArray();
+            string spec=seat.Model switch
+            {
+                "nand"=>"NAND  2–6 V","switch"=>seat.Package!.Pressed?"Held":"Open",
+                "capacitor"=>"10 µF  25 V","resistor"=>"1 kΩ  ±5%",_=>"A → K"
+            };
+            return new(layer,id,part.Number,spec,leads);
+        }
         string type=seat.Model switch {
             "step"=>"Step source","resistor"=>"Resistor","capacitor"=>"Capacitor",_=>"Jumper wire"};
         string value=jumper?$"{BoardMap.Get(seat.First).Distance(BoardMap.Get(seat.Second))*2.54:0.##} mm span":
@@ -82,7 +95,7 @@ public partial class PanelView
         PartTips.Clear();
         var mouse=OwnerLab.Mouse;
         var area=Workspace.BoardArea;
-        if(!area.HasPoint(mouse) || Board.Tilt<0 || EditingField || orbiting || boardPanning ||
+        if(mounting!=null || !area.HasPoint(mouse) || Board.Tilt<0 || EditingField || orbiting || boardPanning ||
             movingBody || dragHole!=null || dragClip!=null || cursorDrag)return;
 
         var (actual,preview)=Board.PartsAt(mouse);
@@ -112,7 +125,7 @@ public partial class PanelView
         const int width=394;
         float height=PartTips.Sum(t=>56+26*t.Leads.Length)+6*(PartTips.Count-1);
         float x=mouse.X+26+width<=area.End.X-6?mouse.X+26:mouse.X-width-26;
-        float y=Math.Clamp(mouse.Y-height*.5f,area.Position.Y+6,area.End.Y-height-6);
+        float y=Math.Clamp(mouse.Y-height*.5f,area.Position.Y+6,Math.Max(area.Position.Y+6,area.End.Y-height-6));
         foreach(var tip in PartTips)
         {
             bool built=tip.Layer=="Built";
@@ -129,10 +142,10 @@ public partial class PanelView
             float row=y+66;
             foreach(var lead in tip.Leads)
             {
-                Center(x+12,row,18,lead.Pin,14,Muted);
-                Text(x+39,row,lead.Socket,16,Ink,true);
-                Text(x+80,row,"→",15,accent);
-                LabelText(x+105,row,width-119,PeerLabels(lead.Peers,width-119),14,lead.Peers.Length==0?Muted:Ink);
+                LabelText(x+12,row,55,lead.Pin,13,Muted);
+                Text(x+70,row,lead.Socket,16,Ink,true);
+                Text(x+111,row,"→",15,accent);
+                LabelText(x+136,row,width-150,PeerLabels(lead.Peers,width-150),14,lead.Peers.Length==0?Muted:Ink);
                 row+=26;
             }
             y+=h+6;

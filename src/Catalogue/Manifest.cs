@@ -82,7 +82,7 @@ public record Manifest(Description Info,Model Model,string Format,string? Source
             Passive.Definition(Install());
         }
         if(Model.Layout!=null && (Model.Layout.Length is <1 or >128 ||
-            Model.Layout.Any(e=>e==null || e.Kind is not (Change.Fit or Change.AddPart or Change.Clip or Change.Jumper))))
+            Model.Layout.Any(e=>e==null || e.Kind is not (Change.Fit or Change.AddPart or Change.MountPart or Change.Actuate or Change.Clip or Change.Jumper))))
             throw new DomainError("INVALID_LAYOUT");
         Model.Experiment?.Resolve();
         return this;
@@ -116,9 +116,13 @@ public static class Starters
     public static IReadOnlyDictionary<string,Manifest> All=>Cache.Value;
 
     public static Edit[] Layout(Placement board)=>
-        [..board.Seats.Select(p=>new Edit(p.Value.Model=="jumper"?Change.Jumper:p.Value.Value!=null?Change.AddPart:Change.Fit,
+        [..board.Seats.Select(p=>p.Value.Package is { } pin?
+            new Edit(Change.MountPart,p.Key,Definition:pin.Number,Version:pin.Version,First:p.Value.First,Turns:pin.Turns):
+            new Edit(p.Value.Model=="jumper"?Change.Jumper:p.Value.Value!=null?Change.AddPart:Change.Fit,
             p.Key,p.Value.Value,p.Value.Part()?.Unit,Member:p.Value.Model,Color:p.Value.Color,
-            First:p.Value.First,Second:p.Value.Second)),..board.Clips.Select(p=>new Edit(Change.Clip,p.Key,First:p.Value))];
+            First:p.Value.First,Second:p.Value.Second)),
+            ..board.Seats.Where(p=>p.Value.Package?.Pressed==true).Select(p=>new Edit(Change.Actuate,p.Key,Text:"press")),
+            ..board.Clips.Select(p=>new Edit(Change.Clip,p.Key,First:p.Value))];
 
     private static IEnumerable<Manifest> Generate()
     {

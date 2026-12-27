@@ -52,11 +52,16 @@ public static class Analysis
         string vin=nodes[n.Devices.Single(d=>d.Model=="step").A];
         foreach(var d in n.Devices)
         {
-            var type=d.Model switch { "step"=>"V","capacitor"=>"C","resistor"=>"R",_=>throw new DomainError("MODEL_MISSING",d.Id) };
+            var type=d.Model switch { "step"=>"V","diode"=>"B","capacitor"=>"C","resistor"=>"R",_=>throw new DomainError("MODEL_MISSING",d.Id) };
             var name=type+(symbols.Count+1);
             symbols.Add(name,d.Id);
             string value=d.Value.ToString(CultureInfo.InvariantCulture)+(type=="C" ? "u":"");
             string start=$"{name} {nodes[d.A]} {nodes[d.B]} ";
+            if(type=="B")
+            {
+                string v=$"v({nodes[d.A]},{nodes[d.B]})";
+                value=$"I={v}*1e-9+max(0,{v}-{value})/10";
+            }
             dc.Add(start+value);
             tr.Add(start+(type=="V" ? $"PULSE(0 {value} 0 1u 1u 100m 200m)" : value));
         }
@@ -75,8 +80,11 @@ public static class Analysis
         cancel.ThrowIfCancellationRequested();
         var n=physical?Continuity.Inspect(c).Actual:Network.Resolve(c);
         var plan=Compile(n);
-        var trace=spice ? await Independent(plan,cancel).ConfigureAwait(false)
-            : await Task.Run(()=>Linear.Solve(n,cancel),cancel).ConfigureAwait(false);
+        var board=physical?c.Board:null;
+        Trace? solved=null;
+        if(!spice || board?.Seats.Values.Any(p=>p.Package!=null)==true)
+            solved=await Task.Run(()=>Linear.Solve(n,cancel,board),cancel).ConfigureAwait(false);
+        var trace=spice ? await Independent(plan,cancel).ConfigureAwait(false) : solved!;
         var gate=threshold ?? (double)n.Devices.Single(d=>d.Model=="step").Value/2;
         var trigger=trace.Crossing(true,gate);
         var t63=trace.Crossing(false,trace.DcB*(1-Math.Exp(-1)),trace.DcB>=0);

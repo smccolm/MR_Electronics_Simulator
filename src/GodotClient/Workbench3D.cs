@@ -31,6 +31,8 @@ internal sealed partial class Breadboard
         new Vector3(name=="B"?-.59f:-.24f,1.27f,name=="A"?-.55f:.45f);
     private static Vector3 Center(Seat s)
     {
+        if(s.Stock() is { } part)
+            return FootprintCenter(s)+Vector3.Up*Mm*(float)(part.Height*.5+(part.Model=="capacitor"?1.15:.4));
         var a=MountPoint(s.First);var b=MountPoint(s.Second);
         return s.Model=="step" ? a+Vector3.Up*.93f :
             (a+b)*.5f+Vector3.Up*(s.Model switch{"capacitor"=>1.14f,"jumper"=>1.44f,_=>.55f});
@@ -222,6 +224,7 @@ internal sealed partial class Breadboard
 
     private void Mount(Node3D layer,Seat seat,decimal value)
     {
+        if(seat.Stock() is { } part){MountPackage(layer,seat,part);return;}
         var a=MountPoint(seat.First);var b=MountPoint(seat.Second);
         var axis=(b-a).Normalized();
         var up=Vector3.Up;

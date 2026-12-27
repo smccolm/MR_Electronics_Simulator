@@ -8,7 +8,7 @@ public sealed record Inspection(ContactBinding[] Contacts,Issue[] Differences,Ne
 }
 
 // No drawing edge participates in this union. Only metal strips and inserted
-// jumpers close circuits. Equivalent net assignments affect comparison only.
+// jumpers and closed contacts join strips. Equivalent net assignments affect comparison only.
 public static class Continuity
 {
     public static Inspection Inspect(Circuit c,Network? drawing=null)
@@ -22,12 +22,21 @@ public static class Continuity
             return strip;
         }
         string Net(string socket)=>Root(BoardMap.Get(socket).Strip);
-        foreach(var piece in board.Seats.Values.Where(p=>p.Model=="jumper"))
+        void Join(string first,string second)
         {
-            var a=Net(piece.First);var b=Net(piece.Second);
-            if(a==b)continue;
+            var a=Net(first);var b=Net(second);
+            if(a==b)return;
             if(string.CompareOrdinal(a,b)>0)(a,b)=(b,a);
             edges[b]=a;
+        }
+
+        foreach(var piece in board.Seats.Values)
+        {
+            if(piece.Model=="jumper")Join(piece.First,piece.Second);
+            if(piece.Model!="switch")continue;
+            var p=piece.Sockets();
+            Join(p[0],p[1]);Join(p[2],p[3]);
+            if(piece.Package!.Pressed)Join(p[0],p[2]);
         }
 
         drawing??=Network.Resolve(c);
@@ -57,6 +66,12 @@ public static class Continuity
             if(piece.Value==null && Placement.Model(c.Drawing,id)!=piece.Model)
             {
                 errors.Add(new("STALE_PART",id,"Unseat this part or restore its original drawing symbol."));
+                continue;
+            }
+            if(piece.Model is "switch" or "nand")
+            {
+                var sockets=piece.Sockets();
+                for(int i=0;i<sockets.Length;i++)Bind(id+"."+(i+1),sockets[i],null);
                 continue;
             }
             var p1=Bind(id+".1",piece.First,drawing.Nets.GetValueOrDefault(id+".1"));
@@ -92,6 +107,8 @@ public static class Continuity
         if(source.Length==0)errors.Add(new("MISSING_POWER","VIN","Install a step source from Power."));
         if(source.Length>1)errors.Add(new("MULTIPLE_SOURCES","VIN","The RC solver supports one supply. Remove extra sources."));
         string? ground=source.FirstOrDefault()?.B;
+        if(source.Length==1 && source[0].A!=ground)
+            ResolveGates(board,nodes,source[0],devices,errors);
         var live=new HashSet<string>();
         if(ground!=null)
         {
@@ -126,6 +143,45 @@ public static class Continuity
         if(hasDrawing)foreach(var issue in drawing.Issues)
             reports.Add(new("INTENT_"+issue.Code,issue.Target,issue.Advice));
         return new([..pins],[..reports],new(nodes,[..devices],[..errors],ground,chA,chB,reference),equivalent,hasDrawing);
+    }
+
+    // Inputs must have a known rail or gate driver. Resolve cascaded combinational
+    // stages in dependency order. Model each driven output with a finite resistance.
+    private static void ResolveGates(Placement board,SortedDictionary<string,string> pins,Device supply,
+        List<Device> devices,List<Issue> errors)
+    {
+        var rails=new Dictionary<string,string>{{supply.A,supply.A},{supply.B,supply.B}};
+        var drivers=new HashSet<string>(rails.Keys);
+        var waiting=new List<(string Id,string A,string B,string Y)>();
+        foreach(var (id,piece) in board.Seats)
+        {
+            if(piece.Model!="nand")continue;
+            string Pin(int n)=>pins[id+"."+n];
+            if(Pin(14)!=supply.A || Pin(7)!=supply.B || supply.Value is <2 or >6)
+            {
+                errors.Add(new("CHIP_POWER",id,"Connect pin 14 to +2–6 V and pin 7 to the return."));
+                continue;
+            }
+            foreach(var (a,b,y) in new[]{(1,2,3),(4,5,6),(9,10,8),(12,13,11)})
+            {
+                if(!drivers.Add(Pin(y)))
+                    errors.Add(new("OUTPUT_CONFLICT",id+"."+y,"Separate outputs from other drivers and supply rails."));
+                else waiting.Add((id+"."+y,Pin(a),Pin(b),Pin(y)));
+            }
+        }
+        while(waiting.Count>0)
+        {
+            int ready=waiting.FindIndex(g=>rails.ContainsKey(g.A) && rails.ContainsKey(g.B));
+            if(ready<0)
+            {
+                errors.Add(new("LOGIC_INPUT",waiting[0].Id,"Drive all inputs from rails or other gates. Feedback and analog inputs are unsupported."));
+                break;
+            }
+            var gate=waiting[ready];waiting.RemoveAt(ready);
+            var level=rails[gate.A]==supply.A && rails[gate.B]==supply.A?supply.B:supply.A;
+            rails.Add(gate.Y,level);
+            devices.Add(new(gate.Id,"resistor",gate.Y,level,25));
+        }
     }
 
     private static void ComparePins(Network drawing,List<Device> devices,ContactBinding[] expected,List<Issue> reports)

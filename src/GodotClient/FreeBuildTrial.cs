@@ -99,6 +99,44 @@ public partial class Lab
                 ClickControl("run");break;
             case 30:
                 Measure();GD.Print("FREE_BUILD_OK   5.000 V / 2.500 V   independent reload");
+                Hit(Key.N,true);break;
+            case 31:panel.ProjectField!.Text="Parts trial";Hit(Key.Enter);break;
+            case 32:ClickControl("tab/Components");break;
+            case 33:ClickControl("browse");break;
+            case 34:ClickControl("filterParts");TextEntry("NAND");break;
+            case 35:ClickControl("stock/SN74HC00N");ClickControl("turnStock");break;
+            case 36:CaptureAssembly("pinout");ClickControl("mountStock");SocketClick("A13");break;
+            case 37:
+                if(seats.Count!=0 || !panel.Notice.Contains("row E"))throw new Exception("Expected gap explanation / "+panel.Notice);
+                SocketClick("E13");break;
+            case 38:
+                if(seats["U1"].Sockets()[13]!="F13")throw new Exception("IC rotation");
+                ClickControl("allParts");break;
+            case 39:ClickControl("stock/B3F-1000");break;
+            case 40:ClickControl("mountStock");SocketClick("F18");break;
+            case 41:ClickControl("push");break;
+            case 42:
+                if(seats["S1"].Package?.Pressed!=true)throw new Exception("Actuation");
+                ClickControl("stock/1N4148-TAP");break;
+            case 43:ClickControl("mountStock");SocketClick("H14");break;
+            case 44:ClickControl("stock/CFR-25JB-52-1K");break;
+            case 45:ClickControl("mountStock");SocketClick("B15");break;
+            case 46:ClickControl("stock/ECEA1EKS100");break;
+            case 47:ClickControl("mountStock");SocketClick("B21");break;
+            case 48:
+                if(seats.Count!=5)throw new Exception("Package placement / "+panel.Notice);
+                HoverAt(Board.ProjectBody(seats["U1"]));break;
+            case 49:
+                if(panel.PartTips.Count==0 || panel.PartTips[0].Leads.Length!=14)throw new Exception("Package hover");
+                CaptureAssembly("packages");ClickControl("browse");break;
+            case 50:CaptureAssembly("stock");Hit(Key.O,true);break;
+            case 51:panel.ProjectField!.Text="Free divider";Hit(Key.Enter);break;
+            case 52:Hit(Key.O,true);break;
+            case 53:panel.ProjectField!.Text="Parts trial";Hit(Key.Enter);break;
+            case 54:
+                if(seats.Count!=5 || seats["U1"].Package is not {Version:1,Turns:2} || seats["S1"].Package?.Pressed!=true)
+                    throw new Exception("Package replay");
+                GD.Print("PART_CATALOGUE_OK   five packages / rotation / hover / offline replay");
                 GetTree().Quit();break;
         }
     }

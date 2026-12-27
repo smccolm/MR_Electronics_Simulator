@@ -50,7 +50,7 @@ public partial class PanelView
     {
         boardPanning=orbiting=movingBody=placing=cursorDrag=false;
         firstHole=clip=dragHole=dragClip=null;
-        pendingModel=null;repeatingWire=false;
+        mounting=null;pendingModel=null;repeatingWire=false;
     }
 
     private void CancelTool()
@@ -159,7 +159,11 @@ public partial class PanelView
         paintSelection.Clear();
         benchId=id;message="";
         placing=Item==null || reroute;
-        if(Fixed && reroute){placing=false;Feedback(false,id+" is locked.");}
+        if(reroute && Item?.Stock() is { } entry)
+        {
+            mounting=selectedPart=entry;partTurns=Item.Package!.Turns;partFilter="";
+        }
+        if(Fixed && reroute){placing=false;mounting=null;Feedback(false,id+" is locked.");}
     }
 
     private void SetSeat(string id,string a,string b)
@@ -198,6 +202,7 @@ public partial class PanelView
         if(socket==null){Feedback(false,"Near miss   ·   Click the center of a socket.");return;}
         if(clip!=null){SnapClip(clip,socket);return;}
         if(benchId==null)return;
+        if(mounting!=null){PlaceStock(mounting,socket,partTurns);return;}
         var occupant=Built.Occupant(socket);
         if(occupant!=null && occupant!=benchId){Feedback(false,"Occupied by "+occupant,socket);return;}
         if(firstHole==null){firstHole=socket;Feedback(true,"Lead 1   /   "+socket+"     ·     Choose lead 2.",socket);return;}
@@ -247,6 +252,12 @@ public partial class PanelView
             case "clipA":case "clipB":case "clipRef":overview=false;CancelTool();clip=command[4..];message="Click a socket for "+clip+"   ·   Delete detaches the clip";break;
             case "jumper":NewJumper();break;
             case "again" when benchId!=null:SelectItem(benchId,true);break;
+            case "rotatePart" when mounting!=null:PartsCommand("turnStock");break;
+            case "rotatePart" or "reverse" when item?.Stock() is { } part:
+                int turns=item.Package!.Turns;
+                bool flip=part.AcrossGap || command=="reverse";
+                PlaceStock(part,flip?item.Sockets()[part.Model=="nand"?7:part.Pins.Length-1]:item.First,flip?(turns+2)%4:NextOrientation(part,turns));
+                break;
             case "reverse" when item!=null:SetSeat(benchId!,item.Second,item.First);break;
             case "rotatePart" when item!=null:
                 var tip=BoardMap.Rotate(item.First,item.Second);
@@ -274,10 +285,12 @@ public partial class PanelView
         {
             if(placing || clip!=null){PickManual(hole);return;}
             if(hole!=null && Built.Occupant(hole) is string id)
-            {SelectItem(id);dragHole=hole;return;}
+            {SelectItem(id);if(Item?.Package!=null)movingBody=true;else dragHole=hole;return;}
             foreach(var (name,socket) in Built.Clips)
                 if(Board.ProjectClip(name,socket).DistanceTo(p)<10)
                 {overview=false;CancelBoardDrag();dragClip=name;return;}
+            if(Board.PartsAt(p).Item1 is {Probe:false} hit && Built.Seats[hit.Id].Package!=null)
+            {SelectItem(hit.Id);movingBody=true;return;}
             foreach(var (key,seat) in Built.Seats)
                 if(Board.ProjectBody(seat).DistanceTo(p)<20)
                 {SelectItem(key);movingBody=true;return;}
@@ -320,6 +333,7 @@ public partial class PanelView
         {
             var (a,b)=Candidate(p);
             if(a==null || b==null)Feedback(false,"Near miss   ·   Leads returned to their original sockets.");
+            else if(Item?.Stock() is { } stock)PlaceStock(stock,a,Item.Package!.Turns);
             else SetSeat(benchId,a,b);
         }
         movingBody=false;dragHole=null;

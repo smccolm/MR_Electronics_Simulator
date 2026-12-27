@@ -235,7 +235,13 @@ with tempfile.TemporaryDirectory() as tmp:
         assert first["projectId"] != second["projectId"] and second["canRedo"]
         assert first["circuit"] == second["circuit"] and second["assembly"]["matches"]
         print("PROJECT_SAVE_AS_AND_CAPACITOR_CYCLES_OK", flush=True)
-        assert "FREE_BUILD_OK" in evidence, evidence
+        assert "FREE_BUILD_OK" in evidence and "PART_CATALOGUE_OK" in evidence, evidence
+        stock = json.loads(rpc("tools/call", dict(name="part_catalogue", arguments={"query": "14 pin"}))["content"][0]["text"])
+        assert len(stock) == 1 and stock[0]["number"] == "SN74HC00N" and stock[0]["pins"][13]["name"] == "VCC"
+        parts = command("inspect", file=projects/"Parts trial.mrlab")["circuit"]["board"]["seats"]
+        assert parts["U1"]["package"]["turns"] == 2 and parts["S1"]["package"]["pressed"]
+        assert len(parts) == 5 and all(p["package"]["version"] == 1 for p in parts.values())
+        print("PART_CATALOGUE_OK", flush=True)
         divider = projects/"Free divider.mrlab"
         free = command("inspect", file=divider)
         copy = command("inspect", file=projects/"Divider copy.mrlab")

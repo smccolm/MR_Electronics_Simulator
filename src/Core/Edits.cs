@@ -8,7 +8,7 @@ public sealed record Blueprint(string Id, int Version, string Title, string Sour
 public sealed record Instance(string Id, string Definition,
     ImmutableSortedDictionary<string,string> Bindings, ImmutableSortedDictionary<string,Part> Members);
 
-public enum Change { Set, Rename, Rewire, Move, Lock, Unlock, Unresolved, Extract, Fork, Place, Override, Upgrade, Draw, Route, Layout, Rate, Erase, Probe, Focus, Protect, Release, Note, Fit, Jumper, Clip, Unseat, Clamp, Unclamp, KeepBuild, RecallBuild, Logic, DefineLogic, Pcb, Install, Repin, Firmware, Computer, AddPart, BoardRate, Recolor }
+public enum Change { Set, Rename, Rewire, Move, Lock, Unlock, Unresolved, Extract, Fork, Place, Override, Upgrade, Draw, Route, Layout, Rate, Erase, Probe, Focus, Protect, Release, Note, Fit, Jumper, Clip, Unseat, Clamp, Unclamp, KeepBuild, RecallBuild, Logic, DefineLogic, Pcb, Install, Repin, Firmware, Computer, AddPart, BoardRate, Recolor, MountPart, Actuate }
 public sealed record Edit([property:System.Text.Json.Serialization.JsonRequired] Change Kind, [property:System.Text.Json.Serialization.JsonRequired] string Target, decimal? Value = null, string? Unit = null,
     string? Text = null, string? Member = null, string? Definition = null, int Version = 1,
     string[]? Selection = null, Dictionary<string,string>? Ports = null, string[]? Dependencies = null,

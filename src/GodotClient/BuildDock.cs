@@ -46,6 +46,11 @@ public partial class PanelView
         float w=width-40;
         DrawAt(dock.Position+new Vector2(20,0));
         bool jumpers=Dock.Tab=="Jumpers",power=Dock.Tab=="Power";
+        if(Physical && !power && !jumpers)
+        {
+            if(browseParts){DrawParts(w,height);return;}
+            Button(w-151,64,151,"Catalogue   ›","browse",true);
+        }
         Text(0,92,jumpers?"Jumper wires":power?"Power sources":"Project components",22);
         if(jumpers)
         {
@@ -67,7 +72,7 @@ public partial class PanelView
         }
         else
         {
-            Text(0,124,Drawing?"Choose a symbol below or draw one on the grid.":"Add a part and click two sockets. E edits its value.",15,Muted);
+            Text(0,124,Drawing?"Choose a symbol below or draw one on the grid.":"Ideal parts below   ·   Choose two sockets. E edits value.",15,Muted);
             if(Drawing)
             {
                 Button(0,145,(w-8)/2,"+   Capacitor","Capacitor",tool=="Capacitor",height:39);
@@ -89,7 +94,7 @@ public partial class PanelView
         int rows=Math.Max(1,(int)((bottom-245-shift)/66));
         int pages=Math.Max(1,(ids.Length+rows-1)/rows);
         shelf=Math.Clamp(shelf,0,pages-1);
-        string caption=jumpers?"ON THE BOARD":power?"STEP SOURCES":"CAPACITORS  /  RESISTORS";
+        string caption=jumpers?"ON THE BOARD":power?"STEP SOURCES":"PROJECT PARTS";
         Text(0,222+shift,caption+"    "+ids.Length,13,Muted,true);
         if(pages>1)
         {
@@ -108,10 +113,19 @@ public partial class PanelView
                 Button(w-44,y+12,36,marked?"✓":"+", "check/"+id,marked,!Built.Locked.Contains(id));
             }
             float rowWidth=w-(jumpers?52:0);
-            var zone=new Rect2(groupOffset+new Vector2(0,y),new Vector2(rowWidth,59));
+            var zone=new Rect2(groupOffset+new Vector2(0,y),new Vector2(rowWidth-(seat?.Package!=null?96:0),59));
             if(!Drawing || Page.Symbols.ContainsKey(id))Buttons.Add((zone,(Drawing?"inspect/":"part:")+id));
             Box(0,y,rowWidth,59,active?"18463f":zone.HasPoint(OwnerLab.Mouse)?"243f4b":Face,7,active?"469f91":Rule);
             var model=Model(id);
+            if(seat?.Stock() is { } stock)
+            {
+                SymbolSample(31,y+29,model,Teal);
+                Text(66,y+24,id+"    "+stock.Number,16,active?Teal:Ink);
+                Button(rowWidth-90,y+12,80,"Inspect","details/"+id);
+                LabelText(66,y+45,rowWidth-162,stock.Name+"    ·    "+seat.First+
+                    (seat.Package!.Pressed?"    ·    Held":""),14,Muted);
+                y+=66;continue;
+            }
             PartIcon(y+29,model,seat?.Color??Seat.Orange);
             string type=model switch{"jumper"=>"Jumper","step"=>"Step source","capacitor"=>"Capacitor",_=>"Resistor"};
             string rating=jumpers?ColorName(seat?.Color??Seat.Orange):seat?.Part() is { } part?Rating(part):

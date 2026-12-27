@@ -58,11 +58,24 @@ public partial class PanelView
             if(Item!=null)
             {
                 Ring(Item.First,"b76718",11);Ring(Item.Second,"146c64",11);
-                foreach(var pin in new[]{Item.First,Item.Second})
+                foreach(var pin in Item.Sockets())
                 {
+                    if(Item.Package!=null)Ring(pin,pin==Item.First?"b76718":"146c64",8);
                     var pos=Board.ProjectSocket(pin);
                     if(Board.Separation>.25f)DrawLine(pos,Board.ProjectStrip(pin),new Color(Teal),1.7f,true);
                 }
+            }
+            if(mounting!=null && socket!=null)
+            {
+                string[] pins=[socket];string color="e04b34";
+                try
+                {
+                    var seat=mounting.Place(socket,partTurns);
+                    pins=seat.Sockets();Built.Insert(benchId!,seat);
+                    color="108274";
+                }
+                catch(DomainError){ /* The click reports the exact conflict. */ }
+                foreach(var pin in pins)Ring(pin,color,11);
             }
             if(firstHole!=null)
             {
@@ -169,15 +182,18 @@ public partial class PanelView
         if(benchId!=null || clip!=null)
         {
             Box(0,y-48,w,84,Face,8,Rule);
-            string value=LocalPart is { } part?Rating(part):
+            var stock=mounting??Item?.Stock();
+            string value=stock!=null?stock.Number+"    ·    "+stock.Name:LocalPart is { } part?Rating(part):
                 repeatingWire?"Jumper    ·    "+ColorName(Dock.WireColor):
                 Item?.Model=="jumper"?"Jumper    ·    "+ColorName(Item.Color??Seat.Orange):
                 benchId!=null && Page.Symbols.TryGetValue(benchId,out var symbol)?Rating(symbol):"Jumper";
             string detail=clip!=null?"Clip "+clip:benchId+"    "+value;
-            if(placing)detail+=pendingModel is "step" or "capacitor" ?
+            if(mounting!=null)detail+="    ·    Click pin 1"+(mounting.AcrossGap?(partTurns==0?" on F":" on E"):"")+"    ·    R to rotate";
+            else if(placing)detail+=pendingModel is "step" or "capacitor" ?
                 firstHole==null?"    ·    Choose positive (+)":"    ·    Choose negative (−)":
                 $"    ·    Choose lead {(firstHole==null?1:2)}";
-            if(Item!=null)detail+=$"    ·    {Item.First} → {Item.Second}    ·    {BoardMap.Get(Item.First).Distance(BoardMap.Get(Item.Second))*2.54:0.##} mm";
+            if(Item?.Package!=null && !placing)detail+=$"    ·    Pin 1 at {Item.First}    ·    {stock!.Pins.Length} pins";
+            else if(Item!=null && !placing)detail+=$"    ·    {Item.First} → {Item.Second}    ·    {BoardMap.Get(Item.First).Distance(BoardMap.Get(Item.Second))*2.54:0.##} mm";
             if(benchId!=null && showingPlan && suggestion?.Preview?.Seats.GetValueOrDefault(benchId) is { } target)
                 detail+=$"    ·    Plan   {target.First} → {target.Second}";
             LabelText(14,y-20,w-130,detail,16,Ink);
@@ -185,12 +201,15 @@ public partial class PanelView
             if(Item!=null)
             {
                 Button(12,y-2,90,"Rotate","rotatePart",false,!Fixed,30);
-                Button(108,y-2,90,"Reverse","reverse",false,!Fixed,30);
+                if(Item.Model=="switch")Button(108,y-2,90,Item.Package!.Pressed?"Release":"Press","push",Item.Package.Pressed,!Fixed,30);
+                else if(Item.Model!="nand")Button(108,y-2,90,"Reverse","reverse",false,!Fixed,30);
+                else Button(108,y-2,90,"Pinout","specs",height:30);
                 Button(204,y-2,90,"Reroute","again",false,!Fixed,30);
                 Button(300,y-2,88,Fixed?"Unlock":"Lock","fix",Fixed,true,30);
                 Button(394,y-2,88,"Remove","unseat",false,!Fixed,30);
             }
             float noteX=Item==null?14:494;
+            if(Item?.Package!=null && Item.Model!="nand"){Button(noteX,y-2,86,"Specs","specs",height:30);noteX+=96;}
             if(LocalPart!=null || Item?.Model=="jumper")
             {
                 bool wire=Item?.Model=="jumper";
