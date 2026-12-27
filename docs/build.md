@@ -2,6 +2,35 @@
 
 [Start the simulator](getting-started.md) · [B1–B8 development plan](../ROADMAP.md#build) · [3D bench](assembly.md) · [Drawing](drawing.md)
 
+## DC supplies · B4
+
+Choose **Breadboard → Power → + Extech 382260**. Click the positive socket, then the return. The new output starts off. Click a setting to type a value and press Enter. You can also prepare the first unit before placing its leads. Choose **Turn output on** to energize the virtual circuit. The panel shows the loaded voltage, delivered current and watts without requiring scope clips. Settings below the display are targets. Hover over the plugs to check polarity and connections.
+
+Each unit has one output. Use **+ Extech 382260** again for a second unit. The arrows beside the unit number select it. **Select leads** exposes routing and lock controls. A supply remembers its settings when moved. An off output is disconnected. The simulator uses ideal leads and local sensing, so there is no cable drop between the output and the chosen sockets. Nothing connects to physical hardware.
+
+| Range button | Adjustable voltage | Current limit |
+| --- | --- | --- |
+| 16 V | 0–16 V | 0–5 A |
+| 27 V | 0–27 V | 0–3 A |
+| 36 V | 0–36 V | 0–2.2 A |
+
+Changing range turns the output off and reduces settings above the new maximum. The upper voltage limit (UVL) stays the same across the three ranges. Each additional instrument has its own limit. The default simulation starts at 5 V, 1 A and 36 V UVL. **CV** holds the set voltage. **CC** reduces voltage to keep current at the limit. A shorted output shows CC at zero volts. **ALM** means the settled terminal voltage exceeded UVL and the output switched off. **Reset alarm** clears the latch and leaves the output off. Correct the settings, then turn it on again. Undo, Save As and reopening preserve the instrument state.
+
+### Try the load test
+
+1. Start a new build. In **Components** choose the editable ideal resistor. Press **E**, enter **10** Ω, then click D4 and D9. Use the ideal resistor for this simulated 2.5 W load.
+2. Place the Extech leads at A4 and A9. Turn the output on. Expect **5 V, 0.5 A, 2.5 W** in CV. Current equals voltage divided by resistance.
+3. Set the current limit to **0.2 A**. Expect **2 V, 0.2 A, 0.4 W** in CC. Set the upper limit to **3 V**. The actual voltage is still below the threshold.
+4. Select **27 V / 3 A**. The output switches off. Set the current limit back to **1 A** and turn on. The requested 5 V now exceeds UVL under load. Reset the alarm, set **2.5 V** and enable. Expect **0.25 A**.
+5. In the simulator, add another unit at B4 and B9 and enable it. Both outputs are driving the same two strips. The panel reports a source conflict. Disable the second unit, then move its positive lead to another strip. Reuse a return deliberately or keep circuits isolated. A scope reference cannot span isolated circuits.
+6. In **Oscilloscope**, clip A to E4, B to D4 and Reference to E9. Press **F5**. A steady supply gives a flat trace. Use **Power → Signal stimulus** to place a separate rising edge on its own signal net. The rack source is a separate experiment. The existing schematic and Lab A retain their step source.
+
+### Model and evidence
+
+The board solves each connected circuit with modified nodal analysis. Output current is positive when delivered. A voltage constraint changes to a current constraint at the configured limit. Separate islands retain separate references. Parallel source loops, reverse power into a supply and ambiguous or nonconverging solutions produce diagnostics. A board can use several DC units and one step. With a step, F5 starts from the DC bias and recomputes regulator modes as the RC circuit evolves. The panel and UVL use the settled operating point. B5 covers continuous acquisition. For a steady circuit, F6 uses ngspice to check the board at the calculated CV or CC operating point. It holds the selected modes fixed. Use F5 for combined DC and step runs.
+
+The standalone model uses the nominal ranges in the [FLIR specification](https://www.flir.com/en-eu/products/382260/?segment=solutions&vertical=condition+monitoring). Range interlock, output enable and shared UVL follow the [Extech guide, pp. 3–6](https://assets.testequity.com/te1/Documents/pdf/extech/manuals/382260_UM.pdf), reviewed 27 December 2026. The manual also lists adjustment margins outside the nominal ranges. The simulator uses nominal endpoints, an explicit reset and simplified readouts. It omits remote sense wiring, master/slave sharing, supply dynamics, meter error, thermal shutdown and ripple. [Automation](projects.md#power-supply-edits) provides the same controls.
+
 ## Parts catalogue · B3
 
 In **Breadboard → Components → Catalogue**, choose a part or search for a name, order number, package, value or pin count. Try **NAND**, **10 uF** or **14 pin**, then press Enter. **Clear** restores the full list. The drawing shows the package from above, with pin 1 in amber. Use **Turn**, choose **Place**, then click the socket for pin 1. **R** also turns the part during placement. A red ring signals a blocked footprint. Click for the specific reason. **Esc** cancels.
@@ -32,7 +61,7 @@ Choose **Build → New build** (Ctrl+N), enter a unique name and press Enter. Yo
 
 | Right panel | On the breadboard | On the schematic |
 | --- | --- | --- |
-| Power | Add a 5 V step or select an existing source. Click positive first, then negative. Rack source settings opens the separate instrument experiment. | Add a step source. Select its row, then Edit value. |
+| Power | Add DC supplies or a step. Choose positive and return sockets. Rack settings opens the separate instrument experiment. | Add a step source. Select its row, then Edit value. |
 | Components | Add a 10 µF capacitor or 1 kΩ resistor, or pick an unplaced part from the drawing. Click two sockets. Press E to edit board-only values. Select an installed part to move, rotate, reverse, reroute, lock or remove it. | Place symbols or select a listed part to center it and edit its properties. |
 | Jumpers | Choose a color, then **Add jumper** or **W**. Click two sockets per wire and press Esc to finish. | Use **Wire** for schematic connections or switch back to inspect physical jumpers. |
 | Oscilloscope | Attach Clip A, Clip B and Reference to sockets. Run measures the occupied contacts. | Bind the probes to terminals. Run measures the drawing. |
@@ -95,7 +124,7 @@ B3 includes the five [reference parts](#five-reference-parts). Future work will 
 
 ### Power and measurement
 
-Place independent virtual supplies with explicit positive and return connections. Show configured and measured voltage and current, output enable, compliance and conflicts. Keep batteries, regulated supplies and signal generators distinct. Model a single Extech 382260 with selectable 0–16 V / 5 A, 0–27 V / 3 A and 0–36 V / 2.2 A ranges. Include constant voltage/current operation, the shared upper voltage limit and trip state. Changing range switches the output off. Additional independent outputs require additional supplies. Validate the limits, output terminals and sensing behavior before claiming instrument fidelity. Sources reviewed 27 December 2026 include the [FLIR product specification](https://www.flir.com/products/382260/) and [Extech user guide, pp. 3–5](https://assets.testequity.com/te1/Documents/pdf/extech/manuals/382260_UM.pdf). This is a virtual model, with no hardware control.
+Use the [B4 DC supplies](#dc-supplies--b4) for regulated power. Keep future battery and signal generator models distinct from DC instruments.
 
 Keep A, B and reference visible on the board while editing. Allow the scope to remain pinned beside another tab, resize or detach it, run continuously in simulated time, trigger, hold, capture once, compare traces, adjust scales and inspect cursor values. Retain the [rack](instruments.md) for deeper investigation. Show the circuit, revision, timebase and acquisition state. Editing a real connection should clearly mark old results as held. Continuous RC simulation should preserve capacitor state between time steps.
 

@@ -6,7 +6,7 @@
 
 Switch between **Breadboard** and **Schematic** with Tab. Drag the right panel's left edge to resize it, or choose **Panel** to give the whole window to the build. **Build** contains New build, Open recent, Save and Save As. **Tools** opens the instrument rack, logic, PCB, library, firmware and computer. **Learn** keeps Lab A available when you want it.
 
-The [Build guide](docs/build.md) explains Power, Components, Jumpers and Oscilloscope. Start a blank build with **Ctrl+N**, place parts directly and choose jumper colors. Open **Components → Catalogue** for [five through-hole parts and a pushbutton example](docs/build.md#five-reference-parts). The [B4–B8 roadmap](ROADMAP.md#build) covers supplies, live measurements and two-way generation.
+The [Build guide](docs/build.md) explains Power, Components, Jumpers and Oscilloscope. Start a blank build with **Ctrl+N**, place parts directly and choose jumper colors. Open **Components → Catalogue** for [five through-hole parts and a pushbutton example](docs/build.md#five-reference-parts). Open **Power → + Extech 382260** for [regulated supplies and a load test](docs/build.md#try-the-load-test). The [B5–B8 roadmap](ROADMAP.md#build) covers live measurements and two-way generation.
 
 ## Boot Bench OS
 

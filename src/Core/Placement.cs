@@ -49,7 +49,7 @@ public static class BoardMap
 
 // A value belongs to a physical-only part. A linked part always reads its
 // rating from the sheet. Wire insulation never participates in connectivity.
-public sealed record Seat(string First,string Second,string Model,decimal? Value=null,string? Color=null,PackagePin? Package=null)
+public sealed record Seat(string First,string Second,string Model,decimal? Value=null,string? Color=null,PackagePin? Package=null,BenchSupply? Supply=null)
 {
     public const string Orange="fc8e25";
 
@@ -64,7 +64,7 @@ public sealed record Seat(string First,string Second,string Model,decimal? Value
     public StockPart? Stock()=>Package is { } p?PartCatalogue.Resolve(p.Number,p.Version):null;
     public string[] Sockets()=>Stock()?.Sockets(First,Package!.Turns)??[First,Second];
 
-    public Symbol? Part() => Value==null || Package!=null ? null : Model switch
+    public Symbol? Part() => Value==null || Package!=null || Supply!=null ? null : Model switch
     {
         "resistor"=>new(Shape.Resistor,default,Value:Value.Value,Unit:"ohm"),
         "capacitor"=>new(Shape.Capacitor,default,Value:Value.Value,Unit:"uF"),
@@ -171,6 +171,23 @@ public sealed record Placement(ImmutableSortedDictionary<string,Seat> Seats,
             return c with {Board=board with {Locked=board.Locked.Remove(id)}};
         if(board.Locked.Contains(id))throw new DomainError("LOCKED",id);
         var old=board.Seats.GetValueOrDefault(id);
+        if(e.Kind==Change.AddSupply)
+        {
+            if(old!=null || c.Drawing.Symbols.ContainsKey(id) || c.Drawing.Links.ContainsKey(id))
+                throw new DomainError("ID_TAKEN",id);
+            if(e.Value!=null || e.Unit!=null)throw new DomainError("POWER_CONTROL","Use the supply settings.");
+            var source=(e.Supply??new BenchSupply()).Validate();
+            var terminals=new Seat(BoardMap.Get(e.First).Id,BoardMap.Get(e.Second).Id,"supply",source.Volts,Supply:source);
+            return c with {Board=board.Insert(id,terminals)};
+        }
+        if(e.Kind==Change.Power)
+        {
+            if(old?.Supply==null)throw new DomainError("NOT_SUPPLY",id);
+            var source=old.Supply.Adjust(e.Member,e.Value);
+            return c with {Board=board.Insert(id,old with {Value=source.Volts,Supply=source})};
+        }
+        if(old?.Supply!=null && e.Kind==Change.BoardRate)
+            throw new DomainError("POWER_CONTROL","Use the Power tab to change this supply.");
         if(e.Kind==Change.MountPart)
         {
             var part=PartCatalogue.Resolve(e.Definition,e.Version);

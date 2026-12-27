@@ -183,13 +183,15 @@ public partial class PanelView
         {
             Box(0,y-48,w,84,Face,8,Rule);
             var stock=mounting??Item?.Stock();
-            string value=stock!=null?stock.Number+"    ·    "+stock.Name:LocalPart is { } part?Rating(part):
+            string value=pendingModel=="supply"?"Extech 382260":
+                Item?.Supply is { } unit?$"Extech 382260    ·    {unit.Volts} V    ·    {unit.Amps} A":
+                stock!=null?stock.Number+"    ·    "+stock.Name:LocalPart is { } part?Rating(part):
                 repeatingWire?"Jumper    ·    "+ColorName(Dock.WireColor):
                 Item?.Model=="jumper"?"Jumper    ·    "+ColorName(Item.Color??Seat.Orange):
                 benchId!=null && Page.Symbols.TryGetValue(benchId,out var symbol)?Rating(symbol):"Jumper";
             string detail=clip!=null?"Clip "+clip:benchId+"    "+value;
             if(mounting!=null)detail+="    ·    Click pin 1"+(mounting.AcrossGap?(partTurns==0?" on F":" on E"):"")+"    ·    R to rotate";
-            else if(placing)detail+=pendingModel is "step" or "capacitor" ?
+            else if(placing)detail+=pendingModel is "step" or "supply" or "capacitor" ?
                 firstHole==null?"    ·    Choose positive (+)":"    ·    Choose negative (−)":
                 $"    ·    Choose lead {(firstHole==null?1:2)}";
             if(Item?.Package!=null && !placing)detail+=$"    ·    Pin 1 at {Item.First}    ·    {stock!.Pins.Length} pins";
@@ -209,6 +211,7 @@ public partial class PanelView
                 Button(394,y-2,88,"Remove","unseat",false,!Fixed,30);
             }
             float noteX=Item==null?14:494;
+            if(Item?.Supply!=null){Button(noteX,y-2,86,"Power","ps/open",height:30);noteX+=96;}
             if(Item?.Package!=null && Item.Model!="nand"){Button(noteX,y-2,86,"Specs","specs",height:30);noteX+=96;}
             if(LocalPart!=null || Item?.Model=="jumper")
             {

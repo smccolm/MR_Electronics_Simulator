@@ -79,7 +79,7 @@ public partial class PanelView
             else
             {
                 trace=result;held=false;
-                message=result.TriggerMs==null?"No rising edge at this level. Showing the free-running trace.":"";
+                message=result.Engine=="DC"?"Steady DC    ·    Add a step in Power for a rising edge.":result.TriggerMs==null?"No rising edge at this level. Showing the free-running trace.":"";
                 if (!Physical && lesson<3) lesson=3;
             }
         }
@@ -172,7 +172,7 @@ public partial class PanelView
         if(trace==null)
         {
             Center(1034,plot.GetCenter().Y-7,plot.Size.X,"Run a wired circuit to capture both channels",14,Muted);
-            Center(1034,plot.GetCenter().Y+18,plot.Size.X,"F5    /    Built-in RC solver",14,Teal);
+            Center(1034,plot.GetCenter().Y+18,plot.Size.X,"F5    /    Run circuit",14,Teal);
         }
         else
         {

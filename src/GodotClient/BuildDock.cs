@@ -46,6 +46,7 @@ public partial class PanelView
         float w=width-40;
         DrawAt(dock.Position+new Vector2(20,0));
         bool jumpers=Dock.Tab=="Jumpers",power=Dock.Tab=="Power";
+        if(Physical && power){DrawPowerPanel(w,height);return;}
         if(Physical && !power && !jumpers)
         {
             if(browseParts){DrawParts(w,height);return;}
@@ -87,7 +88,7 @@ public partial class PanelView
         string Model(string id)=>Built.Seats.GetValueOrDefault(id)?.Model??Placement.Model(Page,id)??"";
         var ids=Stock().Where(id=>!Drawing || Page.Symbols.ContainsKey(id)).Where(id=>Model(id) switch
         {
-            "jumper"=>jumpers,"step"=>power,_=>!power && !jumpers
+            "jumper"=>jumpers,"step" or "supply"=>power,_=>!power && !jumpers
         }).OrderBy(Model,StringComparer.Ordinal).ToArray();
         float bottom=height-146;
         float shift=jumpers?96:0;
@@ -142,7 +143,7 @@ public partial class PanelView
             Line(0,240+shift,w,240+shift);
             Text(0,276+shift,jumpers?"No jumpers yet.":power?"No sources in this project.":"No components yet.",17);
             if(!Drawing && !jumpers)
-                Text(0,304,power?"Add a step source above. F5 uses one supply.":"Add parts here or switch to Schematic.",15,Muted);
+                Text(0,304,power?"Add a step source above.":"Add parts here or switch to Schematic.",15,Muted);
         }
 
         if(Physical)

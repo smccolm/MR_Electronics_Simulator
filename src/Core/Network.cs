@@ -1,9 +1,9 @@
 namespace Workshop.Core;
 
-public sealed record Device(string Id,string Model,string A,string B,decimal Value);
+public sealed record Device(string Id,string Model,string A,string B,decimal Value,decimal? Limit=null);
 public sealed record Issue(string Code,string Target,string Advice);
 public sealed record Network(SortedDictionary<string,string> Nets,Device[] Devices,Issue[] Issues,
-    string? Ground,string? A,string? B,string? Reference)
+    string? Ground,string? A,string? B,string? Reference,OutputReading[]? Power=null)
 {
     // Deterministic representatives for each connected component. Nothing in
     // this pass uses coordinate coincidence or a projected screen position.

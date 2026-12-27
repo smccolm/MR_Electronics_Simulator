@@ -36,13 +36,20 @@ public partial class PanelView
                     p.Pin.StartsWith("clip/") ? p.Pin=="clip/Ref"?"Reference":"Clip "+p.Pin[5..] : p.Pin;
                 if(!peers.Contains(label))peers.Add(label);
             }
-            string mark=seat?.Model=="step"?(number=="1"?"+":"−"):number;
+            string mark=seat?.Model is "step" or "supply"?(number=="1"?"+":"−"):number;
             return new(mark,socket,[..peers]);
         }
 
         if(seat==null)
             return new(layer,id=="Ref"?"Reference":"Clip "+id,"Probe","High impedance",
                 [Lead(id=="Ref"?"R":id,board.Clips[id])]);
+        if(seat.Supply is { } supply)
+        {
+            var read=wiring.Actual.Power?.FirstOrDefault(r=>r.Id==id);
+            string status=read is {Mode:"CV" or "CC"}?$"{read.Mode} {read.Volts:0.###} V":
+                $"{read?.Mode}  {supply.Volts:0.##} V";
+            return new(layer,id,"Extech 382260",status,[Lead("1",seat.First),Lead("2",seat.Second)]);
+        }
         if(seat.Stock() is { } part)
         {
             var leads=seat.Sockets().Select((socket,i)=>{

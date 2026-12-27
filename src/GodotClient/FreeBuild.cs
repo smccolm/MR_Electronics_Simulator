@@ -21,13 +21,13 @@ public partial class PanelView
     private static string ColorName(string hex)=>
         Insulation.FirstOrDefault(p=>p.Hex==hex).Name??"#"+hex.ToUpperInvariant();
 
-    private Symbol? LocalPart=>pendingModel==null?Item?.Part():new Seat("","",pendingModel,pendingValue).Part();
+    private Symbol? LocalPart=>pendingModel=="supply"?null:pendingModel==null?Item?.Part():new Seat("","",pendingModel,pendingValue).Part();
 
     private void BeginPart(string model)
     {
         var (prefix,value)=model switch
         {
-            "resistor"=>("R",1000m),"capacitor"=>("C",10m),"step"=>("V",5m),
+            "resistor"=>("R",1000m),"capacitor"=>("C",10m),"step"=>("V",5m),"supply"=>("PS",draftSupply.Volts),
             _=>throw new DomainError("NO_PACKAGE")
         };
         int number=1;
@@ -39,7 +39,7 @@ public partial class PanelView
 
     private bool FreeBuildAction(string command)
     {
-        if(PartsCommand(command))return true;
+        if(PowerAction(command) || PartsCommand(command))return true;
         if(command.StartsWith("add/")){BeginPart(command[4..]);return true;}
         if(command.StartsWith("color/")){Dock.WireColor=command[6..];return true;}
         if(command.StartsWith("check/"))
@@ -82,6 +82,7 @@ public partial class PanelView
 
     private bool AcceptBuildField(string id)
     {
+        if(AcceptPowerField(id))return true;
         if(id.StartsWith("Find parts"))
         {
             CancelTool();partFilter=buffer.Trim();activeEntry=null;

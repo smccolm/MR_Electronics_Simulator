@@ -107,7 +107,7 @@ internal readonly record struct Keepout(double X,double Z,double HalfX,double Ha
     public static IEnumerable<Keepout> Body(Seat seat)
     {
         var holes=seat.Sockets().Select(BoardMap.Get).ToArray();
-        if(seat.Model is "step" or "jumper")
+        if(seat.Model is "step" or "supply" or "jumper")
         {
             foreach(var h in holes)yield return new(h.X*2.54,h.Z2*1.27,.65,.65);
             yield break;

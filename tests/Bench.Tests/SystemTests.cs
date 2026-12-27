@@ -181,7 +181,7 @@ public sealed class SystemTests
         Command[] commands=[new("boot"),new("launch",Name:"Echo"),new("store",Slot:3)];
         var edits=commands.Select(c=>new Edit(Change.Computer,"workspace",Cpu:c)).ToArray();
         Assert.True(session.Dispatch(new(Operation.Apply,1,"os",edits,session.Id)).Ok);
-        Assert.Equal(13,saved.Schema);
+        Assert.Equal(14,saved.Schema);
         var reopened=new Session(ProjectFile.Parse(Wire.Encode(saved)));
         var page=reopened.Dispatch(new(Operation.Inspect)).Circuit!.Computer!;
         Assert.Equal("Echo",Verify(page,false).System!.Program);

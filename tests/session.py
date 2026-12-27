@@ -242,6 +242,13 @@ with tempfile.TemporaryDirectory() as tmp:
         assert parts["U1"]["package"]["turns"] == 2 and parts["S1"]["package"]["pressed"]
         assert len(parts) == 5 and all(p["package"]["version"] == 1 for p in parts.values())
         print("PART_CATALOGUE_OK", flush=True)
+        assert "POWER_PANEL_OK" in evidence, evidence
+        power = command("inspect", file=projects/"Power test.mrlab")
+        saved_power = command("inspect", file=projects/"Power copy.mrlab")
+        assert power["projectId"] != saved_power["projectId"] and power["circuit"] == saved_power["circuit"]
+        assert power["assembly"]["actual"]["power"][0]["amps"] == .25
+        assert power["assembly"]["actual"]["power"][1]["mode"] == "OFF"
+        print("POWER_PANEL_OK", flush=True)
         divider = projects/"Free divider.mrlab"
         free = command("inspect", file=divider)
         copy = command("inspect", file=projects/"Divider copy.mrlab")
@@ -261,6 +268,12 @@ with tempfile.TemporaryDirectory() as tmp:
         assert preview["code"] == "PREVIEW", preview
         assert preview["circuit"]["board"]["seats"]["J99"]["color"] == "f8104b"
         assert preview["circuit"]["board"]["seats"]["R99"]["value"] == 220
+        assert tool("inspect")["revision"] == current["revision"]
+        ps = tool("edit", projectId=pid, baseRevision=current["revision"], requestId="power-preview",
+                  edits=[dict(kind="addSupply",target="PS1",first="H22",second="H27"),
+                         dict(kind="power",target="PS1",member="volts",value=3),
+                         dict(kind="power",target="PS1",member="on")])
+        assert ps["code"] == "PREVIEW" and ps["assembly"]["actual"]["power"][0]["volts"] == 3, ps
         assert tool("inspect")["revision"] == current["revision"]
         print("FREE_BUILD_REPLAY_OK", flush=True)
         # Assemble the same schematic using visible Godot controls and a

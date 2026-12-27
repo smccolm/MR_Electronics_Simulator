@@ -72,7 +72,7 @@ public static class Wire
 // Replaying the journal reconstructs undo boundaries and idempotency after restart.
 public sealed class Session
 {
-    public const int CurrentSchema=13;
+    public const int CurrentSchema=14;
     private sealed record Frame(Circuit State, ImmutableStack<Circuit> Undo, ImmutableStack<Circuit> Redo,
         long ElectricalRevision=0);
     private readonly List<Frame> frames = [new(Circuit.LabA(),ImmutableStack<Circuit>.Empty,ImmutableStack<Circuit>.Empty)];

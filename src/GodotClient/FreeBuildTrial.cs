@@ -137,6 +137,57 @@ public partial class Lab
                 if(seats.Count!=5 || seats["U1"].Package is not {Version:1,Turns:2} || seats["S1"].Package?.Pressed!=true)
                     throw new Exception("Package replay");
                 GD.Print("PART_CATALOGUE_OK   five packages / rotation / hover / offline replay");
+                Hit(Key.N,true);break;
+            case 55:panel.ProjectField!.Text="Power test";Hit(Key.Enter);break;
+            case 56:ClickControl("topView");ClickControl("tab/Components");break;
+            case 57:ClickControl("add/resistor");Hit(Key.E);TextEntry("10");Pair("D4","D9");break;
+            case 58:ClickControl("tab/Power");break;
+            case 59:ClickControl("ps/add");Pair("A4","A9");break;
+            case 60:
+                if(seats["PS1"].Supply is not {Enabled:false})throw new Exception("New output must be off");
+                ClickControl("ps/output");break;
+            case 61:
+                if(view.Assembly!.Actual.Power![0] is not {Mode:"CV",Volts:5,Amps:0.5})throw new Exception("CV readback");
+                CaptureAssembly("power-cv");
+                ClickControl("ps/amps");TextEntry("0.2");break;
+            case 62:
+                if(view.Assembly!.Actual.Power![0] is not {Mode:"CC",Volts:2,Amps:0.2})throw new Exception("Current limit");
+                CaptureAssembly("power-cc");
+                ClickControl("ps/uvl");TextEntry("3");break;
+            case 63:
+                if(!seats["PS1"].Supply!.Enabled)throw new Exception("UVL must check the loaded voltage");
+                ClickControl("ps/27");break;
+            case 64:
+                if(seats["PS1"].Supply is not {Enabled:false,Range:27,Uvl:3})throw new Exception("Range interlock");
+                ClickControl("ps/amps");TextEntry("1");ClickControl("ps/output");break;
+            case 65:
+                if(seats["PS1"].Supply is not {Enabled:false,Alarm:true})throw new Exception("Expected UVL alarm");
+                CaptureAssembly("power-alarm");ClickControl("ps/output");break;
+            case 66:ClickControl("ps/volts");TextEntry("2.5");ClickControl("ps/output");break;
+            case 67:ClickControl("ps/add");Pair("B4","B9");break;
+            case 68:ClickControl("ps/output");break;
+            case 69:
+                if(view.Assembly!.Actual.Issues[0].Code!="SOURCE_CONFLICT")throw new Exception("Expected power conflict");
+                CaptureAssembly("power-conflict");ClickControl("ps/output");break;
+            case 70:ClickControl("ps/prev");break;
+            case 71:ClickControl("tab/Oscilloscope");break;
+            case 72:
+                ClickControl("clipA");SocketClick("E4");ClickControl("clipB");SocketClick("D4");
+                ClickControl("clipRef");SocketClick("E9");ClickControl("run");break;
+            case 73:
+                if(panel.Displayed is not {Engine:"DC"} dc || Math.Abs(dc.Raw.DcB-2.5)>1e-8 ||
+                    dc.Raw.A[0]!=dc.Raw.A[100])throw new Exception("DC rail was treated as a step. "+panel.Notice);
+                CaptureAssembly("power-scope");Hit(Key.S,true,true);break;
+            case 74:panel.ProjectField!.Text="Power copy";Hit(Key.Enter);break;
+            case 75:
+                if(view.Title!="Power copy")throw new Exception("Save As failed");
+                Hit(Key.O,true);break;
+            case 76:panel.ProjectField!.Text="Power test";Hit(Key.Enter);break;
+            case 77:
+                if(view.Title!="Power test" || seats["PS1"].Supply is not {Range:27,Volts:2.5m,Uvl:3,Enabled:true}
+                    || seats["PS2"].Supply!.Enabled || view.Assembly!.Actual.Power![0].Amps!=.25)
+                    throw new Exception("DC settings were not restored.");
+                GD.Print("POWER_PANEL_OK   CV / CC / range / UVL / conflict / DC scope / replay");
                 GetTree().Quit();break;
         }
     }

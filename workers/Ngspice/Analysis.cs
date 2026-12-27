@@ -30,10 +30,10 @@ public sealed record Trace(double[] Ms,double[] A,double[] B,double DcA,double D
 }
 
 public sealed record Measurement(Guid ProjectId,long Revision,string Engine,string ChannelA,string ChannelB,
-    string Reference,Plan Plan,Trace Raw,double Threshold,double? TriggerMs,double? T63Ms,string Target="drawing")
+    string Reference,Plan Plan,Trace Raw,double Threshold,double? TriggerMs,double? T63Ms,string Target="drawing",OutputReading[]? Power=null)
 {
     public object Summary() => new { ProjectId,Revision,Engine,Target,ChannelA,ChannelB,Reference,
-        Raw.DcA,Raw.DcB,TriggerMs,Threshold,T63Ms,points=Raw.Ms.Length,
+        Raw.DcA,Raw.DcB,Power,TriggerMs,Threshold,T63Ms,points=Raw.Ms.Length,
         samples=new[]{5,10,50}.Select(t=>new{ms=t,a=Raw.At(t,true),b=Raw.At(t)}),Plan };
 }
 
@@ -43,27 +43,42 @@ public static class Analysis
     {
         if (n.Issues.Length>0) throw new DomainError(n.Issues[0].Code,n.Issues[0].Target+" · "+n.Issues[0].Advice);
         var nodes=new SortedDictionary<string,string>(StringComparer.Ordinal) { [n.Ground!]="0" };
+        // Each island gets its own voltage datum. These ideal zero-volt
+        // references set the gauge in SPICE only. Probe isolation was checked above.
+        var grounds=n.Power==null?[]:new PowerFlow(n.Devices).Grounds;
         var symbols=new SortedDictionary<string,string>(StringComparer.Ordinal);
         var dc=new List<string>{"MR schematic / DC"};
         var tr=new List<string>{"MR schematic / step"};
         foreach(var net in n.Devices.SelectMany(d=>new[]{d.A,d.B}).Distinct().Order(StringComparer.Ordinal))
             if (!nodes.ContainsKey(net)) nodes[net]="n"+nodes.Count;
         if (nodes.Count>66 || n.Devices.Length>256) throw new DomainError("MODEL_LIMIT","Maximum 64 unknown nodes and 256 devices.");
-        string vin=nodes[n.Devices.Single(d=>d.Model=="step").A];
+        foreach(string g in grounds.Where(g=>g!=n.Ground))
+        {
+            string datum=$"Vref{nodes[g]} {nodes[g]} 0 0";
+            dc.Add(datum);tr.Add(datum);
+        }
+        string vin=nodes.Values.FirstOrDefault(name=>name!="0")??"0";
         foreach(var d in n.Devices)
         {
-            var type=d.Model switch { "step"=>"V","diode"=>"B","capacitor"=>"C","resistor"=>"R",_=>throw new DomainError("MODEL_MISSING",d.Id) };
+            var type=d.Model switch { "step" or "supply"=>"V","diode"=>"B","capacitor"=>"C","resistor"=>"R",_=>throw new DomainError("MODEL_MISSING",d.Id) };
+            bool cc=d.Model=="supply" && n.Power!.Any(r=>r.Id==d.Id && r.Mode=="CC");
+            if(cc)type="I";
             var name=type+(symbols.Count+1);
             symbols.Add(name,d.Id);
             string value=d.Value.ToString(CultureInfo.InvariantCulture)+(type=="C" ? "u":"");
             string start=$"{name} {nodes[d.A]} {nodes[d.B]} ";
+            if(cc)
+            {
+                start=$"{name} {nodes[d.B]} {nodes[d.A]} ";
+                value=d.Limit!.Value.ToString(CultureInfo.InvariantCulture);
+            }
             if(type=="B")
             {
                 string v=$"v({nodes[d.A]},{nodes[d.B]})";
                 value=$"I={v}*1e-9+max(0,{v}-{value})/10";
             }
             dc.Add(start+value);
-            tr.Add(start+(type=="V" ? $"PULSE(0 {value} 0 1u 1u 100m 200m)" : value));
+            tr.Add(start+(d.Model=="step" ? $"PULSE(0 {value} 0 1u 1u 100m 200m)" : value));
         }
         string V(string pin) => nodes[pin]=="0" ? $"(0*v({vin}))" : $"v({nodes[pin]})";
         string Finish(List<string> lines,string run) => string.Join('\n',
@@ -80,19 +95,25 @@ public static class Analysis
         cancel.ThrowIfCancellationRequested();
         var n=physical?Continuity.Inspect(c).Actual:Network.Resolve(c);
         var plan=Compile(n);
+        bool regulated=n.Devices.Any(d=>d.Model=="supply");
+        var stimulus=n.Devices.FirstOrDefault(d=>d.Model=="step");
+        if(spice && regulated && stimulus!=null)
+            throw new DomainError("SPICE_COMPLIANCE","F6 checks a steady supply operating point. Use F5 for a combined DC and step run.");
+        if(spice && plan.Nodes.Count<2)
+            throw new DomainError("SPICE_NO_NODE","Separate shorted terminals to verify with ngspice.");
         var board=physical?c.Board:null;
         Trace? solved=null;
         if(!spice || board?.Seats.Values.Any(p=>p.Package!=null)==true)
             solved=await Task.Run(()=>Linear.Solve(n,cancel,board),cancel).ConfigureAwait(false);
         var trace=spice ? await Independent(plan,cancel).ConfigureAwait(false) : solved!;
-        var gate=threshold ?? (double)n.Devices.Single(d=>d.Model=="step").Value/2;
+        var gate=threshold ?? (stimulus!=null?(double)stimulus.Value:trace.DcA)/2;
         var trigger=trace.Crossing(true,gate);
-        var t63=trace.Crossing(false,trace.DcB*(1-Math.Exp(-1)),trace.DcB>=0);
+        var t63=trace.Crossing(false,trace.B[0]+(trace.DcB-trace.B[0])*(1-Math.Exp(-1)),trace.DcB>=trace.B[0]);
         var s=c.Drawing;
-        return new(project,revision,spice?"ngspice":"RC",
+        return new(project,revision,spice?"ngspice":regulated?stimulus==null?"DC":"DC+step":"RC",
             physical?c.Board.Clips["A"]:s.ChannelA!,physical?c.Board.Clips["B"]:s.ChannelB!,
             physical?c.Board.Clips["Ref"]:s.Reference!,plan,trace,gate,trigger,
-            t63>=trigger ? t63-trigger : null,physical?"assembly":"drawing");
+            t63>=trigger ? t63-trigger : null,physical?"assembly":"drawing",n.Power);
     }
 
     private static async Task<Trace> Independent(Plan plan,CancellationToken token)

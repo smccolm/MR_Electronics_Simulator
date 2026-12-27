@@ -6,8 +6,48 @@ namespace Workshop.Ngspice;
 // potentials. Factor the nodal conductance once for each distinct timestep.
 internal static class Linear
 {
+    private static void Ratings(Network n,Placement? board,Func<Device,double> voltage)
+    {
+        if(board!=null)
+        {
+            foreach(var d in n.Devices)
+            {
+                if(board.Seats.GetValueOrDefault(d.Id)?.Package==null)continue;
+                double bias=voltage(d);
+                if(d.Model=="capacitor" && bias < -1e-6)
+                    throw new DomainError("REVERSE_BIAS",d.Id+" is reversed. Put pin 1 (+) at the higher DC voltage.");
+                if(d.Model=="capacitor" && bias>25.000001 || d.Model=="resistor" && bias*bias/(double)d.Value>.250001 ||
+                    d.Model=="diode" && (bias < -75.000001 || (bias-(double)d.Value)/10>.300001))
+                    throw new DomainError("PART_LIMIT",d.Id+" exceeds its DC rating. Check the source and load.");
+            }
+        }
+    }
+
+    // DC rails have already settled when a separate stimulus begins.
+    // The power panel and both probe channels use the same circuit equations.
+    private static Trace Powered(Network n,CancellationToken cancel,Placement? board)
+    {
+        var flow=new PowerFlow(n.Devices);
+        var dc=flow.Solve();
+        Ratings(n,board,d=>flow.Voltage(dc,d));
+        bool pulse=n.Devices.Any(d=>d.Model=="step");
+        var point=pulse?flow.Solve(false):dc;
+        int a=flow.Node(n.A!),b=flow.Node(n.B!),r=flow.Node(n.Reference!);
+        const int count=5003;
+        var ms=new double[count];var va=new double[count];var vb=new double[count];
+        for(int i=0;i<count;i++)
+        {
+            cancel.ThrowIfCancellationRequested();
+            ms[i]=i==0?0:i==1?.001:(i-1)*.01;
+            if(i>0 && pulse)point=flow.Solve(true,i==1?1:i==2?9:10,point);
+            va[i]=point[a]-point[r];vb[i]=point[b]-point[r];
+        }
+        return new(ms,va,vb,dc[a]-dc[r],dc[b]-dc[r]);
+    }
+
     public static Trace Solve(Network n,CancellationToken cancel,Placement? board=null)
     {
+        if(n.Devices.Any(d=>d.Model=="supply"))return Powered(n,cancel,board);
         var supply=n.Devices.Single(d=>d.Model=="step");
         var nodes=new Dictionary<string,int> { [n.Ground!]=0,[supply.A]=1 };
         foreach(var d in n.Devices)
@@ -103,19 +143,7 @@ internal static class Linear
             throw new DomainError("DIODE_CONVERGENCE","Diodes did not settle. Check the circuit.");
         }
         SolveStep(0);
-        if(board!=null)
-        {
-            foreach(var d in n.Devices)
-            {
-                if(board.Seats.GetValueOrDefault(d.Id)?.Package==null)continue;
-                double bias=next[nodes[d.A]]-next[nodes[d.B]];
-                if(d.Model=="capacitor" && bias < -1e-6)
-                    throw new DomainError("REVERSE_BIAS",d.Id+" is reversed. Put pin 1 (+) at the higher DC voltage.");
-                if(d.Model=="capacitor" && bias>25.000001 || d.Model=="resistor" && bias*bias/(double)d.Value>.250001 ||
-                    d.Model=="diode" && (bias < -75.000001 || (bias-(double)d.Value)/10>.300001))
-                    throw new DomainError("PART_LIMIT",d.Id+" exceeds its DC rating. Check the source and load.");
-            }
-        }
+        Ratings(n,board,d=>next[nodes[d.A]]-next[nodes[d.B]]);
         double dcA=next[a]-next[reference],dcB=next[b]-next[reference];
         for(int i=1;i<count;i++)
         {

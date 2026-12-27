@@ -34,7 +34,7 @@ internal sealed partial class Breadboard
         if(s.Stock() is { } part)
             return FootprintCenter(s)+Vector3.Up*Mm*(float)(part.Height*.5+(part.Model=="capacitor"?1.15:.4));
         var a=MountPoint(s.First);var b=MountPoint(s.Second);
-        return s.Model=="step" ? a+Vector3.Up*.93f :
+        return s.Model is "step" or "supply" ? a+Vector3.Up*.93f :
             (a+b)*.5f+Vector3.Up*(s.Model switch{"capacitor"=>1.14f,"jumper"=>1.44f,_=>.55f});
     }
     private static Vector3[] WirePath(Vector3 a,Vector3 b)
@@ -230,12 +230,14 @@ internal sealed partial class Breadboard
         var up=Vector3.Up;
         var mid=(a+b)*.5f;
         var center=mid+up*.55f;
-        if(seat.Model=="step")
+        if(seat.Model is "step" or "supply")
         {
             foreach(var (tip,s,color) in new[]{(a,-1,"e84836"),(b,1,"273543")})
             {
                 Rod(layer,tip,tip+up*.34f,.063f,Silver);
                 Rod(layer,tip+up*.28f,tip+up*.91f,.182f,color);
+                if(seat.Supply is { } supply)
+                    Rod(layer,tip+up*.65f,tip+up*.78f,.19f,supply.Alarm?"ffaf4f":supply.Enabled?"2ef7c5":"909eaa");
                 Cable(layer,[tip+up*.86f,tip+up*1.16f,tip+up*1.39f+new Vector3(-.35f,0,s*.24f),
                     tip+up*1.56f+new Vector3(-1,0,s*.49f)],.085f,color);
             }

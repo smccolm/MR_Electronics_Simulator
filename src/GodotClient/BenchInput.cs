@@ -158,6 +158,7 @@ public partial class PanelView
         CancelBoardDrag();
         paintSelection.Clear();
         benchId=id;message="";
+        if(Item?.Supply!=null)supplyId=id;
         placing=Item==null || reroute;
         if(reroute && Item?.Stock() is { } entry)
         {
@@ -170,7 +171,7 @@ public partial class PanelView
     {
         bool repeat=repeatingWire;
         var cmd=Built.Seats.GetValueOrDefault(id)?.Value!=null || Placement.Model(Page,id)!=null?Change.Fit:Change.Jumper;
-        var e=pendingModel!=null
+        var e=pendingModel=="supply"?new Edit(Change.AddSupply,id,First:a,Second:b,Supply:draftSupply):pendingModel!=null
             ? new Edit(Change.AddPart,id,pendingValue,LocalPart!.Unit,Member:pendingModel,First:a,Second:b)
             : new Edit(cmd,id,First:a,Second:b,Color:repeat?Dock.WireColor:null);
         try {Placement.Apply(Design,e);}
@@ -179,6 +180,7 @@ public partial class PanelView
         {
             if(repeat)NewJumper();
             else benchId=id;
+            if(e.Kind==Change.AddSupply){supplyId=id;draftSupply=new();}
             Feedback(true,$"{id}   ·   {a} → {b}   /   seated",b);
         }
     }
@@ -346,6 +348,7 @@ public partial class PanelView
         if(e is InputEventKey {Pressed:true,Echo:false} k)
         {
             if(EditingField){Type(k);return;}
+            if(k.Keycode==Key.E && Item?.Supply!=null && !Fixed){PowerAction("ps/volts");return;}
             if(k.Keycode==Key.E && LocalPart!=null && !Fixed){FreeBuildAction("boardValue");return;}
             if(clip!=null && k.Keycode==Key.Delete)
             {

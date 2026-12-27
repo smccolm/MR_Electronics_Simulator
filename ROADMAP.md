@@ -31,7 +31,7 @@ The [Build series](#build) is the current development priority. The milestone nu
 
 [Workspace design and decisions](docs/build.md) · [Editor and layer model](docs/workspaces.md) · [Testing](docs/verification.md)
 
-The earlier milestones remain available. These follow-ups prioritize the breadboard. All stages include offline manual controls, automation for project operations, undo and recovery, migration of older files, documentation and representative tests. B1–B3 are implemented. B4–B8 are planned.
+The earlier milestones remain available. These follow-ups prioritize the breadboard. All stages include offline manual controls, automation for project operations, undo and recovery, migration of older files, documentation and representative tests. B1–B4 are implemented. B5–B8 are planned.
 
 ### B1 · Make room for the build
 
@@ -55,6 +55,8 @@ The earlier milestones remain available. These follow-ups prioritize the breadbo
 - **Exit demo** Pick a verified through-hole part in each initial group. Demonstrate correct polarity, body fit, pin mapping and simulated behavior. Explain a blocked placement. Reopen offline with pinned catalogue versions.
 
 ### B4 · Power supplies
+
+[Virtual Extech load test](docs/build.md#try-the-load-test) · [CLI and MCP](docs/projects.md#power-supply-edits). B4 provides separate DC outputs, explicit returns, CV and CC readback, protection, range interlocks and one optional step stimulus on the breadboard. PowerTests and the desktop project trial cover the exit demo. The model uses ideal leads and settled voltage protection. Remote sensing and master/slave hardware are outside this implementation.
 
 - Extend source and network handling to multiple independent supplies, explicit returns and current limits. Model the Extech 382260 ranges, output enable, upper voltage limit and CV/CC indications. Separate stimulus generation from DC power.
 - **Exit demo** Compare a loaded supply against a calculated operating point, enter current limit, demonstrate a range change and protection trip, then diagnose conflicting sources. Repeat from saved settings.
