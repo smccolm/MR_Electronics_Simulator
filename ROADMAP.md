@@ -2,7 +2,7 @@
 
 [Project overview](README.md) · [Acceptance suite](docs/verification.md) · [Reference circuits](docs/labs.md)
 
-**Baseline · 26 December 2026.** Godot is decided. The [M7 library](docs/library.md), [M6 PCB studio](docs/pcb.md), [M5 logic lab](docs/logic.md), M4 instruments, 3D bench and schematic editor are available in [getting started](docs/getting-started.md). Milestones describe observable outcomes and dependencies. A later phase can have an early experiment, but an experiment alone does not complete that phase. Checked items refer to the scope in [M0 results](docs/m0-results.md), [M1 results](docs/m1-results.md), [M2 results](docs/m2-results.md), [M3 results](docs/m3-results.md) and [M4 results](docs/m4-results.md), with digital checks in [M5 results](docs/m5-results.md), PCB checks in [M6 results](docs/m6-results.md) and import and scale checks in [M7 results](docs/m7-results.md). Production GPU performance and desktop interaction budgets still need measurement on physical hardware.
+**Baseline · 27 December 2026.** Godot is decided. The [M7 library](docs/library.md), [M6 PCB studio](docs/pcb.md), [M5 logic lab](docs/logic.md), M4 instruments, 3D bench and schematic editor are available in [getting started](docs/getting-started.md). Milestones describe observable outcomes and dependencies. A later phase can have an early experiment, but an experiment alone does not complete that phase. Checked items refer to the scope in [M0 results](docs/m0-results.md), [M1 results](docs/m1-results.md), [M2 results](docs/m2-results.md), [M3 results](docs/m3-results.md) and [M4 results](docs/m4-results.md), with digital checks in [M5 results](docs/m5-results.md), PCB checks in [M6 results](docs/m6-results.md) and import and scale checks in [M7 results](docs/m7-results.md). Production GPU performance and desktop interaction budgets still need measurement on physical hardware.
 
 ## Delivery map
 
@@ -20,10 +20,60 @@
 | [M9](#m9) | Build a computer, run a program and explain its execution | M5, M7, M8 |
 | [C1–C3](docs/roadmap-compiler.md) | Compile Byte, trace source to the circuit and compare emission strategies | M9 |
 | [S1–S3](docs/roadmap-system.md) | Boot a single-task OS, launch linked applications and trace services | M9, C1–C3 |
+| [B1–B8](#build) | Build freely, compare physical and schematic designs, then reuse assemblies | M1–M4, M7 |
 
-The milestone numbers give the preferred order. The original Lab A preview remains available with `--legacy`. M1 introduced project history, subcircuits and assistant control. M2 added schematic editing and the first scope. M3 links the drawing to an editable assembly. Library scale, advanced instruments and processor support build on these foundations.
+The [Build series](#build) is the current development priority. The milestone numbers give the preferred order. The original Lab A preview remains available with `--legacy`. M1 introduced project history, subcircuits and assistant control. M2 added schematic editing and the first scope. M3 links the drawing to an editable assembly. Library scale, advanced instruments and processor support build on these foundations.
 
 **First playable workshop** is M0–M3. **Electronics workbench** is M4–M7. **Programmable machines** is M8–M9. The names describe delivery boundaries. Users never unlock equipment by completing lessons.
+
+<a id="build"></a>
+## Build series · From exercise to open workshop
+
+[Workspace design and decisions](docs/build.md) · [Editor and layer model](docs/workspaces.md) · [Testing](docs/verification.md)
+
+The earlier milestones remain available. These follow-ups prioritize the breadboard. All stages include offline manual controls, automation for project operations, undo and recovery, migration of older files, documentation and representative tests. B1 is in development. B2–B8 are planned.
+
+### B1 · Make room for the build
+
+- Replace the permanent header rows and parts tray with a thin menu bar, Breadboard and Schematic switches, context-sensitive actions and a collapsible, resizable right panel.
+- Reuse current Power, Components, Jumpers and Oscilloscope capabilities. Make Lab A optional and keep advanced workspaces, project commands, Plan and Propose repair reachable.
+- **Exit demo** Open a populated project at 1080p and a smaller window. Collapse, resize and restore the panel. Place a lead, hover a plan, drag a scope cursor, edit a value, save a copy and reopen it. Verify accurate picking at multiple tilts and zooms. Review layout, focus and readability on the target machine.
+
+### B2 · Free play and wire colors
+
+- Create a blank named project, reopen a recent one or continue any board. Add unlimited instances of supported primitives directly to sockets. Preserve incomplete work, undo, redo and autosave without requiring a target drawing.
+- Add a named wire palette and custom color, sticky W placement, live preview, individual and batch recoloring. Preserve existing orange wires and geometry. Separate appearance changes from electrical result validity.
+- **Exit demo** Build a divider board-first, add jumpers of three colors, recolor and reroute, then Save As. Reload both builds, compare voltages and prove that a color edit alone leaves the measurement valid. Replay with the API.
+
+### B3 · Real part catalogue
+
+- Define versioned manufacturer, package, geometry, pin map, markings, limits, model fidelity, license and datasheet records. Validate against mechanical drawings and reference circuits. Browse alphabetically by type and part, search, rotate and inspect before placement.
+- **Exit demo** Pick a verified through-hole part in each initial group. Demonstrate correct polarity, body fit, pin mapping and simulated behavior. Explain a blocked placement. Reopen offline with pinned catalogue versions.
+
+### B4 · Power supplies
+
+- Extend source and network handling to multiple independent supplies, explicit returns and current limits. Model the Extech 382260 ranges, output enable, upper voltage limit and CV/CC indications. Separate stimulus generation from DC power.
+- **Exit demo** Compare a loaded supply against a calculated operating point, enter current limit, demonstrate a range change and protection trip, then diagnose conflicting sources. Repeat from saved settings.
+
+### B5 · Live instrumentation
+
+- Add persistent transient state, bounded stepping, adjustable timebase and acquisition controls. Support pinned and detachable scope views, probes, triggers, cursors, single runs, hold, capture and comparison. Keep deterministic replay.
+- **Exit demo** Watch repeated capacitor charging and discharging while placing a probe. Hold, resume and compare with the analytical curve and an independent solve. Verify results survive save and reload with their source revision.
+
+### B6 · Generate a drawing from a board
+
+- Extract physical connectivity including rail breaks, jumper paths, unconnected pins and probe nets. Generate labeled, routed symbols with explicit junctions. Preview a new drawing or a diff against existing intent.
+- **Exit demo** Generate a readable drawing of a hand-built RC circuit. Check graph equivalence, voltages, waveform and probe mapping. Move one jumper across a rail break and show the discrepancy without altering the original drawing.
+
+### B7 · Plan the reverse build and synchronize
+
+- Expand the existing planner to catalogue packages, constrained placement, obstacles, locks and incremental routing. Review a bidirectional change list, distinguish conflicts from equivalent substitutions and provide actionable failures.
+- **Exit demo** Edit a schematic, hand-adjust the proposed board, lock a part and accept the remaining work. Round-trip, compare pin partitions and measurements, and undo the batch. Reject an obsolete preview after a concurrent edit.
+
+### B8 · Reusable assemblies and multiple boards
+
+- Add linked boards, cables, named ports and reusable subassemblies. Expand the validated library. Preserve nested identities across schematic, physical, layered PCB and programmable views.
+- **Exit demo** Reuse a saved module twice across boards, probe across a connector, isolate a wiring fault and reopen the complete project offline. Verify independent instances, provenance, reproducibility and interaction performance.
 
 ## Rules for finishing work
 

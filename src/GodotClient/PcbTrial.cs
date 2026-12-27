@@ -24,7 +24,7 @@ public partial class PanelView
 
 public partial class Lab
 {
-    private int boardStage;
+    private int boardStage=-1;
     private long boardRevision;
     private string boardOriginal="";
 
@@ -53,6 +53,7 @@ public partial class Lab
         }
         switch(boardStage++)
         {
+            case -1:ClickControl("menu/Tools");break;
             case 0:
                 if(Session.Persistent && (Session.Title!="Board lab" || Session.Current.Revision!=0))
                     throw new Exception("Use a fresh board trial project");

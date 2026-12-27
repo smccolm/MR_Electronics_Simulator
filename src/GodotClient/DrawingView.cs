@@ -177,19 +177,17 @@ public partial class PanelView
         DrawRect(Canvas,new Color(Rule),false,1);
         if(Page.Symbols.Count==0 && tool=="Select")
         {
-            Center(24,355,948,"Draw your first circuit",25,Ink);
-            Center(24,390,948,"Pick a component above, then click the grid.   W starts a wire.",16,Muted);
-            Button(395,418,206,"Load RC example","example",true,true,41);
+            Center(Canvas.Position.X,355,Canvas.Size.X,"Draw your first circuit",25,Ink);
+            Center(Canvas.Position.X,390,Canvas.Size.X,"Pick a component above, then click the grid.   W starts a wire.",16,Muted);
+            Button(Canvas.GetCenter().X-103,418,206,"Load RC example","example",true,true,41);
         }
         var here=Snap(OwnerLab.Mouse);
         var position=hovered??(Canvas.HasPoint(OwnerLab.Mouse)?$"X {here.X}   Y {here.Y}":"");
-        DrawAt(Workspace.TopLeft);
-        LabelText(42,176,370,position,14,Muted);
-        DrawAt(Workspace.TopRight);
-        Text(808,176,$"{pitch/23*100:0}%",13,Muted,true);
-        Button(874,157,87,"Recenter","home",false,true,26);
-        DrawAt(Workspace.BottomLeft);
-        LabelText(42,636,Canvas.Size.X-48,message!=""?message:Hint(),15,message!=""?Amber:Muted);
+        DrawAt(Canvas.Position);
+        LabelText(14,24,370,position,14,Muted);
+        Text(Canvas.Size.X-174,24,$"{pitch/23*100:0}%",13,Muted,true);
+        Button(Canvas.Size.X-98,7,87,"Recenter","home",false,true,26);
+        LabelText(14,Canvas.Size.Y-14,Canvas.Size.X-28,message!=""?message:Hint(),15,message!=""?Amber:Muted);
     }
 
     private string Hint() => tool switch
@@ -221,23 +219,23 @@ public partial class PanelView
             "The divider sets the final voltage. R1 in parallel with R2 sets the resistance seen by C1."];
         Text(45,699,$"LAB A    /    {lesson+1} OF 5",13,Teal,true);
         Text(45,731,title[lesson],21);
-        DrawAt(Workspace.BottomRight);
+        DrawAt(Workspace.BottomLeft+new Vector2(Canvas.Size.X-948,0));
         Button(759,683,85,"Back","back",false,lesson>0);
         Button(852,683,99,lesson==4?"Restart":"Next","next",true);
         DrawAt(Workspace.BottomLeft);
-        Text(45,766,first[lesson],16);
-        Text(45,794,secondLine[lesson],15,Muted);
-        Line(44,810,951+Workspace.Offset.X*2,810);
+        LabelText(45,766,Canvas.Size.X-46,first[lesson],16,Ink);
+        LabelText(45,794,Canvas.Size.X-46,secondLine[lesson],15,Muted);
+        Line(44,810,Canvas.Size.X+3,810);
         if(lesson is 0 or 4)
         {
             Button(45,824,185,lesson==0?"Write prediction":"Write explanation","note");
-            LabelText(249,847,692,(lesson==0?Page.Prediction:Page.Explanation)??"Optional notes are saved with the drawing.",15,Muted);
+            LabelText(249,847,Canvas.Size.X-246,(lesson==0?Page.Prediction:Page.Explanation)??"Optional notes are saved with the drawing.",15,Muted);
         }
         else
         {
-            LabelText(45,847,694,lesson==1?"1 Step    2 Resistor    3 Capacitor    4 Ground    5 Junction    W Wire":
+            LabelText(45,847,Canvas.Size.X-248,lesson==1?"1 Step    2 Resistor    3 Capacitor    4 Ground    5 Junction    W Wire":
                 "A    Input probe       B    Output probe       G    Reference       F5    Run",15,Muted);
-            DrawAt(Workspace.BottomRight);
+            DrawAt(Workspace.BottomLeft+new Vector2(Canvas.Size.X-948,0));
             if(Page.Symbols.Count==0) Button(765,824,184,"Load example","example");
         }
     }
@@ -246,26 +244,20 @@ public partial class PanelView
     {
         DrawRect(Workspace.Bounds,new Color(Dark));
         PaperView();
-        DrawWorkspaceHeader();
         DrawAt(Workspace.TopLeft);
         string[] tools=["Select","Step","Resistor","Capacitor","Ground","Dot","Wire","Label","Bus","Block"];
-        int[] sizes=[84,77,99,107,96,99,76,80,70,90];
-        int x=24;
+        int[] sizes=[73,61,86,94,80,86,59,64,52,62];
+        int x=14;
         for(int i=0;i<tools.Length;i++)
         {
             string name=tools[i];
-            Button(x,92,sizes[i],name=="Dot"?"Junction":name,name,tool==name,true,39);
-            x+=sizes[i]+7;
+            Button(x,59,sizes[i],name=="Dot"?"Junction":name,name,tool==name,true,33);
+            x+=sizes[i]+5;
         }
-        DrawAt(Workspace.TopRight);
-        Button(989,92,133,"Probe A","A",tool=="A",true,39);
-        Button(1131,92,133,"Probe B","B",tool=="B",true,39);
-        Button(1273,92,143,"Reference","Ref",tool=="Ref",true,39);
-        DrawInstruments();
+        Button(x,59,92,"Lesson","lesson",guided,height:33);
         DrawAt(Workspace.BottomLeft);
-        if(selected.Count==0) DrawLesson();
-        else DrawSelection();
-        DrawEntry();
+        if(selected.Count>0)DrawSelection();
+        else if(guided)DrawLesson();
     }
 
     private void DrawEntry()
@@ -290,14 +282,14 @@ public partial class PanelView
         var s=Page.Symbols.GetValueOrDefault(id);
         bool single=selected.Count==1;
         Text(45,705,"INSPECTOR",14,Teal,true);
-        LabelText(45,742,853,single?id+"    /    "+(s==null?"Wire":s.Shape+"     "+Rating(s)):$"{selected.Count} items",21,Ink);
+        LabelText(45,742,Canvas.Size.X-42,single?id+"    /    "+(s==null?"Wire":s.Shape+"     "+Rating(s)):$"{selected.Count} items",21,Ink);
         bool editable=single && s!=null && (s.Value>0 || s.Shape is Shape.Label or Shape.Bus);
         Button(45,757,148,"Edit value   E","value",editable,editable);
         Button(202,757,128,"Rotate   R","rotate",false,s!=null);
         Button(339,757,128,"Mirror   M","mirror",false,s!=null);
         Button(476,757,125,Page.Locked.Contains(id)?"Unlock":"Lock","lock");
         Button(610,757,125,"Delete","delete");
-        Button(744,757,190,"Back to lab   Esc","SelectLab");
-        LabelText(45,839,896,"Ctrl + C / X / V    Copy, cut, paste       ·       Shift + click    Add or remove selection",16,Muted);
+        Button(744,757,120,"Close   Esc","SelectLab");
+        LabelText(45,839,Canvas.Size.X-42,"Ctrl + C / X / V    Copy, cut, paste       ·       Shift + click    Add or remove selection",16,Muted);
     }
 }

@@ -1,10 +1,10 @@
 # Run the workshop
 
-On a fresh 3D bench choose **Start Lab A → Apply all → Run build**. Press **Tab** to see the drawing. Press **F5** in either workspace to measure that target. A populated assembly opens on the board. The unplaced Lab A example reopens with its green preview. Other drawing-only projects open in the schematic editor. See the [assembly exercise](assembly.md) or [drawing exercise](drawing.md).
+See the [Build workspace guide](build.md) for the four tabs. Drag the vertical divider to resize the panel or choose **Panel** to hide it. **Tools** opens the advanced workspaces. On a fresh 3D bench choose **Start Lab A → Apply all → Run build**. Press **Tab** to see the drawing. Press **F5** in either workspace to measure that target. A populated assembly opens on the board. The unplaced Lab A example reopens with its green preview. Other drawing-only projects open in the schematic editor. See the [assembly exercise](assembly.md) or [drawing exercise](drawing.md).
 
 ## Save an independent project
 
-On the bench or schematic choose **Save As…** or press **Ctrl+Shift+S**. Type a new name such as `Capacitor study` and press **Enter**. Spaces are fine. The app adds `.mrlab` and switches to the copy. Check the title bar before editing. **Open** or **Ctrl+O** lists the projects in the same folder. Type part of a name to filter them, then click the file you want. The original starter project is `LabA.mrlab`.
+On the bench or schematic choose **Build → Save As…** or press **Ctrl+Shift+S**. Type a new name such as `Capacitor study` and press **Enter**. Spaces are fine. The app adds `.mrlab` and switches to the copy. Check the title bar before editing. **Build → Open** or **Ctrl+O** lists the projects in the same folder. Type part of a name to filter them, then click the file you want. The original starter project is `LabA.mrlab`.
 
 The desktop launcher remembers the last project. Launching with an explicit `--lab-file` always opens that file. The copy preserves component values, the drawing, seats, jumpers, clips, saved exercise, camera, all other project workspaces and undo history. It also copies saved scope and rack records. Library entries stay shared in the folder. Save a trace before switching projects if you want to keep it.
 

@@ -8,7 +8,7 @@ Open **Schematic** with **Tab**. Use **Load RC example** for a starting point or
 
 ## Draw Lab A by hand
 
-Predict what happens when a 5 V step feeds two equal resistors in series with a capacitor across the lower resistor. Use **Write prediction** to keep your answer. **Next** advances the lab notes. Press **Esc** to return from the selection inspector.
+Predict what happens when a 5 V step feeds two equal resistors in series with a capacitor across the lower resistor. Choose **Lesson** to show the guided notes. Use **Write prediction** to keep your answer. **Next** advances the lab notes. Press **Esc** to return from the selection inspector.
 
 Use **Home** to center the grid. Positions below are grid points shown as X and Y near the top left. Positive Y goes down. Symbol coordinates refer to their center except for the ground and junction, which sit on a terminal. The positions are a guide. Only explicit wires and named connections set the netlist.
 

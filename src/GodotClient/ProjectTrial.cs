@@ -32,52 +32,55 @@ public partial class Lab
             case 2:
                 if(!view.Assembly!.Matches)throw new Exception("Assembly incomplete");
                 originalCircuit=Wire.Encode(view.Circuit);
-                ClickControl("saveAs");break;
-            case 3:panel.ProjectField!.Text=name;break;
-            case 4:CaptureAssembly("save-as");ClickControl("confirmProject");break;
-            case 5:
+                CaptureAssembly("components");
+                ClickControl("menu/Build");break;
+            case 3:CaptureAssembly("build-menu");ClickControl("saveAs");break;
+            case 4:panel.ProjectField!.Text=name;break;
+            case 5:CaptureAssembly("save-as");ClickControl("confirmProject");break;
+            case 6:
                 if(Session.Title!=name || view.ProjectId==originalId || Wire.Encode(view.Circuit)!=originalCircuit)
                     throw new Exception("Wrong project copy");
                 ClickControl("sheet");break;
-            case 6:Shortcut(Key.S,true,true);break;
-            case 7:panel.ProjectField!.Text="Original";Shortcut(Key.Enter);break;
-            case 8:
+            case 7:Shortcut(Key.S,true,true);break;
+            case 8:panel.ProjectField!.Text="Original";Shortcut(Key.Enter);break;
+            case 9:
                 if(!panel.ProjectDialog || Session.Title!=name)throw new Exception("Duplicate allowed");
                 Shortcut(Key.Escape);
                 Session.Send(Operation.Apply,new Edit(Change.Rate,"C1",22,"uF"));Changed();break;
-            case 9:ClickControl("openProject");break;
-            case 10:panel.ProjectField!.Text="Original";break;
-            case 11:Shortcut(Key.Enter);break;
-            case 12:
+            case 10:ClickControl("menu/Build");break;
+            case 11:ClickControl("openProject");break;
+            case 12:panel.ProjectField!.Text="Original";break;
+            case 13:Shortcut(Key.Enter);break;
+            case 14:
                 if(!panel.Drawing || view.ProjectId!=originalId || Wire.Encode(view.Circuit)!=originalCircuit)
                     throw new Exception("Original changed");
                 Shortcut(Key.O,true);break;
-            case 13:CaptureAssembly("open-project");panel.ProjectField!.Text=name;break;
-            case 14:ClickControl("project/0");break;
-            case 15:
+            case 15:CaptureAssembly("open-project");panel.ProjectField!.Text=name;break;
+            case 16:ClickControl("project/0");break;
+            case 17:
                 if(Session.Title!=name || view.Circuit!.Drawing.Symbols["C1"].Value!=22)
                     throw new Exception("Edit lost");
                 ClickControl("undo");break;
-            case 16:
+            case 18:
                 if(!Session.CanRedo || Wire.Encode(view.Circuit)!=originalCircuit)throw new Exception("History lost");
                 GD.Print("PROJECT_SAVE_AS_OK");
                 ClickControl("run");break;
-            case 17:
+            case 19:
                 if(panel.Displayed?.Target!="drawing" || Math.Abs(panel.Displayed.Raw.At(5)-1.58)>.01)
                     throw new Exception("Expected charging curve");
                 CaptureAssembly("capacitor-step");ClickControl("rack");break;
-            case 18:ClickControl("lab/Drawing");break;
-            case 19:ClickControl("sect/Meter");break;
-            case 20:RackEntry("count","8192");break;
-            case 21:ClickControl("sect/Scope");break;
-            case 22:RackEntry("ms","10");break;
-            case 23:ClickControl("sect/Source");break;
-            case 24:RackEntry("hz","20");break;
-            case 25:RackEntry("dc","2.5");break;
-            case 26:RackEntry("peak","2.5");break;
-            case 27:ClickControl("shape");break;
-            case 28:ClickControl("shape");break;
-            case 29:
+            case 20:ClickControl("lab/Drawing");break;
+            case 21:ClickControl("sect/Meter");break;
+            case 22:RackEntry("count","8192");break;
+            case 23:ClickControl("sect/Scope");break;
+            case 24:RackEntry("ms","10");break;
+            case 25:ClickControl("sect/Source");break;
+            case 26:RackEntry("hz","20");break;
+            case 27:RackEntry("dc","2.5");break;
+            case 28:RackEntry("peak","2.5");break;
+            case 29:ClickControl("shape");break;
+            case 30:ClickControl("shape");break;
+            case 31:
                 var run=panel.Shot!;
                 if(run.Setup.Drive!.Shape!=Workshop.Instruments.ShapeKind.Square ||
                    run.TriggerMs==null || run.Raw.B[819]<2.47 || run.Raw.B[1638]>.03 ||

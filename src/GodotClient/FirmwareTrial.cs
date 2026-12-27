@@ -8,7 +8,7 @@ namespace Workshop;
 
 public partial class Lab
 {
-    private int fwStage;
+    private int fwStage=-1;
     private string workingImage="";
     private void FirmwareImage(string name)
     {
@@ -29,6 +29,7 @@ public partial class Lab
         void Press(Key key)=>_Input(new InputEventKey{Pressed=true,Keycode=key});
         switch(fwStage++)
         {
+            case -1:ClickControl("menu/Tools");break;
             case 0:
                 if(Session.Persistent && (Session.Title!="Firmware lab" || Session.Current.Revision!=0))
                     throw new Exception("Use a new firmware trial project");

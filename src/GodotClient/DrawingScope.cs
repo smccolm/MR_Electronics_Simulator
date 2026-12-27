@@ -11,8 +11,10 @@ namespace Workshop;
 
 public partial class PanelView
 {
-    private Rect2 PlotLocal => new(1034,250,351,184+2*Workspace.Offset.Y);
-    private Rect2 ScopePlot => new(PlotLocal.Position+Workspace.TopRight,PlotLocal.Size);
+    private float ScopeExtra=>Workspace.DockWidth-456;
+    private Vector2 ScopeOffset=>Workspace.TopRight+new Vector2(10-ScopeExtra,0);
+    private Rect2 PlotLocal => new(1034,250,351+ScopeExtra,184+2*Workspace.Offset.Y);
+    internal Rect2 ScopePlot => ScopeVisible ? new(PlotLocal.Position+ScopeOffset,PlotLocal.Size) : default;
     private static readonly double[] Times=[5,2,1,.5,.2,.1];
     private static readonly double[] Volts=[1,2,5,10,20,.2,.5];
     private int timeIndex,voltIndex;
@@ -36,7 +38,7 @@ public partial class PanelView
     private void StartCursor(Vector2 p,bool shift)
     {
         cursorDrag=true;
-        float x=p.X-Workspace.TopRight.X;
+        float x=p.X-ScopeOffset.X;
         second=shift || Math.Abs(x-Pos(cursorY))<Math.Abs(x-Pos(cursorX));
         SetCursor(p);
     }
@@ -52,6 +54,7 @@ public partial class PanelView
     private void BeginRun(bool spice)
     {
         if(running!=null) return;
+        if(!Dock.Hidden)Dock.Tab="Oscilloscope";
         if(CircuitUnderTest.Issues.Length>0)
         {
             var i=CircuitUnderTest.Issues[0];
@@ -137,9 +140,9 @@ public partial class PanelView
 
     private void DrawInstruments()
     {
-        DrawAt(Workspace.TopRight);
+        DrawAt(ScopeOffset);
         var plot=PlotLocal;
-        Box(988,149,428,Canvas.Size.Y,Face,12,Rule);
+        Box(988,149,428+ScopeExtra,505+2*Workspace.Offset.Y,Face,12,Rule);
         Text(1009,184,"Oscilloscope",20,Ink);
         if(Board.IsWorkbench)Button(1142,161,96,"Rack   F7","rack",true,true,32);
         string status=running!=null?"Running":trace==null?"Idle":
@@ -149,30 +152,33 @@ public partial class PanelView
         Text(1010,219,"A  "+Pin(trace!=null?trace.ChannelA:Physical?Built.Clips.GetValueOrDefault("A"):Page.ChannelA),14,Amber,true);
         Text(1130,219,"B  "+Pin(trace!=null?trace.ChannelB:Physical?Built.Clips.GetValueOrDefault("B"):Page.ChannelB),14,Teal,true);
         Text(1250,219,"Ref  "+Pin(trace!=null?trace.Reference:Physical?Built.Clips.GetValueOrDefault("Ref"):Page.Reference),14,Muted,true);
-        Box(1004,234,396,plot.Size.Y+48,"09151b",7,"334952");
+        Box(1004,234,396+ScopeExtra,plot.Size.Y+48,"09151b",7,"334952");
         for(int i=0;i<=10;i++)
         {
-            float x=1034+i*35.1f;
+            float x=1034+i*plot.Size.X/10;
             Line(x,250,x,plot.End.Y,"223941");
             if(i%2==0)Text(x-6,plot.End.Y+19,(i*Times[timeIndex]).ToString("0.#"),12,Muted,true);
         }
         for(int i=-1;i<=7;i++)
         {
             float y=plot.End.Y-(i+1)*plot.Size.Y/8;
-            Line(1034,y,1385,y,i==0?"55717a":"223941");
+            Line(1034,y,plot.End.X,y,i==0?"55717a":"223941");
             if(i is 0 or 5)Text(1009,y+4,(i*Volts[voltIndex]).ToString("0.#"),11,Muted,true);
         }
         if(trace==null)
         {
-            Center(1034,plot.GetCenter().Y-7,351,"Run a wired circuit to capture both channels",14,Muted);
-            Center(1034,plot.GetCenter().Y+18,351,"F5    /    Built-in RC solver",14,Teal);
+            Center(1034,plot.GetCenter().Y-7,plot.Size.X,"Run a wired circuit to capture both channels",14,Muted);
+            Center(1034,plot.GetCenter().Y+18,plot.Size.X,"F5    /    Built-in RC solver",14,Teal);
         }
         else
         {
             foreach(double t in new[]{cursorX,cursorY})if(t<=Duration)Line(Pos(t),250,Pos(t),plot.End.Y,"839da2",1.3f);
             DrawTrace(true);DrawTrace(false);
         }
-        DrawAt(Workspace.BottomRight);
+        var lower=Workspace.BottomRight+new Vector2(10-ScopeExtra,0);
+        DrawAt(lower);
+        Box(988,668,428+ScopeExtra,208,Face,12,Rule);
+        DrawAt(lower+new Vector2(ScopeExtra/2,0));
         Button(1007,478,106,Times[timeIndex]+" ms/div","time");
         Button(1121,478,104,Volts[voltIndex]+" V/div","volts");
         Button(1233,478,164,$"Rise   {(trigger??trace?.Threshold??2.5):0.###} V","gate");
@@ -188,7 +194,6 @@ public partial class PanelView
         Text(1191,606,trace?.T63Ms is double tau?$"t63  {tau:0.000} ms":"t63  —",14,Ink,true);
         Button(1008,615,180,"Save capture","record",false,trace!=null && Desk.Persistent,29);
         Button(1196,615,201,"Recall latest","recall",false,Desk.Persistent,29);
-        Box(988,668,428,208,Face,12,Rule);
         Text(1008,702,"DC voltmeter",20);
         Text(1260,700,trace==null?"Idle":$"r{trace.Revision}  /  DC",14,Muted,true);
         Text(1009,746,"A",16,Amber,true);Text(1030,748,trace==null?"—":$"{trace.Raw.DcA:0.000} V",22,Amber,true);

@@ -6,7 +6,7 @@ namespace Workshop;
 
 public partial class Lab
 {
-    private int osStage;
+    private int osStage=-1;
     private void SystemImage(string name)
     {
         if(!Has("--capture"))return;
@@ -27,6 +27,7 @@ public partial class Lab
         Cpu.Capture Read()=>Cpu.Computer.Inspect(page!);
         switch(osStage++)
         {
+            case -1:ClickControl("menu/Tools");break;
             case 0:
                 if(Session.Persistent && (Session.Title!="System lab" || Session.Current.Revision!=0))
                     throw new Exception("Use a new system trial project");

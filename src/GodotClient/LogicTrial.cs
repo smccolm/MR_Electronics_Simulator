@@ -7,7 +7,7 @@ namespace Workshop;
 
 public partial class Lab
 {
-    private int logicStage;
+    private int logicStage=-1;
     private double sharedCursor;
 
     private void LogicImage(string name)
@@ -35,6 +35,7 @@ public partial class Lab
         var page=Session.View.Circuit!.Digital;
         switch(logicStage++)
         {
+            case -1:ClickControl("menu/Tools");break;
             case 0:
                 if(Session.Persistent && (Session.Title!="Logic lab" || Session.Current.Revision!=0))
                     throw new Exception("Requires blank logic test project.");
@@ -77,7 +78,7 @@ public partial class Lab
             case 15:
                 if(trace.Samples[^1].Passed!=true)throw new Exception("Expected output");
                 KeyPress(Key.F8);break;
-            case 16:ClickControl("rack");break;
+            case 16:KeyPress(Key.F7);break;
             case 17:ClickControl("logic");break;
             case 18:ClickControl("threshold");Enter("-0.3 0.3 1");break;
             case 19:

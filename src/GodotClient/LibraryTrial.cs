@@ -5,7 +5,7 @@ namespace Workshop;
 
 public partial class Lab
 {
-    private int shelfStage;
+    private int shelfStage=-1;
     private void LibraryImage(string name)
     {
         if(!Has("--capture"))return;
@@ -25,6 +25,7 @@ public partial class Lab
         void Press(Key key)=>_Input(new InputEventKey{Pressed=true,Keycode=key});
         switch(shelfStage++)
         {
+            case -1:ClickControl("menu/Tools");break;
             case 0:
                 if(Session.Persistent && (Session.Title!="Library lab" || Session.Current.Revision!=0))
                     throw new Exception("Use a fresh library trial project");

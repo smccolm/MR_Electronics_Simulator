@@ -83,9 +83,12 @@ public partial class Lab : Node3D
         panel.QueueRedraw();
     }
 
-    private void ResizeWorkspace()
+    internal readonly BuildPanel Dock = new();
+    internal void ResizeWorkspace()
     {
-        var layout=new WorkspaceLayout(GetViewport().GetVisibleRect().Size);
+        var size=GetViewport().GetVisibleRect().Size;
+        var layout=new WorkspaceLayout(size,Dock.Hidden?0:WorkspaceLayout.ClampDock(size,Dock.Width));
+        panel.AlignDrawing(Board.Layout,layout);
         panel.Position=layout.Offset;
         panel.Size=WorkspaceLayout.Reference;
         Board.Resize(layout);
@@ -208,6 +211,11 @@ public partial class Lab : Node3D
             if(e is InputEventMouse pointer)Mouse=pointer.Position;
             panel.ProjectInput(e);
             return;
+        }
+        if((Board.IsWorkbench || panel.Drawing) && panel.OnWorkspace)
+        {
+            if(e is InputEventMouse pointer)Mouse=pointer.Position;
+            if(panel.WorkspaceInput(e))return;
         }
         if(Board.IsWorkbench && panel.ComputerOpen)
         {

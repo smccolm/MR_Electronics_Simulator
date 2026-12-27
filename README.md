@@ -2,6 +2,12 @@
 
 **A virtual electronics workshop for learning by building.** Draw a circuit, assemble it on a breadboard, probe it, find a fault and save the working design as a reusable blueprint. Put logic blocks together into an eight-bit computer and trace its software all the way to a light.
 
+## Build workspace
+
+Switch between **Breadboard** and **Schematic** with Tab. Drag the right panel's left edge to resize it, or choose **Panel** to give the whole window to the build. **Build** contains Open, Save and Save As. **Tools** opens the instrument rack, logic, PCB, library, firmware and computer. **Learn** keeps Lab A available when you want it.
+
+The [Build guide](docs/build.md) explains Power, Components, Jumpers and Oscilloscope. B1 uses parts from the current project. [B2–B8](ROADMAP.md#build) cover free placement, wire colors, real parts, supplies, live measurements and two-way generation.
+
 ## Boot Bench OS
 
 Press **F12 → OS** from the bench or schematic. Choose **Echo** and press **Z**. The guest stores the letter in RAM, prints it, sends it to the lamps and returns to the prompt. Click a **Services** event to see how two nested calls get back to the right instruction. **Recover** restores the program and clock edge you started with.

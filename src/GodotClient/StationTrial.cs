@@ -8,7 +8,7 @@ namespace Workshop;
 
 public partial class Lab
 {
-    private int rackStage;
+    private int rackStage=-1;
 
     private void RackImage(string name)
     {
@@ -35,6 +35,7 @@ public partial class Lab
         var run=panel.Shot;
         switch(rackStage++)
         {
+            case -1:ClickControl("menu/Tools");break;
             case 0:
                 if(Session.Persistent && (Session.Title!="Signal lab" || Session.Current.Revision!=0))
                     throw new Exception("Requires blank instrument test project.");

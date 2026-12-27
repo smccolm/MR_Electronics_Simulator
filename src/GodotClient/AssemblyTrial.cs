@@ -9,6 +9,57 @@ namespace Workshop;
 public partial class Lab
 {
     private int assemblyStage;
+    private int layoutStep;
+    private void CheckBuildPanel()
+    {
+        var layout=Board.Layout;
+        var grip=layout.Dock.Position+new Vector2(0,300);
+        void Drag(float dx)
+        {
+            PressAt(grip,true);
+            HoverAt(grip+new Vector2(dx,0));
+            PressAt(grip+new Vector2(dx,0),false);
+        }
+        if(Session.Current.Revision!=0)throw new Exception("Window controls changed the circuit");
+        switch(layoutStep++)
+        {
+            case 0:
+                if(layout.DockWidth!=460 || panel.ScopePlot.HasArea())throw new Exception("Unexpected initial dock");
+                ClickControl("tab/Power");break;
+            case 1:
+                if(!panel.Buttons.Any(b=>b.Command=="sourceRack"))throw new Exception("Missing source setup");
+                ClickControl("tab/Jumpers");break;
+            case 2:
+                CaptureAssembly("jumpers");
+                ClickControl("jumper");
+                _Input(new InputEventKey{Pressed=true,Keycode=Key.Escape});
+                Drag(-60);break;
+            case 3:
+                if(layout.DockWidth!=520 || layout.Canvas.Size.X!=layout.Size.X-548)throw new Exception("Drag failed");
+                ClickControl("dock");break;
+            case 4:
+                if(layout.DockWidth!=0 || layout.Canvas.Size.X!=layout.Size.X-28 ||
+                    panel.Buttons.Any(b=>b.Command=="jumper"))throw new Exception("Hidden dock intercepted the canvas");
+                CaptureAssembly("expanded");
+                ClickControl("dock");break;
+            case 5:
+                if(layout.DockWidth!=520)throw new Exception("Width lost on collapse");
+                ClickControl("tab/Oscilloscope");break;
+            case 6:
+                var plot=panel.ScopePlot;
+                ClickAt(plot.Position+new Vector2(plot.Size.X*.05f,40));
+                if(Math.Abs(panel.ScopeCursorMs-2.5)>.01)throw new Exception("Wide scope cursor drifted");
+                ClickAt(plot.Position+new Vector2(plot.Size.X*.1f,40));
+                Drag(60);break;
+            case 7:
+                if(layout.DockWidth!=460)throw new Exception("Dock failed to shrink");
+                CheckBenchCamera();
+                panel.QueueRedraw();
+                GD.Print("BUILD_DOCK_OK");
+                checkedCamera=true;
+                break;
+        }
+    }
     private long assemblyRevision;
     private int readyFrame;
     private bool checkedCamera;
@@ -90,19 +141,19 @@ public partial class Lab
     {
         var layout=Board.Layout;
         var area=layout.Canvas;
-        if((area.Position+panel.Position).DistanceTo(new(24,149))>.01f ||
-           (layout.Size-area.End-panel.Position).DistanceTo(new(468,246))>.01f ||
-           Math.Abs(panel.Buttons.First(b=>b.Command=="clipA").Zone.Position.X+panel.Position.X-(layout.Size.X-451))>.01f)
+        if((area.Position+panel.Position).DistanceTo(new(14,54))>.01f ||
+           (layout.Size-area.End-panel.Position).DistanceTo(new(474,12))>.01f ||
+           Math.Abs(panel.Buttons.First(b=>b.Command=="clipA").Zone.Position.X+panel.Position.X-(layout.Size.X-446))>.01f)
             throw new Exception("Workbench edges out of alignment");
         // Both the rendered socket centre and pointer hit region must move with the canvas.
         Board.Frame(new(0,90,0));
         var centre=(Board.ProjectSocket("E15")+Board.ProjectSocket("F16"))*.5f;
         if(centre.DistanceTo(layout.BoardArea.GetCenter())>.1f)
             throw new Exception("Board is not centred in the work area");
-        var plotLeft=new Vector2(layout.Size.X-406,342)-panel.Position;
-        ClickAt(plotLeft+new Vector2(17.55f,0));
+        var plotLeft=new Vector2(layout.Size.X-400,342)-panel.Position;
+        ClickAt(plotLeft+new Vector2(17.75f,0));
         if(Math.Abs(panel.ScopeCursorMs-2.5)>.01)throw new Exception("Scope cursor drifted");
-        ClickAt(plotLeft+new Vector2(35.1f,0));
+        ClickAt(plotLeft+new Vector2(35.5f,0));
         GD.Print($"WORKSPACE_LAYOUT_OK viewport={layout.Size} canvas={area.Size}");
         foreach(int yaw in new[]{-7,0,72,90,180,270})
         foreach(int tilt in new[]{1,10,20,35,56,89,90})
@@ -209,52 +260,58 @@ public partial class Lab
         switch(previewStep++)
         {
             case 0:
+                ClickControl("tab/Components");break;
+            case 1:
                 CheckHoverGeometry();
                 RightClick();
                 ClickControl("part:C1");
                 ClickAt(Board.ProjectSocket("C10"));
                 RightClick();
                 break;
-            case 1:
+            case 2:
                 if(!Board.HasPreview || !Enabled("accept") || Enabled("cancel") || Enabled("proposeRepair"))
                     throw new Exception("Right-click lost preview or left a placement active");
                 CaptureAssembly("proposal");
+                ClickControl("tab/Oscilloscope");break;
+            case 3:
                 ClickControl("clipA");
                 _Input(new InputEventKey{Keycode=Key.Escape,Pressed=true});
                 break;
-            case 2:
+            case 4:
                 if(!Board.HasPreview || Enabled("cancel"))throw new Exception("Escape lost preview or kept clip");
                 ClickControl("hidePreview");break;
-            case 3:
+            case 5:
                 if(Board.HasPreview || Enabled("accept"))throw new Exception("Preview still active after hiding");
                 ClickControl("blueprint");break;
-            case 4:
+            case 6:
                 if(!Board.HasPreview)throw new Exception("Plan did not restore the blueprint");
-                ClickControl("overview");break;
-            case 5:
+                ClickControl("menu/Learn");break;
+            case 7:ClickControl("overview");break;
+            case 8:
                 CaptureAssembly("overview");
                 ClickControl("resume");break;
-            case 6:
+            case 9:
                 if(!Board.HasPreview || !Enabled("nextFit"))throw new Exception("Resume lost the proposal");
                 HoverAt(Board.ProjectBody(new Seat("P5","A10","resistor")));break;
-            case 7:
+            case 10:
                 var r=CheckTip("Plan","R1","P5","A10");
                 if(r.Type!="Resistor" || r.Value!="1 kΩ" || !r.Leads[0].Peers.Contains("V1.1") ||
                     !r.Leads[1].Peers.Contains("R2.1"))throw new Exception("Incorrect planned resistor connections");
                 CaptureAssembly("hover-plan");
                 HoverAt(Board.ProjectClip("A","P3"));break;
-            case 8:
+            case 11:
                 var a=CheckTip("Plan","Clip A","P3");
                 if(!a.Leads[0].Peers.Contains("R1.1"))throw new Exception("Probe missed input strip");
                 CaptureAssembly("hover-probe");
                 HoverAt(Board.ProjectBody(new Seat("B10","C12","jumper")));break;
-            case 9:
+            case 12:
                 var wire=CheckTip("Plan","J1","B10","C12");
                 if(!wire.Leads[0].Peers.Contains("C1.1") || wire.Leads[0].Peers.Contains("R2.1") ||
                     !wire.Leads[1].Peers.Contains("R2.1"))throw new Exception("Jumper ends mixed together");
                 HoverAt(Board.ProjectSocket("H20"));break;
-            case 10:
+            case 13:
                 if(panel.PartTips.Count!=0 || Enabled("cancel"))throw new Exception("Hover stuck or selected a part");
+                ClickControl("tab/Components");
                 GD.Print("PREVIEW_NAVIGATION_OK");
                 assemblyStage++;
                 break;
@@ -326,25 +383,19 @@ public partial class Lab
                 throw new Exception("Saved workspace did not reopen");
             switch(assemblyStage++)
             {
-                case 0:ClickControl("part:J1");break;
-                case 1:ClickControl("reverse");break;
-                case 2:
+                case 0:ClickControl("tab/Jumpers");break;
+                case 1:ClickControl("part:J1");break;
+                case 2:ClickControl("reverse");break;
+                case 3:
                     if(placed.Seats["J1"].First!="C12")throw new Exception("Reopened jumper was not editable");
                     ClickControl("undo");break;
-                case 3:
+                case 4:
                     if(!report.Matches || placed.Seats["J1"].First!="B10")throw new Exception("Reopened undo failed");
                     GD.Print("REOPEN_AND_EDIT_OK");GetTree().Quit();break;
             }
             return;
         }
-        if(!checkedCamera)
-        {
-            CheckBenchCamera();
-            // Direct camera changes bypass the input handler's overlay redraw.
-            panel.QueueRedraw();
-            checkedCamera=true;
-            return;
-        }
+        if(!checkedCamera){CheckBuildPanel();return;}
         if(assemblyStage==1){CheckPreviewNavigation();return;}
         if(assemblyStage==18){CheckBlueprintAndRepair();return;}
         switch(assemblyStage++)
@@ -423,32 +474,35 @@ public partial class Lab
                 if(!placed.Locked.Contains("R2"))throw new Exception("Part did not lock");
                 if(panel.Buttons.Any(b=>b.Command=="accept") || Board.HasPreview || report.Matches)
                     throw new Exception("Stale repair still available");
-                ClickControl("part:R1");break;
-            case 21:ClickControl("fix");break;
-            case 22:ClickControl("part:C1");break;
-            case 23:ClickControl("fix");break;
-            case 24:ClickControl("keep");break;
-            case 25:ClickControl("proposeRepair");break;
-            case 26:ClickControl("accept");break;
-            case 27:
+                ClickControl("tab/Components");break;
+            case 21:ClickControl("part:R1");break;
+            case 22:ClickControl("fix");break;
+            case 23:ClickControl("part:C1");break;
+            case 24:ClickControl("fix");break;
+            case 25:ClickControl("menu/Learn");break;
+            case 26:ClickControl("keep");break;
+            case 27:ClickControl("proposeRepair");break;
+            case 28:ClickControl("accept");break;
+            case 29:
                 if(!report.Matches || placed.Seats["R2"].First!="E12" || placed.Locked.Count!=3)
                     throw new Exception("Locked repair changed a pin");
                 ClickControl("run");break;
-            case 28:CheckReadout(true);ClickControl("restore");break;
-            case 29:
+            case 30:CheckReadout(true);ClickControl("menu/Learn");break;
+            case 31:ClickControl("restore");break;
+            case 32:
                 if(report.Matches || placed.Seats["J1"].First!="B11")throw new Exception("Exercise missing");
                 ClickControl("undo");break;
-            case 30:
+            case 33:
                 if(!report.Matches)throw new Exception("Restore undo failed");
                 ClickControl("explode");break;
-            case 31:
+            case 34:
                 CaptureAssembly("contacts");
                 ClickControl("sideView");break;
-            case 32:
+            case 35:
                 if(Board.Tilt!=0 || Board.Separation!=1)throw new Exception("Side view lost separated contacts");
                 CaptureAssembly("side");
                 ClickControl("topView");break;
-            case 33:
+            case 36:
                 var start=new Vector2(400,320);var delta=new Vector2(36,12);
                 var original=Board.ProjectSocket("B10");
                 Pointer(new InputEventMouseButton{Position=start,ButtonIndex=MouseButton.Middle,Pressed=true});

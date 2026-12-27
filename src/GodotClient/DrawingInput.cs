@@ -313,7 +313,7 @@ public partial class PanelView
             case "undo": case "redo": case "save":
                 Desk.Send(command=="undo"?Operation.Undo:command=="redo"?Operation.Redo:Operation.Save);
                 message=Desk.Status ?? ""; OwnerLab.Changed();break;
-            case "home": origin=new(498,397);pitch=23;break;
+            case "home": origin=Canvas.GetCenter();pitch=23;break;
             case "rotate": if(tool=="Select")TransformSelection(1,false,default);else facing=(facing+1)%4;break;
             case "mirror": if(tool=="Select")TransformSelection(0,true,default);else flipped=!flipped;break;
             case "delete":DeleteSelected();break;
@@ -321,7 +321,7 @@ public partial class PanelView
             case "lock":
                 Send(selected.Select(id=>new Edit(Page.Locked.Contains(id)?Change.Release:Change.Protect,id)).ToArray());break;
             case "example":
-                if(Page.Symbols.Count==0) {Send(Exercise.LoadedRc());Mode("Select");lesson=2;}
+                if(Page.Symbols.Count==0) {Send(Exercise.LoadedRc());Mode("Select");guided=true;lesson=2;}
                 else message="The example requires a blank sheet.";
                 break;
             case "next":lesson=(lesson+1)%5;break;
@@ -401,7 +401,7 @@ public partial class PanelView
             return;
         }
         if(e is not InputEventMouseButton b)return;
-        if(b.ButtonIndex==MouseButton.Middle){panning=b.Pressed;return;}
+        if(b.ButtonIndex==MouseButton.Middle){panning=b.Pressed && Canvas.HasPoint(p);return;}
         if(!b.Pressed)
         {
             if(b.ButtonIndex!=MouseButton.Left)return;
@@ -421,7 +421,6 @@ public partial class PanelView
             return;
         }
         if (b.ButtonIndex!=MouseButton.Left)return;
-        foreach(var (zone,name) in Buttons) if(zone.HasPoint(p)){Act(name);return;}
         if(ScopePlot.HasPoint(p)){StartCursor(p,b.ShiftPressed);return;}
         if(!Canvas.HasPoint(p))return;
         var pin=PickPin(p);

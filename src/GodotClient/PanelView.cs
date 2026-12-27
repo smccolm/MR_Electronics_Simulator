@@ -25,7 +25,7 @@ public partial class PanelView : Control
     private string Status => Healthy ? Teal : Amber;
     private Breadboard Board => OwnerLab.Board;
     private WorkspaceLayout Workspace => Board.Layout;
-    private Rect2 Canvas => Workspace.Canvas;
+    private Rect2 Canvas => Drawing ? Workspace.Paper(ShowInspector) : Workspace.Canvas;
     private Vector2 groupOffset;
 
     // Use the same translation for each group and its input regions.
@@ -39,10 +39,10 @@ public partial class PanelView : Control
     {
         var bounds=Workspace.Bounds;
         var dark=new Color(Dark);
-        DrawRect(new Rect2(bounds.Position,new Vector2(bounds.Size.X,149)),dark);
-        DrawRect(new Rect2(bounds.Position.X,Canvas.End.Y,bounds.Size.X,246),dark);
-        DrawRect(new Rect2(bounds.Position.X,Canvas.Position.Y,24,Canvas.Size.Y),dark);
-        DrawRect(new Rect2(Canvas.End.X,Canvas.Position.Y,468,Canvas.Size.Y),dark);
+        DrawRect(new Rect2(bounds.Position,new Vector2(bounds.Size.X,Canvas.Position.Y-bounds.Position.Y)),dark);
+        DrawRect(new Rect2(bounds.Position.X,Canvas.End.Y,bounds.Size.X,bounds.End.Y-Canvas.End.Y),dark);
+        DrawRect(new Rect2(bounds.Position.X,Canvas.Position.Y,14,Canvas.Size.Y),dark);
+        DrawRect(new Rect2(Canvas.End.X,Canvas.Position.Y,bounds.End.X-Canvas.End.X,Canvas.Size.Y),dark);
     }
 
     private void Box(float x,float y,float w,float h,string fill,int radius=0,string edge="")
@@ -92,6 +92,10 @@ public partial class PanelView : Control
         if (Drawing || Board.IsWorkbench)
         {
             if(Drawing)DrawEditor();else DrawWorkbench();
+            DrawWorkspaceHeader();
+            DrawDock();
+            DrawMenu();
+            DrawEntry();
             if(ProjectDialog)DrawProjectDialog();
             return;
         }

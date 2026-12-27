@@ -175,6 +175,7 @@ public partial class PanelView
     {
         int n=1;
         while(Built.Seats.ContainsKey("J"+n) || Placement.Model(Page,"J"+n)!=null)n++;
+        if(!Dock.Hidden)Dock.Tab="Jumpers";
         SelectItem("J"+n);
     }
 
@@ -250,7 +251,6 @@ public partial class PanelView
                 ClosePlan();
                 if(Send(new Edit(Change.RecallBuild,"lesson")))Feedback(true,"Saved exercise restored. Undo returns to the last build.");
                 break;
-            case "shelf":shelf=(shelf+1)%Math.Max(1,(Stock().Length+6)/7);break;
             case "openProject":case "saveAs":
             case "undo":case "redo":case "save":case "record":case "recall":
             case "time":case "volts":case "gate":case "run":case "spice":Act(command);break;
@@ -384,8 +384,6 @@ public partial class PanelView
         }
         if(b.ButtonIndex!=MouseButton.Left)return;
         if(!b.Pressed){Up(p);return;}
-        foreach(var (zone,command) in Buttons)
-            if(zone.HasPoint(p)){BoardAction(command);return;}
         if(ScopePlot.HasPoint(p)){StartCursor(p,b.ShiftPressed);return;}
         if(Canvas.HasPoint(p))Down(p);
     }

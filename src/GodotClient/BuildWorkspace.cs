@@ -1,0 +1,235 @@
+using System;
+using System.Linq;
+using Godot;
+
+namespace Workshop;
+
+// Session chrome belongs to the window. Opening another project replaces the
+// inspector and all transient editing tools, but leaves the panel in place.
+internal sealed class BuildPanel
+{
+    internal float Width=460;
+    internal bool Hidden;
+    internal string Tab="Components";
+}
+
+public partial class PanelView
+{
+    internal bool OnWorkspace=>!(ComputerOpen || FirmwareOpen || LibraryOpen || PcbOpen || DigitalOpen || StationOpen);
+    private BuildPanel Dock=>OwnerLab.Dock;
+    private static readonly string[] Menus=["Build","Edit","View","Tools","Learn"];
+    private static readonly string[] Tabs=["Power","Components","Jumpers","Oscilloscope"];
+    private string menu="";
+    private bool resizing,guided;
+    private float grabOffset;
+    private Rect2 Grip=>new(Workspace.Dock.Position-new Vector2(4,0),new Vector2(11,Workspace.Dock.Size.Y));
+    private bool ScopeVisible=>!Dock.Hidden && Dock.Tab=="Oscilloscope";
+    private bool ShowInspector=>guided || selected.Count>0;
+
+    internal void AlignDrawing(WorkspaceLayout before,WorkspaceLayout after)
+    {
+        origin+=after.Canvas.GetCenter()-before.Canvas.GetCenter();
+    }
+
+    private void DrawWorkspaceHeader()
+    {
+        DrawAt(Workspace.TopLeft);
+        float width=Workspace.Size.X;
+        Box(0,0,width,48,"10212a");
+        Line(0,47,width,47);
+        for(int i=0;i<Menus.Length;i++)
+        {
+            float x=12+i*68;
+            string title=Menus[i];
+            var zone=new Rect2(groupOffset+new Vector2(x,7),new Vector2(66,34));
+            Buttons.Add((zone,"menu/"+title));
+            if(menu==title || zone.HasPoint(OwnerLab.Mouse))Box(x,7,66,34,"23424b",6);
+            Center(x,29,66,title,16,i==0?Teal:Ink);
+        }
+        Line(362,13,362,35);
+        LabelText(381,30,width/2-518,FitTip(Desk.Title,(int)(width/2-520),16),16,Muted);
+        Button(width/2-125,7,123,"Breadboard","bench",!Drawing);
+        Button(width/2+2,7,123,"Schematic","sheet",Drawing);
+        Button(width-414,7,70,"Undo","undo",false,Desk.CanUndo);
+        Button(width-338,7,70,"Redo","redo",false,Desk.CanRedo);
+        Button(width-258,7,142,running!=null?"Stop":Drawing?"▶   Run circuit   F5":"▶   Run build   F5","run",true);
+        Button(width-106,7,94,Dock.Hidden?"‹  Panel":"Panel  ›","dock");
+    }
+
+    private void DrawMenu()
+    {
+        if(menu=="")return;
+        // Only the menu and its headings can receive a click until dismissed.
+        Buttons.RemoveAll(b=>!b.Command.StartsWith("menu/"));
+        DrawAt(Workspace.TopLeft+new Vector2(12+Array.IndexOf(Menus,menu)*68,44));
+        var rows=new System.Collections.Generic.List<(string Title,string Cmd,string Key,bool Enabled)>();
+        void Add(string title,string cmd,string key="",bool enabled=true)=>rows.Add((title,cmd,key,enabled));
+        switch(menu)
+        {
+            case "Build":
+                Add("Open…","openProject","Ctrl+O",Desk.Persistent);
+                Add("Save","save","Ctrl+S",Desk.Persistent);
+                Add("Save As…","saveAs","Ctrl+Shift+S",Desk.Persistent);
+                break;
+            case "Edit":
+                Add("Undo","undo","Ctrl+Z",Desk.CanUndo);
+                Add("Redo","redo","Ctrl+Y",Desk.CanRedo);
+                if(Drawing)
+                {
+                    Add("Copy","copy","Ctrl+C",selected.Count>0);
+                    Add("Cut","cut","Ctrl+X",selected.Count>0);
+                    Add("Paste","paste","Ctrl+V",copied.Count>0);
+                    Add("Delete","delete","Del",selected.Count>0);
+                }
+                else
+                {
+                    Add("Add jumper","jumper","W");
+                    Add(Fixed?"Unlock":"Lock","fix","K",Item!=null);
+                    Add("Remove","unseat","Del",Item!=null && !Fixed);
+                }
+                break;
+            case "View":
+                Add("Breadboard","bench",Drawing?"Tab":"",Drawing);
+                Add("Schematic","sheet",Drawing?"":"Tab",!Drawing);
+                Add(Dock.Hidden?"Show panel":"Hide panel","dock");
+                if(Drawing)Add("Recenter","home","Home");
+                else
+                {
+                    Add("Fit board","fitBoard","0");
+                    Add("Top view","topView","P");
+                    Add("Orbit","orbitView","Home");
+                    Add("Side view","sideView","V");
+                    Add("Flip","invert","F");
+                    Add("Turn 90°","quarter","T");
+                    Add("Toggle contacts","explode","L");
+                }
+                if(Board.IsWorkbench)Add("PCB studio","pcb","F9");
+                break;
+            case "Tools":
+                Add("Verify with ngspice","spice","F6",running==null);
+                if(Board.IsWorkbench)
+                {
+                    Add("Instrument rack","rack","F7");
+                    Add("Logic lab","logic","F8");
+                    Add("PCB studio","pcb","F9");
+                    Add("Blueprint library","library","F10");
+                    Add("Firmware","firmware","F11");
+                    Add("Computer","computer","F12");
+                }
+                break;
+            case "Learn":
+                if(Drawing)
+                {
+                    Add("Load RC example","example","",Page.Symbols.Count==0);
+                    Add(guided?"Hide lesson":"Show Lab A lesson","lesson");
+                }
+                else
+                {
+                    Add("Start Lab A","lab","",EmptyBench);
+                    Add(overview?"Resume exercise":"Back to overview",overview?"resume":"overview","",!EmptyBench);
+                    Add("Save exercise","keep","",!EmptyBench);
+                    Add("Restore exercise","restore","",Design.ExerciseCopy!=null);
+                    Add("Lab A lesson","lesson");
+                }
+                break;
+        }
+        float height=rows.Count*36+12;
+        Box(2,5,286,height,"050c11aa",8);
+        Box(0,0,286,height,Face,8,"38505c");
+        float y=6;
+        foreach(var row in rows)
+        {
+            var zone=new Rect2(groupOffset+new Vector2(6,y),new Vector2(274,36));
+            if(row.Enabled)
+            {
+                Buttons.Add((zone,row.Cmd));
+                if(zone.HasPoint(OwnerLab.Mouse))Box(6,y,274,36,"254550",5);
+            }
+            Text(18,y+23,row.Title,16,row.Enabled?Ink:"708690");
+            DrawString(font,new(167,y+23),row.Key,HorizontalAlignment.Right,100,14,new Color(row.Enabled?Muted:"708690"));
+            y+=36;
+        }
+    }
+
+    private void WorkspaceAction(string command)
+    {
+        if(command.StartsWith("menu/"))
+        {
+            menu=menu==command[5..]?"":command[5..];
+            return;
+        }
+        menu="";
+        if(command.StartsWith("tab/"))
+        {
+            Dock.Tab=command[4..];
+            shelf=0;
+            return;
+        }
+        if(command.StartsWith("inspect/"))
+        {
+            Mode("Select");selected.Clear();selected.Add(command[8..]);
+            if(Page.Symbols.TryGetValue(command[8..],out var symbol))
+                origin=Canvas.GetCenter()-new Vector2(symbol.At.X,symbol.At.Y)*pitch;
+            return;
+        }
+        switch(command)
+        {
+            case "dock":Dock.Hidden=!Dock.Hidden;OwnerLab.ResizeWorkspace();break;
+            case "bench":case "sheet":if(Drawing!=(command=="sheet"))ToggleSheet();break;
+            case "lesson":
+                if(!Drawing){ToggleSheet();guided=true;}else guided=!guided;
+                Mode("Select");selected.Clear();break;
+            case "copy":Copy();break;
+            case "cut":Copy();DeleteSelected();break;
+            case "paste":Paste();break;
+            case "sourceRack":section="Source";ToggleStation();break;
+            case "rack":section="Scope";ToggleStation();break;
+            case "moreParts":shelf++;break;
+            case "prevParts":shelf--;break;
+            default:if(Drawing)Act(command);else BoardAction(command);break;
+        }
+    }
+
+    internal bool WorkspaceInput(InputEvent e)
+    {
+        if(EditingField)return false;
+        if(resizing)
+        {
+            if(e is InputEventMouseMotion move)
+            {
+                Dock.Width=WorkspaceLayout.ClampDock(Workspace.Size,Workspace.Bounds.End.X-move.Position.X+grabOffset);
+                OwnerLab.ResizeWorkspace();
+            }
+            if(e is InputEventMouseButton {ButtonIndex:MouseButton.Left,Pressed:false} ||
+               e is InputEventKey {Keycode:Key.Escape,Pressed:true})resizing=false;
+            QueueRedraw();
+            return true;
+        }
+        if(menu!="" && e is InputEventKey {Pressed:true} key)
+        {
+            menu="";QueueRedraw();
+            return key.Keycode==Key.Escape;
+        }
+        if(e is InputEventMouseButton {Pressed:true} click)
+        {
+            if(click.ButtonIndex==MouseButton.Left)
+            {
+                var hit=Buttons.FirstOrDefault(b=>b.Zone.HasPoint(click.Position));
+                if(hit.Command!=null)
+                {
+                    WorkspaceAction(hit.Command);QueueRedraw();
+                    return true;
+                }
+                if(menu=="" && !Dock.Hidden && Grip.HasPoint(click.Position))
+                {
+                    grabOffset=click.Position.X-Workspace.Dock.Position.X;
+                    resizing=true;QueueRedraw();
+                    return true;
+                }
+            }
+            if(menu!=""){menu="";QueueRedraw();return true;}
+        }
+        if(menu!=""){QueueRedraw();return true;}
+        return false;
+    }
+}

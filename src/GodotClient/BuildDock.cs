@@ -1,0 +1,163 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using Godot;
+using Workshop.Core;
+
+namespace Workshop;
+
+public partial class PanelView
+{
+    private void DrawDock()
+    {
+        if(Dock.Hidden)return;
+        var dock=Workspace.Dock;
+        DrawAt(dock.Position);
+        float width=dock.Size.X,height=dock.Size.Y;
+        bool hot=resizing || Grip.HasPoint(OwnerLab.Mouse);
+        Box(0,0,width,height,"101f27");
+        Line(0,0,0,height,hot?Teal:Rule,hot?2:1);
+        Box(-2,height/2-30,5,60,hot?Teal:"53717b",2);
+        float left=12;
+        foreach(var name in Tabs)
+        {
+            float span=(width-24)/4+(name switch{"Power"=>-23,"Jumpers"=>-9,_=>16});
+            bool active=Dock.Tab==name;
+            var zone=new Rect2(groupOffset+new Vector2(left,6),new Vector2(span,42));
+            Buttons.Add((zone,"tab/"+name));
+            if(zone.HasPoint(OwnerLab.Mouse))Box(left,6,span,40,"1a323c",5);
+            Center(left,32,span,name,15,active?Teal:Muted);
+            if(active)Line(left+5,48,left+span-5,48,Teal,3);
+            left+=span;
+        }
+        Line(0,50,width,50);
+        if(ScopeVisible)
+        {
+            float span=(width-40)/3;
+            void Probe(int index,string name,string title) =>
+                Button(14+index*(span+6),59,span,title,Drawing?name:"clip"+name,Drawing?tool==name:clip==name,height:33);
+            Probe(0,"A",Drawing?"Probe A":"Clip A");
+            Probe(1,"B",Drawing?"Probe B":"Clip B");
+            Probe(2,"Ref","Reference");
+            DrawInstruments();
+            return;
+        }
+
+        float w=width-40;
+        DrawAt(dock.Position+new Vector2(20,0));
+        bool jumpers=Dock.Tab=="Jumpers",power=Dock.Tab=="Power";
+        Text(0,92,jumpers?"Jumper wires":power?"Power sources":"Project components",22);
+        if(jumpers)
+        {
+            if(Drawing)
+            {
+                Text(0,126,"Jumpers connect physical sockets on the board.",15,Muted);
+                Button(0,146,w,"View breadboard","bench",true,height:40);
+                Button(0,196,w,"Draw a schematic wire    W","Wire",tool=="Wire",height:40);
+                return;
+            }
+            Text(0,124,"Pick two sockets to connect them. Esc cancels.",15,Muted);
+            Button(0,145,w,"+   Add jumper     W","jumper",true,height:39);
+        }
+        else if(power)
+        {
+            Text(0,124,Drawing?"Add a step source or select one to edit its value.":"Choose a source below to place its two leads.",15,Muted);
+            Button(0,145,(w-8)/2,Drawing?"Add step source":"Edit schematic",Drawing?"Step":"sheet",true,height:39);
+            if(Board.IsWorkbench)Button((w+8)/2,145,(w-8)/2,"Rack source settings","sourceRack",height:39);
+        }
+        else
+        {
+            Text(0,124,Drawing?"Choose a symbol below or draw one on the grid.":"Select a part, then choose two sockets.",15,Muted);
+            if(Drawing)
+            {
+                Button(0,145,(w-8)/2,"+   Capacitor","Capacitor",tool=="Capacitor",height:39);
+                Button((w+8)/2,145,(w-8)/2,"+   Resistor","Resistor",tool=="Resistor",height:39);
+            }
+            else
+            {
+                Button(0,145,(w-8)/2,EmptyBench?"Draw from scratch":"Edit schematic","sheet",true,height:39);
+                Button((w+8)/2,145,(w-8)/2,"Blueprint library","library",height:39);
+            }
+        }
+        string Model(string id)=>Built.Seats.GetValueOrDefault(id)?.Model??Placement.Model(Page,id)??"";
+        var ids=Stock().Where(id=>Model(id) switch
+        {
+            "jumper"=>jumpers,"step"=>power,_=>!power && !jumpers
+        }).OrderBy(Model,StringComparer.Ordinal).ToArray();
+        float bottom=height-146;
+        int rows=Math.Max(1,(int)((bottom-265)/66));
+        int pages=Math.Max(1,(ids.Length+rows-1)/rows);
+        shelf=Math.Clamp(shelf,0,pages-1);
+        string caption=jumpers?"ON THE BOARD":power?"STEP SOURCES":"CAPACITORS  /  RESISTORS";
+        Text(0,222,caption+"    "+ids.Length,13,Muted,true);
+        if(pages>1)
+        {
+            Button(w-152,200,46,"‹","prevParts",false,shelf>0,30);
+            Center(w-106,220,60,$"{shelf+1}/{pages}",13,Muted);
+            Button(w-46,200,46,"›","moreParts",false,shelf+1<pages,30);
+        }
+        float y=242;
+        foreach(var id in ids.Skip(shelf*rows).Take(rows))
+        {
+            var seat=Built.Seats.GetValueOrDefault(id);
+            bool active=Drawing?selected.Contains(id):benchId==id;
+            var zone=new Rect2(groupOffset+new Vector2(0,y),new Vector2(w,59));
+            if(!Drawing || Page.Symbols.ContainsKey(id))Buttons.Add((zone,(Drawing?"inspect/":"part:")+id));
+            Box(0,y,w,59,active?"18463f":zone.HasPoint(OwnerLab.Mouse)?"243f4b":Face,7,active?"469f91":Rule);
+            var model=Model(id);
+            PartIcon(y+29,model);
+            string type=model switch{"jumper"=>"Jumper","step"=>"Step source","capacitor"=>"Capacitor",_=>"Resistor"};
+            string rating=!jumpers && Page.Symbols.TryGetValue(id,out var symbol)?Rating(symbol):"";
+            LabelText(66,y+24,w-202,id+"   ·   "+type,16,active?Teal:Ink);
+            DrawString(font,new(w-138,y+24),rating,HorizontalAlignment.Right,122,16,new Color(Ink));
+            string pair=seat==null?"Unplaced":seat.First+"   →   "+seat.Second;
+            Text(66,y+45,pair+(Built.Locked.Contains(id)?"    ·    Locked":""),14,seat==null?Muted:Teal);
+            y+=66;
+        }
+        if(ids.Length==0)
+        {
+            Line(0,240,w,240);
+            Text(0,276,jumpers?"No jumpers yet.":power?"No sources in this project.":"No components yet.",17);
+            if(!Drawing && !jumpers)
+                Text(0,304,power?"Add a step source in Schematic.":"Add parts in Schematic or start a guided build.",15,Muted);
+
+        }
+
+        if(Physical)
+        {
+            Box(0,bottom,w,124,Face,8,Rule);
+            DrawAt(Workspace.BottomRight+new Vector2(-ScopeExtra/2,0));
+            DrawDifference();
+        }
+        else if(selected.Count==1)
+        {
+            Text(0,bottom+22,"SELECTION",13,Teal,true);
+            LabelText(0,bottom+54,w,selected.First(),18,Ink);
+            Button(0,bottom+76,w,"Center on selection","inspect/"+selected.First(),false,Page.Symbols.ContainsKey(selected.First()));
+        }
+    }
+
+    private void PartIcon(float y,string model)
+    {
+        if(model=="jumper")
+        {
+            Line(15,y+12,15,y-3,Muted,3);Line(49,y+12,49,y-3,Muted,3);
+            DrawArc(new(32,y+2),17,Mathf.Pi,Mathf.Tau,24,new Color("ed9437"),4,true);
+        }
+        else if(model=="step")
+        {
+            DrawArc(new(32,y),16,0,Mathf.Tau,32,new Color(Amber),2,true);
+            Line(27,y-6,37,y-6,Amber,2);Line(32,y-11,32,y-1,Amber,2);
+            Line(27,y+7,37,y+7,Muted,2);
+        }
+        else if(model=="capacitor")
+        {
+            Line(11,y,27,y,Muted,2);Line(37,y,53,y,Muted,2);
+            Line(27,y-12,27,y+12,Teal,3);Line(37,y-12,37,y+12,Teal,3);
+        }
+        else
+        {
+            Line(9,y,55,y,Muted,2);Box(17,y-7,30,14,Face,2,Amber);
+        }
+    }
+}

@@ -8,7 +8,7 @@ namespace Workshop;
 
 public partial class Lab
 {
-    private int byteStage;
+    private int byteStage=-1;
     private void ByteImage(string name)
     {
         if(!Has("--capture"))return;
@@ -29,6 +29,7 @@ public partial class Lab
         Cpu.Capture Read()=>Cpu.Computer.Inspect(page!);
         switch(byteStage++)
         {
+            case -1:ClickControl("menu/Tools");break;
             case 0:
                 if(Session.Persistent && (Session.Title!="Byte lab" || Session.Current.Revision!=0))
                     throw new Exception("Use a new Byte trial project");
