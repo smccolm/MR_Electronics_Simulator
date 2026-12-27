@@ -4,6 +4,8 @@
 
 ## Build workspace
 
+[What changed in P3](docs/human-factors-p3.md) · F9 → F8 previews XOR without replacing your saved test. Check **Previous result** before reading an old graph. Open **Details** on a wiring difference for the full contact list and verified single-wire options.
+
 **Keyboard access** · Tab moves focus and Enter activates the selected control. Use Ctrl+L to inspect sockets, enter lead addresses or read the schematic nets and measurements. See the [human factors overhaul](docs/human-factors.md) and [development roadmap](ROADMAP.md#human-factors).
 
 Switch between **Breadboard** and **Schematic** with Ctrl+Tab. Drag the right panel's left edge to resize it, or choose **Panel** to give the whole window to the build. **Build** contains New build, Open project, Save project, Save As and Project records. **Tools** opens the instrument rack, logic, PCB, library, firmware and computer. **Learn** keeps Lab A available when you want it.

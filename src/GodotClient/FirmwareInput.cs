@@ -51,6 +51,7 @@ public partial class PanelView
             syntax.AddKeywordColor(op,new Color(Teal));
         for(int n=0;n<32;n++)syntax.AddKeywordColor("x"+n,new Color("b8b4ff"));
         editor.SyntaxHighlighter=syntax;
+        editor.AccessibilityName="Firmware source · Ctrl+Tab for controls";
         AddChild(editor);SourceEditor=editor;
         editor.TextChanged+=()=>{
             if(settingSource || viewImage || !FirmwareOpen)return;
@@ -187,6 +188,11 @@ public partial class PanelView
     private void FirmwareAction(string action)
     {
         ReadDraft();SourceEditor.ReleaseFocus();FirmwareNote="";
+        if(action.StartsWith("decimal/"))
+        {
+            var fields=action.Split('/');
+            ReadDetails("Register at cursor",$"{fields[1]}   0x{uint.Parse(fields[2]):X8} = {fields[2]} decimal");return;
+        }
         if(action.StartsWith("demo/"))
         {
             if(DirtySource || sourceConflict){FirmwareNote="Save source or reload before loading an example.";return;}

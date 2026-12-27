@@ -18,6 +18,8 @@ public partial class PanelView
         DrawPartTips(socket);
     }
 
+    private bool ExampleResistor=>placing && pendingModel=="resistor" && firstHole is null or "A3" &&
+        Built.Seats.Count==0 && Page.Symbols.Count==0;
     private void DrawBoardTargets(string? socket)
     {
         if(Board.Tilt>=40 && Math.Abs(Board.Yaw)<18 && Board.Separation<.1f)
@@ -45,6 +47,18 @@ public partial class PanelView
         }
         if(Board.CanPick)
         {
+            if(ExampleResistor)
+            {
+                foreach(string address in firstHole==null?new[]{"A3","A8"}:new[]{"A8"})
+                {
+                    var p=Board.ProjectSocket(address);
+                    if(!Canvas.Grow(-36).HasPoint(p))continue;
+                    Ring(address,"075249",9);
+                    var tag=p+(address=="A3"?new Vector2(-18,-36):new Vector2(-18,14));
+                    Box(tag.X,tag.Y,36,21,"10483f",5);
+                    Center(tag.X,tag.Y+16,36,address,14,"ffffff");
+                }
+            }
             if(suggestion?.Preview is { } ghost && !Stale)
             {
                 foreach(var (id,part) in ghost.Seats)
@@ -293,7 +307,9 @@ public partial class PanelView
             Report.HasDrawing?"Can run · wiring matches drawing":"Can run · occupied sockets";
         LabelText(1009,792,302,status,16,blocked?Amber:Teal);
         if(problems.Length>1)Button(1306,773,91,$"Next {issueIndex+1}/{problems.Length}","nextIssue",height:27);
-        LabelText(1009,821,388,issue==null?"F5 measures this board.":FitTip(issue.Target+"   "+issue.Advice,386,14),14,issue==null?Muted:Amber);
+        if(issue==null)LabelText(1009,821,388,"F5 measures this board.",14,Muted);
+        else Button(1009,801,388,FitTip(issue.Target+"   "+issue.Advice,277,14)+"    Details…","issueDetails",
+            height:28,accessible:"Wiring details "+issue.Target+" "+issue.Advice);
         if(issue!=null)
         {
             Button(1009,832,83,"Locate","locate",false,Built.Seats.Count>0 || Built.Clips.Count>0,32);

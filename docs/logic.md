@@ -1,5 +1,7 @@
 # Digital logic and memory
 
+From the PCB, F8 opens a temporary XOR view. F8 again leaves it. Use **Use XOR in project** and confirm to keep the test and selected probe. The regular logic kit controls below edit the project.
+
 [Install and run](getting-started.md) · [Project files](projects.md) · [Lab B](labs.md#xor-and-four-layer-board) · [Measured results](m5-results.md)
 
 ## Find a pulse the truth table leaves out

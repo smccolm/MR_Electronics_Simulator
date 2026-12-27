@@ -49,13 +49,11 @@ public partial class PanelView
         }
         Line(362,13,362,35);
         Button(371,7,78,"Boards","boards",Linked,Board.IsWorkbench);
-        var label=(Design.Boards is { } w?w.Active+" / ":"")+Desk.Title;
-        if(Desk.Persistent)label=Desk.Identity+"  "+label;
+        var label=Desk.Title+(Design.Boards is { } w?" / "+w.Active:"");
         if(PendingDraft!="")label=PendingDraft;
         else if(Desk.ExternalSummary!=null)label="External · "+label;
-        if(Dock.Hidden && revealRun && CurrentReading && running==null)
-            Button(457,7,width/2-589,width>=1580?"Run complete · Show trace":"Done · Show trace","scope/dock",true);
-        else LabelText(462,30,width/2-600,FitTip(label,(int)(width/2-602),16),16,Muted);
+        var titleWidth=width/2-589;
+        Button(457,7,titleWidth,FitTip(label,(int)titleWidth-14,15),"records",false,Desk.Persistent);
         Button(width/2-125,7,123,"Breadboard","bench",!Drawing);
         Button(width/2+2,7,123,"Schematic","sheet",Drawing);
         if(Board.IsWorkbench)
@@ -63,7 +61,9 @@ public partial class PanelView
         Button(width-414,7,70,"Undo","undo",false,Desk.CanUndo);
         Button(width-338,7,70,"Redo","redo",false,Desk.CanRedo);
         Button(width-258,7,142,running!=null?"Stop":Drawing?"▶   Run circuit   F5":"▶   Run build   F5","run",true);
-        Button(width-106,7,94,Dock.Hidden?"‹  Panel":"Panel  ›","dock");
+        if(Dock.Hidden && revealRun && CurrentReading && running==null)
+            Button(width-106,7,94,"Show trace","scope/dock",true);
+        else Button(width-106,7,94,Dock.Hidden?"‹  Panel":"Panel  ›","dock");
     }
 
     private void DrawMenu()
@@ -191,7 +191,7 @@ public partial class PanelView
         "Pan with middle drag, Space + drag, the Pan tool or arrow keys.\n"+
         "Touchpad · use a one-finger drag and the on-screen zoom and Pan controls.\n"+
         "P for top view, V for side, 0 to fit. Ctrl+L accepts socket addresses.\n"+
-        "Tab or Shift+Tab moves focus. Space or Enter activates. Ctrl+Tab swaps views.\n\n"+
+        "Tab moves focus. Enter activates. Ctrl+Tab swaps views or focuses code.\n\n"+
         "FIND AND MEASURE\n"+
         "Find opens parts, saved boards or schematic blueprints. W starts wiring.\n"+
         "Check existing jumpers to recolor them together. Esc ends wiring.\n"+

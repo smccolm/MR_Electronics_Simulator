@@ -42,7 +42,7 @@ public partial class Lab
                 ClickControl("logic");break;
             case 1:
                 if(!panel.DigitalOpen)throw new Exception("Missing logic workspace");
-                ClickControl("row:2");break;
+                ActivateWithKeys("Inspect row 3");break;
             case 2:
                 if(Session.Current.Revision!=0)throw new Exception("Inspecting a truth row edited the project");
                 ClickControl("applyRow");ClickControl("probe:P");break;

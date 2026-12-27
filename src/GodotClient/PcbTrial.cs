@@ -109,7 +109,7 @@ public partial class Lab
             case 31:
                 if(lens.Alpha(2)!=0 || !panel.CheckBoard.Issues.Any(i=>i.Code=="PLANE_SHORT"))
                     throw new Exception("Hidden short");
-                PcbImage("short");ClickControl("reveal:2");
+                PcbImage("short");ActivateWithKeys("L2 hidden");
                 if(Session.View.Views!.Current.Alpha(2)==0 || Session.View.Circuit!.Layout.Fault!="Ground")
                     throw new Exception("Reveal should change visibility only");
                 ClickControl("undo");break;
@@ -136,7 +136,24 @@ public partial class Lab
                 if(layout.Route!="Compact" || !panel.CheckBoard.Ok)throw new Exception("Proposal not accepted");
                 Press(Key.F9);break;
             case 42:
-                if(!panel.DigitalOpen || Session.View.Circuit!.Digital?.Probe!="Y")throw new Exception("Return probe");
+                if(!panel.DigitalOpen || panel.LogicProbe!="Y" || Session.View.Circuit!.Digital?.Probe!="P")throw new Exception("Return probe");
+                Press(Key.F8);break;
+            case 43:Press(Key.F8);break;
+            case 44:ClickControl("kit:Counter");break;
+            case 45:boardRevision=Session.Current.Revision;Press(Key.F9);break;
+            case 46:Press(Key.F8);break;
+            case 47:
+                if(Session.Current.Revision!=boardRevision || Session.View.Circuit!.Digital?.Module!="Counter")
+                    throw new Exception("Inspecting PCB overwrote logic");
+                ClickControl("useXor");panel.ResolveChoice(0);break;
+            case 48:
+                if(Session.Current.Revision!=boardRevision)throw new Exception("Canceled XOR");
+                ClickControl("useXor");panel.ResolveChoice(1);break;
+            case 49:
+                if(Session.View.Circuit!.Digital?.Module!="Xor")throw new Exception("Adopt XOR");
+                ClickControl("undo");break;
+            case 50:
+                if(Session.View.Circuit!.Digital?.Module!="Counter")throw new Exception("Restore logic");
                 GD.Print("PCB_INPUT_OK "+Session.Current.Revision);GetTree().Quit();break;
         }
     }

@@ -82,13 +82,6 @@ public partial class PanelView
     private bool AcceptBuildField(string id)
     {
         if(AcceptPowerField(id))return true;
-        if(id.StartsWith("Find parts"))
-        {
-            CancelTool();partFilter=buffer.Trim();activeEntry=null;
-            selectedPart=PartCatalogue.Search(partFilter).FirstOrDefault()??selectedPart;
-            partTurns=0;
-            return true;
-        }
         if(id.StartsWith("Wire color"))
         {
             try{Dock.WireColor=Seat.WireColor(buffer.Trim());activeEntry=null;message="";}

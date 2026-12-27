@@ -70,6 +70,7 @@ public partial class PanelView
     }
     private int projectOffset;
     private long projectRevision;
+    private bool suspendedLead;
     private string projectError="";
     private string[] projectFiles=[];
     private const int PageRows=6;
@@ -77,7 +78,9 @@ public partial class PanelView
     private void ShowProjects(bool saveAs,bool blank=false,string? example=null)
     {
         if(!Desk.Persistent || ProjectDialog)return;
-        CancelGesture();CancelBoardDrag();
+        suspendedLead=placing && firstHole!=null;
+        CancelGesture();
+        if(!placing && clip==null)CancelBoardDrag();
         creating=blank;
         naming=saveAs || blank;
         projectRevision=State.Revision;
@@ -156,6 +159,11 @@ public partial class PanelView
 
     private void DismissProject()
     {
+        if(suspendedLead && State.Revision!=projectRevision)
+        {
+            CancelBoardDrag();message="Board changed. Choose the part and first socket again.";
+        }
+        suspendedLead=false;
         ProjectField!.Hide();
         ProjectField.QueueFree();
         ProjectField=null;

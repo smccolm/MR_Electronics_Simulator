@@ -1,5 +1,7 @@
 # Follow a line of code to a pin
 
+F5 runs up to 128 instructions. F6 steps one. The register grid shows hex. Focus or hover for decimal and activate for both bases. Ctrl+R shows CPU register values. Ctrl+Tab moves between source and commands.
+
 [Windows build](getting-started.md) · [Automation](#automation) · [Instruction set, memory map and testing](m8-results.md) · [Project recovery](projects.md#persistence-and-recovery)
 
 Open **Code F11** from the bench or drawing. The two source files on the left share labels. The middle shows the machine instructions and processor state. The virtual board shows a green LED, an external push button and a serial terminal. The capture below them ties all three views to the same simulated time.

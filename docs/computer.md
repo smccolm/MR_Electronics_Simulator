@@ -1,5 +1,7 @@
 # Lab C · Follow a program into hardware
 
+Ctrl+Tab switches between a visible source editor and tool commands. Tab and Shift+Tab move between commands. Use Enter or Space to activate the focused control.
+
 [Windows build](getting-started.md) · [Instruction reference](bench8-isa.md) · [CLI and MCP](#automation) · [Evidence and limits](m9-results.md)
 
 Press **F12** from the bench or drawing. Bench-8 is a small computer you can take apart while it runs. Begin with one question. **If the accumulator holds 16, why are all eight lamps dark?**

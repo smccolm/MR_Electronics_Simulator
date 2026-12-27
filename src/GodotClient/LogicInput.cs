@@ -19,6 +19,31 @@ public partial class PanelView
     private double MarkerX{get=>analogMode?xTime:logicX;set{if(analogMode)xTime=value;else logicX=value;}}
     private double MarkerY{get=>analogMode?yTime:logicY;set{if(analogMode)yTime=value;else logicY=value;}}
     private long computedAt=-1;
+    private LogicPage? xorPreview;
+    internal string LogicProbe=>PinNet;
+    private bool PreviewAllows(string cmd)=>xorPreview==null || !DigitalOpen || PcbOpen ||
+        cmd.Split(':')[0] is "return" or "pcb" or "useXor" or "probe" or "page" or "row" or "view" or "signals" or "vectors" or "precision" or "gates";
+
+    private void PreviewXor(string net)
+    {
+        var page=Design.Digital is {Module:"Xor"} saved?saved:LogicDesign.Demo(Design,"Xor");
+        xorPreview=Pcb.Nets.Take(6).Contains(net)?page with {Probe=net}:page;
+        analogMode=false;digitalField=null;digitalNote="";computedAt=-1;LoadLogic();logicView="Circuit";
+    }
+
+    private void AcceptXor()
+    {
+        if(xorPreview is not { } page)return;
+        var before=Design.Digital;
+        string summary=before==null?"Create a logic test":
+            $"Replace {KitName(before.Module)} ({before.Vectors!.Length} vectors, probe {before.Probe??"default"})";
+        var revision=State.Revision;
+        ConfirmChange("Use XOR in project?",summary+$" with XOR ({Pattern.Length} vectors, probe {PinNet})?\nUndo restores the previous test.","Use XOR",null,answer=>{
+            if(answer!=1)return;
+            if(revision!=State.Revision){digitalNote="Project changed. Review again.";return;}
+            xorPreview=null;computedAt=-1;LoadLogic();CommitLogic(page);
+        });
+    }
     private LogicPage program=null!;
     private LogicNetlist schema=null!;
     internal DigitalTrace HistoryTrace {get;private set;}=null!;
@@ -45,7 +70,7 @@ public partial class PanelView
     internal void ToggleLogic()
     {
         if(!DigitalOpen && !CanOpenLogic)return;
-        DigitalOpen=!DigitalOpen;digitalDrag=false;digitalField=null;
+        xorPreview=null;DigitalOpen=!DigitalOpen;digitalDrag=false;digitalField=null;
         StopMeasurement();CancelGesture();CancelBoardDrag();
         if(DigitalOpen)
         {
@@ -76,7 +101,7 @@ public partial class PanelView
         {
             digitalField=null;digitalNote="Project changed. Review inputs before editing.";
         }
-        var next=Design.Digital??LogicDesign.Demo(Design,"Xor");
+        var next=xorPreview??Design.Digital??LogicDesign.Demo(Design,"Xor");
         bool different=program==null || program.Module!=next.Module;
         if(different)
         {
@@ -210,11 +235,13 @@ public partial class PanelView
     {
         digitalNote="";
         int value=0;
+        if(!PreviewAllows(cmd)){digitalNote="Preview only. Use XOR in project to edit.";return;}
         var key=cmd.Split(':',2);
         if(key.Length>1)int.TryParse(key[1],out value);
         switch(key[0])
         {
             case "return":ToggleLogic();break;
+            case "useXor":AcceptXor();break;
             case "pcb":TogglePcb();break;
             case "undo":case "redo":case "save":Act(cmd);digitalNote=Desk.Status??"";LoadLogic();break;
             case "kit":SwitchModule(key[1]);break;
@@ -241,7 +268,8 @@ public partial class PanelView
             case "edges":edgeOffset+=value;break;
             case "signals":signalOffset+=value;break;
             case "probe":
-                if(PinNet!=key[1])CommitLogic(program with {Probe=key[1]});
+                if(xorPreview!=null)PreviewXor(key[1]);
+                else if(PinNet!=key[1])CommitLogic(program with {Probe=key[1]});
                 signalOffset=0;break;
             case "bit":
                 var word=Pattern[^1].Bits.ToCharArray();

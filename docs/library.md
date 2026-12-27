@@ -1,5 +1,7 @@
 # Blueprint library
 
+Module names belong to each result for the current browser session. Esc releases a name field. Revisit a result to resume a draft. Preview names before placing. Add definition only creates no board instances. Closing the browser discards name drafts. The PCB example is independent of a breadboard preview.
+
 [Start here](getting-started.md) · [Project commands](projects.md) · [Results and limits](m7-results.md)
 
 For complete projects, boards and saved module versions, open the [module library](build.md#module-library) with **Ctrl+M**. You can also reach it from the **Module library** button in this view.

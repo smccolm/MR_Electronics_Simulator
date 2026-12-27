@@ -1,5 +1,7 @@
 # Instruments and experiments
 
+**Previous result** keeps the old graph and identifies its revision. **Now** shows current clip locations. Reconnect any missing clip and rerun before interpreting DC. F7 needs a step input for a project experiment. For a regulated source choose **Return and measure board**. A rack preset is a test setting.
+
 [Run the workshop](getting-started.md) · [Connect an assistant](projects.md) · [Results and limits](m4-results.md)
 
 Press **F7** or choose **Rack** in the schematic editor or on the 3D bench. The rack starts on that project surface. If it cannot capture, follow the diagnostic or explicitly choose **Try RC filter example**. The first two targets work on the open project. The other six use independent teaching fixtures. The plot identifies the captured source. Selecting a target restores its settings and takes a fresh capture. For a linked project the step voltage comes from the entire connected network. Press **F7** again to return.

@@ -62,7 +62,7 @@ public partial class PanelView
             Box(x,y+5,cw,ch,"061015",12);
             Box(x,y,cw,ch,Face,12,active?"48af9d":"375461");
             var header=new Rect2(groupOffset+new Vector2(x+1,y+1),new Vector2(cw-2,90));
-            Buttons.Add((header,"mapPick/"+id));
+            RegisterAction(header,"mapPick/"+id,"Select board "+id,active);
             if(header.HasPoint(OwnerLab.Mouse))Box(x+3,y+3,cw-6,87,"1d3540",9);
             Text(x+19,y+34,FitTip(id,(int)cw-132,21),21,active?Teal:Ink);
             if(active)Text(x+cw-85,y+32,"ACTIVE",14,Teal,true);
@@ -79,7 +79,7 @@ public partial class PanelView
                 var p=new Vector2(right?x:x+cw,py);
                 points.Add(key,p);
                 var zone=new Rect2(groupOffset+new Vector2(x-6,py-18),new Vector2(cw+12,36));
-                Buttons.Add((zone,"mapPort/"+key));
+                RegisterAction(zone,"mapPort/"+key,$"Port {key} at {socket}",cableStart==key);
                 bool hot=cableStart==key || zone.HasPoint(OwnerLab.Mouse);
                 Box(x+13,py-17,cw-26,34,hot?"214a48":"0e1e27",5);
                 Text(x+27,py+6,FitTip(name,(int)cw-196,16),16,hot?Teal:Ink);

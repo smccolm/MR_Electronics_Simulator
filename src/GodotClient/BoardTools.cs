@@ -123,7 +123,7 @@ public partial class PanelView
         Text(18,h-61,FitTip(issue?.Advice??note,426,15),15,Muted);
         if(message!="")Text(18,h-30,FitTip(message,427,14),14,Amber);
         if(linkField=="")return;
-        Buttons.Clear();
+        Buttons.Clear();accessActions.Clear();
         Box(0,58,472,h-58,"091219eb");
         Box(14,186,444,283,Face,11,"41646b");
         string prompt=linkField switch

@@ -168,7 +168,7 @@ public partial class PanelView
             Text(0,276+shift,jumpers?"No jumpers yet.":power?"No sources in this project.":"No components yet.",17);
             if(!Drawing && !jumpers)
                 {
-                Text(0,304,power?"Add a step source above.":placing?"Use different strips. Ctrl+L accepts socket names.":
+                Text(0,304,power?"Add a step source above.":ExampleResistor?"Try A3 → A8. A3–E3 share a strip.":placing?"Use different strips. Ctrl+L accepts socket names.":
                     "Try a resistor from A3 to A8 on an empty board.",15,Muted);
                 Button(0,326,164,"Controls   F1","controls",height:36);
             }

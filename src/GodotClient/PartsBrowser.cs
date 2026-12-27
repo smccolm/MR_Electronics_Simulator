@@ -10,6 +10,36 @@ public partial class PanelView
     private bool browseParts,browseSymbols;
     private PackagePin? drawingPin;
     private string partFilter="";
+    internal LineEdit? PartSearch {get;private set;}
+    private void OpenPartSearch()
+    {
+        if(PartSearch!=null)return;
+        var anchor=Buttons.First(b=>b.Command=="filterParts").Zone;
+        PartSearch=new LineEdit {AccessibilityName="Find parts by name, number, value, pins or package",
+            Text=partFilter,Position=anchor.Position,Size=anchor.Size,MaxLength=100,ClearButtonEnabled=true};
+        PartSearch.AddThemeFontSizeOverride("font_size",16);
+        AddChild(PartSearch);PartSearch.GrabFocus();PartSearch.SelectAll();
+    }
+
+    internal bool SearchInput(InputEvent e)
+    {
+        if(PartSearch is not { } field)return false;
+        bool submit=e is InputEventKey {Pressed:true,Keycode:Key.Enter or Key.KpEnter or Key.Tab};
+        bool cancel=e is InputEventKey {Pressed:true,Keycode:Key.Escape};
+        bool outside=e is InputEventMouseButton {Pressed:true} b && !field.GetRect().HasPoint(b.Position);
+        if(!submit && !cancel && !outside)return true; // Native text editing, including clipboard and IME.
+        if(submit)
+        {
+            CancelTool();partFilter=field.Text.Trim();
+            var matches=PartCatalogue.Search(partFilter);
+            selectedPart=matches.FirstOrDefault()??selectedPart;partTurns=0;
+            message=matches.Length==0?"No matching parts.":$"{matches.Length} matches. Selected {selectedPart.Number}.";
+        }
+        field.Hide();field.QueueFree();PartSearch=null;
+        if(!outside){focusAfterDraw="filterParts";GetViewport().SetInputAsHandled();}
+        QueueRedraw();return !outside;
+    }
+
     private StockPart selectedPart=PartCatalogue.All[0];
     private StockPart? mounting;
     private int partTurns;
@@ -35,8 +65,8 @@ public partial class PanelView
                 else {CancelTool();browseParts=!browseParts;}
                 return true;
             case "filterParts":
-                BeginField("Find parts  ·  name, number, value, pins or package",partFilter);return true;
-            case "allParts":partFilter="";return true;
+                OpenPartSearch();return true;
+            case "allParts":partFilter="";message="";return true;
             case "turnStock":
                 partTurns=NextOrientation(selectedPart,partTurns);message="";return true;
             case "datasheet":
@@ -108,7 +138,12 @@ public partial class PanelView
         var results=PartCatalogue.Search(partFilter);
         Text(0,90,"Parts catalogue",22);
         Button(w-146,64,146,"‹   Project parts","browse");
-        Button(0,109,w-81,partFilter==""?"Search by name, value or package…":FitTip(partFilter,(int)w-106,15),"filterParts");
+        if(PartSearch!=null)
+        {
+            PartSearch.Position=groupOffset+new Vector2(0,109);
+            PartSearch.Size=new(w-81,34);
+        }
+        Button(0,109,w-81,partFilter==""?"Search by name, value or package…":FitTip(partFilter,(int)w-106,15),"filterParts",accessible:"Find parts "+partFilter);
         Button(w-74,109,74,"Clear","allParts",false,partFilter!="");
         if(results.Length==0)
         {

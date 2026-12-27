@@ -74,9 +74,10 @@ public partial class PanelView
             surface.DrawLine(new(x,y),new(x2,y2),new Color(color),1,true);
         surface.DrawRect(new Rect2(Vector2.Zero,size),new Color(Face));
         surface.DrawRect(new Rect2(Vector2.Zero,size),new Color("517682"),false,2);
-        Label(16,23,ScopeState,Ink,16,size.X-42);
+        Label(16,23,ScopeState,PreviousResult?Amber:Ink,PreviousResult?14:16,size.X-42);
         if(floating)Label(size.X-28,23,"×",Muted,20);
-        if(trace!=null)
+        if(PreviousResult)Label(16,46,CurrentPins,Amber,14,size.X-32);
+        else if(trace!=null)
         {
             Label(16,46,"A  "+trace.ChannelA,Amber,14,100);
             Label(127,46,"B  "+trace.ChannelB,Teal,14,100);

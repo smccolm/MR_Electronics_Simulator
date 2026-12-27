@@ -101,6 +101,17 @@ public partial class Lab
         if(Board.PartsAt(Board.ProjectSocket("H20"))!=default)throw new Exception("Hit an empty socket");
         Board.Frame(original);
     }
+    private void ActivateWithKeys(string title)
+    {
+        for(int i=0;i<120;i++)
+        {
+            if(GetViewport().GuiGetFocusOwner()?.AccessibilityName?.StartsWith(title,StringComparison.Ordinal)==true)
+            {_Input(new InputEventKey{Pressed=true,Keycode=Key.Space});return;}
+            _Input(new InputEventKey{Pressed=true,Keycode=Key.Tab});
+        }
+        throw new Exception("No keyboard action for "+title);
+    }
+
     private void ClickControl(string name)
     {
         var rect=panel.Buttons.FirstOrDefault(p=>p.Command==name).Zone;
@@ -443,6 +454,9 @@ public partial class Lab
                 break;
             case 10:
                 if(placed.Seats["J1"].First!="B11" || !report.Differences.Any(d=>d.Code=="OPEN"))throw new Exception("Missing fault");
+                var explanation=panel.ExplainIssue(report.Differences.First(d=>d.Code=="OPEN"));
+                if(!explanation.Contains("J1") || !explanation.Contains("Move B11") || !explanation.Contains("to B10"))
+                    throw new Exception("Missing wiring help "+explanation);
                 ClickControl("run");break;
             case 11:
                 CheckReadout(false);CaptureAssembly("misplaced");ClickControl("rack");break;

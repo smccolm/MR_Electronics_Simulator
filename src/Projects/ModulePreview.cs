@@ -10,7 +10,7 @@ public sealed record ModuleCard(string Token,ModulePin Pin,string Description,in
 public sealed record ModulePart(string Board,string Id,string Model,string Rating,string? Number,string[] Sockets,
     string[] Nets,string? Color,bool Locked);
 public sealed record ModulePort(string Board,string Name,string Socket,string Net);
-public sealed record ModuleBoard(string Name,string? Origin,int Layers,bool Firmware,bool Computer,bool SchematicOnly);
+public sealed record ModuleBoard(string Name,string? Origin,int Layers,bool Firmware,bool Computer,bool SchematicOnly,bool HasSchematic=false);
 public sealed record ModuleView(ModuleBoard[] Boards,ModulePart[] Parts,ModulePort[] Ports,
     Dictionary<string,Cable> Cables,Issue[] Warnings,string LocalKey,string Instance,bool Installed,
     string? ImportBlock,string? PlaceBlock,string[] Destinations);
@@ -64,7 +64,7 @@ internal static class ModulePreview
         var ports=m.Units.SelectMany(b=>b.Value.BoardInfo.Ports.Select(p=>
             new ModulePort(b.Key,p.Key,p.Value,nets[b.Key+"/"+p.Key]))).ToArray();
         var boards=m.Units.Select(b=>new ModuleBoard(b.Key,b.Value.BoardInfo.Origin,b.Value.Content.Layout.Layers,
-            b.Value.Content.Firmware!=null,b.Value.Content.Computer!=null,b.Value.Content.Board.Seats.Count==0)).ToArray();
+            b.Value.Content.Firmware!=null,b.Value.Content.Computer!=null,b.Value.Content.Board.Seats.Count==0,b.Value.Content.Drawing.Symbols.Count!=0)).ToArray();
         var warnings=links.Warnings.Concat(links.Network.Issues.Where(i=>i.Code is not
             ("MISSING_POWER" or "PROBE_UNBOUND" or "OUTPUT_OFF"))).ToList();
         string? blocked=importBlock;

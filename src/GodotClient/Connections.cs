@@ -19,7 +19,7 @@ public partial class PanelView
     {
         if(running!=null)return "Measuring.";
         if(trace==null)return "No measurement yet.";
-        return ScopeState+". "+
+        return ScopeState+". "+(PreviousResult?CurrentPins+". Run again for current readings. Previous capture. ":"")+
             $"DC A at {trace.ChannelA} is {trace.Raw.DcA:0.000} V. "+
             $"B at {trace.ChannelB} is {trace.Raw.DcB:0.000} V. Reference {trace.Reference}.";
     }

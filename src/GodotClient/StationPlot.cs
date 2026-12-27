@@ -17,11 +17,11 @@ public partial class PanelView
         {
             if(!Equals(x,y))lines.Add($"{name}  {x??"—"} → {y??"—"}");
         }
-        Diff("Target",a.Target,b.Target);
+        Diff("Target",ShortFixture(a.Target),ShortFixture(b.Target));
         Diff("Revision",before.Revision,after.Revision);
         Diff("Probe A",before.ChannelA,after.ChannelA);Diff("Probe B",before.ChannelB,after.ChannelB);
         Diff("Reference",before.Reference,after.Reference);
-        Diff("Fault",a.Fault,b.Fault);
+        Diff("Fault",FaultName(a.Fault),FaultName(b.Fault));
         var x=a.Drive!;var y=b.Drive!;
         Diff("Output on",x.Enabled,y.Enabled);Diff("Shape",x.Shape,y.Shape);Diff("Hz",x.Hz,y.Hz);
         Diff("Supply V",x.Supply,y.Supply);Diff("Peak V",x.Peak,y.Peak);Diff("Offset V",x.Offset,y.Offset);
@@ -32,7 +32,14 @@ public partial class PanelView
         var l=a.Scope!;var r=b.Scope!;
         Diff("Time ms/div",l.MsDiv,r.MsDiv);Diff("Trigger",l.Trigger,r.Trigger);Diff("Falling",l.Falling,r.Falling);
         Diff("Threshold V",l.Level,r.Level);Diff("Pre-trigger %",l.PrePercent,r.PrePercent);
-        Diff("Channel A",l.A,r.A);Diff("Channel B",l.B,r.B);
+        void CompareChannel(string label,Vertical left,Vertical right)
+        {
+            Diff(label+" visibility",left.Visible?"Visible":"Hidden",right.Visible?"Visible":"Hidden");
+            Diff(label+" probe",left.Probe+"×",right.Probe+"×");
+            Diff(label+" input V/div",left.Volts,right.Volts);
+            Diff(label+" center at tip V",left.Offset,right.Offset);
+        }
+        CompareChannel("A",l.A!,r.A!);CompareChannel("B",l.B!,r.B!);
         Diff("Analyze",l.Analyze,r.Analyze);Diff("Window",l.Window,r.Window);Diff("Gate ms",l.GateMs,r.GateMs);
         Diff("Meter",a.Meter,b.Meter);Diff("Device",a.Device,b.Device);
         Diff("Part",a.Part,b.Part);Diff("Scale",a.Scale,b.Scale);Diff("Tolerance",a.Tolerance,b.Tolerance);
@@ -64,7 +71,8 @@ public partial class PanelView
             if(Busy){Center(75,383,854,"Acquiring samples…",19,Muted);return;}
             Center(75,337,854,"No trace from this "+ShortFixture(config.Target).ToLowerInvariant(),22,Ink);
             Center(75,375,854,FitTip(stationNote,830,16),16,Amber);
-            Button(263,406,203,"Return to project","returnProject",true,height:42);
+            if(BoardDc)Button(200,406,266,"Return and measure board","measureBoard",true,height:42);
+            else Button(263,406,203,"Return to project","returnProject",true,height:42);
             Button(482,406,235,"Try RC filter example","tryFilter",height:42);
             return;
         }
@@ -154,7 +162,7 @@ public partial class PanelView
         {
             var differences=RackChanges(baseline,Shot);
             string summary=string.Join(" · ",differences);
-            Button(395,238,100,dashedReference?"Dashed":"Solid","refStyle",height:28);
+            Button(377,238,118,dashedReference?"Ref · dashed":"Ref · solid","refStyle",height:28);
             Button(502,238,416,FitTip("Ref → now · "+summary,385,15)+" ›","refDiff",height:28);
         }
     }

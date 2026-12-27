@@ -38,7 +38,7 @@ public partial class PanelView
             PcbOpen=false;
             if(DigitalOpen && !analogMode && program.Module=="Xor" && Pcb.Nets.Take(6).Contains(Lens.Net)
                && pcbModified && PinNet!=Lens.Net)
-                CommitLogic(program with {Probe=Lens.Net});
+                PreviewXor(Lens.Net);
             QueueRedraw();return;
         }
         if(!CanOpenPcb)return;
@@ -110,8 +110,7 @@ public partial class PanelView
             case "logic":
                 PcbOpen=false;
                 if(!DigitalOpen)ToggleLogic();
-                analogMode=false;SwitchModule("Xor");logicView="Circuit";
-                if(Pcb.Nets.Take(6).Contains(v.Net) && PinNet!=v.Net)CommitLogic(program with {Probe=v.Net});
+                PreviewXor(v.Net);
                 break;
             case "undo":case "redo":case "save":Act(k[0]);pcbNote=Desk.Status??"";break;
             case "page":pcbPanel=arg;break;

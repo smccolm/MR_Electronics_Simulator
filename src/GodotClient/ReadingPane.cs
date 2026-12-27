@@ -73,13 +73,19 @@ public partial class PanelView
         rows.ItemActivated+=i=>{
             var cmd=rowActions.ElementAtOrDefault((int)i);
             if(cmd==null || !Buttons.Any(b=>b.Command==cmd))return;
-            if(ComputerOpen)CpuAct(cmd);
-            else if(FirmwareOpen)FirmwareAction(cmd);
-            else if(LibraryOpen)LibraryTry(()=>LibraryAction(cmd));
-            else if(PcbOpen)PcbAction(cmd);
-            else if(DigitalOpen)LogicAction(cmd);
+            ToolCommand(cmd);
             QueueRedraw();
         };
+    }
+
+    private void ToolCommand(string cmd)
+    {
+        if(ComputerOpen)CpuAct(cmd);
+        else if(FirmwareOpen)FirmwareAction(cmd);
+        else if(LibraryOpen)LibraryTry(()=>LibraryAction(cmd));
+        else if(PcbOpen)PcbAction(cmd);
+        else if(DigitalOpen)LogicAction(cmd);
+        else if(StationOpen)StationCommand(cmd);
     }
 
     private void ChangeSize(int delta)
@@ -145,7 +151,7 @@ public partial class PanelView
                 $"PC  0x{r.Pc:X2} = {r.Pc}\nA  0x{r.A:X2} = {r.A}\nX  0x{r.X:X2} = {r.X}\nLINK  0x{r.Link:X2} = {r.Link}\n"+
                 CpuNote+"\n"+CpuEditor.Text;
         }
-        else if(FirmwareOpen)info=$"Viewing {fwPage.Control.Cursor} · live tick {fwPage.Control.Tick}\n"+FirmwareNote+"\n"+SourceEditor.Text;
+        else if(FirmwareOpen)info=FirmwareLegend+"\n"+RegisterSummary+"\n"+$"Viewing {fwPage.Control.Cursor} · live tick {fwPage.Control.Tick}\n"+FirmwareNote+"\n"+SourceEditor.Text;
         else if(LibraryOpen)info=review!=null?review.Manifest.Key+"\n"+string.Join("\n",review.Manifest.Warnings()):
             entry?.Info.Title+"\n"+entry?.Info.Function+"\n"+shelfNote;
         else if(PcbOpen)info=$"{Lens.Net} · {Lens.Mode}\n"+string.Join("\n",CheckBoard.Issues.Select(i=>i.Code))+"\n"+pcbNote;

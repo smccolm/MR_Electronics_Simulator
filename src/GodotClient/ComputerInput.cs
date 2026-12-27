@@ -64,6 +64,7 @@ public partial class PanelView
             if(cpuPainting || !ComputerOpen || cpuTab!="Source")return;
             cpuDraft=edit.Text;TrackDraft(true);byteCheck=null;edit.ClearExecutingLines();QueueRedraw();
         };
+        edit.AccessibilityName="Computer source · Ctrl+Tab for controls";
         AddChild(edit);CpuEditor=edit;
     }
 

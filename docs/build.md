@@ -1,5 +1,7 @@
 # Build workspace
 
+Click the project title for the full name, ID, path and revision. After a hidden-panel run use **Show trace** at the right. Canceling Open resumes an unfinished lead pair. Try the optional A3 and A8 cues with an ideal resistor on a blank board. In Find parts, Enter applies the search and Esc cancels.
+
 [Start the simulator](getting-started.md) · [B1–B9 development plan](../ROADMAP.md#build) · [3D bench](assembly.md) · [Drawing](drawing.md)
 
 ## Module library

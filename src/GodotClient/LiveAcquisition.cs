@@ -23,11 +23,18 @@ public partial class PanelView
     private string RunLabel=>live==null?"▶  Live":live.Held?"Resume":"Ⅱ  Hold";
     internal long ScopeTick=>live?.Tick??0;
     internal bool Comparing=>comparison!=null;
+    internal bool PreviousResult=>trace!=null && !ValidReading(trace.Revision);
+    private string? CurrentPin(string id)=>Physical?LinkedCircuit.Label(Design,id):
+        id=="Ref"?Page.Reference:id=="A"?Page.ChannelA:Page.ChannelB;
+    private string CurrentPins=>$"Now   A {CurrentPin("A")??"—"}   B {CurrentPin("B")??"—"}   Ref {CurrentPin("Ref")??"—"}";
+    private string ReadingChange=>CurrentPin("Ref")==null?"Ref missing":
+        CurrentPin("A")==null?"A missing":CurrentPin("B")==null?"B missing":ProbesMoved()?"Probes changed":"Circuit changed";
     internal string ScopeState
     {
         get
         {
             if(trace==null)return running!=null?"Measuring…":live==null?"Ready":"Acquiring…";
+            if(PreviousResult)return $"Previous result r{trace.Revision} · {ReadingChange} · now r{State.Revision}";
             var target=trace.Target=="drawing"?"Drawing":trace.LinkedBoards==true?"Linked":trace.LinkedBoards==null?"Assembly":"Board";
             var mode=live!=null && !live.Held && CurrentReading?live.Single?"Single":"Live":"Held";
             var volts=trace.StepVolts is decimal v?$"{v:0.###} V ":"";

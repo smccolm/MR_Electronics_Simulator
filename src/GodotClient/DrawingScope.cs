@@ -227,9 +227,13 @@ public partial class PanelView
         Button(1319,155,81,scopeWindow!=null?"Close":"Detach","scope/detach",scopeWindow!=null,height:32);
         LabelText(1010,207,380+ScopeExtra,ScopeState,14,held || trace!=null && !CurrentReading?Amber:Teal);
         string Pin(string? value) => value==null?"—":value.Length>10?value[..9]+"…":value;
-        Text(1010,228,"● A "+Pin(trace!=null?trace.ChannelA:Physical?LinkedCircuit.Label(Design,"A"):Page.ChannelA),14,Amber,true);
-        Text(1130,228,"■ B "+Pin(trace!=null?trace.ChannelB:Physical?LinkedCircuit.Label(Design,"B"):Page.ChannelB),14,Teal,true);
-        Text(1250,228,"Ref  "+Pin(trace!=null?trace.Reference:Physical?LinkedCircuit.Label(Design,"Ref"):Page.Reference),14,Muted,true);
+        if(PreviousResult)LabelText(1010,228,380+ScopeExtra,CurrentPins,14,Amber);
+        else
+        {
+            Text(1010,228,"● A "+Pin(trace!=null?trace.ChannelA:Physical?LinkedCircuit.Label(Design,"A"):Page.ChannelA),14,Amber,true);
+            Text(1130,228,"■ B "+Pin(trace!=null?trace.ChannelB:Physical?LinkedCircuit.Label(Design,"B"):Page.ChannelB),14,Teal,true);
+            Text(1250,228,"Ref  "+Pin(trace!=null?trace.Reference:Physical?LinkedCircuit.Label(Design,"Ref"):Page.Reference),14,Muted,true);
+        }
         Box(1004,234,396+ScopeExtra,plot.Size.Y+48,"09151b",7,"334952");
         for(int i=0;i<=10;i++)
         {
@@ -282,10 +286,10 @@ public partial class PanelView
             LabelText(1235,685,166,FitTip(ScopeDetail(),164,14),14,Violet);
         }
         else LabelText(1009,688,390,FitTip(ScopeDetail(),388,14),14,Muted);
-        Text(1008,716,trace?.Frame is {Hertz:>0}?"High-state DC":"Final DC",20);
-        Text(1260,715,trace==null?"Idle":$"r{trace.Revision}  /  DC",14,Muted,true);
-        Text(1009,746,"A",16,Amber,true);Text(1030,748,trace==null?"—":$"{trace.Raw.DcA:0.000} V",22,Amber,true);
-        Text(1210,746,"B",16,Teal,true);Text(1231,748,trace==null?"—":$"{trace.Raw.DcB:0.000} V",22,Teal,true);
+        Text(1008,716,PreviousResult?"Run again for DC":trace?.Frame is {Hertz:>0}?"High-state DC":"Final DC",20);
+        Text(1260,715,PreviousResult?$"Now r{State.Revision}":trace==null?"Idle":$"r{trace.Revision}  /  DC",14,Muted,true);
+        Text(1009,746,"A",16,Amber,true);Text(1030,748,trace==null || PreviousResult?"—":$"{trace.Raw.DcA:0.000} V",22,Amber,true);
+        Text(1210,746,"B",16,Teal,true);Text(1231,748,trace==null || PreviousResult?"—":$"{trace.Raw.DcB:0.000} V",22,Teal,true);
         Line(1009,768,1397,768);
         if(Physical){DrawDifference();return;}
         if(Page.Symbols.Count==0)

@@ -1,5 +1,7 @@
 # Human factors overhaul
 
+[P3 reassessment and implementation](human-factors-p3.md) covers all 37 earlier outcomes and the 13 follow-up findings. Use the individual repeat checks before participant testing.
+
 [Development roadmap](../ROADMAP.md) · [All 37 findings and retests](human-factors-register.md) · [Manual bench guide](build.md) · [Instruments](instruments.md)
 
 The learner should be able to name the circuit being measured, predict what a command changes, then recover from an error. Keep the large breadboard, small menu, collapsible instruments, close zoom and one-click camera recovery. Preserve the separate Built and Repair hover cards, the explicit destination in Save As, quantitative variant comparison and the OS fault explanations. Put guidance next to the task. Leave the workspace clear. Manual, offline operation is the baseline. Automation can use the same project operations and results without a required AI service.

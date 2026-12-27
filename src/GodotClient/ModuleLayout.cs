@@ -24,9 +24,11 @@ public partial class PanelView
             Center(20,h/2+16,cw,"Place a copy and use Generate board to lay out the parts.",15,Muted);
         }
         else DrawSocketPreview(20,64,cw,h-121,parts,ports);
-        string meta=$"{parts.Length} {(parts.Length==1?"part":"parts")}    ·    {unit.Layers} PCB layers";
-        if(unit.Firmware)meta+="    ·    Firmware";
-        if(unit.Computer)meta+="    ·    Computer";
+        string meta=$"{parts.Length} parts · {ports.Length} ports · "+(unit.HasSchematic?"Schematic":"No schematic")+
+            " · "+((unit.Firmware,unit.Computer) switch
+            {
+                (true,true)=>"Firmware + computer",(true,false)=>"Firmware",(false,true)=>"Computer",_=>"No saved code"
+            });
         LabelText(28,h-24,cw-16,meta,14,Muted);
         float tx=w-260;
         bool named=ports.Length!=0;

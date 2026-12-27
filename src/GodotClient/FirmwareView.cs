@@ -8,6 +8,10 @@ namespace Workshop;
 public partial class PanelView
 {
     private const string CodeBlue="9ebcff",CodeRed="ff9181",CodeBg="0b1821";
+    private const string FirmwareLegend="F5 up to 128 instructions · F6 one instruction · Hex";
+    private string RegisterSummary=>fwTrace==null?"":
+        string.Join("\n",fwTrace.Cursor.X.Select((value,i)=>$"x{i}  0x{value:X8} = {value}"));
+
     private void DrawFirmware()
     {
         bool loaded=fwPage.Active!=null;
@@ -65,8 +69,7 @@ public partial class PanelView
                 "READY TO ASSEMBLE":!ImageSource?"DRAFT   /   ACTIVE BINARY DIFFERS":"BUILD MATCHES SOURCE",14,ImageSource?Teal:Amber,true);
             LabelText(48,575,417,FirmwareNote!=""?FirmwareNote:loaded?"Click the gutter to break before an instruction.":
                 "Build the open files or choose a ready-to-run lesson.",15,Ink);
-            LabelText(48,600,415,loaded?"Assembler 1   /   "+fwPage.Active!.Tool.WorkerHash[..12]+"   ·   RV32I subset":
-                "main.s + io.s    /    Local WebAssembly sandbox",14,Muted);
+            LabelText(48,600,415,FirmwareLegend,14,Muted);
         }
         DrawDisassembly();DrawRegisters();DrawTarget();DrawFirmwareWaves();
     }
@@ -128,7 +131,12 @@ public partial class PanelView
             int x=524+(i/4)*213,y=517+(i%4)*30,n=page*8+i;
             uint value=inspectMode=="CPU"?state.X[n]:values[n];
             Text(x,y,inspectMode=="CPU"?"x"+n:names[n],14,Muted,true);
-            Text(x+85,y,value.ToString("X8"),16,value!=0?Teal:Ink,true);
+            var cell=new Rect2(x-3,y-20,197,28);
+            var label=inspectMode=="CPU"?"x"+n:names[n];
+            var cmd="decimal/"+label+"/"+value;
+            RegisterAction(cell,cmd,$"{label}, hex {value:X8}, decimal {value}");
+            bool show=cell.HasPoint(OwnerLab.Mouse) || accessButtons.TryGetValue(cmd,out var control) && control.HasFocus();
+            Text(x+85,y,show?value.ToString():"0x"+value.ToString("X8"),15,value!=0?Teal:Ink,true);
         }
     }
 

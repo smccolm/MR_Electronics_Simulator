@@ -50,7 +50,7 @@ public partial class PanelView
         for(int k=0;k<=8;k++)
         {
             float x=159+789*k/8f;Line(x,629,x,830,"1e333e");
-            if(k%2==0)Center(x-58-(k==8?24:0),857,116,TickLabel(LastNs*k/8.0),14,Muted);
+            if(k%2==0)Center(x-58-(k==8?24:0),857,116,analogMode?Number(LastNs*k/8.0e6," ms"):TickLabel(LastNs*k/8.0),14,Muted);
         }
         if(!analogMode)foreach(var v in Pattern){float x=TraceX(v.Ns);Line(x,625,x,632,Ice,2);}
         float height=201f/shown.Length;

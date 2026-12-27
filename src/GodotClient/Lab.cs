@@ -216,7 +216,7 @@ public partial class Lab : Node3D
         if(panel.AwaitingChoice)return;
         if(e is InputEventMouse && panel.Position!=Vector2.Zero)
             e=panel.MakeInputLocal(e);
-        if(panel.ReadingInput(e) || panel.ModuleInput(e))return;
+        if(panel.SearchInput(e) || panel.ReadingInput(e) || panel.ModuleInput(e))return;
         if(panel.AccessInput(e))return;
         if(panel.ProjectDialog)
         {

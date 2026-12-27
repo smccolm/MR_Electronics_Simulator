@@ -21,7 +21,7 @@
 | [C1–C3](docs/roadmap-compiler.md) | Compile Byte, trace source to the circuit and compare emission strategies | M9 |
 | [S1–S3](docs/roadmap-system.md) | Boot a single-task OS, launch linked applications and trace services | M9, C1–C3 |
 | [B1–B9](#build) | Build freely, compare physical and schematic designs, then reuse assemblies across projects | M1–M4, M7 |
-| [P0–P2](#human-factors) | Measure the intended circuit, work by keyboard, protect edits and recover context | B9, M1–M9, C1–C3, S1–S3 |
+| [P0–P3](#human-factors) | Measure the intended circuit, work by keyboard, protect edits and recover context | B9, M1–M9, C1–C3, S1–S3 |
 
 The [human factors overhaul](#human-factors) is the current development priority. The original Lab A preview remains available with `--legacy`. M1 introduced project history, subcircuits and assistant control. M2 added schematic editing and the first scope. M3 links the drawing to an editable assembly. Library scale, advanced instruments and processor support build on these foundations.
 
@@ -39,6 +39,9 @@ Use the B9 walkthrough from 27 December 2026 as the baseline. Preserve the physi
 | P0 · Implemented | M01 linked voltage, M02 explicit examples, A01 native control access | Measure the linked 3 V input from Main, A and B. Start blank without an example trace. Build and read a divider by keyboard and socket address. Verify Windows control names and activation. Screen reader participant validation remains open. |
 | [P1 · Implementation, 23 findings](docs/human-factors.md#p1) | Protect drafts, save and recover projects, preserve navigation, clarify measurements and revision targets, fix library editing, logic, PCB, keyboard and window layout | Complete the copy, repair, group reuse and interrupted-edit trials. Show which project, trace and binary is active. Retest both window sizes. Participant, touchpad and Windows scaling validation remain separate. |
 | [P2 · Implementation, 11 findings](docs/human-factors.md#p2) | Simplify first use, parts, wires, terminology, color and scale cues, power and timing | Place each part type, interpret both scope modes, identify a hidden layer and recover a machine workspace using the app alone. Next, run the moderated study and report assisted and independent outcomes, including keyboard, touchpad and display scaling checks. |
+| [P3 · Implementation, 13 findings](docs/human-factors-p3.md) | Protect saved logic, mark previous measurements, extend keyboard access, preserve names and placement, explain sources, wiring, project identity, modules, comparisons, sockets and firmware | Browse an XOR example without changing the counter. Disconnect Ref and recognize the previous graph. Connect boards by keyboard. Navigate and resume a named module. Recover first-lead placement, explain the J1 move and measure regulated DC. |
+
+The [post-P2 reassessment](docs/human-factors-p3.md) records the baseline, priorities and individual acceptance tests. The next milestone is moderated validation of independent completion and recovery, including Narrator, touchpad, scaling and the remaining pointer interactions. Keep participant results separate from automated coverage.
 
 <a id="build"></a>
 ## Build series · From exercise to open workshop

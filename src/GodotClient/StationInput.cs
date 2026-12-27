@@ -91,6 +91,12 @@ public partial class PanelView
         if(setup.Target is Fixture.Assembly or Fixture.Drawing)
         {
             var net=setup.Target==Fixture.Assembly?Mounted:Net;
+            if(BoardDc)
+            {
+                Shot=null;points=null;saved=null;showOverlay=false;
+                stationNote=RackSignal(setup)+". Measure on the board. The rack needs a step source.";
+                return;
+            }
             if(net.Issues.FirstOrDefault() is { } problem)
             {
                 Shot=null;points=null;saved=null;showOverlay=false;
@@ -257,6 +263,11 @@ public partial class PanelView
         if(cmd=="logic" && CanOpenLogic){ToggleLogic();return;}
         if(cmd=="hold"){tracking=false;StopStation();return;}
         if(Busy)return;
+        if(cmd=="measureBoard" && BoardDc)
+        {
+            ToggleStation();if(Drawing)ToggleSheet();
+            Dock.Hidden=false;Dock.Tab="Oscilloscope";OwnerLab.ResizeWorkspace();BeginRun(false);return;
+        }
         if(cmd=="tryFilter"){SelectFixture(Fixture.Filter);return;}
         if(cmd.StartsWith("lab/")){SelectFixture(Enum.Parse<Fixture>(cmd[4..]));return;}
         if(cmd.StartsWith("sect/")){section=cmd[5..];return;}

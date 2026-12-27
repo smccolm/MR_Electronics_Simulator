@@ -1,5 +1,7 @@
 # Build and troubleshoot on the 3D bench
 
+In the scope panel choose **Details** on a wiring difference. Read the strip and net for each contact. For an open, verified single-end jumper moves are alternatives. Choose one and rerun. On the board map Tab to Ports → Add port, enter its name and socket, then activate one port on each board to connect.
+
 [Start the app](getting-started.md) · [Draw by hand](drawing.md) · [Project files](projects.md) · [Measured results](m3-results.md)
 
 For free play choose **Build → New build**. The [board-first divider](build.md#build-a-voltage-divider-entirely-on-the-board) uses the same simulator without a drawing. In a guided exercise, select the existing part by ID. The + buttons create extra parts.

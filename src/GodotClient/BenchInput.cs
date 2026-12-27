@@ -242,6 +242,10 @@ public partial class PanelView
             case "computer":ToggleComputer();break;
             case "firmware":ToggleFirmware();break;
             case "nextIssue":issueIndex++;break;
+            case "issueDetails":
+                if(Report.Actual.Issues.Concat(Report.Differences).ElementAtOrDefault(issueIndex) is { } fault)
+                    ReadDetails("Wiring comparison",ExplainIssue(fault));
+                break;
             case "locate":
                 var issue=Report.Actual.Issues.Concat(Report.Differences).ElementAtOrDefault(issueIndex);
                 var id=issue?.Target.Split('.')[0];

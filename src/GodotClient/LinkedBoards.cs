@@ -27,7 +27,7 @@ public partial class PanelView
 
     private void ExitBoards(bool scope=false)
     {
-        boardsOpen=false;linkField="";cableStart=null;message="";
+        focusAfterDraw="boards";boardsOpen=false;linkField="";cableStart=null;message="";
         if(scope){Dock.Hidden=false;Dock.Tab="Oscilloscope";}
         OwnerLab.ResizeWorkspace();
     }
@@ -107,7 +107,11 @@ public partial class PanelView
         if(click.ButtonIndex==MouseButton.Right){linkField="";cableStart=null;QueueRedraw();return;}
         if(click.ButtonIndex!=MouseButton.Left)return;
         var cmd=Buttons.FirstOrDefault(b=>b.Zone.HasPoint(click.Position)).Command;
-        if(cmd==null)return;
+        if(cmd!=null)BoardMapCommand(cmd);
+    }
+
+    private void BoardMapCommand(string cmd)
+    {
         message="";
         var w=SetOfBoards;
         var arg=cmd[(cmd.IndexOf('/')+1)..];

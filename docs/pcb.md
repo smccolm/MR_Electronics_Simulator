@@ -22,7 +22,7 @@ Open **F8 → XOR** and select the input row **1 0**. Click **Y**, then **PCB F9
 | Control | Effect |
 | --- | --- |
 | F9 or Esc | Return to the workspace you entered from |
-| XOR · F8 | Open the XOR circuit and carry over a signal selection. This can replace another active digital experiment, which Undo restores |
+| XOR · F8 | Inspect XOR and follow a signal temporarily. Only **Use XOR in project** followed by confirmation replaces the saved experiment. Undo restores it |
 | Top view, 3D stack, Via section, Package | Inspect the same teaching circuit from different perspectives |
 | F, R, Home | Flip, turn by 90 degrees or reset the view |
 | Wheel or Page Up and Page Down | Focus a depth in physical stack order |

@@ -11,6 +11,11 @@ public partial class PanelView
     {
         if(!moduleEditors.TryGetValue(field,out var edit))
         {
+            if(field!="search" && Highlighted is { } card && nameDrafts.TryGetValue(card.Token,out var draft))
+            {
+                var restored=field=="alias"?draft.Alias:draft.Instance;
+                if(restored!=null && restored!=text){text=restored;namesEdited=true;}
+            }
             edit=new LineEdit {Text=text,PlaceholderText=placeholder,MaxLength=field=="search"?100:48,
                 AccessibilityName=field=="alias"?"Local module name":field=="instance"?"Board name":"Search modules"};
             edit.AddThemeFontSizeOverride("font_size",17);
@@ -71,7 +76,7 @@ public partial class PanelView
             Text(32,y+70,$"{card.Boards} {(card.Boards==1?"board":"boards")}    /    {card.Parts} {(card.Parts==1?"part":"parts")}    /    {card.Ports} {(card.Ports==1?"port":"ports")}",14,Muted);
         }
         Pager(138,h-81,"modPage",resultPage,(moduleTotal+ResultsPerPage-1)/ResultsPerPage);
-        Center(0,h-20,rail,moduleSkipped>0?$"{moduleSkipped} unreadable or oversized projects skipped":"Ctrl+F   Search      ↑ ↓   Select      Esc   Back",
+        Center(0,h-20,rail,moduleSkipped>0?$"{moduleSkipped} unreadable or oversized projects skipped":"Ctrl+F   Search      ↑ ↓   Select      Esc exits field / browser",
             14,moduleSkipped>0?Amber:Muted);
         DrawAt(Workspace.TopLeft+new Vector2(rail,0));w-=rail;
         if(moduleView is not { } view || Highlighted is not { } item)
@@ -129,12 +134,12 @@ public partial class PanelView
             Button(w-367,41,168,view.Installed?"Available":"Add definition only","modImport",false,!view.Installed && view.ImportBlock==null,42);
             Button(w-190,41,164,$"Place {view.Destinations.Length} "+(view.Destinations.Length==1?"board":"boards"),"modPlace",true,view.PlaceBlock==null,42);
         }
-        string info=view.Installed?"Ready in this project. Each copy is independently editable.":
-            "Includes board edits and saved code. The source project stays unchanged.";
+        string info="PCB layers belong to the separate XOR example. The source stays unchanged.";
+        if(editing)info="Preview both names before adding or placing. Esc leaves a name field. Closing clears drafts.";
         string notice=moduleNotice!=""?moduleNotice:view.PlaceBlock is { } block?ModuleProblem(block):
             view.Warnings.Length>0?view.Warnings[0].Code+"   ·   "+view.Warnings[0].Advice:"";
         LabelText(27,111,w-50,FitTip(notice==""?info:notice,(int)w-54,15),15,notice==""?Muted:Amber);
-        LabelText(27,134,w-50,FitTip("Creates    "+string.Join("    ·    ",view.Destinations),(int)w-54,14),14,Muted);
+        LabelText(27,134,w-50,FitTip(editing?"Names pending preview":$"Definition   {view.LocalKey} · no boards added      /      Place   "+string.Join("    ·    ",view.Destinations),(int)w-54,14),14,Muted);
     }
 
     private static string PartName(ModulePart part)=>part.Model switch

@@ -66,10 +66,11 @@ public partial class PanelView : Control
     private void Dot(float x,float y,float radius,string color) =>
         DrawCircle(new(x,y),radius,new Color(color),true,-1,true);
 
-    private void Button(float x,float y,float w,string title,string cmd,bool active=false,bool enabled=true,int height=34)
+    private void Button(float x,float y,float w,string title,string cmd,bool active=false,bool enabled=true,int height=34,string? accessible=null)
     {
         var rect = new Rect2(x+groupOffset.X,y+groupOffset.Y,w,height);
-        if (enabled) RegisterAction(rect,cmd,title,active);
+        enabled&=PreviewAllows(cmd);
+        RegisterAction(rect,cmd,accessible??title,active,enabled);
         bool hover = enabled && rect.HasPoint(OwnerLab.Mouse);
         Box(x,y,w,height,active ? "18463f" : hover ? "304853" : "1d303a",6,active ? "469f91" : hover ? "88a5ae" : "607f8b");
         if(active && enabled)Line(x+w*.26f,y+height-3,x+w*.74f,y+height-3,Teal,2);

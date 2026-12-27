@@ -25,16 +25,29 @@ public partial class PanelView
         _=>"Example  ·  "+ShortFixture(setup.Target)
     };
 
+    private static string FaultName(Fault fault)=>fault switch
+    {
+        Fault.BypassedResistor=>"Resistor bypassed",Fault.OpenLoad=>"Open load",Fault.MissingCap=>"Missing capacitor",
+        Fault.DoubleFrequency=>"Double frequency",Fault.DoubleValue=>"Double value",_=>fault.ToString()
+    };
+    private bool BoardDc=>config.Target==Fixture.Assembly && Mounted.Devices.Any(d=>d.Model=="supply");
     private string RackSignal(Setup setup)
     {
         var source=setup.Drive!;
         if(setup.Target is not (Fixture.Assembly or Fixture.Drawing))return RackTarget(setup);
         var name=setup.Target==Fixture.Assembly && Linked && (Shot==null || ValidReading(Shot.Revision))
             ?"Linked boards":ShortFixture(setup.Target);
+        var network=setup.Target==Fixture.Assembly?Mounted:Net;
+        if(Shot==null || ValidReading(Shot.Revision))
+        {
+            if(network.Devices.FirstOrDefault(d=>d.Model=="supply") is { } dc)
+                return $"{dc.Id} · {dc.Value:0.###} V regulated DC";
+            if(network.Power?.FirstOrDefault() is { } supply)return $"{supply.Id} · {supply.Mode}";
+            if(!network.Devices.Any(d=>d.Model=="step"))return name+" · No source";
+        }
         if(!source.Enabled)return name+"  ·  Output off";
         if(source.Shape is not (ShapeKind.Step or ShapeKind.Dc))
             return $"{name}  ·  {source.Shape}  {Number(source.Hz," Hz")}";
-        var network=setup.Target==Fixture.Assembly?Mounted:Net;
         bool changed=network.Devices.Any(d=>d.Model=="step" && (double)d.Value!=source.Supply);
         return name+"  ·  "+Number(source.Supply," V")+" "+source.Shape+
             (changed && (Shot==null || ValidReading(Shot.Revision))?" override":"");
@@ -94,7 +107,9 @@ public partial class PanelView
         void Row(string title,string caption,string cmd,bool active=false,bool enabled=true)
         {
             LabelText(1004,y+23,194,title,15,Muted);
-            Button(1204,y,191,caption,cmd,active,enabled && !Busy,34);y+=42;
+            var key=cmd.Split('/').ElementAtOrDefault(1);
+            string channel=key is "voltsA" or "offsetA"?"Channel A ":key is "voltsB" or "offsetB"?"Channel B ":"";
+            Button(1204,y,191,caption,cmd,active,enabled && !Busy,34,channel+title+" "+caption);y+=42;
         }
         void Field(string title,double value,string key,string suffix="")=>
             Row(title,Number(value,suffix),"edit/"+key+"/"+value.ToString("G",Invariant));
@@ -127,7 +142,7 @@ public partial class PanelView
         {
             if(!isolated)Pair(d.Enabled?"Output on":"Output off","power",d.Shape.ToString(),"shape",d.Enabled);
             else Heading("ISOLATED TEST SOURCE",Ice);
-            Field(project?"Rack test only · V":"DC supply",d.Supply,"supply"," V");Field("Current limit",d.LimitMa,"limit"," mA");
+            Field(project?"Rack preset only":"DC supply",d.Supply,"supply"," V");Field("Current limit",d.LimitMa,"limit"," mA");
             if(!isolated)
             {
                 Field("Frequency",d.Hz,"hz"," Hz");Field("Peak amplitude",d.Peak,"peak"," V");
@@ -172,11 +187,7 @@ public partial class PanelView
         else
         {
             Heading("CONTROLLED EXPERIMENT",Ice);
-            if(!isolated)Row("Inject fault",config.Fault switch
-            {
-                Fault.BypassedResistor=>"Resistor bypassed",Fault.OpenLoad=>"Open load",Fault.MissingCap=>"Missing capacitor",
-                Fault.DoubleFrequency=>"Double frequency",Fault.DoubleValue=>"Double value",_=>config.Fault.ToString()
-            },"fault",config.Fault!=Fault.None);
+            if(!isolated)Row("Inject fault",FaultName(config.Fault),"fault",config.Fault!=Fault.None);
             if(project)
             {
                 Row("Component",config.Part??(config.Fault==Fault.OpenLoad?"R2":"R1"),"edit/part/"+config.Part);

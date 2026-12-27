@@ -12,7 +12,8 @@ public partial class PanelView
     private const string Unknown="ff987d",Low="85a2b1";
     private static string BitColor(char bit)=>bit switch{'1'=>Teal,'0'=>Low,'X'=>Unknown,_=>Violet};
     private char ValueOf(string pin)=>HistoryTrace.Final.GetValueOrDefault(pin,'Z');
-    private void Zone(float x,float y,float w,float h,string cmd)=>Buttons.Add((new Rect2(x,y,w,h),cmd));
+    private void Zone(float x,float y,float w,float h,string cmd)=>RegisterAction(new Rect2(x,y,w,h),cmd,
+        cmd.Replace(':',' '),enabled:PreviewAllows(cmd));
 
     private void DrawLogic()
     {
@@ -25,17 +26,25 @@ public partial class PanelView
         Button(242,21,132,"‹   Return   F8","return");
         if(!analogMode && program.Module=="Xor")Button(382,19,115,"PCB   F9","pcb",false,true,38);
         else Text(398,44,"REV "+State.Revision.ToString("D3"),14,Muted,true);
-        if(!analogMode)
+        if(xorPreview!=null)
         {
-            Button(508,19,138,program.Timed?"Timed logic":"Ideal logic","mode",program.Timed,true,38);
-            Button(654,19,119,program.Timed?program.DelayNs+" ns / gate":"0 ns / gate","delay",false,true,38);
-            Button(781,19,125,"Load demo","demo",false,true,38);
+            Text(516,45,"XOR preview   ·   Project unchanged   ·   F8 to leave",17,Ice);
+            Button(1160,19,256,"Use XOR in project…","useXor",true,true,38);
         }
-        else Text(515,45,"Analog capture    /    "+ShortFixture(Shot!.Setup.Target)+"    r"+Shot.Revision,18,Ice);
-        Button(922,19,79,"Undo","undo",false,Desk.CanUndo,38);
-        Button(1009,19,79,"Redo","redo",false,Desk.CanRedo,38);
-        Button(1096,19,89,"Save","save",false,Desk.Persistent,38);
-        Button(1193,19,223,analogMode?"Threshold settings":"+  Boolean expression",analogMode?"threshold":"formula",true,true,38);
+        else
+        {
+            if(!analogMode)
+            {
+                Button(508,19,138,program.Timed?"Timed logic":"Ideal logic","mode",program.Timed,true,38);
+                Button(654,19,119,program.Timed?program.DelayNs+" ns / gate":"0 ns / gate","delay",false,true,38);
+                Button(781,19,125,"Load demo","demo",false,true,38);
+            }
+            else Text(515,45,"Analog capture    /    "+ShortFixture(Shot!.Setup.Target)+"    r"+Shot.Revision,18,Ice);
+            Button(922,19,79,"Undo","undo",false,Desk.CanUndo,38);
+            Button(1009,19,79,"Redo","redo",false,Desk.CanRedo,38);
+            Button(1096,19,89,"Save","save",false,Desk.Persistent,38);
+            Button(1193,19,223,analogMode?"Threshold settings":"+  Boolean expression",analogMode?"threshold":"formula",true,true,38);
+        }
         int x=24;
         foreach(var name in LogicDesign.Kits)
         {
@@ -124,7 +133,7 @@ public partial class PanelView
             var area=new Rect2(947,y,448,h);
             bool active=inspectedRow<0?activeRow==tableOffset+n:inspectedRow==n;
             Box(947,y,448,h,active?"163f3d":area.HasPoint(OwnerLab.Mouse)?"29404a":n%2==0?"0e2028":"12222a",5,active?"43887c":"");
-            Zone(947,y,448,h,"row:"+n);
+            RegisterAction(area,"row:"+n,$"Inspect row {tableOffset+n+1}, inputs {row.Inputs}, outputs {row.Outputs}",active);
             string[] cells=xor?(row.Inputs+row.Intermediate+row.Outputs).Select(c=>c.ToString()).ToArray():
                 state?[row.Before,row.Inputs,row.After,row.Outputs]:split?(row.Inputs+row.Outputs).Select(c=>c.ToString()).ToArray():
                 [row.Inputs,row.Outputs,row.Probe??"—"];

@@ -35,20 +35,12 @@ public partial class Lab
         var view=Session.View;
         var circuit=view.Circuit!;
         var seats=circuit.Board.Seats;
-        void ActivateWithKeys(string title)
-        {
-            for(int i=0;i<120;i++)
-            {
-                if(GetViewport().GuiGetFocusOwner()?.AccessibilityName?.StartsWith(title,StringComparison.Ordinal)==true)
-                {Hit(Key.Space);return;}
-                Hit(Key.Tab);
-            }
-            throw new Exception("No keyboard action for "+title);
-        }
         if(freeStage==6 && !firstLeadTest)
         {
             firstLeadTest=true;
-            ClickControl("add/resistor");Hit(Key.E);TextEntry("1500");SocketClick("A3");return;
+            ClickControl("add/resistor");Hit(Key.E);TextEntry("1500");SocketClick("A3");Hit(Key.O,true);
+            if(!panel.ProjectDialog)throw new Exception("Open during placement");
+            Hit(Key.Escape);return;
         }
         switch(freeStage++)
         {
@@ -114,7 +106,7 @@ public partial class Lab
                 Measure();
                 ClickControl("again");Pair("B8","C9");break;
             case 24:
-                if(seats["J2"].Color!="9556d8" || seats["J2"].Second!="C9" || panel.CurrentReading)
+                if(seats["J2"].Color!="9556d8" || seats["J2"].Second!="C9" || panel.CurrentReading || !panel.PreviousResult || !panel.ScopeState.Contains("Previous result"))
                     throw new Exception("Reroute should preserve color and invalidate the reading");
                 Hit(Key.S,true,true);break;
             case 25:panel.ProjectField!.Text="Divider copy";Hit(Key.Enter);break;
@@ -133,7 +125,10 @@ public partial class Lab
             case 31:panel.ProjectField!.Text="Parts trial";Hit(Key.Enter);break;
             case 32:ClickControl("menu/Find");break;
             case 33:CaptureAssembly("find-menu");ClickControl("findParts");break;
-            case 34:ClickControl("filterParts");TextEntry("NAND");break;
+            case 34:
+                ClickControl("filterParts");
+                if(panel.PartSearch is not { } search || !search.HasFocus())throw new Exception("Missing native parts search");
+                search.Text="NAND";Hit(Key.Enter);break;
             case 35:ClickControl("stock/SN74HC00N");ClickControl("turnStock");break;
             case 36:CaptureAssembly("pinout");ClickControl("mountStock");SocketClick("A13");break;
             case 37:
@@ -385,7 +380,7 @@ public partial class Lab
                 Hit(Key.N,true);break;
             case 144:panel.ProjectField!.Text="Linked stages";Hit(Key.Enter);break;
             case 145:ClickControl("boards");break;
-            case 146:ClickControl("mapDemo");break;
+            case 146:ActivateWithKeys("Two-stage demo");break;
             case 147:ClickControl("mapMeasure");break;
             case 148:
                 if(!panel.CurrentReading || panel.Displayed is not { } connected ||
@@ -420,7 +415,10 @@ public partial class Lab
             case 161:ClickControl("modResult/1");break;
             case 162:CaptureAssembly("module-library");ClickControl("modTab/Parts");break;
             case 163:CaptureAssembly("module-parts");ClickControl("modTab/Connections");break;
-            case 164:CaptureAssembly("module-nets");ClickControl("modEdit/alias");panel.TrialModuleText("alias","Pair",false);break;
+            case 164:CaptureAssembly("module-nets");ClickControl("modEdit/alias");panel.TrialModuleText("alias","Pair",false);
+                Hit(Key.Up);
+                if(panel.ModuleBusy)throw new Exception("Arrow left a name field");
+                break;
             case 165:ClickControl("modEdit/instance");panel.TrialModuleText("instance","Lab");break;
             case 166:ClickControl("modPlace");break;
             case 167:

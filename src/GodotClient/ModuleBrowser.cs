@@ -52,8 +52,9 @@ public partial class PanelView
 
     private void InspectModule(int index,bool reset=true)
     {
+        if(reset)ClearNames();
         moduleRow=index;
-        if(reset){ClearNames();moduleView=null;unitPage=detailPage=0;moduleTab="Preview";moduleAlias=moduleInstance=null;}
+        if(reset){moduleView=null;unitPage=detailPage=0;moduleTab="Preview";moduleAlias=moduleInstance=null;}
         if(Highlighted is { } card)
             FetchModules(new("preview",Token:card.Token,Alias:moduleAlias,Instance:moduleInstance));
     }
@@ -115,8 +116,12 @@ public partial class PanelView
         QueueRedraw();
     }
 
+    // Session drafts belong to a particular source revision, never its row number.
+    private readonly System.Collections.Generic.Dictionary<string,(string? Alias,string? Instance)> nameDrafts=new();
     private void ClearNames()
     {
+        if(Highlighted is { } card && moduleEditors.TryGetValue("instance",out var instance))
+            nameDrafts[card.Token]=(moduleEditors.TryGetValue("alias",out var alias)?alias.Text:null,instance.Text);
         foreach(var key in new[]{"alias","instance"})
             if(moduleEditors.Remove(key,out var field)){field.Hide();field.QueueFree();}
         namesEdited=false;
@@ -124,7 +129,7 @@ public partial class PanelView
 
     private void CloseModules()
     {
-        modulesOpen=false;moduleField="";
+        modulesOpen=false;moduleField="";nameDrafts.Clear();
         foreach(var field in moduleEditors.Values){field.Hide();field.QueueFree();}
         moduleEditors.Clear();Buttons.Clear();QueueRedraw();
     }
@@ -152,6 +157,7 @@ public partial class PanelView
         }
         catch(Core.DomainError){moduleNotice=ModuleProblem("INVALID_ID");QueueRedraw();return;}
         namesEdited=false;
+        if(Highlighted is { } card)nameDrafts.Remove(card.Token);
         foreach(var editor in moduleEditors.Values)editor.ReleaseFocus();
         moduleField="";InspectModule(moduleRow,false);
     }
@@ -184,7 +190,10 @@ public partial class PanelView
         if(e is InputEventKey {Pressed:true} k)
         {
             if(k.CtrlPressed && k.Keycode==Key.F)moduleEditors["search"].GrabFocus();
-            else if(k.Keycode is Key.Down or Key.Up && !ModuleBusy)MoveResult(k.Keycode==Key.Down?1:-1);
+            else if(k.Keycode is Key.Down or Key.Up)
+            {
+                if(moduleField is not ("alias" or "instance") && !ModuleBusy)MoveResult(k.Keycode==Key.Down?1:-1);
+            }
             else if(k.Keycode==Key.F5 && !ModuleBusy)SearchFromField();
             else return;
             GetViewport().SetInputAsHandled();return;
