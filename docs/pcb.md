@@ -9,10 +9,10 @@ Open **F8 → XOR** and select the input row **1 0**. Click **Y**, then **PCB F9
 ![Four physical layers, a through-hole NAND package and its plated signal connection](figures/pcb.jpg)
 
 1. Start in **3D stack**. Solid yellow follows the near face and dashes trace the selected far-side copper. Rings mark separated internal crossings. The same Y appears at the output of U1D, pin 11 of the SN74HC00 and the U1.11 land. A top track runs to the plated through via VY. The back trace continues to TP1.
-2. Click **Save A**. Increase separation, flip underneath with **F** and rotate twice with **R**. Use **Save B**. Select **A** and **B** to switch between the two views. **Reset** restores the default camera and keeps the net selection.
+2. Click **Save view A**. Increase separation, flip underneath with **F** and rotate twice with **R**. Use **Save view B**. Select **A** and **B** to switch between the two views. **Reset** restores the default camera and keeps the net selection.
 3. In **Layers**, select L1 to hide top copper. Click a layer name to isolate it. Click again to release isolation. Adjust opacity, use the wheel to focus one depth, or hide the components. Focus fades the other layers. Physical order stays fixed.
 4. Select **Via section** to inspect what VY crosses. L2 carries ground and L3 carries +5 V. A clearance opening around the barrel separates it from each plane. The hole conducts from front to back without connecting to either plane.
-5. With L2 hidden, choose **Build → Ground**. Use **Show L2** in Section to reveal the plane. The fault remains until you repair or undo it. The intended Y value still describes the logic model. A shorted board cannot be verified from that value. Press **Ctrl+Z** to undo. Try **Open**, then **Repair**. The open removes the rear trace.
+5. With L2 hidden, choose **Package and faults → Ground**. Use **Show L2** in Section to reveal the plane. The fault remains until you repair or undo it. The intended Y value still describes the logic model. A shorted board cannot be verified from that value. Press **Ctrl+Z** to undo. Try **Open**, then **Repair**. The open removes the rear trace.
 6. Return to F8 and probe **P**. On **F9 → Package**, pins 3, 5 and 9 belong to that one internal node. Select another signal pin and return to the XOR circuit to follow it in the timing trace. The power rails are physical references outside the six digital probes.
 
 ![Section through the plated via with two plane clearances](figures/section.jpg)
@@ -23,18 +23,18 @@ Open **F8 → XOR** and select the input row **1 0**. Click **Y**, then **PCB F9
 | --- | --- |
 | F9 or Esc | Return to the workspace you entered from |
 | XOR · F8 | Open the XOR circuit and carry over a signal selection. This can replace another active digital experiment, which Undo restores |
-| Plan, 3D stack, Via section, Package | Inspect the same teaching circuit from different perspectives |
+| Top view, 3D stack, Via section, Package | Inspect the same teaching circuit from different perspectives |
 | F, R, Home | Flip, turn by 90 degrees or reset the view |
 | Wheel or Page Up and Page Down | Focus a depth in physical stack order |
 | Free or Fixed | Toggle a physical copper lock. It remains in force when that layer is hidden |
-| Save A and Save B | Store the current camera, visibility, isolation, opacity, depth, separation, component and label flags and selected net |
+| Save view A and Save view B | Store the current camera, visibility, isolation, opacity, depth, separation, component and label flags and selected net |
 | Z, Y, Ctrl+S | Undo, redo and save the project |
 
 View changes persist separately from electrical revisions. A physical lock, a package choice and a placement are project edits. Rerouting touches both outer faces and plane clearances, so the template conservatively blocks copper changes while any layer is fixed. Selecting a different package is still possible. A two-layer build uses L1 and L4 to keep the two outer faces identifiable across comparisons. Layer count changes clear injected faults.
 
 ## Compare three packages
 
-Choose **Package**. The fourteen named pins keep their numbers while the package and land pattern change. Select a different package under **Build**. The viewer previews the new part, and the existing board keeps its old pads. Its mismatch must be resolved before ordinary routing or KiCad export. **Replace lands and place U1** rebuilds the fanout at the default position. Undo returns to the incompatible selection, then undo again to restore the original assignment.
+Choose **Package**. The fourteen named pins keep their numbers while the package and land pattern change. Select a different package under **Package and faults**. The viewer previews the new part, and the existing board keeps its old pads. Its mismatch must be resolved before ordinary routing or KiCad export. **Replace lands and place U1** rebuilds the fanout at the default position. Undo returns to the incompatible selection, then undo again to restore the original assignment.
 
 ![TSSOP preview alongside an incompatible placed footprint](figures/package.jpg)
 
@@ -56,7 +56,7 @@ Inspect **Routes** before applying a change. Every proposal reports outline area
 - **Front** keeps the same outline but brings TP1 to the component side. Y needs no via. Use Back or Compact for the via lesson.
 - **Compact** uses a 36 × 26 mm outline. U1 moves 2 mm left and VY moves to (24, 13) mm. TP1 is 3 mm from the right edge.
 
-**Build** moves U1 horizontally or VY vertically in millimetre steps and automatically adjusts attached tracks. Rejecting a conflict leaves the previous project intact. The API also allows two-axis positions. Proposals are checked templates. They do not search all possible placements or establish a global optimum.
+**Package and faults** moves U1 horizontally or VY vertically in millimetre steps and automatically adjusts attached tracks. Rejecting a conflict leaves the previous project intact. The API also allows two-axis positions. Proposals are checked templates. They do not search all possible placements or establish a global optimum.
 
 <a id="automation"></a>
 ## Automation

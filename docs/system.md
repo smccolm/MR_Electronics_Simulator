@@ -10,7 +10,7 @@ Bench OS is a single-task operating system for the [Bench-8 computer](computer.m
 2. Choose **OS** beside Byte. The OS starts a separate machine state and keeps your current workspace suspended. The guest prints `B8/OS` and a `>` prompt. **WAIT_KEY** at the prompt is normal. The status strip shows **PROMPT**.
 3. Choose **Echo**, then press **Z** on the virtual keyboard. You should see `>Z` and a new prompt. The lamps show `5A` in hexadecimal. Find the same byte at address E0 in the RAM panel.
 4. Choose **Byte** in the program list. From an assembly workspace the default client counts from 0 to 7. Its final lamp value is 7. Click a row in **Services** to see a past call. Click **Live** to return to the most recent edge.
-5. Click **Recover**. You are back in Carry at edge 8, with the live machine still halted at edge 16. Reopen the OS whenever you like.
+5. Click **Resume previous workspace**. You are back in Carry at edge 8, with the live machine still halted at edge 16. Reopen the OS whenever you like.
 
 ![The Bench OS launcher after Echo and a compiled counter, beside the actual display and service history](figures/system.jpg)
 
@@ -23,8 +23,8 @@ A boot from a **Byte** workspace links your saved draft as the Byte application.
 | **Client** | Inspect the linked Byte source. After running it, select an operator and press **F1** for its relocated instruction |
 | **Services** and **RAM** | Switch between the service history and four RAM pages. The service arrows move to the preceding or following event |
 | **Reset** | Reset registers, RAM, display, input and stack. Stop at PC 00 to step through startup |
-| **Reboot** | Reset the installed image and run to the prompt. Suspended work and slots survive |
-| **Recover** | Leave the OS and restore the original draft, diagnostic, hardware, ROM, keys and both time positions |
+| **Restart OS** | Reset the installed image and run to the prompt. Suspended work and slots survive |
+| **Resume previous workspace** | Leave the OS and restore the original draft, diagnostic, hardware, ROM, keys and both time positions |
 | **Store** and **Recall** | Save or reopen an OS session including the linked client, input arrivals and selected edge. The three slots are shared. Recover before recalling a standalone slot |
 | **F12** | Close or reopen the computer view. The OS session stays in the project |
 
@@ -61,11 +61,11 @@ print(letter)
 out(letter + 1)
 ~~~
 
-The display receives A, the lamps receive `42`, and control returns to the shell. Try tracing the plus sign in **Client**. The [linker](system-abi.md#linking-a-client) replaces the input and output instructions with service calls. The addition still executes on your circuit. Return to the suspended source with **Recover** before editing and relinking.
+The display receives A, the lamps receive `42`, and control returns to the shell. Try tracing the plus sign in **Client**. The [linker](system-abi.md#linking-a-client) replaces the input and output instructions with service calls. The addition still executes on your circuit. Return to the suspended source with **Resume previous workspace** before editing and relinking.
 
 ## Deliberately exhaust the stack
 
-From the prompt choose **Overflow** (**O**). The guest calls itself until all eight slots are full. The ninth call stops before it can overwrite a return address. Click through the last events, then press **Reboot**. Choose **Underflow** (**U**) to attempt a return with no saved address. **Recover** also works from either fault.
+From the prompt choose **Overflow** (**O**). The guest calls itself until all eight slots are full. The ninth call stops before it can overwrite a return address. Click through the last events, then press **Restart OS**. Choose **Underflow** (**U**) to attempt a return with no saved address. **Resume previous workspace** also works from either fault.
 
 ![The ninth call blocked with the eight saved return addresses and the recursive calls on the service timeline](figures/os-fault.jpg)
 

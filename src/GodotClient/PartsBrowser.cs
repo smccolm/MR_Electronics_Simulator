@@ -65,12 +65,41 @@ public partial class PanelView
         }
     }
 
+    // Try the actual collision checks once per board, part and orientation.
+    private (Placement Board,StockPart Part,int Turns,string Id)? fitKey;
+    private string fitExample="";
+    private string PinExample()
+    {
+        var board=Built;
+        var part=selectedPart;
+        var id=mounting!=null?benchId!:"/example";
+        var key=(board,part,partTurns,id);
+        if(fitKey==key)return fitExample;
+        fitKey=key;
+        fitExample="No clear fit. Rotate or make space.";
+        foreach(var hole in BoardMap.Holes)
+        {
+            if(part.AcrossGap && hole.Id[0]!=(partTurns==0?'F':'E'))continue;
+            if(hole.Id[0] is <'A' or >'J')continue;
+            try
+            {
+                var seat=part.Place(hole.Id,partTurns);
+                if(!part.AcrossGap && hole.Strip==BoardMap.Get(seat.Second).Strip)continue;
+                board.Insert(id,seat);
+                fitExample="Try pin 1 at "+hole.Id+"   ·   R rotates";
+                break;
+            }
+            catch(DomainError){continue;}
+        }
+        return fitExample;
+    }
+
     private void PlaceStock(StockPart part,string first,int turns)
     {
         var edit=new Edit(Change.MountPart,benchId!,Definition:part.Number,Version:part.Version,
             First:first,Turns:turns);
         try { Placement.Apply(Design,edit); }
-        catch(DomainError ex){Feedback(false,ex.Message,first);return;}
+        catch(DomainError ex){Feedback(false,ex.Message+"   ·   "+PinExample(),first);return;}
         if(Send(edit))Feedback(true,part.Number+"    ·    Pin 1 at "+first,first);
     }
 
@@ -94,8 +123,9 @@ public partial class PanelView
         {
             bool active=entry==selectedPart;
             var zone=new Rect2(groupOffset+new Vector2(0,y),new Vector2(w,row-4));
-            Buttons.Add((zone,"stock/"+entry.Number));
+            RegisterAction(zone,"stock/"+entry.Number,$"{entry.Name}, {entry.Rating}, {entry.Package}, {entry.Number}",active);
             Box(0,y,w,row-4,active?"18463f":zone.HasPoint(OwnerLab.Mouse)?"243f4b":Face,6,active?"469f91":Rule);
+            if(active)Line(5,y+6,5,y+row-10,Teal,3);
             float mid=y+row/2-2;
             SymbolSample(31,mid,entry.Model,active?Teal:Muted);
             Text(63,mid+5,entry.Group,15,active?Teal:Ink);
@@ -123,8 +153,9 @@ public partial class PanelView
             "Pin 1   "+p.Pins[0].Name+"      →      Pin 2   "+p.Pins[1].Name,15,Amber);
         Button(0,y+173,112,"Datasheet","datasheet",height:39);
         Button(120,y+173,115,p.AcrossGap?"Turn 180°":"Turn 90°","turnStock",height:39);
-        Button(243,y+173,w-243,Drawing?"Draw symbol":mounting!=null?"Click pin 1":"Place "+p.Prefix,"mountStock",true,height:39);
-        if(height-y>254)Text(0,y+242,"R rotates while placing. Esc cancels.",14,Muted);
+        Button(243,y+173,w-243,Drawing?"Place on sheet":mounting!=null?"Click pin 1":"Place on board","mountStock",true,height:39);
+        if(height-y>254)
+            LabelText(0,y+242,w,Drawing?"Click the grid after choosing Place on sheet.":PinExample()+"   ·   Esc cancels",14,Muted);
     }
 
     private void SymbolSample(float x,float y,string model,string color)
@@ -207,6 +238,7 @@ public partial class PanelView
                 point.Y=y+Math.Sign(point.Y-y)*21;
                 Center(point.X-14,y+Math.Sign(point.Y-y)*36+4,28,p.Pins[i].Name,12,color);
             }
+            if(i==0)Box(point.X-11,point.Y-11,22,22,Amber,2);
             Dot(point.X,point.Y,9,color);Dot(point.X,point.Y,7,Dark);
             Center(point.X-10,point.Y+4,20,(i+1).ToString(),11,Ink);
         }

@@ -112,7 +112,7 @@ public partial class PanelView
         {
             Text(428,479,overflow?"Return stack full":"Return stack empty",18,CpuRed);
             Text(428,508,overflow?"The ninth call cannot save its return address.":"RET has no saved address to pop.",16,Ink);
-            Text(428,535,"The instruction did not retire. Reboot or recover your suspended program.",14,Muted);
+            Text(428,535,"The instruction did not retire. Restart OS or resume the previous program.",14,Muted);
             return;
         }
         string heading=OsTrace.Prompt?"System prompt":OsTrace.Program+"   /   waiting for a key";

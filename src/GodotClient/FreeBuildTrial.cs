@@ -9,6 +9,7 @@ namespace Workshop;
 public partial class Lab
 {
     private int freeStage;
+    private bool firstLeadTest;
     private long firstReading;
     private Guid dividerId;
     private long sweepTick,scopeRevision;
@@ -34,6 +35,21 @@ public partial class Lab
         var view=Session.View;
         var circuit=view.Circuit!;
         var seats=circuit.Board.Seats;
+        void ActivateWithKeys(string title)
+        {
+            for(int i=0;i<120;i++)
+            {
+                if(GetViewport().GuiGetFocusOwner()?.AccessibilityName?.StartsWith(title,StringComparison.Ordinal)==true)
+                {Hit(Key.Space);return;}
+                Hit(Key.Tab);
+            }
+            throw new Exception("No keyboard action for "+title);
+        }
+        if(freeStage==6 && !firstLeadTest)
+        {
+            firstLeadTest=true;
+            ClickControl("add/resistor");Hit(Key.E);TextEntry("1500");SocketClick("A3");return;
+        }
         switch(freeStage++)
         {
             case 0:ClickControl("menu/Build");break;
@@ -46,7 +62,7 @@ public partial class Lab
                 ClickControl("topView");ClickControl("tab/Power");break;
             case 4:ClickControl("add/step");Pair("P1","N1");break;
             case 5:ClickControl("tab/Components");break;
-            case 6:ClickControl("add/resistor");Hit(Key.E);TextEntry("1500");Pair("A3","A8");break;
+            case 6:CaptureAssembly("first-lead");SocketClick("A8");break;
             case 7:
                 if(seats["R1"].Value!=1500)throw new Exception("Pre-placement rating");
                 ClickControl("boardValue");TextEntry("1000");break;
@@ -77,11 +93,14 @@ public partial class Lab
                 Measure();firstReading=view.Revision;
                 if(view.Assembly!.HasDrawing || circuit.Drawing.Symbols.Count!=0)throw new Exception("Invented drawing");
                 CaptureAssembly("free-divider");ClickControl("tab/Jumpers");break;
-            case 17:ClickControl("check/J1");ClickControl("check/J2");break;
-            case 18:ClickControl("wireCustom");TextEntry("#F034AB");break;
-            case 19:ClickControl("paint");break;
+            case 17:ActivateWithKeys("Select J1 for recoloring");ActivateWithKeys("Select J2 for recoloring");break;
+            case 18:CaptureAssembly("wire-checks");ClickControl("wireCustom");TextEntry("#F034AB");break;
+            case 19:ActivateWithKeys("Recolor 2 wires");break;
             case 20:
                 Measure();
+                if(seats.Count!=6 || seats["J1"] is not {First:"P3",Second:"B3"} ||
+                    seats["J2"] is not {First:"B8",Second:"B9"} || seats["J3"].Color!="191f28")
+                    throw new Exception("Recolor changed wiring or an unselected wire");
                 if(seats["J1"].Color!="f034ab" || seats["J2"].Color!="f034ab" ||
                    view.ElectricalRevision!=firstReading || view.Revision!=firstReading+1)
                     throw new Exception("Batch color changed measurement or history");
@@ -102,8 +121,8 @@ public partial class Lab
             case 26:
                 if(view.ProjectId==dividerId || view.Title!="Divider copy" || seats["J2"].Color!="9556d8")
                     throw new Exception("Board copy did not retain jumper colors");
-                ClickControl("run");break;
-            case 27:Measure();Hit(Key.O,true);break;
+                ClickControl("dock");Hit(Key.F5);break;
+            case 27:Measure();CaptureAssembly("hidden-run");ClickControl("scope/dock");Hit(Key.O,true);break;
             case 28:panel.ProjectField!.Text="Free divider";Hit(Key.Enter);break;
             case 29:
                 if(view.ProjectId!=dividerId || seats["J2"].Second!="C9")throw new Exception("Open lost build");
@@ -112,14 +131,14 @@ public partial class Lab
                 Measure();GD.Print("FREE_BUILD_OK   5.000 V / 2.500 V   independent reload");
                 Hit(Key.N,true);break;
             case 31:panel.ProjectField!.Text="Parts trial";Hit(Key.Enter);break;
-            case 32:ClickControl("tab/Components");break;
-            case 33:ClickControl("browse");break;
+            case 32:ClickControl("menu/Find");break;
+            case 33:CaptureAssembly("find-menu");ClickControl("findParts");break;
             case 34:ClickControl("filterParts");TextEntry("NAND");break;
             case 35:ClickControl("stock/SN74HC00N");ClickControl("turnStock");break;
             case 36:CaptureAssembly("pinout");ClickControl("mountStock");SocketClick("A13");break;
             case 37:
-                if(seats.Count!=0 || !panel.Notice.Contains("row E"))throw new Exception("Expected gap explanation / "+panel.Notice);
-                SocketClick("E13");break;
+                if(seats.Count!=0 || !panel.Notice.Contains("row E") || !panel.Notice.Contains("Try pin 1 at E"))throw new Exception("Expected gap explanation / "+panel.Notice);
+                CaptureAssembly("package-guidance");SocketClick("E13");break;
             case 38:
                 if(seats["U1"].Sockets()[13]!="F13")throw new Exception("IC rotation");
                 ClickControl("allParts");break;
@@ -173,8 +192,13 @@ public partial class Lab
                 ClickControl("ps/amps");TextEntry("1");ClickControl("ps/output");break;
             case 65:
                 if(seats["PS1"].Supply is not {Enabled:false,Alarm:true})throw new Exception("Expected UVL alarm");
-                CaptureAssembly("power-alarm");ClickControl("ps/output");break;
-            case 66:ClickControl("ps/volts");TextEntry("2.5");ClickControl("ps/output");break;
+                CaptureAssembly("power-alarm");ClickControl("ps/volts");TextEntry("2.5");break;
+            case 66:
+                if(seats["PS1"].Supply is not {Enabled:false,Alarm:true,Volts:2.5m})throw new Exception("Alarm cleared early");
+                ClickControl("ps/output");
+                if(Session.View.Circuit!.Board.Seats["PS1"].Supply is not {Enabled:false,Alarm:false})
+                    throw new Exception("Reset must leave output off");
+                ClickControl("ps/output");break;
             case 67:ClickControl("ps/add");Pair("B4","B9");break;
             case 68:ClickControl("ps/output");break;
             case 69:
@@ -239,7 +263,8 @@ public partial class Lab
                 if(panel.ScopeTick<5100){freeStage--;break;}
                 ClickControl("scope/live");break;
             case 93:
-                CaptureAssembly("scope-compare");
+                CaptureAssembly("scope-compare");ClickControl("scope/style");ClickControl("scope/style");
+                GD.Print("P2_WORKBENCH_OK   leads / keyboard recolor / hidden run / package fit / reset / reference");
                 if(Has("--capture") && OS.GetName()=="Windows")ClickControl("scope/detach");
                 break;
             case 94:

@@ -30,8 +30,8 @@ guides/build.md for a split-rail example.
 
 Try Oscilloscope > Live on the assembled Lab A circuit. The amber
 input switches between 0 and 5 V. The teal trace shows the capacitor
-charging and discharging. Hold freezes the simulation. Pin keeps a
-small scope over the board while using another tab. Detach opens
+charging and discharging. Hold freezes the simulation. Choose Keep scope
+visible to see a small scope while using another tab. Detach opens
 a separate window. F5 still measures one step. See guides/build.md.
 
 Breadboard > Power > + Extech 382260 adds a DC supply. Pick positive

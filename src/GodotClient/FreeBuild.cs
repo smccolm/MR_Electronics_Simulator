@@ -57,7 +57,7 @@ public partial class PanelView
                 if(Item?.Model=="jumper")
                 {
                     Dock.Hidden=false;Dock.Tab="Jumpers";Dock.WireColor=Item.Color??Seat.Orange;
-                    paintSelection.Clear();OwnerLab.ResizeWorkspace();
+                    paintSelection.Clear();paintSelection.Add(benchId!);OwnerLab.ResizeWorkspace();
                 }
                 return true;
             case "clearWires":paintSelection.Clear();return true;
@@ -77,8 +77,7 @@ public partial class PanelView
         }
     }
 
-    private string[] PaintTargets()=>paintSelection.Count>0?paintSelection.Order(StringComparer.Ordinal).ToArray():
-        Item?.Model=="jumper" && !Fixed && !placing?[benchId!]:[];
+    private string[] PaintTargets()=>paintSelection.Order(StringComparer.Ordinal).ToArray();
 
     private bool AcceptBuildField(string id)
     {
@@ -119,25 +118,31 @@ public partial class PanelView
 
     private void DrawWirePalette(float w)
     {
-        float span=w/Insulation.Length;
+        // Two named rows also keep black and dark custom insulation visible.
+        float span=w/5;
         for(int i=0;i<Insulation.Length;i++)
         {
             var (name,hex)=Insulation[i];
-            float x=i*span+span/2;
-            var rect=new Rect2(groupOffset+new Vector2(i*span,137),new Vector2(span,42));
-            RegisterAction(rect,"color/"+hex,name+" wire",hex==Dock.WireColor);
-            bool hover=rect.HasPoint(OwnerLab.Mouse),chosen=hex==Dock.WireColor;
-            Dot(x,158,18,chosen?Teal:hover?Ink:Rule);
-            Dot(x,158,16,Dark);Dot(x,158,13,hex);
-            if(hover)Center(i*span-15,190,span+30,name,12,Ink);
+            float x=(i%5)*span,y=134+(i/5)*31;
+            var rect=new Rect2(groupOffset+new Vector2(x,y),new Vector2(span-3,28));
+            bool chosen=hex==Dock.WireColor;
+            RegisterAction(rect,"color/"+hex,name+" wire",chosen);
+            Box(x,y,span-3,28,chosen?"18463f":rect.HasPoint(OwnerLab.Mouse)?"254550":Face,5,chosen?Teal:Rule);
+            Dot(x+14,y+14,9,Ink);Dot(x+14,y+14,8,hex);
+            if(chosen)
+            {
+                string stroke=new Color(hex).Luminance>.35f?Dark:Ink;
+                Line(x+9,y+14,x+13,y+18,stroke,2);Line(x+13,y+18,x+19,y+10,stroke,2);
+            }
+            Center(x+24,y+19,span-29,name,13,chosen?Teal:Ink);
         }
-        Dot(9,216,8,Dock.WireColor);
+        Dot(9,216,10,Ink);Dot(9,216,8,Dock.WireColor);
         Text(26,221,ColorName(Dock.WireColor),15,Ink);
         Button(w-282,198,107,"Custom…","wireCustom");
         Button(w-165,198,165,"+  Add jumper   W","jumper",repeatingWire);
         var targets=PaintTargets();
-        LabelText(0,266,w-226,targets.Length>0?$"{targets.Length} selected":"Select wires below",14,Muted);
-        Button(w-218,244,78,"Clear","clearWires",false,paintSelection.Count>0);
-        Button(w-132,244,132,"Apply color","paint",false,targets.Length>0);
+        LabelText(0,266,w-247,targets.Length>0?$"{targets.Length} selected":"Select wires below",14,Muted);
+        Button(w-241,244,70,"Clear","clearWires",false,paintSelection.Count>0);
+        Button(w-163,244,163,targets.Length==1?"Recolor 1 wire":$"Recolor {targets.Length} wires","paint",false,targets.Length>0);
     }
 }

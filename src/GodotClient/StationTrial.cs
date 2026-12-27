@@ -74,7 +74,9 @@ public partial class Lab
                     throw new Exception("Fault or prediction missing");
                 ClickControl("hint");break;
             case 8:ClickControl("answer");break;
-            case 9:RackImage("compare");if(Session.Persistent)ClickControl("export");break;
+            case 9:
+                RackImage("compare");ClickControl("refStyle");ClickControl("refStyle");
+                if(Session.Persistent)ClickControl("export");break;
             case 10:if(Session.Persistent)ClickControl("history");break;
             case 11:
                 if(Session.Persistent && !panel.StationNotice.StartsWith("History"))throw new Exception("Archive recall failed");

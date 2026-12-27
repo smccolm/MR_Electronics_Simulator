@@ -92,6 +92,24 @@ public partial class PanelView
         return true;
     }
 
+    private void PowerGuide()=>ReadDetails("Power and signals",
+        "DC SUPPLY   ·   EXTECH 382260\n"+
+        "The + and − jacks show the two sockets for the selected supply.\n"+
+        "Set voltage is the goal. The large display reports the loaded output.\n"+
+        "CV · constant voltage. Current changes with the load.\n"+
+        "CC · constant current. Voltage falls to keep current at the limit.\n"+
+        "The upper voltage limit trips on delivered voltage. A current-limited output\n"+
+        "can stay below the limit even with a higher setting.\n\n"+
+        "ALARM   ·   OUTPUT OFF\n"+
+        "1. Check the load and lower Set voltage to the upper limit or below.\n"+
+        "2. Reset alarm. The output stays off.\n"+
+        "3. Turn output on when ready. Check the readback.\n\n"+
+        "STEP INPUT AND RACK\n"+
+        "The step has its own + and − sockets. F5 runs a single step.\n"+
+        "Live repeats a square wave when a frequency is selected.\n"+
+        "The rack tests a chosen circuit or example. Its source controls change\n"+
+        "that test only. They do not turn the bench supply on.");
+
     private void DrawPowerPanel(float w,float height)
     {
         var ids=Supplies();
@@ -105,6 +123,7 @@ public partial class PanelView
         bool fault=mode is "ALM" or "FAULT";
         string accent=fault?"ff836c":mode=="CV"?Teal:mode=="CC"?Amber:Muted;
         Text(0,89,"DC supplies",22);
+        Button(w-266,62,82,"CV / CC ?","powerHelp",height:38);
         Button(w-176,62,176,pending?"Placing leads…":"+   Extech 382260","ps/add",true,!pending,38);
         Box(0,117,w,433,Face,10,Rule);
         LabelText(16,148,99,FitTip(id??(pending?benchId!:"New unit"),99,19),19,Ink);
@@ -143,7 +162,10 @@ public partial class PanelView
         Setting(0,"Set voltage",$"{settings.Volts:0.00##} V","volts");
         Setting(1,"Current limit",$"{settings.Amps:0.000##} A","amps");
         Setting(2,"Upper limit",$"{settings.Uvl:0.00##} V","uvl");
-        Line(16,423,w-16,423);
+        bool exceeds=settings.Volts>settings.Uvl;
+        if(!settings.Enabled && exceeds)
+            LabelText(16,426,inner,$"Output off · {settings.Volts:0.####} V setting exceeds {settings.Uvl:0.####} V limit",14,Amber);
+        else Line(16,423,w-16,423);
         void Jack(float x,string sign,string? hole,string color)
         {
             Dot(x,453,13,"08151a");Dot(x,453,10,color);Dot(x,453,5,"08151a");
@@ -158,7 +180,9 @@ public partial class PanelView
         string hint=locked?"Locked   ·   Select the unit and unlock to edit.":pending?
             firstHole==null?"Click the positive socket first.":"Choose the return socket (−).":
             id==null?"Choose + Extech 382260 to place both leads.":settings.Alarm?
-            "Output exceeded the upper limit. Reset to clear.":
+            exceeds?"1  Lower voltage   2  Reset alarm   3  Turn output on":
+            "1  Reset alarm   2  Turn output on when ready.":
+            !settings.Enabled && exceeds?"Lower set voltage before enabling to avoid a trip.":
             reading?.Mode=="CC" && reading.Volts<1e-8?"Short circuit   ·   Separate the terminals.":
             !settings.Enabled?"Output off   ·   Changing range disables output.":
             issue?.Advice??(mode=="CC"?"Voltage reduced to hold the current limit.":"Readings update as you edit the circuit.");
@@ -175,13 +199,13 @@ public partial class PanelView
         if(id!=null)
         {
             Button(16,510,112,"Select leads","part:"+id,false,true,28);
-            LabelText(141,530,w-155,settings.Alarm?"Adjust settings before turning on.":
+            LabelText(141,530,w-155,settings.Alarm?"Reset leaves the output off.":
                 $"Range 0–{settings.Range} V    ·    0–{BenchSupply.MaxCurrent(settings.Range)} A",14,Muted);
         }
         else Text(16,528,"Settings apply to the new unit.",14,Muted);
 
-        Text(0,590,"Signal stimulus",19);
-        Button(w-144,565,144,"Rack settings","sourceRack",height:32);
+        Text(0,590,"Separate step input",19);
+        Button(w-144,565,144,"Rack test only","sourceRack",height:32);
         var steps=Stock().Where(k=>(Built.Seats.GetValueOrDefault(k)?.Model??Placement.Model(Page,k))=="step").ToArray();
         Button(0,608,w,steps.Length==0?"+   5 V step":"+   5 V step    ·    one stimulus per board",
             "add/step",pendingModel=="step",steps.Length==0,36);

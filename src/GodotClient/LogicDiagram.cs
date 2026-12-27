@@ -61,7 +61,7 @@ public partial class PanelView
         Nand("U1C",470,445,"9","10","8");Nand("U1D",696,369,"12","13","11");
         Text(62,516,"U1.14   VCC       U1.7   GND",14,Muted,true);
         Text(560,516,"0   Low",14,Low);Text(631,516,"1   High",14,Teal);
-        Text(704,516,"X   Unknown",14,Unknown);Text(809,516,"Z   Hi-Z",14,Violet);
+        Text(704,516,"X   Unknown",14,Unknown);Text(805,516,"Z High impedance",13,Violet);
     }
 
     private void DrawModule()

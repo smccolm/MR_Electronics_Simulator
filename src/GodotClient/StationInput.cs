@@ -275,7 +275,11 @@ public partial class PanelView
                 if(Shot==null)return;
                 if(Desk.Persistent)SaveStudy(false);
                 baseline=Shot;referenceFile=saved;showOverlay=true;
-                stationNote="Pinned r"+Shot.Revision+"   /   Change a setting or select another target.";break;
+                stationNote=(Desk.Persistent?"Reference saved":"Session reference")+" · r"+Shot.Revision+"   /   Change a setting to compare.";break;
+            case "refStyle":dashedReference=!dashedReference;break;
+            case "refDiff":
+                if(Shot!=null && baseline!=null)ReadDetails("Reference → display",string.Join("\n",RackChanges(baseline,Shot)));
+                break;
             case "overlay":showOverlay=!showOverlay;break;
             case "archive":SaveStudy(false);break;
             case "export":SaveStudy(true);break;

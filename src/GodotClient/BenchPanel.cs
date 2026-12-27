@@ -65,7 +65,13 @@ public partial class PanelView
                     if(Board.Separation>.25f)DrawLine(pos,Board.ProjectStrip(pin),new Color(Teal),1.7f,true);
                 }
             }
-            if(mounting!=null && socket!=null)
+            void MarkOne(string hole)
+        {
+            var p=Board.ProjectSocket(hole)+new Vector2(0,-19);
+            Dot(p.X,p.Y,11,Dark);Dot(p.X,p.Y,9,Amber);
+            Center(p.X-10,p.Y+5,20,"1",14,Dark);
+        }
+        if(mounting!=null && socket!=null)
             {
                 string[] pins=[socket];string color="e04b34";
                 try
@@ -76,6 +82,7 @@ public partial class PanelView
                 }
                 catch(DomainError){ /* The click reports the exact conflict. */ }
                 foreach(var pin in pins)Ring(pin,color,11);
+            MarkOne(socket);
             }
             if(firstHole!=null)
             {
@@ -93,7 +100,8 @@ public partial class PanelView
                     else DrawLine(Board.ProjectSocket(firstHole),OwnerLab.Mouse,new Color("178976"),2,true);
                 }
             }
-            if((dragHole!=null || movingBody) && Item!=null)
+            if(firstHole!=null)MarkOne(firstHole);
+        if((dragHole!=null || movingBody) && Item!=null)
             {
                 var (a,b)=Candidate(OwnerLab.Mouse);
                 if(a!=null && b!=null)

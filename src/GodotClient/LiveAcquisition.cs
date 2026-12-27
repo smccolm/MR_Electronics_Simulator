@@ -156,6 +156,8 @@ public partial class PanelView
                 }
                 catch(Exception e){scopeNote=message="Compare   /   "+e.Message;}
                 break;
+            case "scope/style":dashedReference=!dashedReference;break;
+            case "scope/diff":if(trace!=null && comparison!=null)ReadDetails("Reference → display",ScopeChanges(comparison,trace));break;
             case "scope/pin":
                 pinned=!pinned;
                 if(pinned)CloseScopeWindow();
@@ -165,7 +167,7 @@ public partial class PanelView
                 else OpenScopeWindow();
                 break;
             case "scope/dock":
-                CloseScopeWindow();pinned=false;
+                revealRun=false;CloseScopeWindow();pinned=false;
                 Dock.Hidden=false;Dock.Tab="Oscilloscope";OwnerLab.ResizeWorkspace();
                 break;
             case "scope/time":Act("time");break;
@@ -181,7 +183,7 @@ public partial class PanelView
         if(trace!=null && comparison!=null)
         {
             var diff=ScopeTools.Difference(trace,comparison,cursorX);
-            return $"Violet B {comparison.ChannelB} / {comparison.Reference}   r{comparison.Revision}   ·   ΔB at X  "+
+            return "ΔB at T1  "+
                 (diff==null?"—":$"{diff:+0.000;-0.000;0.000} V");
         }
         if(trace is {Frame:{ } f})
@@ -190,6 +192,6 @@ public partial class PanelView
             return $"{sync}   ·   "+(f.Hertz==0?"DC / step":$"0 → high   ·   {f.Hertz} Hz square")+
                 $"   ·   {f.StartTick/100d:0.00} ms start";
         }
-        return "Drag a cursor   ·   Shift sets Y";
+        return "Drag a cursor   ·   Shift sets T2";
     }
 }

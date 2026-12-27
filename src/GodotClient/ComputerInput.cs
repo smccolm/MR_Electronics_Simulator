@@ -203,6 +203,10 @@ public partial class PanelView
     {
         CpuEditor.ReleaseFocus();CpuNote="";QueueRedraw();
         if(id=="closeCpu"){ToggleComputer();return;}
+        if(id.StartsWith("register/"))
+        {
+            inspectedRegister=inspectedRegister==id[9..]?null:id[9..];return;
+        }
         if(id=="fixByte"){cpuTab="Source";ShowCpuSource();CpuEditor.GrabFocus();return;}
         if(PreviousRom && (id is "clock" or "cycle" or "step" or "run" || id.StartsWith("key/")))
         {CpuNote="ROM differs from source. Rebuild or explicitly run the previous ROM.";return;}
@@ -226,10 +230,10 @@ public partial class PanelView
         if(OsMode)
         {
             if(id is "recover" or "reboot"){CpuSend(new Cpu.Command(id));return;}
-            if(cpuConflict && id=="closeCpu"){CpuNote="Recover the workspace to resolve the local draft.";return;}
+            if(cpuConflict && id=="closeCpu"){CpuNote="Resume the workspace to resolve the local draft.";return;}
             if(id.StartsWith("launch/")){CpuSend(new Cpu.Command("launch",Name:id[7..]));return;}
             if(id is "saveCpu" or "assemble" or "reloadCpu" || id.StartsWith("language/"))
-            {CpuNote="The operating system is read only. Recover to edit the original source.";return;}
+            {CpuNote="The operating system is read only. Resume to edit the original source.";return;}
         }
         if(id.StartsWith("key/"))
         {

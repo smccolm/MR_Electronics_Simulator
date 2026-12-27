@@ -170,6 +170,7 @@ public partial class PanelView
         benchId=id;message="";
         if(Item?.Supply!=null)supplyId=id;
         placing=Item==null || reroute;
+        if(!placing && Item?.Model=="jumper" && !Fixed)paintSelection.Add(id);
         if(reroute && Item?.Stock() is { } entry)
         {
             mounting=selectedPart=entry;partTurns=Item.Package!.Turns;partFilter="";

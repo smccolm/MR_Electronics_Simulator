@@ -31,9 +31,13 @@ public partial class PanelView
         Button(482,21,92,"Cycle F3","cycle",false,!halted && !PreviousRom);
         Button(583,18,113,PreviousRom?"Step prior":"Step   F6",PreviousRom?"previous/step":"step",!halted,!halted,40);
         Button(703,18,149,PreviousRom?"Run previous ROM":"Run 128   F5",PreviousRom?"previous/run":"run",false,!halted,40);
-        Text(397,73,$"ROM {board.Program.Hash[..8]} · viewing edge {RunCpu.Cursor} · runs from {RunCpu.Edge}",13,PreviousRom?Amber:Muted,true);
-        Text(125,73,"Load Carry example",13,Muted);
-        Button(858,21,93,"Reset","reset");
+        LabelText(20,72,359,$"ROM {board.Program.Hash[..8]} · view {RunCpu.Cursor} · live edge {RunCpu.Edge}",14,PreviousRom?Amber:Muted);
+        Center(388,72,88,"1 edge",13,Muted);
+        Center(482,72,92,"next cycle",13,Muted);
+        Center(583,72,113,"1 instruction",13,Muted);
+        Center(703,72,149,"up to 128 instructions",13,Muted);
+        Center(858,72,93,"edge 0",13,Muted);
+        Button(858,21,93,"Reset CPU","reset");
         Button(971,21,77,"Undo","undoCpu",false,Desk.CanUndo && !CpuDirty);
         Button(1057,21,77,"Redo","redoCpu",false,Desk.CanRedo && !CpuDirty);
         Text(1154,43,"r"+State.Revision,14,Muted,true);
@@ -41,9 +45,10 @@ public partial class PanelView
 
         if(OsMode)
         {
-            Text(26,116,"Bench OS",19,Teal);
-            Button(140,94,112,"Reboot","reboot");
-            Button(260,94,118,"Recover","recover");
+            Button(24,94,115,"Restart OS","reboot");
+            Button(146,94,236,"Resume previous workspace","recover",false,cpuPage.Suspended!=null);
+            Center(24,143,115,"Boot to prompt",13,Muted);
+            Center(146,143,236,"Return to suspended program",13,Muted);
         }
         else for(int i=0;i<3;i++)
         {
@@ -62,7 +67,13 @@ public partial class PanelView
         string status=cpuTrace.System?.Prompt==true?"PROMPT":RunCpu.Stop.Replace("_"," ");
         string tone=RunCpu.Stop is "DIVERGED" or "STACK_OVERFLOW" or "STACK_UNDERFLOW"?CpuRed:halted && RunCpu.Stop!="HALT"?Amber:Teal;
         Dot(1073,111,4,tone);LabelText(1087,117,167,status,16,tone);
-        Text(1255,116,"PC "+current.Registers.Pc.ToString("X2")+"  ·  "+current.Retired+" ops",14,Muted,true);
+        Text(1242,116,"PC 0x"+current.Registers.Pc.ToString("X2")+" · "+current.Retired+" ops",13,Muted,true);
+        if(!OsMode)Text(24,143,"Load ASM or Byte opens the Carry example",13,Muted);
+        string target=CpuEditor.HasFocus()?cpuTab=="Source"?"source editor":"read-only listing":
+            GetViewport().GuiGetFocusOwner()!=null?"reading pane":PreviousRom?"blocked · rebuild or run previous ROM":
+            halted?"stopped · reset CPU":OsMode?cpuTrace.System?.Prompt==true?"Bench OS prompt":"OS client "+cpuTrace.System?.Program:
+            "live CPU input queue";
+        LabelText(982,72,423,"Typing → "+target,14,Teal);
 
         DrawCpuSource();DrawDatapath(at);DrawCpuDevices(at);
         DrawCpuRam(at);DrawCpuTiming();
@@ -141,6 +152,7 @@ public partial class PanelView
             if(bit==cpuOutput)Box(x-18,192,36,65,"183d3d",5,"397069");
             Dot(x,214,14,on?"27795c":"153635");Dot(x,214,9,on?"83ffb6":"3b5a58");
             if(on)Dot(x-3,211,3,"dcffdc");
+            if(bit==cpuOutput)Line(x-11,253,x+11,253,Teal,2);
             Center(x-15,247,30,bit.ToString(),14,bit==cpuOutput?Teal:Muted);
             Zone(x-18,192,36,65,"output/"+bit);
         }

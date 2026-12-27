@@ -183,6 +183,7 @@ public partial class PanelView
         foreach(var (id,pos) in all)
         {
             var p=Screen(pos);
+            if(nets[id]==focus)DrawArc(p,8,0,Mathf.Tau,22,new Color(Ink),1.6f,true);
             Dot(p.X,p.Y,nets[id]==focus?4:3,ColorOf(id));
         }
     }
@@ -191,20 +192,44 @@ public partial class PanelView
     {
         var draft=Draft!;
         var net=Highlight;
+        var findings=draft.Changes.Concat(draft.Warnings).ToArray();
+        var finding=findings.Length>0?findings[warningIndex%findings.Length]:null;
+        var rail=finding?.Code=="RAIL_BREAK"?finding.Target:null;
         DrawBoardTargets(null);
         if(!Obsolete)
         {
+            foreach(var hole in BoardMap.Holes)
+                if(net.Strips.Contains(hole.Strip))
+                    DrawArc(Board.ProjectSocket(hole.Id),6,0,Mathf.Tau,20,new Color("168474"),2,true);
             foreach(var p in net.Contacts)
             {
                 var point=Board.ProjectSocket(p.Socket);
                 DrawArc(point,11,0,Mathf.Tau,28,new Color("081c25"),5,true);
                 DrawArc(point,10,0,Mathf.Tau,28,new Color(Teal),2.5f,true);
             }
+            if(rail!=null)
+            {
+                foreach(int n in new[]{15,16})
+                {
+                    string hole=rail+n;
+                    var point=Board.ProjectSocket(hole);
+                    var label=point+new Vector2(n==15?-37:37,n==15?-32:32);
+                    DrawLine(point,label,new Color(Amber),2,true);
+                    DrawRect(new Rect2(point-new Vector2(12,12),new(24,24)),new Color(Amber),false,2);
+                    Box(label.X-21,label.Y-12,42,24,Dark,5,Amber);
+                    Center(label.X-21,label.Y+5,42,hole,14,Amber);
+                }
+            }
         }
         MaskCanvas();DrawBoardHints(null);
         DrawAt(Canvas.Position);
+        Box(0,33,Math.Min(680,Canvas.Size.X),rail!=null && !Obsolete?95:72,Dark,6);
         LabelText(8,51,Canvas.Size.X-24,Obsolete?"Board changed since preview":
             $"Selected   {net.Name}    ·    Click a connected socket to trace its net",15,Teal);
+        Text(8,75,"Matching net names connect without a line. VIN = input   ·   OUT = output   ·   GND = reference",14,Ink);
+        Text(8,97,"N1 = a numbered net   ·   AE8 = A8 through E8   ·   PL / PR = left / right halves of the P rail",14,Muted);
+        if(rail!=null && !Obsolete)
+            Text(8,120,$"{rail}15 and {rail}16 are separate. Bridge the split if they should share a net.",15,Amber);
         DrawAt(Workspace.TopLeft);
         Box(0,0,Workspace.Size.X,48,"10212a");
         Button(14,7,158,"‹  Back to board","dismissDraft");
@@ -250,9 +275,7 @@ public partial class PanelView
         }
         if(pages>1)Button(w-77,y+101,66,"More","nextContact",height:29);
         y+=161;
-        var findings=draft.Changes.Concat(draft.Warnings).ToArray();
         bool existing=Page.Symbols.Count!=0;
-        var finding=findings.Length>0?findings[warningIndex%findings.Length]:null;
         var color=finding==null?Teal:Amber;
         string status=finding!=null?finding.Code+"   /   "+finding.Target:
             existing?"Connections match the current drawing":"All board nets mapped";

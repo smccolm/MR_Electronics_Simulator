@@ -138,7 +138,13 @@ public partial class PanelView
         reader!.Position=new(Workspace.Size.X-width+6,4);
         reader.Size=new(width-10,892);
         string info;
-        if(ComputerOpen)info=SlotDescription(RunCpu)+$"\nViewing edge {RunCpu.Cursor}\n"+CpuNote+"\n"+CpuEditor.Text;
+        if(ComputerOpen)
+        {
+            var r=cpuTrace.Cursor.Registers;
+            info=SlotDescription(RunCpu)+$"\nViewing edge {RunCpu.Cursor} · live {RunCpu.Edge}\n"+
+                $"PC  0x{r.Pc:X2} = {r.Pc}\nA  0x{r.A:X2} = {r.A}\nX  0x{r.X:X2} = {r.X}\nLINK  0x{r.Link:X2} = {r.Link}\n"+
+                CpuNote+"\n"+CpuEditor.Text;
+        }
         else if(FirmwareOpen)info=$"Viewing {fwPage.Control.Cursor} · live tick {fwPage.Control.Tick}\n"+FirmwareNote+"\n"+SourceEditor.Text;
         else if(LibraryOpen)info=review!=null?review.Manifest.Key+"\n"+string.Join("\n",review.Manifest.Warnings()):
             entry?.Info.Title+"\n"+entry?.Info.Function+"\n"+shelfNote;

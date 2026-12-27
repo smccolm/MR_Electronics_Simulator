@@ -85,6 +85,42 @@ Use Ctrl+Z and Ctrl+Y for history. On the breadboard choose Pan or hold Space wh
 
 Use the packaged project, firmware, compiler, computer, logic and PCB trials alongside the [individual retests](human-factors-register.md). Windows scaling at 125% and 150%, touchpad ergonomics and independent completion with a screen reader still require manual validation.
 
+<a id="p2"></a>
+## P2 · Learning the workbench
+
+### Place and find parts · P04, P05, B02
+
+Press **F1** on the workbench or choose **Learn → Controls** for mouse, keyboard and touchpad instructions. On an empty board, select an ideal resistor and click **A3**, then **A8**. The first lead stays marked until the second click. A3 through E3 are already joined, so a second lead at B3 would bypass that resistor. The simulator still allows this experiment. Drag empty space to orbit, use **0** to fit, then select a part and press Delete to remove it.
+
+**Find** groups three searches. **Parts to place** opens the catalogue for the current surface. **Saved boards and modules** opens reusable builds in a persistent project. **Circuit blueprints** leads to schematic placement. Use **Build → Open** to continue editing an entire project.
+
+For a real package, inspect the value, part number, package and pin map. Click once for pin 1. The square marks that pin. **R** rotates the footprint. For a chip across the gap, follow the row and free socket example for that orientation. The example checks nearby parts without reserving a socket or changing the drawing.
+
+### Select and trace connections · B03, B06, A04
+
+Check two rows in **Jumpers**, choose the named color and activate **Recolor 2 wires**. Tab and Space work on the checkboxes and action. A checkmark, outline, selected count and focus ring identify the target even when hues are hard to tell apart. Undo reverses the batch without moving the leads.
+
+In **Generate schematic**, follow the selected net from a socket to the highlighted drawing pins. Matching names join electrically, even without a line. For a split rail the preview marks positions 15 and 16. A jumper across that split is only appropriate if the two halves should be connected. Leave the preview to keep the existing sheet.
+
+### Read power and time · M04, M05, D01
+
+Use the **Power** help for constant voltage (CV), constant current (CC) and the difference between a DC output, a step and a rack fixture. If a 5 V setting trips a 3 V upper limit, try 2.5 V, choose **Reset alarm**, confirm the output remains off, then **Turn output on**. The simulator tests the loaded voltage. A current-limited output can be below the setting.
+
+**Keep scope visible** keeps the display over the workbench. After an F5 run with the panel closed, **Show trace** reveals the result. **Save reference trace** in the rack saves a study for a persistent project. A session reference lasts only in memory. Switch the reference between dashed and solid lines. Open the changes summary to compare recorded settings even when the revision is the same.
+
+**T1** and **T2** show elapsed milliseconds from capture start. In F8 threshold analysis, select a crossing to put T2 on it. **Full precision** shows six decimal places in milliseconds. Return to the rack to inspect the same instant. **X** means an unknown logic value. **Z** means high impedance.
+
+### Read the machine and board · D04, C05
+
+F9 opens **Lab B · XOR example**. Inspect **Top view**, **Package and faults**, the selected net and visible layers. **Save view A** and **Save view B** store views of this example. They do not convert a personal breadboard into a PCB.
+
+In F12, F2 advances one clock edge, F3 finishes a cycle, F6 finishes an instruction and F5 runs up to 128 instructions. Hover or click a numbered datapath register to read its decimal value beside the hexadecimal form. For example, 0x10 is 16. Check the typing destination before entering text. **Reset CPU** returns to edge zero. **Restart OS** boots to the prompt. **Resume previous workspace** returns to the suspended machine.
+
+### Validation
+
+The project trial covers the first lead, keyboard selection, unchanged wire endpoints and reading, hidden-panel run, wrong chip row, power interlock and scope comparison. The rack, logic, PCB and computer trials exercise reference styles, threshold cursor transfer, layer visibility, bookmarks and return from the OS. These use the same project operations as manual users. No AI service or project migration is required. Independent completion, physical touchpad use, screen readers and 125% and 150% Windows scaling remain field checks.
+
+## Retest matrix
 
 | Phase | IDs | Completion test |
 | --- | --- | --- |

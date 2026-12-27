@@ -50,7 +50,7 @@ public partial class Lab
             case 8:ClickControl("edge/8");break;
             case 9:ClickControl("tab/Source");break;
             case 10:ClickControl("bit/3");break;
-            case 11:ClickControl("gatePrev");break;
+            case 11:ClickControl("register/A");ClickControl("gatePrev");break;
             case 12:
                 if(Read().Cursor.Registers.Leds!=0 || Read().Cursor.Registers.A!=16)throw new Exception("Cursor");
                 ComputerImage("computer");ClickControl("bit/4");break;

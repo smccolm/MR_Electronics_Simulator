@@ -28,8 +28,14 @@ public partial class PanelView
     {
         if(Drawing)return "";
         if(clip!=null)return "Place probe "+clip+".";
-        if(placing)return $"Place {benchId}. "+(mounting!=null?"Choose pin 1.":
-            firstHole==null?"Choose lead 1.":$"Lead 1 at {firstHole}. Choose lead 2.");
+        if(mounting!=null)return mounting.Name+" · "+PinExample();
+        if(placing)
+        {
+            bool polar=(pendingModel??Item?.Model??Placement.Model(Page,benchId!)) is "step" or "supply" or "capacitor";
+            if(firstHole==null)return polar?$"{benchId} · Click positive (+) first, then negative (−).":
+                $"{benchId} · Click lead 1, then lead 2 on another strip.";
+            return $"{benchId} · {firstHole} set. Click "+(polar?"negative (−)":"lead 2")+" on another strip.";
+        }
         return "Choose a part or probe, then Ctrl+L for socket entry.";
     }
 

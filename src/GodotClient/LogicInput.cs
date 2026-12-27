@@ -234,6 +234,10 @@ public partial class PanelView
             case "page":inspectedRow=-1;tableOffset+=value;LoadTable();break;
             case "gates":gateOffset+=value;break;
             case "vectors":vectorOffset+=value;break;
+            case "precision":fullTime=!fullTime;break;
+            case "cross" when analogMode:
+                MarkerY=Boundary!.Events[value].Ns*1e-6;
+                digitalNote="T2 marks the start of this ADC state.";break;
             case "edges":edgeOffset+=value;break;
             case "signals":signalOffset+=value;break;
             case "probe":
@@ -309,7 +313,7 @@ public partial class PanelView
                         LogicAction(command,b.ButtonIndex==MouseButton.Right);
                     return;
                 }
-            if(TimingRect.HasPoint(p))
+            if(TimingRect.HasPoint(p) || analogMode && new Rect2(159,222,789,292).HasPoint(p))
             {
                 double t=(p.X-159)/789*LastNs*1e-6;
                 markerY=b.ShiftPressed || b.ButtonIndex==MouseButton.Right || Math.Abs(t-MarkerY)<Math.Abs(t-MarkerX);

@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using Godot;
+using Workshop.Core;
 
 namespace Workshop;
 
@@ -13,7 +14,7 @@ public partial class PanelView
     private readonly List<ActionInfo> accessActions=new();
     private readonly Dictionary<string,Godot.Button> accessButtons=new();
     private readonly StyleBoxEmpty clearButton=new();
-    private readonly StyleBoxFlat focusRing=new(){DrawCenter=false,BorderColor=new Color("ffcf76")};
+    private readonly StyleBoxFlat focusRing=new(){DrawCenter=false,BorderColor=new Color("ffe599")};
     private Label? announcement;
     private bool syncingAccess;
     private string? focusAfterDraw;
@@ -40,7 +41,7 @@ public partial class PanelView
             "run"=>running!=null?"Stop measurement":Drawing?"Run circuit F5":"Run build F5",
             "moreParts"=>"Next parts","prevParts"=>"Previous parts",
             "scope/pin"=>pinned?"Unpin scope":"Keep scope visible",
-            _ when command.StartsWith("check/")=>"Select "+command[6..]+" for recoloring",
+            _ when command.StartsWith("check/")=>"Select "+command[6..]+" for recoloring, "+ColorName(Built.Seats[command[6..]].Color??Seat.Orange),
             _ when command.StartsWith("details/")=>"Inspect "+command[8..],
             _=>string.Join(" ",title.Trim(' ','▶','‹','›','+').Split(' ',StringSplitOptions.RemoveEmptyEntries))
         };
@@ -80,7 +81,7 @@ public partial class PanelView
             if(button.AccessibilityName!=action.Title)button.AccessibilityName=action.Title;
             bool selectable=action.Command.StartsWith("tab/") || action.Command.StartsWith("lab/") ||
                 action.Command is "bench" or "sheet" or "clipA" or "clipB" or "clipRef" ||
-                action.Command.StartsWith("add/") || action.Command.StartsWith("color/") || action.Command.StartsWith("check/");
+                action.Command.StartsWith("stock/") || action.Command.StartsWith("add/") || action.Command.StartsWith("color/") || action.Command.StartsWith("check/");
             if(button.ToggleMode!=selectable)button.ToggleMode=selectable;
             if(selectable)button.SetPressedNoSignal(action.Selected);
         }

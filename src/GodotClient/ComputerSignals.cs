@@ -7,6 +7,7 @@ namespace Workshop;
 
 public partial class PanelView
 {
+    private string? inspectedRegister;
     private void DrawDatapath(Cpu.Snapshot at)
     {
         var hw=CpuBoard.Hardware;var b=at.Bus;var r=at.Registers;
@@ -20,8 +21,13 @@ public partial class PanelView
 
         void Register(int x,int width,string name,string value,string color)
         {
-            Box(x,191,width,63,CpuDark,5);
-            Text(x+10,212,name,13,Muted,true);Text(x+10,241,value,21,color,true);
+            bool number=uint.TryParse(value,System.Globalization.NumberStyles.HexNumber,Invariant,out uint dec);
+            bool focus=number && (inspectedRegister==name || new Rect2(x,191,width,63).HasPoint(OwnerLab.Mouse));
+            if(number)Zone(x,191,width,63,"register/"+name);
+            Box(x,191,width,63,CpuDark,5,focus?Teal:"");
+            Text(x+7,212,name,13,Muted,true);
+            if(focus)DrawString(mono,new(x+24,212),dec.ToString(),HorizontalAlignment.Right,width-30,13,new Color(Teal));
+            Text(x+7,241,number?"0x"+value:value,number?18:20,color,true);
         }
         Register(412,73,"PC",r.Pc.ToString("X2"),CpuSky);
         Register(493,107,"IR",at.Ir?.ToString("X4")??"----",Ink);
@@ -32,10 +38,10 @@ public partial class PanelView
 
         int addr=b?.Pc??r.Pc;
         var listed=addr<cpuTrace.Listing.Length?cpuTrace.Listing[addr]:null;
-        string op=listed==null?"Outside ROM":$"{addr:X2}    {listed.Text}";
+        string op=listed==null?"Outside ROM":$"0x{addr:X2}  {listed.Text}";
         Text(414,284,op,18,Ink,true);
         bool keyWait=at.Edge==RunCpu.Edge && RunCpu.Stop=="WAIT_KEY";
-        string data=keyWait?"KEY  →  A":b!=null?$"{b.Select}  →  DATA {b.Data:X2}":at.Edge==0?"READY":"ROM  →  IR";
+        string data=keyWait?"KEY  →  A":b!=null?$"{b.Select}  →  DATA 0x{b.Data:X2}":at.Edge==0?"READY":"ROM  →  IR";
         Text(654,284,data,15,Teal,true);
         string enable=keyWait?"KEY_WAIT":b==null?"FETCH":b.WriteLed?"OUT_WE":b.WriteA?"A_WE":b.WriteX?"X_WE":b.WriteRam?"RAM_WE":
             b.WriteDisplay?"DISPLAY":b.Word>>8==4?"HALT":"CONTROL";
@@ -187,7 +193,7 @@ public partial class PanelView
         }
         float cursor=X(RunCpu.Cursor);
         Line(cursor,693,cursor,844,Amber,2);Dot(cursor,693,4,Amber);
-        string hint=OsMode?"Click a service event to inspect the stack. Reboot restarts the OS. Recover restores your previous workspace.":
+        string hint=OsMode?"Reset CPU stops at edge 0. Restart OS runs to the prompt. Resume returns to the suspended program.":
             ByteMode?"F1   Follow source     ·     F4   Build     ·     Ctrl S   Save draft     ·     Click a trace edge to inspect its values.":
             CpuBoard.Program.Source==Cpu.Programs.Get("Monitor")?"W + key writes RAM[X]    ·    P reads    ·    < > move X    ·    C clears the display":
             CpuBoard.Program.Source==Cpu.Programs.Get("Landing")?"Land on LED 4    ·    A left, D right, R restart    ·    + docked, − missed":

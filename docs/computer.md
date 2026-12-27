@@ -55,7 +55,7 @@ Choose **Monitor**, then **F5**. The `>` character is a prompt. WAIT KEY means t
 | **> W B** | Advance X to 1, then store `42`. The RAM window shows `41 42`. |
 | **< P** | Return X to zero and read it. The display now reads `>ABA`. |
 | **?** | Print a reminder of available commands. |
-| **C** | Clear the display and print the prompt again. RAM and X survive. **Reset** clears them. |
+| **C** | Clear the display and print the prompt again. RAM and X survive. **Reset CPU** clears them. |
 
 The four pages of the RAM window cover all 256 bytes. The highlighted position is X when its address is visible. The two arrows beside RAM change the page.
 
@@ -69,7 +69,7 @@ The guest program performs the shifts, checks the result, drives the lamps and p
 
 ## Source, controls and blueprints
 
-**OS** boots the [Bench OS desk](system.md). The [revision 2 image](system-abi.md) uses an eight-entry return stack and scheduled input. **Recover** restores the standalone workspace. The assembly instructions and examples in this guide continue to use revision 1.
+**OS** boots the [Bench OS desk](system.md). The [revision 2 image](system-abi.md) uses an eight-entry return stack and scheduled input. **Resume previous workspace** restores the standalone workspace. The assembly instructions and examples in this guide continue to use revision 1.
 
 The **ASM** and **Byte** buttons beside the logo select a language and load its Carry example when you switch. This guide uses ASM. The [Byte guide](compiler.md) covers programming with variables, loops, F1 source tracing, generated assembly and [source checks over CLI and MCP](compiler.md#automation). Both languages use the same adder, devices, trace and three slots. Saving a draft keeps the active ROM available.
 
@@ -79,7 +79,7 @@ The **ASM** and **Byte** buttons beside the logo select a language and load its 
 | **Build F4** | Assemble the draft. Success replaces the active image and resets execution. Failure identifies the line while preserving the running program. |
 | **Active**, **ROM**, **Trace** | Inspect the running source, disassembly or recent retirements. Scroll long listings with the wheel. Click a trace row to move the cursor. |
 | **Clock F2**, **Cycle F3**, **Step F6** | Advance by one edge, finish the next falling edge, or finish the next instruction. |
-| **Run F5**, **Reset** | Run up to 128 instructions, or clear execution state. A run stops for input, HALT, a fault, a mismatch or the 4,096-instruction trace limit. |
+| **Run F5**, **Reset CPU** | Run up to 128 instructions, or clear execution state. A run stops for input, HALT, a fault, a mismatch or the 4,096-instruction trace limit. |
 | **Slot**, **Store**, **Recall** | Cycle slots 1–3. Store the current hardware, built source, ROM, input transcript and both edge positions. Recall replays that snapshot. An occupied slot requires confirmation. Compare both ROM identities and edges, cancel or choose an empty slot if available. Undo restores a replaced slot. Build a changed draft first. |
 | **Undo**, **Redo**, **Return F12** | Step through project history or return to the bench. Return and window close ask how to handle local edits. Reopen F12 to check a recovered draft. |
 

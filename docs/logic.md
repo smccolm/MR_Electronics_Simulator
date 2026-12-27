@@ -10,7 +10,7 @@ Open **Logic** or press **F8** from the schematic or 3D bench. Choose **XOR → 
 
 1. Read the last two vectors, **00** and **11**. Predict Y after each settles. Both answers are 0.
 2. With **Timed logic** at **2 ns / gate**, look at Y just after **200 ns**. A and B rise together. P takes one gate delay to fall. Q and R briefly go low, and Y goes high at **204 ns** and low at **206 ns**. Equal steady outputs can hide a pulse.
-3. Select **P**. The highlighted branches share U1 pins **3, 5 and 9**. The probe shows its final value and the values at the two cursor positions. Drag on the lower plot to move the nearer cursor. Right-click or Shift-click to move cursor Y.
+3. Select **P**. The highlighted branches share U1 pins **3, 5 and 9**. The probe shows its final value and the values at the two cursor positions. Drag on the lower plot to move the nearer cursor. Right-click or Shift-click to move T2.
 4. Click **Timed logic** to switch to **Ideal logic**. Changes at one time now settle in ordered evaluation rounds. There is no two-nanosecond pulse. The ideal table always shows settled results.
 5. Select row **1 0** and choose **Append inputs**. P, Q, R and Y settle at **1 0 1 1**. Toggle either input, then try a right-click to cycle through **0**, **1**, **X** and **Z**. Use **Gates** to follow individual equations.
 

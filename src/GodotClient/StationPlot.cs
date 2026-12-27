@@ -9,6 +9,37 @@ namespace Workshop;
 
 public partial class PanelView
 {
+    internal static string[] RackChanges(CaptureRun before,CaptureRun after)
+    {
+        var a=before.Setup;var b=after.Setup;
+        var lines=new List<string>();
+        void Diff(string name,object? x,object? y)
+        {
+            if(!Equals(x,y))lines.Add($"{name}  {x??"—"} → {y??"—"}");
+        }
+        Diff("Target",a.Target,b.Target);
+        Diff("Revision",before.Revision,after.Revision);
+        Diff("Probe A",before.ChannelA,after.ChannelA);Diff("Probe B",before.ChannelB,after.ChannelB);
+        Diff("Reference",before.Reference,after.Reference);
+        Diff("Fault",a.Fault,b.Fault);
+        var x=a.Drive!;var y=b.Drive!;
+        Diff("Output on",x.Enabled,y.Enabled);Diff("Shape",x.Shape,y.Shape);Diff("Hz",x.Hz,y.Hz);
+        Diff("Supply V",x.Supply,y.Supply);Diff("Peak V",x.Peak,y.Peak);Diff("Offset V",x.Offset,y.Offset);
+        Diff("Limit mA",x.LimitMa,y.LimitMa);Diff("Duty %",x.Duty,y.Duty);Diff("Phase °",x.Phase,y.Phase);
+        Diff("Source Ω",x.Ohms,y.Ohms);Diff("Resistance Ω",a.Ohms,b.Ohms);Diff("Capacitance µF",a.Microfarads,b.Microfarads);
+        Diff("Load Ω",a.LoadOhms,b.LoadOhms);Diff("Step load Ω",a.StepLoadOhms,b.StepLoadOhms);
+        Diff("Samples/s",a.Rate,b.Rate);Diff("Samples",a.Count,b.Count);
+        var l=a.Scope!;var r=b.Scope!;
+        Diff("Time ms/div",l.MsDiv,r.MsDiv);Diff("Trigger",l.Trigger,r.Trigger);Diff("Falling",l.Falling,r.Falling);
+        Diff("Threshold V",l.Level,r.Level);Diff("Pre-trigger %",l.PrePercent,r.PrePercent);
+        Diff("Channel A",l.A,r.A);Diff("Channel B",l.B,r.B);
+        Diff("Analyze",l.Analyze,r.Analyze);Diff("Window",l.Window,r.Window);Diff("Gate ms",l.GateMs,r.GateMs);
+        Diff("Meter",a.Meter,b.Meter);Diff("Device",a.Device,b.Device);
+        Diff("Part",a.Part,b.Part);Diff("Scale",a.Scale,b.Scale);Diff("Tolerance",a.Tolerance,b.Tolerance);
+        Diff("Seed",a.Seed,b.Seed);Diff("Hypothesis",a.Hypothesis,b.Hypothesis);
+        return lines.Count==0?["Same settings"]:lines.ToArray();
+    }
+
     private void DrawStationPlot()
     {
         Box(24,149,938,473,Face,12,Rule);
@@ -55,7 +86,7 @@ public partial class PanelView
         float X(double t)=>75+(float)((t-PlotStart)/SpanMs)*854;
         for(int i=0;i<=10;i+=2)
         {
-            double delta=i*Scope.MsDiv-(Shot.TriggerMs.HasValue?Scope.PrePercent*SpanMs/100:0);
+            double delta=PlotStart+i*Scope.MsDiv;
             Center(75+85.4f*i-42-(i==10?16:0),554,84,Number(delta)+(i==10?" ms":""),12,Muted);
         }
         if(Shot.TriggerMs is double edge)
@@ -83,41 +114,49 @@ public partial class PanelView
             foreach(var c in Acquisition.Envelope(samples,run.Setup.Rate,PlotStart+delta,SpanMs,854))
             {
                 float px=75+c.X;var pos=new Vector2(px,Y(c.First));
-                if(reference && strip.Count>0 && c.X%10<5)
+                if(reference && strip.Count>0 && (!dashedReference || c.X%12<7))
                     DrawLine(strip[^1],pos,new Color(color),1.6f,true);
                 strip.Add(pos);
                 float lo=Y(c.Low),hi=Y(c.High);
-                if(lo-hi>1 && (!reference || c.X%10<5))Line(px,lo,px,hi,color,1.6f);
+                if(lo-hi>1 && (!reference || (!dashedReference || c.X%12<7)))Line(px,lo,px,hi,color,1.6f);
             }
             if(!reference && strip.Count>1)DrawPolyline(strip.ToArray(),new Color(color),2.15f,true);
             foreach(double time in new[]{xTime,yTime})
             {
                 float px=X(time);
                 if(!reference && px>=75 && px<=929 && Acquisition.At(samples,run.Setup.Rate,time) is double v)
-                    Dot(px,Y(v),3.8f,color);
+                {
+                    if(first)Dot(px,Y(v),4.2f,color);
+                    else DrawRect(new Rect2(px-4,Y(v)-4,8,8),new Color(color));
+                }
             }
         }
         if(showOverlay && baseline!=null){Plot(baseline,true,true);Plot(baseline,false,true);}
-        foreach(var (name,t) in new[]{("X",xTime),("Y",yTime)})
+        foreach(var (name,t) in new[]{("T1",xTime),("T2",yTime)})
         {
             float px=X(t);
             if(px<75 || px>929)continue;
-            Line(px,232,px,535,"7a8e9a",1.2f);Text(px-4,225,name,12,Muted,true);
+            Line(px,232,px,535,"7a8e9a",1.2f);Text(Math.Min(px-6,920),225,name,12,Muted,true);
         }
         Plot(Shot,true,false);Plot(Shot,false,false);
         string Cursor(string label,double t)
         {
             string Read(double[] values)=>Number(Acquisition.At(values,setup.Rate,t));
-            return label+" "+Number(t-(Shot.TriggerMs??0))+" ms   A "+Read(Shot.Raw.A)+"   B "+Read(Shot.Raw.B);
+            return label+" "+CaptureTime(t)+"   A "+Read(Shot.Raw.A)+"   B "+Read(Shot.Raw.B);
         }
-        LabelText(47,600,341,Cursor("X",xTime),14,Ink);
-        LabelText(381,600,340,Cursor("Y",yTime),14,Ink);
+        LabelText(47,600,341,Cursor("T1",xTime),14,Ink);
+        LabelText(381,600,340,Cursor("T2",yTime),14,Ink);
         LabelText(716,600,213,clipped?"Display clipped":showOverlay && baseline!=null?
             "ΔB end   "+Number(Shot.Raw.B[^1]-baseline.Raw.B[^1]," V"):"Δt   "+Number(Math.Abs(yTime-xTime)," ms"),15,clipped?Amber:Ice);
-        Text(77,251,"A   "+Number(Scope.A!.Volts*Scope.A.Probe," V/div"),13,Amber,true);
-        Text(210,251,"B   "+Number(Scope.B!.Volts*Scope.B.Probe," V/div"),13,Teal,true);
+        Text(77,251,"● A "+Number(Scope.A!.Volts*Scope.A.Probe," V/div"),13,Amber,true);
+        Text(210,251,"■ B "+Number(Scope.B!.Volts*Scope.B.Probe," V/div"),13,Teal,true);
         if(showOverlay && baseline!=null)
-            Text(667,251,"Dashed   "+ShortFixture(baseline.Setup.Target)+"   r"+baseline.Revision,13,Violet);
+        {
+            var differences=RackChanges(baseline,Shot);
+            string summary=string.Join(" · ",differences);
+            Button(395,238,100,dashedReference?"Dashed":"Solid","refStyle",height:28);
+            Button(502,238,416,FitTip("Ref → now · "+summary,385,15)+" ›","refDiff",height:28);
+        }
     }
 
     private void DrawSpectrum(CaptureRun run)

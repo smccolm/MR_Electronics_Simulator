@@ -56,9 +56,36 @@ public partial class PanelView
 
     internal void StopMeasurement() => stop?.Cancel();
 
+    // Compare the recorded inputs, not knobs that may have moved since capture.
+    private static string ScopeChanges(Measurement before,Measurement after)
+    {
+        var lines=new List<string>();
+        void Diff(string name,object? a,object? b)
+        {
+            if(!Equals(a,b))lines.Add($"{name}    {a??"unrecorded"} → {b??"unrecorded"}");
+        }
+        Diff("Revision",before.Revision,after.Revision);
+        Diff("Engine",before.Engine,after.Engine);
+        Diff("Board group",before.LinkedBoards,after.LinkedBoards);
+        Diff("Channel A",before.ChannelA,after.ChannelA);
+        Diff("Channel B",before.ChannelB,after.ChannelB);
+        Diff("Reference",before.Reference,after.Reference);
+        Diff("Step (V)",before.StepVolts,after.StepVolts);
+        var a=before.Frame;var b=after.Frame;
+        Diff("Stimulus (Hz)",a?.Hertz,b?.Hertz);
+        Diff("Start tick",a?.StartTick,b?.StartTick);
+        Diff("Trigger",a?.Edge,b?.Edge);
+        Diff("Trigger (V)",before.Threshold,after.Threshold);
+        Diff("Time (ms/div)",a?.ViewMsDiv??a?.MsDiv,b?.ViewMsDiv??b?.MsDiv);
+        Diff("Voltage (V/div)",a?.VoltsDiv,b?.VoltsDiv);
+        return $"B {before.ChannelB} / {before.Reference} r{before.Revision} → B {after.ChannelB} / {after.Reference} r{after.Revision}\n\n"+
+            (lines.Count>0?string.Join("\n",lines):"No recorded setting differences.");
+    }
+    private bool revealRun,dashedReference=true;
     private void BeginRun(bool spice)
     {
         if(running!=null) return;
+        revealRun=false;
         int verifyHz=spice && live!=null?live.Hertz:0;
         DropLiveScope();
         if(!Dock.Hidden)Dock.Tab="Oscilloscope";
@@ -82,7 +109,7 @@ public partial class PanelView
             if(!ValidReading(result.Revision) || stop!.IsCancellationRequested) message="Run cancelled";
             else
             {
-                trace=result;held=false;
+                trace=result;held=false;revealRun=Dock.Hidden;
                 message=result.Engine=="DC"?"Steady DC    ·    Add a step in Power for a rising edge.":result.TriggerMs==null?"No rising edge at this level. Showing the free-running trace.":"";
                 if (!Physical && lesson<3) lesson=3;
             }
@@ -155,9 +182,14 @@ public partial class PanelView
                 }
                 var p=new Vector2(plot.Position.X+x,Y(v));
                 points.Add(p);
-                if(Y(low)-Y(high)>1)surface.DrawLine(new(p.X,Y(low)),new(p.X,Y(high)),color,1.7f,true);
+                if((!ghost || !dashedReference || x%14<8) && Y(low)-Y(high)>1)surface.DrawLine(new(p.X,Y(low)),new(p.X,Y(high)),color,1.7f,true);
             }
-            if(points.Count>=2)surface.DrawPolyline(points.ToArray(),color,ghost?3.8f:2.15f,true);
+            if(ghost && dashedReference)
+            {
+                for(int j=1;j<points.Count;j++)
+                    if(j%14<8)surface.DrawLine(points[j-1],points[j],color,3.6f,true);
+            }
+            else if(points.Count>=2)surface.DrawPolyline(points.ToArray(),color,ghost?3.8f:2.15f,true);
         }
         if(comparison!=null)Wave(comparison,false,true);
         if(trace==null)return;
@@ -173,7 +205,10 @@ public partial class PanelView
                 var v=trace.Raw.At(t+OriginMs,first);
                 float y=plot.End.Y-(1+(float)(v/Volts[voltIndex]))*plot.Size.Y/8;
                 if(y>=plot.Position.Y && y<=plot.End.Y)
-                    surface.DrawCircle(new(x,y),3.8f,new Color(first?Amber:Teal),true,-1,true);
+                {
+                    if(first)surface.DrawCircle(new(x,y),4.2f,new Color(Amber),true,-1,true);
+                    else surface.DrawRect(new Rect2(x-4,y-4,8,8),new Color(Teal));
+                }
             }
         }
     }
@@ -186,14 +221,14 @@ public partial class PanelView
         DrawAt(ScopeOffset);
         var plot=PlotLocal;
         Box(988,149,428+ScopeExtra,505+2*Workspace.Offset.Y,Face,12,Rule);
-        Text(1007,180,"Oscilloscope",19,Ink);
-        if(Board.IsWorkbench)Button(1140,155,80,"Rack  F7","rack",height:32);
-        Button(1228,155,71,pinned?"Unpin":"Pin","scope/pin",pinned,height:32);
-        Button(1307,155,93,scopeWindow!=null?"Close":"Detach","scope/detach",scopeWindow!=null,height:32);
+        Text(1004,178,"Scope",18,Ink);
+        if(Board.IsWorkbench)Button(1067,155,77,"Rack F7","rack",height:32);
+        Button(1151,155,161,pinned?"Stop keeping visible":"Keep scope visible","scope/pin",pinned,height:32);
+        Button(1319,155,81,scopeWindow!=null?"Close":"Detach","scope/detach",scopeWindow!=null,height:32);
         LabelText(1010,207,380+ScopeExtra,ScopeState,14,held || trace!=null && !CurrentReading?Amber:Teal);
         string Pin(string? value) => value==null?"—":value.Length>10?value[..9]+"…":value;
-        Text(1010,228,"A  "+Pin(trace!=null?trace.ChannelA:Physical?LinkedCircuit.Label(Design,"A"):Page.ChannelA),14,Amber,true);
-        Text(1130,228,"B  "+Pin(trace!=null?trace.ChannelB:Physical?LinkedCircuit.Label(Design,"B"):Page.ChannelB),14,Teal,true);
+        Text(1010,228,"● A "+Pin(trace!=null?trace.ChannelA:Physical?LinkedCircuit.Label(Design,"A"):Page.ChannelA),14,Amber,true);
+        Text(1130,228,"■ B "+Pin(trace!=null?trace.ChannelB:Physical?LinkedCircuit.Label(Design,"B"):Page.ChannelB),14,Teal,true);
         Text(1250,228,"Ref  "+Pin(trace!=null?trace.Reference:Physical?LinkedCircuit.Label(Design,"Ref"):Page.Reference),14,Muted,true);
         Box(1004,234,396+ScopeExtra,plot.Size.Y+48,"09151b",7,"334952");
         for(int i=0;i<=10;i++)
@@ -240,7 +275,13 @@ public partial class PanelView
         Button(1007,618,137,"Save capture","record",false,trace!=null && Desk.Persistent,29);
         Button(1151,618,129,"Recall latest","recall",false,Desk.Persistent && running==null,29);
         Button(1287,618,113,comparison==null?"Compare":"Clear ref","scope/compare",comparison!=null,Desk.Persistent,29);
-        LabelText(1009,688,390,FitTip(ScopeDetail(),388,14),14,comparison!=null?Violet:Muted);
+        if(comparison!=null)
+        {
+            Button(1007,666,114,dashedReference?"Ref · dashed":"Ref · solid","scope/style",height:27);
+            Button(1127,666,102,"Changes…","scope/diff",false,trace!=null,27);
+            LabelText(1235,685,166,FitTip(ScopeDetail(),164,14),14,Violet);
+        }
+        else LabelText(1009,688,390,FitTip(ScopeDetail(),388,14),14,Muted);
         Text(1008,716,trace?.Frame is {Hertz:>0}?"High-state DC":"Final DC",20);
         Text(1260,715,trace==null?"Idle":$"r{trace.Revision}  /  DC",14,Muted,true);
         Text(1009,746,"A",16,Amber,true);Text(1030,748,trace==null?"—":$"{trace.Raw.DcA:0.000} V",22,Amber,true);
@@ -259,6 +300,6 @@ public partial class PanelView
         LabelText(1028,801,359,issue==null?"Drawing ready":issue.Code+"   /   "+issue.Target,16,issue==null?Teal:Amber);
         var detail=issue?.Advice ?? (trace?.TriggerMs!=null ? "Triggered on A   ·   readings relative to Ref" : "Probe A, B and Ref by clicking terminals.");
         LabelText(1009,831,380,detail,14,Muted);
-        LabelText(1009,856,381,Net.Issues.Length>1?$"{Net.Issues.Length} checks remaining":"Drag a cursor    ·    Shift sets Y",14,Muted);
+        LabelText(1009,856,381,Net.Issues.Length>1?$"{Net.Issues.Length} checks remaining":"Drag a cursor    ·    Shift sets T2",14,Muted);
     }
 }

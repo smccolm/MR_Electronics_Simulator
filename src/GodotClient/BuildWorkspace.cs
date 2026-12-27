@@ -18,7 +18,7 @@ public partial class PanelView
 {
     internal bool OnWorkspace=>!(ComputerOpen || FirmwareOpen || LibraryOpen || PcbOpen || DigitalOpen || StationOpen);
     private BuildPanel Dock=>OwnerLab.Dock;
-    private static readonly string[] Menus=["Build","Edit","View","Tools","Learn"];
+    private static readonly string[] Menus=["Build","Edit","Find","View","Tools","Learn"];
     private static readonly string[] Tabs=["Power","Components","Jumpers","Oscilloscope"];
     private string menu="";
     private bool resizing,guided;
@@ -40,12 +40,12 @@ public partial class PanelView
         Line(0,47,width,47);
         for(int i=0;i<Menus.Length;i++)
         {
-            float x=12+i*68;
+            float x=9+i*58;
             string title=Menus[i];
-            var zone=new Rect2(groupOffset+new Vector2(x,7),new Vector2(66,34));
+            var zone=new Rect2(groupOffset+new Vector2(x,7),new Vector2(57,34));
             RegisterAction(zone,"menu/"+title,title,menu==title);
-            if(menu==title || zone.HasPoint(OwnerLab.Mouse))Box(x,7,66,34,"23424b",6);
-            Center(x,29,66,title,16,i==0?Teal:Ink);
+            if(menu==title || zone.HasPoint(OwnerLab.Mouse))Box(x,7,57,34,"23424b",6);
+            Center(x,29,57,title,16,i==0?Teal:Ink);
         }
         Line(362,13,362,35);
         Button(371,7,78,"Boards","boards",Linked,Board.IsWorkbench);
@@ -53,7 +53,9 @@ public partial class PanelView
         if(Desk.Persistent)label=Desk.Identity+"  "+label;
         if(PendingDraft!="")label=PendingDraft;
         else if(Desk.ExternalSummary!=null)label="External · "+label;
-        LabelText(462,30,width/2-600,FitTip(label,(int)(width/2-602),16),16,Muted);
+        if(Dock.Hidden && revealRun && CurrentReading && running==null)
+            Button(457,7,width/2-589,width>=1580?"Run complete · Show trace":"Done · Show trace","scope/dock",true);
+        else LabelText(462,30,width/2-600,FitTip(label,(int)(width/2-602),16),16,Muted);
         Button(width/2-125,7,123,"Breadboard","bench",!Drawing);
         Button(width/2+2,7,123,"Schematic","sheet",Drawing);
         if(Board.IsWorkbench)
@@ -70,7 +72,7 @@ public partial class PanelView
         // Only the menu and its headings can receive a click until dismissed.
         Buttons.RemoveAll(b=>!b.Command.StartsWith("menu/"));
         accessActions.RemoveAll(b=>!b.Command.StartsWith("menu/"));
-        DrawAt(Workspace.TopLeft+new Vector2(12+Array.IndexOf(Menus,menu)*68,44));
+        DrawAt(Workspace.TopLeft+new Vector2(9+Array.IndexOf(Menus,menu)*58,44));
         var rows=new System.Collections.Generic.List<(string Title,string Cmd,string Key,bool Enabled)>();
         void Add(string title,string cmd,string key="",bool enabled=true)=>rows.Add((title,cmd,key,enabled));
         switch(menu)
@@ -104,12 +106,17 @@ public partial class PanelView
                     Add("Remove","unseat","Del",Item!=null && !Fixed);
                 }
                 break;
+            case "Find":
+                Add("Parts to place","findParts");
+                Add("Saved boards and modules","modules","",Board.IsWorkbench && Desk.Persistent);
+                Add("Circuit blueprints","library","F10",Board.IsWorkbench);
+                break;
             case "View":
                 Add("Breadboard","bench",Drawing?"Ctrl+Tab":"",Drawing);
                 Add("Schematic","sheet",Drawing?"":"Ctrl+Tab",!Drawing);
                 Add(Drawing?"Nets and readings…":"Sockets and readings…","connections","Ctrl+L");
                 Add(Dock.Hidden?"Show panel":"Hide panel","dock");
-                Add(pinned?"Unpin scope":"Pin scope","scope/pin");
+                Add(pinned?"Stop keeping scope visible":"Keep scope visible","scope/pin");
                 Add(scopeWindow==null?"Detach scope":"Close detached scope","scope/detach");
                 if(Drawing)Add("Recenter","home","Home");
                 else
@@ -123,7 +130,7 @@ public partial class PanelView
                     Add("Turn 90°","quarter","T");
                     Add("Toggle contacts","explode","L");
                 }
-                if(Board.IsWorkbench)Add("PCB studio","pcb","F9");
+                if(Board.IsWorkbench)Add("Lab B · XOR PCB","pcb","F9");
                 break;
             case "Tools":
                 Add("Verify with ngspice","spice","F6",running==null);
@@ -131,13 +138,15 @@ public partial class PanelView
                 {
                     Add("Instrument rack","rack","F7");
                     Add("Logic lab","logic","F8");
-                    Add("PCB studio","pcb","F9");
+                    Add("Lab B · XOR PCB","pcb","F9");
                     Add("Blueprint library","library","F10");
                     Add("Firmware","firmware","F11");
                     Add("Computer","computer","F12");
                 }
                 break;
             case "Learn":
+                Add("Controls…","controls","F1");
+                Add("Power and signals…","powerHelp");
                 if(Drawing)
                 {
                     Add("Load RC example","example","",Page.Symbols.Count==0);
@@ -171,6 +180,23 @@ public partial class PanelView
         }
     }
 
+    private void ControlsSheet()=>ReadDetails("Workbench controls","BREADBOARD\n"+
+        "Choose a part, then click sockets. No dragging from the list.\n"+
+        "Ideal resistor · click A3 then A8. A3 through E3 share one metal strip.\n"+
+        "Capacitor or source · positive first. A real package needs only pin 1.\n"+
+        "R rotates a package. E changes an ideal value. Esc cancels placement.\n"+
+        "Click a part to inspect. Delete removes it. Ctrl+Z undoes the last edit.\n\n"+
+        "CAMERA AND INPUT\n"+
+        "Drag empty space to orbit. Wheel or + / − zooms. Shift + wheel is finer.\n"+
+        "Pan with middle drag, Space + drag, the Pan tool or arrow keys.\n"+
+        "Touchpad · use a one-finger drag and the on-screen zoom and Pan controls.\n"+
+        "P for top view, V for side, 0 to fit. Ctrl+L accepts socket addresses.\n"+
+        "Tab or Shift+Tab moves focus. Space or Enter activates. Ctrl+Tab swaps views.\n\n"+
+        "FIND AND MEASURE\n"+
+        "Find opens parts, saved boards or schematic blueprints. W starts wiring.\n"+
+        "Check existing jumpers to recolor them together. Esc ends wiring.\n"+
+        "Oscilloscope · place A, B and reference. F5 measures once. Live repeats.");
+
     private void WorkspaceAction(string command)
     {
         if(command.StartsWith("menu/"))
@@ -179,6 +205,15 @@ public partial class PanelView
             return;
         }
         menu="";
+        if(command=="controls"){ControlsSheet();return;}
+        if(command=="powerHelp"){PowerGuide();return;}
+        if(command=="findParts")
+        {
+            if(Drawing){Mode("Select");browseSymbols=true;}
+            else {CancelTool();browseParts=true;overview=false;}
+            Dock.Hidden=false;Dock.Tab="Components";shelf=0;
+            OwnerLab.ResizeWorkspace();return;
+        }
         if(command=="records"){ProjectRecords();return;}
         if(command=="connections"){OpenConnections();return;}
         if(command=="modules"){OpenModules();return;}
@@ -229,6 +264,8 @@ public partial class PanelView
         if(Review!=null)return SyncInput(e);
         if(Reviewing)return ReviewInput(e);
         if(EditingField)return false;
+        if(e is InputEventKey {Pressed:true,Echo:false,Keycode:Key.F1})
+        {menu="";ControlsSheet();GetViewport().SetInputAsHandled();return true;}
         if(Board.IsWorkbench && Desk.Persistent && e is InputEventKey {Pressed:true,Echo:false,CtrlPressed:true,Keycode:Key.M})
         {menu="";OpenModules();return true;}
         if(menu=="" && !resizing && HandlePin(e))return true;

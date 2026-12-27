@@ -100,7 +100,7 @@ public partial class PanelView
         {
             double t=first?cursorX:cursorY;
             float y=plot.End.Y+(first?21:42);
-            Label(18,y,$"{(first?"X":"Y")}   {t:0.00} ms",Muted);
+            Label(18,y,$"{(first?"T1":"T2")}   {t:0.00} ms",Muted);
             Label(136,y,CursorValue(t,true),Amber);
             Label(240,y,CursorValue(t,false),Teal);
         }

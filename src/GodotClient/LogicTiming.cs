@@ -10,6 +10,13 @@ namespace Workshop;
 public partial class PanelView
 {
     private static string TickLabel(double ns)=>ns>=1e6?Number(ns*1e-6," ms"):ns>=1e3?Number(ns*.001," µs"):Number(ns," ns");
+    private bool fullTime;
+    private string CaptureTime(double ms)=>ms.ToString(fullTime?"0.000000":"0.000",Invariant)+" ms";
+    private string LogicTime(double ms)=>analogMode?CaptureTime(ms):TickLabel(ms*1e6);
+    private static string StateName(char value)=>value switch
+    {
+        'X'=>"X · Unknown",'Z'=>"Z · High impedance",'0'=>"0 · Low",_=>"1 · High"
+    };
     private float TraceX(double ns)=>159+789*(float)(ns/LastNs);
 
     private void DrawAnalyser()
@@ -31,9 +38,9 @@ public partial class PanelView
         var shown=rows.Skip(signalOffset).Take(6).ToArray();
         Text(46,605,"Logic analyser",20);
         Text(216,604,analogMode?"Thresholds":program.Timed?"Timed":"Ideal",15,Muted);
-        Text(335,604,"X   "+TickLabel(MarkerX*1e6),15,Amber,true);
-        Text(479,604,"Y   "+TickLabel(MarkerY*1e6),15,Violet,true);
-        Text(625,604,"Δ   "+TickLabel(Math.Abs(MarkerY-MarkerX)*1e6),15,Ice,true);
+        Text(329,604,"T1 "+LogicTime(MarkerX),14,Amber,true);
+        Text(505,604,"T2 "+LogicTime(MarkerY),14,Violet,true);
+        Text(681,604,"Δ "+LogicTime(Math.Abs(MarkerY-MarkerX)),14,Ice,true);
         if(rows.Count>6)
         {
             Button(863,583,37,"‹","signals:-6",false,signalOffset>0,30);
@@ -145,34 +152,43 @@ public partial class PanelView
         foreach(var (ms,color) in new[]{(MarkerX,Amber),(MarkerY,Violet)})
         {
             float x=TraceX(ms*1e6);
-            if(x>=159 && x<=948)Line(x,222,x,514,color,1.5f);
+            if(x>=159 && x<=948)
+            {
+                Line(x,222,x,514,color,1.5f);
+                Text(Math.Min(x+4,922),239,color==Amber?"T1":"T2",13,color,true);
+            }
         }
         Text(1008,185,"Threshold crossings",21);
         Button(1316,161,37,"‹","edges:-8",false,edgeOffset>0,31);
         Button(1361,161,37,"›","edges:8",false,edgeOffset+8<trace.Events.Length,31);
-        Text(1024,227,"Time   /   ns",15,Muted);Text(1215,227,"ADC",15,Muted);
+        Text(1024,227,"Capture time",15,Muted);Text(1215,227,"State · click for T2",15,Muted);
         for(int i=0;i<Math.Min(8,trace.Events.Length-edgeOffset);i++)
         {
             var edge=trace.Events[edgeOffset+i];int y=239+32*i;
-            Box(1008,y,387,30,i%2==0?"0e2028":"12222a",4);
-            Text(1024,y+21,edge.Ns.ToString(),16,Ink,true);
-            Text(1220,y+21,edge.Value.ToString(),16,BitColor(edge.Value),true);
-            Text(1280,y+21,edge.Value=='X'?"Unknown":edge.Value=='1'?"High":"Low",15,BitColor(edge.Value));
+            int index=edgeOffset+i;
+            long n2=(long)Math.Round(MarkerY*1e6);
+            bool current=n2>=edge.Ns && n2<=LastNs && (index+1==trace.Events.Length || trace.Events[index+1].Ns>n2);
+            Box(1008,y,387,30,current?"273b4c":i%2==0?"0e2028":"12222a",4,current?Violet:"");
+            Zone(1008,y,387,30,"cross:"+index);
+            Text(1017,y+21,CaptureTime(edge.Ns*1e-6),15,Ink,true);
+            if(current)Text(1162,y+21,"T2",14,Violet,true);
+            Text(1215,y+21,StateName(edge.Value),15,BitColor(edge.Value));
         }
-        Text(1009,526,$"{edgeOffset+1}–{Math.Min(trace.Events.Length,edgeOffset+8)} of {trace.Events.Length} states    /    Initial level at 0 ns",15,Muted);
+        Text(1009,526,$"{edgeOffset+1}–{Math.Min(trace.Events.Length,edgeOffset+8)} of {trace.Events.Length} states    /    Initial level at 0 ms",15,Muted);
         DrawAnalyser();
         Text(1008,605,"Scope cursors",20);
+        Button(1230,583,165,fullTime?"6 decimals":"Full precision","precision",fullTime,height:32);
         Text(1008,647,$"Channel {analogChannel}    /    Capture r{run.Revision}    /    Delay {bridgeNs} ns",16,Ice);
-        Text(1008,685,"0   ≤   "+Number(lowV," V")+"        X        1   ≥   "+Number(highV," V"),17);
+        Text(1008,685,"0   ≤   "+Number(lowV," V")+ "     X · Unknown     1 ≥ "+Number(highV," V"),17);
         Line(1008,703,1394,703);
         int row=0;
-        foreach(var (label,ms,color) in new[]{("X",MarkerX,Amber),("Y",MarkerY,Violet)})
+        foreach(var (label,ms,color) in new[]{("T1",MarkerX,Amber),("T2",MarkerY,Violet)})
         {
             long n=(long)Math.Round(ms*1e6);
-            string s=n>=0 && n<=LastNs?$"{n} ns    /    ADC  {trace.At(n)}":"Outside capture";
-            Text(1009,742+36*row++,label+"    "+s,16,color,true);
+            string s=n>=0 && n<=LastNs?CaptureTime(ms)+"   "+StateName(trace.At(n)):"Outside capture";
+            Text(1009,742+36*row++,label+"   "+s,15,color,true);
         }
-        Text(1009,817,"Drag below the waveform to move a cursor.",15,Muted);
+        Text(1009,817,"Drag either plot. Shift selects T2.",15,Muted);
         LabelText(1009,848,381,digitalNote!=""?digitalNote:"Return to the scope to inspect the same times.",14,digitalNote!=""?Amber:Muted);
     }
 }

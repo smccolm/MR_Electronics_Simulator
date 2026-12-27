@@ -62,7 +62,7 @@ public partial class PanelView
                 Button(0,196,w,"Draw a schematic wire    W","Wire",tool=="Wire",height:40);
                 return;
             }
-            Text(0,124,repeatingWire?"Click two sockets per wire. Esc finishes.":"Choose a color and add a wire, or recolor a selection.",15,Muted);
+            Text(0,124,repeatingWire?"Click two sockets per wire. Esc finishes.":"Check existing wires to recolor, or add a new wire.",15,Muted);
             DrawWirePalette(w);
         }
         else if(power)
@@ -73,7 +73,9 @@ public partial class PanelView
         }
         else
         {
-            Text(0,124,Drawing?"Choose a symbol below or draw one on the grid.":"Ideal parts below   ·   Choose two sockets. E edits value.",15,Muted);
+            string tip=Drawing?"Choose a symbol, then click the grid.":placing?PlacementPrompt():
+                "Ideal parts · click a part, then two sockets. F1 for help.";
+            LabelText(0,124,w,FitTip(tip,(int)w,15),15,placing?Teal:Muted);
             if(Drawing)
             {
                 Button(0,145,(w-8)/2,"+   Capacitor","Capacitor",tool=="Capacitor",height:39);
@@ -114,7 +116,16 @@ public partial class PanelView
             if(jumpers)
             {
                 bool marked=paintSelection.Contains(id);
-                Button(w-44,y+12,36,marked?"✓":"+", "check/"+id,marked,!Built.Locked.Contains(id));
+                bool locked=Built.Locked.Contains(id);
+                var check=new Rect2(groupOffset+new Vector2(w-47,y+7),new Vector2(44,44));
+                if(!locked)RegisterAction(check,"check/"+id,id,marked);
+                Box(w-38,y+16,26,26,marked?"18463f":Dark,4,locked?Rule:marked?Teal:Muted);
+                if(locked)Center(w-39,y+34,28,"–",17,Muted);
+                else if(marked)
+                {
+                    Line(w-33,y+29,w-27,y+35,Ink,3);
+                    Line(w-27,y+35,w-17,y+22,Ink,3);
+                }
             }
             float rowWidth=w-(jumpers?52:0);
             var zone=new Rect2(groupOffset+new Vector2(0,y),new Vector2(rowWidth-(!Drawing && seat?.Package!=null?96:0),59));
@@ -122,20 +133,21 @@ public partial class PanelView
                 RegisterAction(zone,(Drawing?"inspect/":"part:")+id,id+" "+Model(id)+
                     (seat==null?"":" "+seat.First+" to "+seat.Second),active);
             Box(0,y,rowWidth,59,active?"18463f":zone.HasPoint(OwnerLab.Mouse)?"243f4b":Face,7,active?"469f91":Rule);
+            if(active)Line(4,y+10,4,y+49,Teal,3);
             var model=Model(id);
             if(Drawing && Page.Symbols[id].Stock() is { } drawn)
             {
                 SymbolSample(31,y+29,model,Teal);
-                Text(66,y+24,id+"    "+drawn.Number,16,active?Teal:Ink);
-                Text(66,y+45,drawn.Name+"   ·   "+Rating(Page.Symbols[id]),14,Muted);
+                LabelText(66,y+24,w-72,FitTip($"{id}   {drawn.Name} · {drawn.Rating}",(int)w-76,15),15,active?Teal:Ink);
+                Text(66,y+45,drawn.Number+"   ·   "+drawn.Package,14,Muted);
                 y+=66;continue;
             }
             if(seat?.Stock() is { } stock)
             {
                 SymbolSample(31,y+29,model,Teal);
-                Text(66,y+24,id+"    "+stock.Number,16,active?Teal:Ink);
+                LabelText(66,y+24,rowWidth-162,FitTip($"{id}   {stock.Name} · {stock.Rating}",(int)rowWidth-166,15),15,active?Teal:Ink);
                 Button(rowWidth-90,y+12,80,"Inspect","details/"+id);
-                LabelText(66,y+45,rowWidth-162,stock.Name+"    ·    "+seat.First+
+                LabelText(66,y+45,rowWidth-162,stock.Number+"  ·  "+seat.Package!.Turns*90+"°  ·  "+seat.First+
                     (seat.Package!.Pressed?"    ·    Held":""),14,Muted);
                 y+=66;continue;
             }
@@ -155,7 +167,11 @@ public partial class PanelView
             Line(0,240+shift,w,240+shift);
             Text(0,276+shift,jumpers?"No jumpers yet.":power?"No sources in this project.":"No components yet.",17);
             if(!Drawing && !jumpers)
-                Text(0,304,power?"Add a step source above.":"Add parts here or switch to Schematic.",15,Muted);
+                {
+                Text(0,304,power?"Add a step source above.":placing?"Use different strips. Ctrl+L accepts socket names.":
+                    "Try a resistor from A3 to A8 on an empty board.",15,Muted);
+                Button(0,326,164,"Controls   F1","controls",height:36);
+            }
         }
 
         if(Physical)
@@ -177,6 +193,7 @@ public partial class PanelView
         if(model=="jumper")
         {
             Line(15,y+12,15,y-3,Muted,3);Line(49,y+12,49,y-3,Muted,3);
+            DrawArc(new(32,y+2),17,Mathf.Pi,Mathf.Tau,24,new Color(Ink),6,true);
             DrawArc(new(32,y+2),17,Mathf.Pi,Mathf.Tau,24,new Color(insulation),4,true);
         }
         else if(model=="step")

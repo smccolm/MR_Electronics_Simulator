@@ -22,40 +22,42 @@ public partial class PanelView
             Line(31,y,45,y+6,Teal,2);Line(45,y+6,59,y,Teal,2);
             if(i==0){Line(31,y,45,y-6,Teal,2);Line(45,y-6,59,y,Teal,2);}
         }
-        Text(81,46,"PCB studio",23);
-        Button(231,19,132,"‹   Return   F9","exit",false,true,38);
-        Button(372,19,132,"XOR   ·   F8","logic",false,true,38);
+        Text(81,36,"Lab B · XOR example",20);
+        Text(81,57,"PCB studio",14,Muted);
+        Button(289,19,121,"‹   Return   F9","exit",false,true,38);
+        Button(417,19,105,"XOR   ·   F8","logic",false,true,38);
         Text(532,44,"REV "+State.Revision.ToString("D3"),14,Muted,true);
-        Text(670,45,"Views",15,Muted);
-        Button(731,20,63,"A","recall:A",false,Desk.View.Views?.First!=null,36);
-        Button(801,20,78,"Save A","store:A",false,true,36);
-        Button(895,20,63,"B","recall:B",false,Desk.View.Views?.Second!=null,36);
-        Button(965,20,78,"Save B","store:B",false,true,36);
+        Text(638,45,"Views",15,Muted);
+        Button(692,20,53,"A","recall:A",false,Desk.View.Views?.First!=null,36);
+        Button(751,20,120,"Save view A","store:A",false,true,36);
+        Button(882,20,53,"B","recall:B",false,Desk.View.Views?.Second!=null,36);
+        Button(941,20,120,"Save view B","store:B",false,true,36);
         Button(1083,19,97,"Undo","undo",false,Desk.CanUndo,38);
         Button(1188,19,97,"Redo","redo",false,Desk.CanRedo,38);
-        Button(1293,19,123,"Save","save",false,Desk.Persistent,38);
+        Button(1293,19,123,"Save project","save",false,Desk.Persistent,38);
         int x=24;
         foreach(string mode in new[]{"Plan","Stack","Section","Package"})
         {
             int width=mode=="Stack"?135:116;
-            Button(x,91,width,mode=="Stack"?"3D stack":mode=="Section"?"Via section":mode,"mode:"+mode,v.Mode==mode,true,39);
+            Button(x,91,width,mode=="Stack"?"3D stack":mode=="Section"?"Via section":mode=="Plan"?"Top view":mode,"mode:"+mode,v.Mode==mode,true,39);
             x+=width+7;
         }
         Button(543,91,109,"Flip   F","flip",v.Back,true,39);
         Button(660,91,123,"Rotate   R","turn",false,v.Mode!="Section",39);
         Button(791,91,78,"Reset","home",false,true,39);
         Button(877,91,119,Layout.Layers+" layers","layers:"+(6-Layout.Layers),false,Layout.Locked==0,39);
-        int j=0;
-        foreach(string tab in new[]{"Layers","Build","Routes"})
-        {
-            Button(1012+137*j++,91,130,tab,"page:"+tab,pcbPanel==tab,true,39);
-        }
+        Button(1012,91,98,"Layers","page:Layers",pcbPanel=="Layers",true,39);
+        Button(1118,91,191,"Package and faults","page:Build",pcbPanel=="Build",true,39);
+        Button(1317,91,99,"Routes","page:Routes",pcbPanel=="Routes",true,39);
 
         Box(24,147,972,584,Face,12,Rule);
         Text(47,182,"Lab B   /   SN74HC00",19);
         Text(295,181,previewPackage?"Package preview":copper.Land.Name+"    ·    "+MmText(copper.Width)+" × 26 mm",15,Muted);
-        Text(670,181,v.Mode=="Section"?(Layout.Route=="Front"?"Front access":"Through via    /    VY"):(v.Back?"Back":"Front")+"    /    "+v.Turns*90+"°",15,Ice);
-        Text(863,181,Layout.Locked==0?"U1    ·    XOR":"Locked",15,Layout.Locked==0?Muted:Amber);
+        var visible=copper.Stack.Where(f=>v.Alpha(f.Layer)>0).Select(f=>"L"+f.Layer);
+        string layers=string.Join(" ",v.Back?visible.Reverse():visible);
+        string face=(v.Back?"Back":"Front")+(v.Mode=="Section"?" · VY cut":" "+v.Turns*90+"°");
+        Text(598,181,$"{face}   /   Net {v.Net}   /   "+(layers==""?"No layers":layers),14,Ice);
+        if(Layout.Locked!=0)Text(912,181,"Locked",14,Amber);
         Box(35,200,950,516,RackInk,6);
         if(v.Mode=="Section")DrawCut();
         else
@@ -149,6 +151,7 @@ public partial class PanelView
             int y=231+108*n++;
             bool chosen=o.Layout.Route==chosenRoute;
             Box(1030,y,366,98,chosen?"163c3c":RackInk,7,chosen?Teal:Rule);
+            if(chosen)Line(1034,y+12,1034,y+86,Teal,3);
             Zone(1030,y,366,98,"select:"+o.Layout.Route);
             Text(1046,y+28,o.Layout.Route,17,chosen?Teal:Ink);
             Text(1220,y+28,o.Allowed?o.Access+" access":"Blocked",15,o.Allowed?Ice:Amber);

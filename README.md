@@ -8,6 +8,8 @@
 
 Switch between **Breadboard** and **Schematic** with Ctrl+Tab. Drag the right panel's left edge to resize it, or choose **Panel** to give the whole window to the build. **Build** contains New build, Open project, Save project, Save As and Project records. **Tools** opens the instrument rack, logic, PCB, library, firmware and computer. **Learn** keeps Lab A available when you want it.
 
+Press **F1** on the workbench for placement and camera controls. **Find** brings parts, saved boards and schematic blueprints together. See the [P2 guide](docs/human-factors.md#p2) for jumpers, power, trace comparison and time cursors.
+
 See [recovery, editor drafts and keyboard controls](docs/human-factors.md#p1) for the P1 changes.
 
 The [Build guide](docs/build.md) explains Power, Components, Jumpers and Oscilloscope. Start a blank build with **Ctrl+N**, place parts directly and choose jumper colors. Open **Components → Catalogue** for [five through-hole parts and a pushbutton example](docs/build.md#five-reference-parts). Open **Power → + Extech 382260** for [regulated supplies and a load test](docs/build.md#try-the-load-test). Choose **Oscilloscope → Live** to [watch a capacitor charge and discharge](docs/build.md#live-scope). Choose **Generate schematic** to [trace your wiring and create an editable diagram](docs/build.md#generate-a-schematic). Use **Generate board** or **Synchronize** to [place packages, lock a hand adjustment and review changes in either direction](docs/build.md#synchronize-the-board-and-drawing). Use **Boards** to [reuse modules and probe across a cable](docs/build.md#linked-boards). Press **Ctrl+M** to [search saved projects and place independent copies](docs/build.md#module-library) offline. All library controls work without an AI service.

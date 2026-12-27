@@ -100,9 +100,12 @@ public partial class Lab
                 if(Math.Abs(sharedCursor-panel.Boundary.EndNs*545.0/789*1e-6)>.000002)
                     throw new Exception("Digital cursor");
                 break;
-            case 21:LogicImage("thresholds");ClickControl("edges:8");break;
-            case 22:ClickControl("edges:-8");break;
-            case 23:ClickControl("kit:Counter");break;
+            case 21:
+                LogicImage("thresholds");ClickControl("cross:1");sharedCursor=panel.CursorY;
+                if(Math.Abs(sharedCursor-panel.Boundary!.Events[1].Ns*1e-6)>1e-10)throw new Exception("Crossing time");
+                ClickControl("precision");break;
+            case 22:LogicImage("crossing");ClickControl("edges:8");break;
+            case 23:ClickControl("edges:-8");ClickControl("kit:Counter");break;
             case 24:ClickControl("undo");break;
             case 25:ClickControl("analog");break;
             case 26:ClickControl("return");break;

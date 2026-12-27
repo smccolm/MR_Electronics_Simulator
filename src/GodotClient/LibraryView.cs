@@ -182,7 +182,7 @@ public partial class PanelView
         LabelText(984,738,394,m.Format=="workshop"?"Built-in lesson   ·   No redistribution licence":
             report.Warnings.FirstOrDefault()?.Replace("_"," ")??"All dependencies reviewed",14,Ink);
         bool canUse=m.Gaps is not {Length:>0} && c.Kind is "circuit" or "layout" or "experiment" or "logic";
-        string action=c.Kind switch{"logic"=>"Open logic","experiment"=>"Run experiment","layout"=>"Fit to drawing",_=>"Place   "+Plans.NextRef(Page)};
+        string action=c.Kind switch{"logic"=>"Open logic","experiment"=>"Run experiment","layout"=>"Fit to drawing",_=>"Place "+Plans.NextRef(Page)+" on schematic"};
         Button(970,782,255,upgradeTarget!=""?"Upgrade   "+upgradeTarget:action,upgradeTarget!=""?"upgrade":"use",true,canUse,46);
         Button(1236,782,157,"Fork design","draft/fork",false,canUse && c.Kind=="circuit",46);
         LabelText(972,853,420,c.Kind=="layout"?"Use a matching drawing with an empty board.":

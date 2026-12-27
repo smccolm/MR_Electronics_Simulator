@@ -38,7 +38,7 @@ Use the B9 walkthrough from 27 December 2026 as the baseline. Preserve the physi
 | --- | --- | --- |
 | P0 · Implemented | M01 linked voltage, M02 explicit examples, A01 native control access | Measure the linked 3 V input from Main, A and B. Start blank without an example trace. Build and read a divider by keyboard and socket address. Verify Windows control names and activation. Screen reader participant validation remains open. |
 | [P1 · Implementation, 23 findings](docs/human-factors.md#p1) | Protect drafts, save and recover projects, preserve navigation, clarify measurements and revision targets, fix library editing, logic, PCB, keyboard and window layout | Complete the copy, repair, group reuse and interrupted-edit trials. Show which project, trace and binary is active. Retest both window sizes. Participant, touchpad and Windows scaling validation remain separate. |
-| P2 · Next, 11 findings | Simplify first use, parts, wires, terminology, color and scale cues, power and timing | Place each part type, interpret both scope modes, identify a hidden layer and recover a machine workspace using the app alone. Repeat the learner study and report assisted and independent outcomes. |
+| [P2 · Implementation, 11 findings](docs/human-factors.md#p2) | Simplify first use, parts, wires, terminology, color and scale cues, power and timing | Place each part type, interpret both scope modes, identify a hidden layer and recover a machine workspace using the app alone. Next, run the moderated study and report assisted and independent outcomes, including keyboard, touchpad and display scaling checks. |
 
 <a id="build"></a>
 ## Build series · From exercise to open workshop

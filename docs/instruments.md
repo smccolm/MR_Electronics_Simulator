@@ -24,7 +24,7 @@ Selecting **Breadboard** instead tests the actual wiring and clips. Selecting a 
 ### Find the missing capacitor
 
 1. Choose **RC filter**. A is a 128 Hz sine wave with a peak of 1 V. B measures the output across a 1 µF capacitor after a 1 kΩ series resistor. Look at which crest arrives first.
-2. Choose **Study → Add prediction**. Try “Without the capacitor B should follow A.” Type to replace the field, press Enter to apply or Esc to cancel. Choose **Pin ref** to save the working version.
+2. Choose **Study → Add prediction**. Try “Without the capacitor B should follow A.” Type to replace the field, press Enter to apply or Esc to cancel. Choose **Save reference trace** to save the working version.
 3. Click **Inject fault** once. The capacitor is now missing for this experiment. With Auto active, the rack acquires again. The reference remains dashed. The new A and B traces coincide. B now spans 2 V peak to peak.
 4. Choose **Hint** up to three times, then **Diagnose**. The diagnosis tests the samples for agreement between the two channels. In a different circuit, matching channels could also mean both probes are on the same point.
 5. Choose **Save** and **CSV**. The saved run includes a reference to the working record. Use **History** to cycle through recent captures. Return to **RC filter** for the normal defaults. Under **Study**, run the frequency sweep to see the output fall as frequency rises.
@@ -37,13 +37,13 @@ For the unloaded filter with an ideal source, the settled sine gain is 1 / √(1
 
 Select **LED**. The positive supply feeds R1, then a simplified forward diode to the return. A reads the terminal voltage. B reads the diode voltage. The model has a 1.8 V knee, 10 Ω slope resistance and no reverse breakdown or heating. With 5 V and 330 Ω, expected current is (5 − 1.8) / (330 + 10) = 9.412 mA. The source allows 20 mA.
 
-Pin this result, then inject the resistor bypass under **Study**. The supply now limits at 20 mA and the terminal falls to 2 V. Try a 1 kΩ series resistor on a healthy run. Check the prediction against the source current. This exercise models current and voltage only.
+Save this result as a reference, then inject the resistor bypass under **Study**. The supply now limits at 20 mA and the terminal falls to 2 V. Try a 1 kΩ series resistor on a healthy run. Check the prediction against the source current. This exercise models current and voltage only.
 
 ### Recognize collector clipping
 
 Select **Transistor**. A sine wave with 0.95 V bias and 0.1 V peak drives a grounded-emitter NPN through 10 kΩ. The collector has a 1 kΩ resistor to 5 V. The teaching model uses a fixed 0.7 V base threshold, current gain of 100 and a 0.2 V collector floor. It omits frequency response, charge storage, temperature and device spread beyond the two resistor tolerances.
 
-B is inverted and centered around 2.5 V. Pin the trace, then inject **Overdrive**. It multiplies the peak drive by six. Check the raw B minimum and maximum. The collector flattens at both limits even with a wider vertical scale. **Display clipped** means a trace exceeded the screen. **Collector clipping** comes from measured samples reaching the stage limits.
+B is inverted and centered around 2.5 V. Save the trace as a reference, then inject **Overdrive**. It multiplies the peak drive by six. Check the raw B minimum and maximum. The collector flattens at both limits even with a wider vertical scale. **Display clipped** means a trace exceeded the screen. **Collector clipping** comes from measured samples reaching the stage limits.
 
 ![Overdriven common-emitter stage with a sinusoidal drive and clipped output](figures/clipping.jpg)
 
@@ -60,9 +60,9 @@ Only the linear R/C circuit family with one grounded source is available for pro
 | Auto | Reacquire a finite record when instrument settings change. Click again to acquire the latest project revision |
 | Hold or Space | Freeze the last completed record. Further input changes wait for the next acquisition |
 | Single or F5 | Acquire one finite record with the current settings, then hold it |
-| Pin ref or P | Keep the current trace for dashed comparison. With a persistent project this also saves the reference |
+| Save reference trace or P | Compare using dashed or solid lines. With a persistent project this also saves the reference |
 | Ref | Toggle the reference. Two triggers align at time zero. A missing trigger uses the record start |
-| X and Y | Click or drag the nearer cursor. Shift selects Y. The wheel changes time per division while retaining absolute cursor timestamps |
+| T1 and T2 | Click or drag the nearer cursor. Shift selects T2. The wheel changes time per division while retaining absolute cursor timestamps |
 | Save or Ctrl+S | Save the displayed acquisition with its original settings, revision and hypothesis |
 | History | Cycle through up to 100 most recent records of the current project. A recalled capture is held |
 | CSV | Save the displayed record if necessary, then export every raw sample. Each export has a unique filename |

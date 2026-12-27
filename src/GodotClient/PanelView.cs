@@ -71,7 +71,8 @@ public partial class PanelView : Control
         var rect = new Rect2(x+groupOffset.X,y+groupOffset.Y,w,height);
         if (enabled) RegisterAction(rect,cmd,title,active);
         bool hover = enabled && rect.HasPoint(OwnerLab.Mouse);
-        Box(x,y,w,height,active ? "18463f" : hover ? "304853" : "1d303a",6,active ? "469f91" : hover ? "66838e" : "38505c");
+        Box(x,y,w,height,active ? "18463f" : hover ? "304853" : "1d303a",6,active ? "469f91" : hover ? "88a5ae" : "607f8b");
+        if(active && enabled)Line(x+w*.26f,y+height-3,x+w*.74f,y+height-3,Teal,2);
         Center(x,y+height/2f+5,w,title,15,!enabled?"72838a":active?Teal:Ink);
     }
 

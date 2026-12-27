@@ -50,10 +50,10 @@ public partial class PanelView
         Button(239,21,136,"‹   Return    F7","closeRack");
         Button(389,21,135,"Logic    F8","logic",false,CanOpenLogic);
         Text(549,44,"REV "+State.Revision.ToString("D3"),14,Muted,true);
-        Button(650,19,88,"Auto","track",tracking,!Busy,38);
-        Button(746,19,115,"Single   F5","single",false,!Busy,38);
-        Button(869,19,82,"Hold","hold",!tracking,true,38);
-        Button(983,19,101,"Pin ref","pin",false,!Busy && Shot!=null,38);
+        Button(619,19,80,"Auto","track",tracking,!Busy,38);
+        Button(706,19,112,"Single   F5","single",false,!Busy,38);
+        Button(825,19,74,"Hold","hold",!tracking,true,38);
+        Button(906,19,179,Desk.Persistent?"Save reference trace":"Use reference trace","pin",false,!Busy && Shot!=null,38);
         Button(1092,19,101,"Save study","archive",false,!Busy && Shot!=null && Desk.Persistent,38);
         Button(1201,19,103,"History","history",false,!Busy && Desk.Persistent,38);
         Button(1312,19,104,"CSV   ↗","export",false,!Busy && Shot!=null && Desk.Persistent,38);
@@ -127,7 +127,7 @@ public partial class PanelView
         {
             if(!isolated)Pair(d.Enabled?"Output on":"Output off","power",d.Shape.ToString(),"shape",d.Enabled);
             else Heading("ISOLATED TEST SOURCE",Ice);
-            Field("DC supply",d.Supply,"supply"," V");Field("Current limit",d.LimitMa,"limit"," mA");
+            Field(project?"Rack test only · V":"DC supply",d.Supply,"supply"," V");Field("Current limit",d.LimitMa,"limit"," mA");
             if(!isolated)
             {
                 Field("Frequency",d.Hz,"hz"," Hz");Field("Peak amplitude",d.Peak,"peak"," V");
@@ -198,6 +198,7 @@ public partial class PanelView
             "Scope"=>("Wheel zoom keeps cursor timestamps.","Probe ratio attenuates the display input."),
             "Meter"=>("Voltage reads B to Ref. Current is in series.","For Ω or continuity, turn the RC supply off."),
             "Study"=>("Faults affect this run only.","Sweep points share the same tolerance seed."),
+            _ when section=="Source" && project=>("Rack test settings only. The board is unchanged.","Edit the DC supply on the Power tab."),
             _ when isolated=>("The device is isolated from the project.","The tester drives it through a known resistor."),
             _ when config.Target==Fixture.Amplifier=>("Bias and peak drive the base via 10 kΩ.","Collector supply limit applies to VCC."),
             _=>("DC and step use the supply voltage.","Enter 0 to disable the load or load step.")
