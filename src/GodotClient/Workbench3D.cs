@@ -47,7 +47,12 @@ internal sealed partial class Breadboard
     public Vector2[] ProjectWire(string first,string second)=>
         WirePath(MountPoint(first),MountPoint(second)).Select(p=>Project(tray.ToGlobal(p))).ToArray();
     public Vector2 ProjectSocket(string id)=>Project(tray.ToGlobal(MountPoint(id)));
-    public Vector2 ProjectBody(Seat s)=>Project(tray.ToGlobal(Center(s)));
+    public Vector2 ProjectBody(Seat s,float alongMm=0)
+    {
+        Vector3 at=Center(s);
+        if(alongMm!=0)at+=(MountPoint(s.Second)-MountPoint(s.First)).Normalized()*alongMm*Mm;
+        return Project(tray.ToGlobal(at));
+    }
     public Vector2 ProjectClip(string name,string socket)=>Project(tray.ToGlobal(ClipTop(name,socket)));
     public Vector2 ProjectStrip(string id)=>Project(rails.ToGlobal(MountPoint(id)-Vector3.Up*.62f));
 

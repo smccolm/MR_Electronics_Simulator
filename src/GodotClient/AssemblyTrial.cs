@@ -89,10 +89,19 @@ public partial class Lab
         foreach(var view in new BenchView[]{new(0,90,0),new(180,39,0),new(24,56,1)})
         {
             Board.Frame(view);
-            var center=Board.ProjectBody(resistor);
-            Board.Frame(Board.ZoomAt(center,12));
-            var hit=Board.PartsAt(Board.ProjectBody(resistor));
-            if(hit.Built!=null || hit.Preview?.Id!="R1")throw new Exception("Zoomed blueprint hit "+view);
+            // At 24° the raised radial can is in front of the middle of R1.
+            // Test both the nearer can and the exposed P5 end of the body.
+            void ZoomHit(float along,string expected)
+            {
+                Board.Frame(view);
+                var target=Board.ProjectBody(resistor,along);
+                Board.Frame(Board.ZoomAt(target,12));
+                var hit=Board.PartsAt(Board.ProjectBody(resistor,along));
+                if(hit.Built!=null || hit.Preview?.Id!=expected)
+                    throw new Exception($"Zoomed blueprint {view} at {along} mm expected {expected}, got {hit}");
+            }
+            ZoomHit(0,view.Separation==0?"R1":"C1");
+            ZoomHit(-2.65f,"R1");
         }
         Board.Frame(new(0,90,0));
         foreach(string socket in new[]{"P1","N1"})
