@@ -180,7 +180,7 @@ internal sealed partial class Breadboard
         foreach(Node3D child in layer.GetChildren()){child.Visible=false;child.QueueFree();}
     }
 
-    public void BuildPhysical(Circuit c)=>BuildLayer(c,fitted,c.Board,installedHits);
+    public void BuildPhysical(Circuit c)=>BuildLayer(c,fitted,LinkedCircuit.Visible(c),installedHits);
 
     private void BuildLayer(Circuit c,Node3D layer,Placement? placement,List<HoverShape> shapes)
     {

@@ -24,7 +24,9 @@ public partial class PanelView
     private bool cursorDrag,second,held;
     private Measurement? trace,otherTrace;
     private bool Physical=>Board.IsWorkbench && !Drawing;
-    private Network CircuitUnderTest=>Physical?Report.Actual:Net;
+    private bool Linked=>Design.Boards?.Linked==true;
+    private Network Mounted=>Linked?Desk.View.Linked!.Network:Report.Actual;
+    private Network CircuitUnderTest=>Physical?Mounted:Net;
     internal Measurement? Displayed => trace;
     internal bool Measuring => running!=null;
     internal string Notice => message;
@@ -188,11 +190,11 @@ public partial class PanelView
         if(Board.IsWorkbench)Button(1140,155,80,"Rack  F7","rack",height:32);
         Button(1228,155,71,pinned?"Unpin":"Pin","scope/pin",pinned,height:32);
         Button(1307,155,93,scopeWindow!=null?"Close":"Detach","scope/detach",scopeWindow!=null,height:32);
-        LabelText(1010,207,380+ScopeExtra,(Physical?"Board":"Drawing")+"   /   "+ScopeState,14,held || trace!=null && !CurrentReading?Amber:Teal);
+        LabelText(1010,207,380+ScopeExtra,(Physical?Linked?"Linked":"Board":"Drawing")+"   /   "+ScopeState,14,held || trace!=null && !CurrentReading?Amber:Teal);
         string Pin(string? value) => value==null?"—":value.Length>10?value[..9]+"…":value;
-        Text(1010,228,"A  "+Pin(trace!=null?trace.ChannelA:Physical?Built.Clips.GetValueOrDefault("A"):Page.ChannelA),14,Amber,true);
-        Text(1130,228,"B  "+Pin(trace!=null?trace.ChannelB:Physical?Built.Clips.GetValueOrDefault("B"):Page.ChannelB),14,Teal,true);
-        Text(1250,228,"Ref  "+Pin(trace!=null?trace.Reference:Physical?Built.Clips.GetValueOrDefault("Ref"):Page.Reference),14,Muted,true);
+        Text(1010,228,"A  "+Pin(trace!=null?trace.ChannelA:Physical?LinkedCircuit.Label(Design,"A"):Page.ChannelA),14,Amber,true);
+        Text(1130,228,"B  "+Pin(trace!=null?trace.ChannelB:Physical?LinkedCircuit.Label(Design,"B"):Page.ChannelB),14,Teal,true);
+        Text(1250,228,"Ref  "+Pin(trace!=null?trace.Reference:Physical?LinkedCircuit.Label(Design,"Ref"):Page.Reference),14,Muted,true);
         Box(1004,234,396+ScopeExtra,plot.Size.Y+48,"09151b",7,"334952");
         for(int i=0;i<=10;i++)
         {

@@ -59,7 +59,7 @@ public sealed class LiveScope
         DefaultLevel=(step!=null?(double)step.Value:dc[a]-dc[r])/2;
     }
 
-    private Network Resolve(Circuit c)=>physical?Continuity.Inspect(c).Actual:Network.Resolve(c);
+    private Network Resolve(Circuit c)=>physical?LinkedCircuit.Physical(c):Network.Resolve(c);
 
     // Changing a probe starts a new record at the current operating point.
     // Never splice samples from two bindings or reset capacitor history.
@@ -75,9 +75,9 @@ public sealed class LiveScope
     private void Bind(Network n,long revision,Circuit c)
     {
         a=flow.Node(n.A!);b=flow.Node(n.B!);r=flow.Node(n.Reference!);
-        labelA=physical?c.Board.Clips["A"]:c.Drawing.ChannelA!;
-        labelB=physical?c.Board.Clips["B"]:c.Drawing.ChannelB!;
-        reference=physical?c.Board.Clips["Ref"]:c.Drawing.Reference!;
+        labelA=physical?LinkedCircuit.Label(c,"A")!:c.Drawing.ChannelA!;
+        labelB=physical?LinkedCircuit.Label(c,"B")!:c.Drawing.ChannelB!;
+        reference=physical?LinkedCircuit.Label(c,"Ref")!:c.Drawing.Reference!;
         Revision=revision;
         firstTick=Tick;
         Sample();

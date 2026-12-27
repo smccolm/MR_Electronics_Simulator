@@ -248,6 +248,15 @@ public partial class PanelView
 
     private void DrawDifference()
     {
+        if(Linked)
+        {
+            var report=Desk.View.Linked!;
+            var first=report.Network.Issues.FirstOrDefault()??report.Warnings.FirstOrDefault();
+            LabelText(1009,801,385,first==null?"Linked boards    /    Ready":first.Code+"   /   "+first.Target,16,first==null?Teal:Amber);
+            LabelText(1009,829,385,first?.Advice??"Probes span the connected boards.",14,Muted);
+            Button(1009,836,160,"Boards","boards",height:30);
+            return;
+        }
         if(Page.Symbols.Count==0 && Built.Seats.Count==0)
         {
             Text(1009,805,"Your physical build starts here.",17,Teal);

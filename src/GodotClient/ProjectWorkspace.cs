@@ -30,7 +30,9 @@ public partial class Lab
 
     private void UpdateProjectTitle()
     {
-        if(Session.File!=null)GetWindow().Title=Session.Title+"   —   MR Electronics Simulator";
+        if(Session.File==null)return;
+        var board=Session.View.Circuit?.Boards;
+        GetWindow().Title=Session.Title+(board==null?"":"   /   "+board.Active)+"   —   MR Electronics Simulator";
     }
 
     internal void SwitchProject(Inspector next,bool savedAs,bool blank=false)

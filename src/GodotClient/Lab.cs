@@ -106,6 +106,7 @@ public partial class Lab : Node3D
 
     internal void Changed()
     {
+        UpdateProjectTitle();
         cancel?.Cancel();
         Measurement = null;
         Failure = null;

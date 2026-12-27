@@ -47,8 +47,9 @@ public static class Readings
     {
         var view=Bridge.Invoke(file,new Request(Operation.Replay,AtRevision:revision));
         if (!view.Ok) return (false,Wire.Encode(view));
-        if (physical && view.Assembly!.Actual.Issues.Length>0)
-            return (false,Wire.Encode(new{ok=false,code="CHECK_ASSEMBLY",view.Revision,view.Assembly.Actual.Issues}));
+        var mounted=view.Circuit!.Boards?.Linked==true?view.Linked!.Network:view.Assembly!.Actual;
+        if (physical && mounted.Issues.Length>0)
+            return (false,Wire.Encode(new{ok=false,code="CHECK_ASSEMBLY",view.Revision,mounted.Issues}));
         if (!physical && view.Schematic!.Issues.Length>0)
             return (false,Wire.Encode(new{ok=false,code="CHECK_DRAWING",view.Revision,view.Schematic.Issues}));
         try

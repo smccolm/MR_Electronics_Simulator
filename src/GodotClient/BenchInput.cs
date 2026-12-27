@@ -9,7 +9,10 @@ namespace Workshop;
 
 public partial class PanelView
 {
-    private Placement Built=>Design.Board;
+    private Edit ClipEdit(string id,string? at=null)=>Linked?
+        new(Change.Assembly,"boards",Assembly:new("tap",id,at==null?null:Design.Boards!.Active+"/#"+at)):
+        new(Change.Clip,id,First:at);
+    private Placement Built=>LinkedCircuit.Visible(Design);
     private Inspection Report=>Desk.View.Assembly!;
     private string? benchId,firstHole,clip,dragHole,dragClip;
     private string? lastSnap;
@@ -78,6 +81,12 @@ public partial class PanelView
 
     internal void SyncBoard()
     {
+        if(visibleBoard!=(Design.Boards?.Active??"Main"))
+        {
+            visibleBoard=Design.Boards?.Active??"Main";
+            CancelTool();ClosePlan();Mode("Select");selected.Clear();overview=false;
+            framedBoardSheet=false;DropLiveScope();trace=otherTrace=null;comparison=null;
+        }
         CancelBoardDrag();
         issueIndex=0;
         paintSelection.RemoveWhere(id=>Built.Locked.Contains(id) || Built.Seats.GetValueOrDefault(id)?.Model!="jumper");
@@ -196,7 +205,7 @@ public partial class PanelView
 
     private void SnapClip(string name,string at)
     {
-        if(Send(new Edit(Change.Clip,name,First:at)))Feedback(true,name+" clipped to "+at,at);
+        if(Send(ClipEdit(name,at)))Feedback(true,name+" clipped to "+at,at);
     }
 
     private void PickManual(string? socket)
@@ -354,7 +363,7 @@ public partial class PanelView
             {
                 var channel=clip;
                 CancelBoardDrag();
-                if(Built.Clips.ContainsKey(channel) && Send(new Edit(Change.Clip,channel)))
+                if(Built.Clips.ContainsKey(channel) && Send(ClipEdit(channel)))
                     Feedback(true,"Detached "+channel);
                 return;
             }

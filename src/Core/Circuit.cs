@@ -46,6 +46,7 @@ public sealed record Circuit(
     // fixed bench is retained for older journals and regression tests.
     public Sheet Drawing { get; init; } = Sheet.Empty;
     public Placement Board { get; init; } = Placement.Empty;
+    public BoardSet? Boards {get;init;}
     public SavedBuild? ExerciseCopy { get; init; }
     public PcbLayout Layout {get; init;}=new();
     public Bench8.Page? Computer {get;init;}

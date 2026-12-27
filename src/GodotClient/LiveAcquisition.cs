@@ -69,8 +69,8 @@ public partial class PanelView
     }
 
     private bool ProbesMoved()=>trace!=null && (Physical?
-        Built.Clips.GetValueOrDefault("A")!=trace.ChannelA || Built.Clips.GetValueOrDefault("B")!=trace.ChannelB ||
-        Built.Clips.GetValueOrDefault("Ref")!=trace.Reference:
+        LinkedCircuit.Label(Design,"A")!=trace.ChannelA || LinkedCircuit.Label(Design,"B")!=trace.ChannelB ||
+        LinkedCircuit.Label(Design,"Ref")!=trace.Reference:
         Page.ChannelA!=trace.ChannelA || Page.ChannelB!=trace.ChannelB || Page.Reference!=trace.Reference);
 
     private void RefreshSweep()

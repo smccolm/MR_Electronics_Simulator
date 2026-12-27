@@ -347,6 +347,34 @@ public partial class Lab
             case 143:
                 if(!view.Assembly!.Matches)throw new Exception("Catalogue undo changed assembly");
                 GD.Print("SYNC_BOARD_OK   reverse / hand placement / lock / apply / undo / measurement / stale / preserve routes / catalogue");
+                Hit(Key.N,true);break;
+            case 144:panel.ProjectField!.Text="Linked stages";Hit(Key.Enter);break;
+            case 145:ClickControl("boards");break;
+            case 146:ClickControl("mapDemo");break;
+            case 147:ClickControl("mapMeasure");break;
+            case 148:
+                if(!panel.CurrentReading || panel.Displayed is not { } connected ||
+                    Math.Abs(connected.Raw.DcA-2)>.00001 || Math.Abs(connected.Raw.DcB-2)>.00001)
+                    throw new Exception("Linked measurement failed / "+panel.Notice);
+                CaptureAssembly("linked-boards");ClickControl("toggleWire/K3");break;
+            case 149:Hit(Key.F5);break;
+            case 150:
+                if(!panel.CurrentReading || panel.Displayed is not { } opened ||
+                    Math.Abs(opened.Raw.DcA-2.5)>.00001 || Math.Abs(opened.Raw.DcB)>.00001)
+                    throw new Exception("Cable was not isolated / "+panel.Notice);
+                CaptureAssembly("cable-open");ClickControl("toggleWire/K3");break;
+            case 151:ClickControl("linkTab/Probes");break;
+            case 152:ClickControl("linkProbe/B");break;
+            case 153:ClickControl("mapPort/B/OUT");break;
+            case 154:ClickControl("mapPick/B");break;
+            case 155:ClickControl("mapScope");break;
+            case 156:ClickControl("run");break;
+            case 157:
+                if(!panel.CurrentReading || panel.Displayed is not { } final || Math.Abs(final.Raw.DcB-1)>.00001 ||
+                   circuit.Boards?.Active!="B" || seats.Count!=2 || final.ChannelB!="B/OUT")
+                    throw new Exception("Reconnected scope failed / "+panel.Notice);
+                CaptureAssembly("linked-scope");
+                GD.Print("LINKED_BOARDS_OK   demo / open cable / reconnect / retap / active board / 1 V");
                 GetTree().Quit();break;
         }
     }

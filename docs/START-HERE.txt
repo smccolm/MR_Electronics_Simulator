@@ -11,6 +11,9 @@ opens the same build. Shortcuts use the MR icon built into MRLab.exe.
 
 BUILD WORKSPACE
 
+Try Ctrl+N, name a project and choose Boards > Two-stage demo.
+Measure with F5. Open K3, measure again and reconnect the cable.
+
 Choose Generate board on a schematic or Synchronize in either workspace.
 Review the direction, click a row and apply the selection or the batch.
 Drag an installed lead and press K to lock the part before continuing.
@@ -58,7 +61,7 @@ For three stored sessions, open PowerShell in this directory and run
 Press F12. Cycle Slot and click Recall. Slot 1 is at the prompt. Press A
 twice in slot 2 to dock. Inspect the full return stack in slot 3. Reboot
 starts a clean OS. See guides/system.md for controls and automation.
-Keep copies for older builds. This version writes schema 16.
+Keep copies for older builds. This version writes schema 17.
 
 BYTE COMPILER   /   F12
 

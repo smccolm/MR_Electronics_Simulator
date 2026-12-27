@@ -45,7 +45,7 @@ public partial class PanelView
                 [Lead(id=="Ref"?"R":id,board.Clips[id])]);
         if(seat.Supply is { } supply)
         {
-            var read=wiring.Actual.Power?.FirstOrDefault(r=>r.Id==id);
+            var read=(Linked?Mounted:wiring.Actual).Power?.FirstOrDefault(r=>r.Id==(Linked?Design.Boards!.Active+"/"+id:id));
             string status=read is {Mode:"CV" or "CC"}?$"{read.Mode} {read.Volts:0.###} V":
                 $"{read?.Mode}  {supply.Volts:0.##} V";
             return new(layer,id,"Extech 382260",status,[Lead("1",seat.First),Lead("2",seat.Second)]);

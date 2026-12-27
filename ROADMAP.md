@@ -31,7 +31,7 @@ The [Build series](#build) is the current development priority. The milestone nu
 
 [Workspace design and decisions](docs/build.md) · [Editor and layer model](docs/workspaces.md) · [Testing](docs/verification.md)
 
-The earlier milestones remain available. These follow-ups prioritize the breadboard. All stages include offline manual controls, automation for project operations, undo and recovery, migration of older files, documentation and representative tests. B1–B7 are implemented. B8 is planned.
+The earlier milestones remain available. These follow-ups prioritize the breadboard. All stages include offline manual controls, automation for project operations, undo and recovery, migration of older files, documentation and representative tests. B1–B8 are implemented.
 
 ### B1 · Make room for the build
 
@@ -86,6 +86,8 @@ The earlier milestones remain available. These follow-ups prioritize the breadbo
 
 - Add linked boards, cables, named ports and reusable subassemblies. Expand the validated library. Preserve nested identities across schematic, physical, layered PCB and programmable views.
 - **Exit demo** Reuse a saved module twice across boards, probe across a connector, isolate a wiring fault and reopen the complete project offline. Verify independent instances, provenance, reproducibility and interaction performance.
+
+[Linked boards](docs/build.md#linked-boards) · [Automation](docs/projects.md#linked-boards). The offline library includes a divider, low-pass filter and step supply. The project trial places Stage@1 twice, opens and reconnects K3, changes the output probe and reads the far board. LinkedBoardTests also verifies qualified names, immutable module revisions, grouped cables, distinct PCB and program states, alternate paths and replay. Layout, logic and software remain board-specific editors. The cable solver joins physical ports.
 
 ## Rules for finishing work
 

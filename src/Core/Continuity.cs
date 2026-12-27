@@ -11,10 +11,8 @@ public sealed record Inspection(ContactBinding[] Contacts,Issue[] Differences,Ne
 // jumpers and closed contacts join strips. Equivalent net assignments affect comparison only.
 public static class Continuity
 {
-    public static Inspection Inspect(Circuit c,Network? drawing=null)
+    internal static Func<string,string> StripMap(Placement board)
     {
-        var board=c.Board;
-        bool hasDrawing=c.Drawing.Symbols.Count!=0;
         var edges=new Dictionary<string,string>(StringComparer.Ordinal);
         string Root(string strip)
         {
@@ -39,6 +37,14 @@ public static class Continuity
             if(piece.Package!.Pressed)Join(p[0],p[2]);
         }
 
+        return Net;
+    }
+
+    public static Inspection Inspect(Circuit c,Network? drawing=null)
+    {
+        var board=c.Board;
+        bool hasDrawing=c.Drawing.Symbols.Count!=0;
+        var Net=StripMap(board);
         drawing??=Network.Resolve(c);
         var reports=new List<Issue>();
         var errors=new List<Issue>();

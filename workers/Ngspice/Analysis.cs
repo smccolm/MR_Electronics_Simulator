@@ -98,7 +98,7 @@ public static class Analysis
         double? threshold=null,CancellationToken cancel=default,bool physical=false,int repeatHz=0)
     {
         cancel.ThrowIfCancellationRequested();
-        var n=physical?Continuity.Inspect(c).Actual:Network.Resolve(c);
+        var n=physical?LinkedCircuit.Physical(c):Network.Resolve(c);
         var plan=Compile(n,repeatHz);
         if(repeatHz!=0 && !spice)throw new DomainError("USE_LIVE_SCOPE");
         bool regulated=n.Devices.Any(d=>d.Model=="supply");
@@ -117,8 +117,8 @@ public static class Analysis
         var t63=trace.Crossing(false,trace.B[0]+(trace.DcB-trace.B[0])*(1-Math.Exp(-1)),trace.DcB>=trace.B[0]);
         var s=c.Drawing;
         return new(project,revision,spice?repeatHz==0?"ngspice":$"ngspice {repeatHz} Hz":regulated?stimulus==null?"DC":"DC+step":"RC",
-            physical?c.Board.Clips["A"]:s.ChannelA!,physical?c.Board.Clips["B"]:s.ChannelB!,
-            physical?c.Board.Clips["Ref"]:s.Reference!,plan,trace,gate,trigger,
+            physical?LinkedCircuit.Label(c,"A")!:s.ChannelA!,physical?LinkedCircuit.Label(c,"B")!:s.ChannelB!,
+            physical?LinkedCircuit.Label(c,"Ref")!:s.Reference!,plan,trace,gate,trigger,
             t63>=trigger ? t63-trigger : null,physical?"assembly":"drawing",n.Power);
     }
 

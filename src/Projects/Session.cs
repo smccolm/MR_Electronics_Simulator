@@ -6,7 +6,7 @@ using Bench8=Workshop.Core.Bench8;
 
 namespace Workshop.Projects;
 
-public enum Operation { Create, Inspect, Compare, Preview, Apply, Save, Undo, Redo, Replay, Recover, Plan, Orient, BoardView, Blueprint, SaveAs, Generate, Synchronize }
+public enum Operation { Create, Inspect, Compare, Preview, Apply, Save, Undo, Redo, Replay, Recover, Plan, Orient, BoardView, Blueprint, SaveAs, Generate, Synchronize, Boards }
 
 public sealed record Request([property:JsonRequired] Operation Operation, long? BaseRevision = null,
     string? RequestId = null, Edit[]? Edits = null, Guid? ProjectId = null, string? Title = null,
@@ -52,7 +52,7 @@ public sealed record Reply(bool Ok, string Code, long Revision = -1, Guid? Proje
     string? Title = null, string[]? Tags = null, string? Source = null,
     ImmutableArray<Instrument>? Instruments = null, string[]? Operations = null, Network? Schematic = null,
     Inspection? Assembly=null, Proposal? Proposal=null, BenchView? Camera=null,BoardViews? Views=null,long ElectricalRevision=0,
-    DrawingDraft? Draft=null,SyncReview? Sync=null);
+    DrawingDraft? Draft=null,SyncReview? Sync=null,LinkedReport? Linked=null,IReadOnlyDictionary<string,Module>? Kits=null);
 
 public static class Wire
 {
@@ -73,7 +73,7 @@ public static class Wire
 // Replaying the journal reconstructs undo boundaries and idempotency after restart.
 public sealed class Session
 {
-    public const int CurrentSchema=16;
+    public const int CurrentSchema=17;
     private sealed record Frame(Circuit State, ImmutableStack<Circuit> Undo, ImmutableStack<Circuit> Redo,
         long ElectricalRevision=0);
     private readonly List<Frame> frames = [new(Circuit.LabA(),ImmutableStack<Circuit>.Empty,ImmutableStack<Circuit>.Empty)];
@@ -178,7 +178,8 @@ public sealed class Session
         var drawing=Network.Resolve(c);
         return new(true,code,index,Id,null,c,c.Compare(),c.Snapshot(index),remaps,
             !frame.Undo.IsEmpty,!frame.Redo.IsEmpty,project.Title,project.Tags,project.Source,Circuit.Instruments,
-            Enum.GetNames<Operation>().Select(JsonNamingPolicy.CamelCase.ConvertName).ToArray(),drawing,Continuity.Inspect(c,drawing),Camera:project.Camera,Views:project.Views,ElectricalRevision:frame.ElectricalRevision);
+            Enum.GetNames<Operation>().Select(JsonNamingPolicy.CamelCase.ConvertName).ToArray(),drawing,Continuity.Inspect(c,drawing),Camera:project.Camera,Views:project.Views,ElectricalRevision:frame.ElectricalRevision,
+            Linked:c.Boards==null?null:LinkedCircuit.Resolve(c));
     }
 
     public Reply Dispatch(Request q)
@@ -191,6 +192,8 @@ public sealed class Session
             {
                 case Operation.Create: throw new DomainError("ALREADY_EXISTS");
                 case Operation.Recover: throw new DomainError("PRIMARY_VALID");
+                case Operation.Boards:
+                    return Describe("BOARDS",frames.Count-1) with {Kits=BoardKits.Library};
                 case Operation.Inspect:
                 case Operation.Compare: return Describe("OK",frames.Count-1);
                 case Operation.Replay:

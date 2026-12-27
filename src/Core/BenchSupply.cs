@@ -48,6 +48,7 @@ public sealed record BenchSupply(int Range=16,decimal Volts=5,decimal Amps=1,dec
     // preview and replay see the same latched result without running the UI.
     internal static Circuit Protect(Circuit c)
     {
+        if(c.Boards is {Linked:true} w)return LinkedCircuit.Protect(c,w);
         while(c.Board.Seats.Values.Any(s=>s.Supply is {Enabled:true} p && p.Volts>p.Uvl))
         {
             var outputs=Continuity.Inspect(c).Actual.Power;

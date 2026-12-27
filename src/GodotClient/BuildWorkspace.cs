@@ -48,7 +48,9 @@ public partial class PanelView
             Center(x,29,66,title,16,i==0?Teal:Ink);
         }
         Line(362,13,362,35);
-        LabelText(381,30,width/2-518,FitTip(Desk.Title,(int)(width/2-520),16),16,Muted);
+        Button(371,7,78,"Boards","boards",Linked,Board.IsWorkbench);
+        var label=Design.Boards is { } w?w.Active+"   /   "+Desk.Title:Desk.Title;
+        LabelText(462,30,width/2-600,FitTip(label,(int)(width/2-602),16),16,Muted);
         Button(width/2-125,7,123,"Breadboard","bench",!Drawing);
         Button(width/2+2,7,123,"Schematic","sheet",Drawing);
         if(Board.IsWorkbench)
@@ -71,6 +73,7 @@ public partial class PanelView
         {
             case "Build":
                 Add("New build…","newBuild","Ctrl+N",Desk.Persistent);
+                Add("Linked boards…","boards","",Board.IsWorkbench);
                 Add("Generate breadboard…","generateBoard","",Board.IsWorkbench && Page.Symbols.Count>0);
                 Add("Synchronize…","sync","",Board.IsWorkbench && !EmptyBench);
                 Add("Generate schematic","generate","",Physical && Built.Seats.Count>0);
@@ -168,6 +171,7 @@ public partial class PanelView
             return;
         }
         menu="";
+        if(command=="boards"){OpenBoards();return;}
         if(command is "sync" or "generateBoard"){StartSync();return;}
         if(command=="generate"){ReviewBoard();return;}
         if(command.StartsWith("scope/")){ScopeAction(command);return;}
@@ -209,6 +213,7 @@ public partial class PanelView
 
     internal bool WorkspaceInput(InputEvent e)
     {
+        if(boardsOpen){BoardsInput(e);return true;}
         if(Review!=null)return SyncInput(e);
         if(Reviewing)return ReviewInput(e);
         if(EditingField)return false;

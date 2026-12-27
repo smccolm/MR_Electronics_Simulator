@@ -2,6 +2,30 @@
 
 [Start the simulator](getting-started.md) · [B1–B8 development plan](../ROADMAP.md#build) · [3D bench](assembly.md) · [Drawing](drawing.md)
 
+## Linked boards
+
+**Try the connector test.** Press **Ctrl+N**, name the build and choose **Boards → Two-stage demo**. Main supplies a 5 V step. The project saves one divider as Stage@1 and places copies A and B. Each contains two 1 kΩ resistors. The two scope clips straddle the signal cable K3 and share Main/GND.
+
+| Action | A at A/OUT | B | What happened |
+| --- | --- | --- | --- |
+| Press **F5** | 2.000 V | 2.000 V | B loads the first divider. Both clips touch the same electrical node. |
+| **Open K3**, then **F5** | 2.500 V | 0 V | The first divider loses its load. B still has a return through its resistors and K4. |
+| **Reconnect K3**, then **F5** | 2.000 V | 2.000 V | The connection and load return. |
+| **Probes → B**, click OUT on board B, press **F5** | 2.000 V | 1.000 V | The second stage halves the loaded input. |
+
+Choose **Oscilloscope** for the traces. Click a board header and **Edit this board** to inspect or change that instance. The title shows which board owns the drawing, PCB, logic, firmware and computer workspace. The shared project keeps your camera and PCB view preferences. **Save As** makes a separate project with all boards and their history. **Ctrl+O** reopens one offline.
+
+### Build your own module
+
+1. On any populated board, open **Boards → Ports → Add port**. Give it a name such as OUT, press Enter, type a socket such as B8 and press Enter again. Check its strip. This is a logical tap and can share a socket with a lead.
+2. Choose **Boards → Save module** and enter a name. Each save under the same name adds a version to this project's library. **Place** a specific version twice with distinct board names. Editing one leaves the other and the saved definition intact. **Save group** captures all boards, their ports and internal cables. Placing the group prefixes each child name. Reassign the measuring clips separately.
+3. Click **Cables**, choose a color and click two ports on different boards. Connect returns as well as signals. Select a cable to see its endpoint nets, open it for a test or unplug it. Opening one of two parallel paths still leaves continuity through the other. The map shows four boards and four ports per card at a time. Change pages between clicks to connect more distant boards.
+4. In **Probes**, choose A, B and Ref in turn and click a port for each. **F5** on the map always measures the linked build. In the breadboard editor you can also clip a socket directly. Use the top **Linked** switch on the map to return to the active board's local clips. Schematic generation, sync and schematic runs always operate on that board alone.
+
+The three built-in modules use the simulator's existing part models. Try Step5V@1 with LowPass@1, VIN to IN and GND to GND. Probe IN and OUT relative to GND. The 1 kΩ, 10 µF filter has a 10 ms time constant. Only conductive breadboard paths and closed cables connect boards. PCB layers and CPU or firmware state travel with their board but do not drive the analog solver. The solver still permits one step stimulus, with regulated DC sources available for additional rails.
+
+**Design note, 27 December 2026.** The [KiCad schematic editor manual](https://docs.kicad.org/10.0/en/eeschema/eeschema.html) describes hierarchical sheets and their interfaces. Here each board has a local namespace and exports explicit contacts. The open K3 test is the regression case for accidental connections between repeated names. See [automation and limits](projects.md#linked-boards).
+
 ## Synchronize the board and drawing
 
 **Generate a breadboard.** Open a schematic and choose **Generate board** in the top bar or **Build → Generate breadboard…**. You can start with ordinary drawing tools or use **Components → Catalogue → Draw symbol** for one of the five physical packages. Connect the numbered pins with **Wire**. Add probes in **Oscilloscope** if you plan to measure. A green preview can be built in stages even if probes are missing.

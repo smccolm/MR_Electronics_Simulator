@@ -99,8 +99,8 @@ public partial class PanelView
         var seat=id==null?null:Built.Seats[id];
         var settings=seat?.Supply??draftSupply;
         bool pending=pendingModel=="supply",locked=id!=null && Built.Locked.Contains(id);
-        var net=Report.Actual;
-        var reading=net.Power?.FirstOrDefault(r=>r.Id==id);
+        var net=Mounted;
+        var reading=net.Power?.FirstOrDefault(r=>r.Id==(Linked?Design.Boards!.Active+"/"+id:id));
         string mode=reading?.Mode??"SET";
         bool fault=mode is "ALM" or "FAULT";
         string accent=fault?"ff836c":mode=="CV"?Teal:mode=="CC"?Amber:Muted;

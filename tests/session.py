@@ -244,6 +244,15 @@ with tempfile.TemporaryDirectory() as tmp:
         print("PART_CATALOGUE_OK", flush=True)
         assert "POWER_PANEL_OK" in evidence, evidence
         assert "LIVE_SCOPE_OK" in evidence and "GENERATE_DRAWING_OK" in evidence and "SYNC_BOARD_OK" in evidence, evidence
+        assert "LINKED_BOARDS_OK" in evidence, evidence
+        saved_link = projects/"Linked stages.mrlab"
+        links = command("boards", file=saved_link)
+        assert not links["linked"]["network"]["issues"]
+        assert links["circuit"]["boards"]["active"] == "B"
+        assert all(link["continuous"] for link in links["linked"]["connections"])
+        result = json.loads(subprocess.check_output([*cli, "measure", saved_link, "--assembly"], timeout=20))["result"]
+        assert abs(result["dcB"] - 1) < .00001 and result["channelB"] == "B/OUT"
+        print("LINKED_BOARDS_OK", flush=True)
         power = command("inspect", file=projects/"Power test.mrlab")
         saved_power = command("inspect", file=projects/"Power copy.mrlab")
         assert power["projectId"] != saved_power["projectId"] and power["circuit"] == saved_power["circuit"]
@@ -330,6 +339,7 @@ with tempfile.TemporaryDirectory() as tmp:
         assert proposed["assembly"]["matches"] and proposed["circuit"]["drawing"] == draft["sheet"]
         assert command("inspect")["revision"] == healthy["revision"]
         print("DRAWING_CLI_MCP_OK", flush=True)
+        assert physical("boards") == command("boards")
         review = physical("synchronize",**base)
         assert review == command("synchronize",**base)
         assert not review["sync"]["toBoard"]["steps"] and not review["sync"]["toDrawing"]["steps"]
