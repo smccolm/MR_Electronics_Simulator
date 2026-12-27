@@ -19,6 +19,25 @@ public record Run(Guid ProjectId,long Revision,Setup Setup,string ChannelA,strin
 
 public static class Experiment
 {
+    // Setup and capture must use the same circuit, even when a different board
+    // in the group contains the step source.
+    private static Network ProjectNetwork(Reply view,Fixture target) =>
+        target==Fixture.Drawing ? view.Schematic! :
+        view.Circuit!.Boards?.Linked==true ? view.Linked!.Network : view.Assembly!.Actual;
+
+    public static Setup ResolveSetup(Reply view,Setup request)
+    {
+        if(request.Drive==null && request.Target is Fixture.Assembly or Fixture.Drawing &&
+            ProjectNetwork(view,request.Target).Devices.FirstOrDefault(d=>d.Model=="step") is { } supply)
+        {
+            var preset=Setup.Preset(request.Target);
+            var volts=(double)supply.Value;
+            request=request with {Drive=preset.Drive! with {Supply=volts},
+                Scope=request.Scope??(preset.Scope! with {Level=volts/2})};
+        }
+        return request.Resolve();
+    }
+
     private static double Stimulus(Source d,int i,int count,int rate)
     {
         if(!d.Enabled)return 0;
@@ -43,7 +62,7 @@ public static class Experiment
     public static Run Capture(Reply view,Setup request,CancellationToken token=default)
     {
         if(!view.Ok || view.Circuit==null || view.ProjectId==null)throw new DomainError(view.Code);
-        var cfg=request.Resolve();
+        var cfg=ResolveSetup(view,request);
         var d=cfg.Drive!;
         var s=cfg.Scope!;
         if(cfg.Fault==Fault.DoubleFrequency)d=d with {Hz=2*d.Hz};
@@ -76,7 +95,7 @@ public static class Experiment
             if(project)
             {
                 bool physical=target==Fixture.Assembly;
-                net=physical?view.Circuit.Boards?.Linked==true?view.Linked!.Network:view.Assembly!.Actual:view.Schematic!;
+                net=ProjectNetwork(view,target);
                 if(net.Issues.Length!=0)throw new DomainError(net.Issues[0].Code,net.Issues[0].Advice);
                 if(net.Devices.Any(d=>d.Model=="supply"))
                     throw new DomainError("DC_SUPPLY","Use Run build for regulated DC. The rack drives a single step port.");

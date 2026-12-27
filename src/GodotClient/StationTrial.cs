@@ -8,7 +8,7 @@ namespace Workshop;
 
 public partial class Lab
 {
-    private int rackStage=-1;
+    private int rackStage=-4;
 
     private void RackImage(string name)
     {
@@ -35,11 +35,25 @@ public partial class Lab
         var run=panel.Shot;
         switch(rackStage++)
         {
-            case -1:ClickControl("menu/Tools");break;
-            case 0:
+            case -4:
+                _Input(new InputEventKey{Pressed=true,Keycode=Key.Tab});
+                if(GetViewport().GuiGetFocusOwner()?.AccessibilityName!="Build")
+                    throw new Exception("Tab must reach Build");
+                _Input(new InputEventKey{Pressed=true,Keycode=Key.Enter});break;
+            case -3:
+                _Input(new InputEventKey{Pressed=true,Keycode=Key.Down});
+                if(GetViewport().GuiGetFocusOwner()?.AccessibilityName=="Build")
+                    throw new Exception("Menu did not receive focus");
+                _Input(new InputEventKey{Pressed=true,Keycode=Key.Escape});break;
+            case -2:ClickControl("menu/Tools");break;
+            case -1:
                 if(Session.Persistent && (Session.Title!="Signal lab" || Session.Current.Revision!=0))
                     throw new Exception("Requires blank instrument test project.");
                 ClickControl("rack");break;
+            case 0:
+                if(!panel.StationOpen || run!=null || panel.StationNotice=="")
+                    throw new Exception("An unconnected project must not produce a trace");
+                GD.Print("RACK_EMPTY_OK");RackImage("empty-rack");ClickControl("tryFilter");break;
             case 1:
                 if(!panel.StationOpen || run?.Setup.Target!=Fixture.Filter || Math.Abs(run.A.Hz!.Value-128)>.001)
                     throw new Exception("Filter launch failed");
@@ -98,6 +112,9 @@ public partial class Lab
                 ClickControl("closeRack");break;
             case 30:
                 if(panel.StationOpen || Session.Current.Revision!=0)throw new Exception("Study edited the circuit");
+                _Input(new InputEventKey{Pressed=true,Keycode=Key.F7});break;
+            case 31:
+                if(panel.Shot!=null || panel.StationNotice=="")throw new Exception("Demo leaked into project");
                 GD.Print("RACK_INPUT_OK");GetTree().Quit();break;
         }
     }

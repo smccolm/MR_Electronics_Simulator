@@ -125,7 +125,7 @@ public static class Studies
         string? savePath,CancellationToken token=default)
     {
         if(values is not {Length:>=2 and <=32})throw new DomainError("SWEEP_LIMIT","Choose 2–32 values.");
-        var c=setup.Resolve();
+        var c=Experiment.ResolveSetup(view,setup);
         if(!Axes(c).Contains(axis))throw new DomainError("UNSUPPORTED_AXIS",axis.ToString());
         var configs=values.Select(v=>Set(c,axis,v).Resolve()).ToArray();
         var points=new List<SweepPoint>();
@@ -151,11 +151,15 @@ public static class Studies
             if(!view.Ok)return(false,Wire.Encode(view));
             var project=view.ProjectId!.Value;
             if(q.Operation=="list")return(true,Wire.Encode(new{ok=true,project,records=List(path,project)}));
-            var setup=q.Setup??Setup.Preset(Fixture.Filter);
+            // An omitted target used to run an unrelated filter example.
+            if(q.Operation is "run" or "sweep" && q.Setup==null)
+                throw new DomainError("TARGET_REQUIRED","Choose setup.target, for example assembly, drawing or filter.");
+            var setup=q.Setup;
             if(q.Operation=="sweep")
             {
-                var points=Sweep(view,setup,q.Axis,q.Values,q.Save?path:null,token);
-                return(true,Wire.Encode(new{ok=true,view.ProjectId,view.Revision,setup=setup.Resolve(),q.Axis,points}));
+                var resolved=Experiment.ResolveSetup(view,setup!);
+                var points=Sweep(view,resolved,q.Axis,q.Values,q.Save?path:null,token);
+                return(true,Wire.Encode(new{ok=true,view.ProjectId,view.Revision,setup=resolved,q.Axis,points}));
             }
             if(q.Operation is not ("run" or "read" or "export" or "samples" or "spectrum" or "cursor" or "compare" or "replay"))
                 throw new DomainError("UNKNOWN_OPERATION");
@@ -166,7 +170,7 @@ public static class Studies
                 view=Bridge.Invoke(path,new Request(Operation.Replay,ProjectId:project,AtRevision:file!.Data.Revision));
                 setup=file.Data.Setup;
             }
-            var run=q.Operation is "run" or "replay"?Experiment.Capture(view,setup,token):file!.Data;
+            var run=q.Operation is "run" or "replay"?Experiment.Capture(view,setup!,token):file!.Data;
             if(q.Operation=="cursor")
             {
                 double t=(run.TriggerMs??0)+q.TimeMs;

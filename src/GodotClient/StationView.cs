@@ -18,6 +18,28 @@ public partial class PanelView
     private static string Number(double? value,string units="")=>value==null?"—":
         value.Value.ToString("0.###",Invariant)+units;
 
+    private static string RackTarget(Setup setup)=>setup.Target switch
+    {
+        Fixture.Assembly or Fixture.Drawing=>ShortFixture(setup.Target),
+        Fixture.Tester or Fixture.Curve=>"Isolated  ·  "+ShortFixture(setup.Target),
+        _=>"Example  ·  "+ShortFixture(setup.Target)
+    };
+
+    private string RackSignal(Setup setup)
+    {
+        var source=setup.Drive!;
+        if(setup.Target is not (Fixture.Assembly or Fixture.Drawing))return RackTarget(setup);
+        var name=setup.Target==Fixture.Assembly && Linked && (Shot==null || ValidReading(Shot.Revision))
+            ?"Linked boards":ShortFixture(setup.Target);
+        if(!source.Enabled)return name+"  ·  Output off";
+        if(source.Shape is not (ShapeKind.Step or ShapeKind.Dc))
+            return $"{name}  ·  {source.Shape}  {Number(source.Hz," Hz")}";
+        var network=setup.Target==Fixture.Assembly?Mounted:Net;
+        bool changed=network.Devices.Any(d=>d.Model=="step" && (double)d.Value!=source.Supply);
+        return name+"  ·  "+Number(source.Supply," V")+" "+source.Shape+
+            (changed && (Shot==null || ValidReading(Shot.Revision))?" override":"");
+    }
+
     private void DrawStation()
     {
         Box(0,0,1440,900,Dark);Box(0,0,1440,76,"102029");
@@ -43,7 +65,8 @@ public partial class PanelView
             {Line(x+5,96,x+5,126,Rule,2);x+=19;}
             int width=f switch {Fixture.Assembly=>175,Fixture.Drawing=>161,Fixture.Led=>112,Fixture.Curve=>184,
                 Fixture.Tester=>144,Fixture.Amplifier=>171,Fixture.Signal=>179,_=>172};
-            Button(x,91,width,ShortFixture(f),"lab/"+f,config.Target==f,!Busy,40);
+            string title=f==Fixture.Filter?"RC filter example":ShortFixture(f);
+            Button(x,91,width,title,"lab/"+f,config.Target==f,!Busy,40);
             x+=width+8;
         }
         DrawStationPlot();DrawRackControls();DrawReadings();
@@ -212,7 +235,7 @@ public partial class PanelView
             Fixture.Curve or Fixture.Tester=>run.Test?.Method??"Isolated component",
             _=>$"A   {run.ChannelA}      B   {run.ChannelB}      Ref   {run.Reference}     /     {ShortFixture(run.Setup.Target)}   r{run.Revision}"
         };
-        string title=reveal?run.Diagnosis.Finding:hintLevel>0?"Hint   "+hintLevel+" / 3":ShortFixture(run.Setup.Target);
+        string title=reveal?run.Diagnosis.Finding:hintLevel>0?"Hint   "+hintLevel+" / 3":RackTarget(run.Setup);
         LabelText(48,759,573,title,20,reveal?Teal:Ink);
         Button(630,736,122,hintLevel==0?"Hint   H":"Next hint","hint");
         Button(760,736,178,reveal?"Hide diagnosis":"Diagnose","answer",reveal);

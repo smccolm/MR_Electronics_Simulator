@@ -570,7 +570,9 @@ with tempfile.TemporaryDirectory() as tmp:
         assert csv_rows[1].startswith(pid+",") and abs(float(csv_rows[65].split(",")[5])-1)<1e-7
         assert instruments(operation="read",id="../escape")["code"]=="INVALID_RECORD_ID"
         assert instrument_tool(operation="run",setup=dict(target="assembly"))["result"]["diagnosis"]["finding"]=="Open connection"
-        points=instrument_tool(operation="sweep",axis="frequency",values=[64,128,256])["points"]
+        assert instrument_tool(operation="run").get("code")=="TARGET_REQUIRED"
+        assert instruments(operation="sweep",setup={},axis="frequency",values=[64,128]).get("code")=="INVALID_JSON"
+        points=instrument_tool(operation="sweep",setup=dict(target="filter"),axis="frequency",values=[64,128,256])["points"]
         assert points[0]["vpp"]>points[1]["vpp"]>points[2]["vpp"]
         assert command("inspect")["revision"]==old["revision"]
         if not packaged:

@@ -125,7 +125,7 @@ public partial class PanelView
             var (name,hex)=Insulation[i];
             float x=i*span+span/2;
             var rect=new Rect2(groupOffset+new Vector2(i*span,137),new Vector2(span,42));
-            Buttons.Add((rect,"color/"+hex));
+            RegisterAction(rect,"color/"+hex,name+" wire",hex==Dock.WireColor);
             bool hover=rect.HasPoint(OwnerLab.Mouse),chosen=hex==Dock.WireColor;
             Dot(x,158,18,chosen?Teal:hover?Ink:Rule);
             Dot(x,158,16,Dark);Dot(x,158,13,hex);

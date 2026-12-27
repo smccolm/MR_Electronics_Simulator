@@ -50,8 +50,16 @@ public partial class Lab
             case 7:
                 if(seats["R1"].Value!=1500)throw new Exception("Pre-placement rating");
                 ClickControl("boardValue");TextEntry("1000");break;
-            case 8:ClickControl("add/resistor");Pair("D9","D14");break;
-            case 9:ClickControl("tab/Jumpers");break;
+            case 8:
+                ClickControl("add/resistor");Hit(Key.L,true);
+                if(GetViewport().GuiGetFocusOwner() is not LineEdit field || field.AccessibilityName!="Socket address")
+                    throw new Exception("Socket entry did not get focus");
+                foreach(string hole in new[]{"Z0","d9","D14"})
+                    field.EmitSignal(LineEdit.SignalName.TextSubmitted,hole);
+                Hit(Key.Escape);break;
+            case 9:
+                if(seats["R2"].First!="D9" || seats["R2"].Second!="D14")throw new Exception("Address entry failed");
+                GD.Print("SOCKET_ENTRY_OK");ClickControl("tab/Jumpers");break;
             case 10:ClickControl("color/e84836");Hit(Key.W);Pair("P3","B3");break;
             case 11:ClickControl("color/297ada");SocketClick("B8");HoverAt(Board.ProjectSocket("B9"));break;
             case 12:CaptureAssembly("wire-preview");SocketClick("B9");break;

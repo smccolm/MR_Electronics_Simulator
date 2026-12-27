@@ -2,7 +2,7 @@
 
 [Download and run](getting-started.md) · [Project files and MCP setup](projects.md) · [Measured results](m2-results.md)
 
-Open **Schematic** with **Tab**. Use **Load RC example** for a starting point or draw from an empty grid below. Switch to the [3D bench](assembly.md) to place these symbols. The two workspaces share component values, a revision, autosave and an undo stack. Their connections and probe positions remain independent. A populated sheet with no seated parts opens automatically. Launch with `-- --draw` or `-- --bench` to choose a workspace.
+Open **Schematic** with **Ctrl+Tab**. Use **Load RC example** for a starting point or draw from an empty grid below. Switch to the [3D bench](assembly.md) to place these symbols. The two workspaces share component values, a revision, autosave and an undo stack. Their connections and probe positions remain independent. A populated sheet with no seated parts opens automatically. Launch with `-- --draw` or `-- --bench` to choose a workspace.
 
 ![A loaded RC schematic captured from the Godot editor](figures/schematic.jpg)
 

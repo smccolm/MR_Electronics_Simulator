@@ -24,7 +24,7 @@ public partial class PanelView
             float span=(width-24)/4+(name switch{"Power"=>-23,"Jumpers"=>-9,_=>16});
             bool active=Dock.Tab==name;
             var zone=new Rect2(groupOffset+new Vector2(left,6),new Vector2(span,42));
-            Buttons.Add((zone,"tab/"+name));
+            RegisterAction(zone,"tab/"+name,name,active);
             if(zone.HasPoint(OwnerLab.Mouse))Box(left,6,span,40,"1a323c",5);
             Center(left,32,span,name,15,active?Teal:Muted);
             if(active)Line(left+5,48,left+span-5,48,Teal,3);
@@ -118,7 +118,9 @@ public partial class PanelView
             }
             float rowWidth=w-(jumpers?52:0);
             var zone=new Rect2(groupOffset+new Vector2(0,y),new Vector2(rowWidth-(!Drawing && seat?.Package!=null?96:0),59));
-            if(!Drawing || Page.Symbols.ContainsKey(id))Buttons.Add((zone,(Drawing?"inspect/":"part:")+id));
+            if(!Drawing || Page.Symbols.ContainsKey(id))
+                RegisterAction(zone,(Drawing?"inspect/":"part:")+id,id+" "+Model(id)+
+                    (seat==null?"":" "+seat.First+" to "+seat.Second),active);
             Box(0,y,rowWidth,59,active?"18463f":zone.HasPoint(OwnerLab.Mouse)?"243f4b":Face,7,active?"469f91":Rule);
             var model=Model(id);
             if(Drawing && Page.Symbols[id].Stock() is { } drawn)

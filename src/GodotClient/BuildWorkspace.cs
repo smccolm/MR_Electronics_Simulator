@@ -43,7 +43,7 @@ public partial class PanelView
             float x=12+i*68;
             string title=Menus[i];
             var zone=new Rect2(groupOffset+new Vector2(x,7),new Vector2(66,34));
-            Buttons.Add((zone,"menu/"+title));
+            RegisterAction(zone,"menu/"+title,title,menu==title);
             if(menu==title || zone.HasPoint(OwnerLab.Mouse))Box(x,7,66,34,"23424b",6);
             Center(x,29,66,title,16,i==0?Teal:Ink);
         }
@@ -66,6 +66,7 @@ public partial class PanelView
         if(menu=="")return;
         // Only the menu and its headings can receive a click until dismissed.
         Buttons.RemoveAll(b=>!b.Command.StartsWith("menu/"));
+        accessActions.RemoveAll(b=>!b.Command.StartsWith("menu/"));
         DrawAt(Workspace.TopLeft+new Vector2(12+Array.IndexOf(Menus,menu)*68,44));
         var rows=new System.Collections.Generic.List<(string Title,string Cmd,string Key,bool Enabled)>();
         void Add(string title,string cmd,string key="",bool enabled=true)=>rows.Add((title,cmd,key,enabled));
@@ -100,8 +101,9 @@ public partial class PanelView
                 }
                 break;
             case "View":
-                Add("Breadboard","bench",Drawing?"Tab":"",Drawing);
-                Add("Schematic","sheet",Drawing?"":"Tab",!Drawing);
+                Add("Breadboard","bench",Drawing?"Ctrl+Tab":"",Drawing);
+                Add("Schematic","sheet",Drawing?"":"Ctrl+Tab",!Drawing);
+                Add(Drawing?"Nets and readings…":"Sockets and readings…","connections","Ctrl+L");
                 Add(Dock.Hidden?"Show panel":"Hide panel","dock");
                 Add(pinned?"Unpin scope":"Pin scope","scope/pin");
                 Add(scopeWindow==null?"Detach scope":"Close detached scope","scope/detach");
@@ -155,7 +157,7 @@ public partial class PanelView
             var zone=new Rect2(groupOffset+new Vector2(6,y),new Vector2(274,36));
             if(row.Enabled)
             {
-                Buttons.Add((zone,row.Cmd));
+                RegisterAction(zone,row.Cmd,row.Title);
                 if(zone.HasPoint(OwnerLab.Mouse))Box(6,y,274,36,"254550",5);
             }
             Text(18,y+23,row.Title,16,row.Enabled?Ink:"708690");
@@ -172,6 +174,7 @@ public partial class PanelView
             return;
         }
         menu="";
+        if(command=="connections"){OpenConnections();return;}
         if(command=="modules"){OpenBoards();OpenModules();return;}
         if(command=="boards"){OpenBoards();return;}
         if(command is "sync" or "generateBoard"){StartSync();return;}

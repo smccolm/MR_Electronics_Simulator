@@ -45,22 +45,19 @@ public partial class PanelView
         StopMeasurement();CancelGesture();CancelBoardDrag();
         StationOpen=!StationOpen;editKey=null;dragMarker=false;
         if(!StationOpen)StopStation();
-        else if(Shot==null)
-            SelectFixture(CircuitUnderTest.Issues.Length==0 ? Physical?Fixture.Assembly:Fixture.Drawing : Fixture.Filter);
+        else
+        {
+            var target=Physical?Fixture.Assembly:Fixture.Drawing;
+            if(Shot==null || Shot.Setup.Target!=target || !ValidReading(Shot.Revision))
+                SelectFixture(target);
+        }
         QueueRedraw();
     }
 
     private void SelectFixture(Fixture target)
     {
-        var setup=Setup.Preset(target).Resolve();
-        if(target is Fixture.Assembly or Fixture.Drawing)
-        {
-            var network=target==Fixture.Assembly?Report.Actual:Net;
-            if(network.Devices.FirstOrDefault(p=>p.Model=="step") is Device supply)
-                setup=setup with {Drive=setup.Drive! with {Supply=(double)supply.Value},
-                    Scope=setup.Scope! with {Level=(double)supply.Value/2}};
-        }
-        LoadExperiment(setup);
+        LoadExperiment(target is Fixture.Assembly or Fixture.Drawing
+            ? Experiment.ResolveSetup(Desk.View,new Setup(target)) : Setup.Preset(target).Resolve());
     }
 
     private void LoadExperiment(Setup setup)
@@ -91,6 +88,16 @@ public partial class PanelView
         var view=Desk.View;
         var setup=config.Resolve();
         stationNote="";reveal=false;hintLevel=0;
+        if(setup.Target is Fixture.Assembly or Fixture.Drawing)
+        {
+            var net=setup.Target==Fixture.Assembly?Mounted:Net;
+            if(net.Issues.FirstOrDefault() is { } problem)
+            {
+                Shot=null;points=null;saved=null;showOverlay=false;
+                stationNote=problem.Target+"   /   "+problem.Advice;
+                return;
+            }
+        }
         if(!sweep){points=null;if(chart=="Sweep")chart="Trace";}
         double[] values=sweep?sweepValues.Split(',').Select(v=>double.Parse(v,NumberStyles.Float,Invariant)).ToArray():[];
         stationStop=new();
@@ -168,7 +175,7 @@ public partial class PanelView
         axis=Studies.Axes(config)[0];sweepValues=AxisDefaults();
         saved=item;tracking=false;reveal=false;hintLevel=0;
         chart=config.Target==Fixture.Curve?"I–V":"Trace";points=null;
-        stationNote=$"History   {history} / {ids.Length}     ·     {item.Id}";
+        stationNote=$"History   {history} / {ids.Length}     ·     {RackTarget(Shot.Setup)}     ·     {item.Id}";
         showOverlay=false;
         if(item.Baseline!=null)
         {
@@ -246,10 +253,11 @@ public partial class PanelView
 
     private void StationCommand(string cmd)
     {
-        if(cmd=="closeRack"){ToggleStation();return;}
+        if(cmd is "closeRack" or "returnProject"){ToggleStation();return;}
         if(cmd=="logic" && CanOpenLogic){ToggleLogic();return;}
         if(cmd=="hold"){tracking=false;StopStation();return;}
         if(Busy)return;
+        if(cmd=="tryFilter"){SelectFixture(Fixture.Filter);return;}
         if(cmd.StartsWith("lab/")){SelectFixture(Enum.Parse<Fixture>(cmd[4..]));return;}
         if(cmd.StartsWith("sect/")){section=cmd[5..];return;}
         if(cmd.StartsWith("chart/")){chart=cmd[6..];return;}

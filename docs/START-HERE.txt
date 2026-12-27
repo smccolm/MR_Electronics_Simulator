@@ -46,7 +46,8 @@ See guides/build.md for a working pushbutton example and model limits.
 
 Choose Build > New build (Ctrl+N) for an empty board. Open recent (Ctrl+O)
 returns to a saved project. Save As makes an independent copy.
-Tab switches Breadboard and Schematic. Drag the left edge of the panel
+Tab moves focus. Enter activates a control and Ctrl+L opens sockets or nets.
+Ctrl+Tab switches Breadboard and Schematic. Drag the left edge of the panel
 to resize it. Panel hides or restores it. Tools opens the other editors.
 Use + in Power and Components to add parts directly. Pick two sockets.
 Press E to edit the value. Select a color under Jumpers, press W and pick
@@ -153,7 +154,7 @@ FIRST BUILD
    repair, inspect the suggested sockets and click Apply all. Run again.
    Learn > Restore exercise recalls the saved exercise and Undo reverses the last edit.
 
-Tab toggles between the schematic and physical build. Their probes and
+Ctrl+Tab toggles between the schematic and physical build. Their probes and
 measurements are independent. Moving a lead never rewires the drawing.
 Right-click or Esc cancels a gesture and keeps the green preview.
 Learn > Back to overview opens the overview. Resume exercise returns to your work.

@@ -10,6 +10,25 @@ public class InstrumentTests
     private readonly Session lab=new(Session.New(new(Operation.Create)));
     private Reply View=>lab.Dispatch(new(Operation.Inspect));
     private Run Take(Setup s)=>Experiment.Capture(View,s);
+
+    [Fact]
+    public void RackUsesLinkedSourceRegardlessOfActiveBoard()
+    {
+        static Edit Board(string action,string? id=null,string? at=null)=>
+            new(Change.Assembly,"boards",Assembly:new(action,id,at));
+        Edit(Board("demo"),Board("tap","B","B/OUT"),new(Change.BoardRate,"V1",3,"V"));
+        foreach(string board in new[]{"Main","A","B"})
+        {
+            if(board!="Main")Edit(Board("select",board));
+            var capture=Take(new Setup(Fixture.Assembly));
+            Near(3,capture.Setup.Drive!.Supply);Near(1.5,capture.Setup.Scope!.Level);
+            Near(1.2,capture.Raw.A[^1]);Near(.6,capture.Raw.B[^1]);
+            var manual=Take(Setup.Preset(Fixture.Assembly));
+            Near(5,manual.Setup.Drive!.Supply);Near(1,manual.Raw.B[^1]);
+            Near(.6,Take(capture.Setup).Raw.B[^1]);
+        }
+    }
+
     private void Edit(params Edit[] edits)=>Assert.True(lab.Dispatch(new(Operation.Apply,lab.Revision,
         Guid.NewGuid().ToString("N"),edits,lab.Id)).Ok);
     private static void Near(double expected,double? actual,double tolerance=1e-6)

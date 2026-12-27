@@ -22,12 +22,21 @@ public partial class PanelView
         Button(414,164,122,baseline==null?"Compare":"Ref   r"+baseline.Revision,"overlay",showOverlay,
             baseline!=null && chart=="Trace",32);
         bool heldShot=Shot!=null && (!tracking || !ValidReading(Shot.Revision) || Shot.Setup!=config);
-        var state=Busy?"Acquiring":Shot==null?"Ready":heldShot?"Held":"Captured";
+        var state=Busy?"Acquiring":Shot==null?"No trace":heldShot?"Held":"Captured";
         Dot(572,180,4,Busy || heldShot?Amber:Teal);
         Text(587,185,state+(Shot==null?"":"   r"+Shot.Revision),14,heldShot?Amber:Teal);
         var setup=Shot?.Setup??config;
-        Text(732,185,$"{Number(setup.Rate*.001)} kSa/s  ·  {setup.Count} pts",14,Muted,true);
+        LabelText(703,185,243,RackSignal(setup),14,Ice);
         Box(43,209,899,359,RackInk,7,"304851");
+        if(Shot==null)
+        {
+            if(Busy){Center(75,383,854,"Acquiring samples…",19,Muted);return;}
+            Center(75,337,854,"No trace from this "+ShortFixture(config.Target).ToLowerInvariant(),22,Ink);
+            Center(75,375,854,FitTip(stationNote,830,16),16,Amber);
+            Button(263,406,203,"Return to project","returnProject",true,height:42);
+            Button(482,406,235,"Try RC filter example","tryFilter",height:42);
+            return;
+        }
         var rect=GraphArea;
         for(int i=0;i<=10;i++)
         {
@@ -39,10 +48,6 @@ public partial class PanelView
             float py=232+j*rect.Size.Y/8;
             Line(75,py,929,py,j==4?"365460":"1c3540");
             if(chart=="Trace" && j%2==0)Text(51,py+4,(4-j).ToString(),12,Muted,true);
-        }
-        if(Shot==null)
-        {
-            Center(75,383,854,Busy?"Acquiring samples…":"Set up the source and select Single",19,Muted);return;
         }
         if(chart=="Sweep" && points!=null){DrawSweep();return;}
         if(chart=="Spectrum"){DrawSpectrum(Shot);return;}

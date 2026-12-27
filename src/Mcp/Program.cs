@@ -109,7 +109,7 @@ public sealed class LabTools(ProjectLocation location)
     public string Logic(LogicRequest request,CancellationToken cancellationToken) =>
         LogicTools.Execute(location.Path,Wire.Encode(request),cancellationToken).Json;
 
-    [McpServerTool(Name="instrument_study"), Description("Instrument workspace. Send request.operation presets, run, sweep, list, read, replay, compare, cursor, samples, spectrum or export. For run use a setup from presets, optional revision and save. For sweep provide axis and values. For saved captures pass id. Optional baseline is a saved ID. Cursor timeMs is relative to trigger or record start. Samples or spectrum pages use start and length up to 512. Export creates CSV beside the configured project.")]
+    [McpServerTool(Name="instrument_study"), Description("Instrument workspace. Send request.operation presets, run, sweep, list, read, replay, compare, cursor, samples, spectrum or export. Run and sweep require setup.target. Use assembly or drawing without drive to inherit project voltage. Filter is an independent example. Optional revision and save. For sweep provide axis and values. For saved captures pass id. Optional baseline is a saved ID. Cursor timeMs is relative to trigger or record start. Samples or spectrum pages use start and length up to 512. Export creates CSV beside the configured project.")]
     public string Instruments(Study request,CancellationToken cancellationToken) =>
         Studies.Execute(location.Path,Wire.Encode(request),cancellationToken).Json;
 

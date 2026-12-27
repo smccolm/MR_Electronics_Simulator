@@ -2,7 +2,7 @@
 
 [Run the workshop](getting-started.md) · [Connect an assistant](projects.md) · [Results and limits](m4-results.md)
 
-Press **F7** or choose **Rack** in the schematic editor or on the 3D bench. Choose a target across the top. The first two buttons work on the open project. The other six load independent teaching fixtures. Selecting a target resets its settings and takes a fresh capture. Press **F7** again to return.
+Press **F7** or choose **Rack** in the schematic editor or on the 3D bench. The rack starts on that project surface. If it cannot capture, follow the diagnostic or explicitly choose **Try RC filter example**. The first two targets work on the open project. The other six use independent teaching fixtures. The plot identifies the captured source. Selecting a target restores its settings and takes a fresh capture. For a linked project the step voltage comes from the entire connected network. Press **F7** again to return.
 
 ## Exercises
 
@@ -104,7 +104,7 @@ The diagnosis uses signal measurements, nominal settings and actual contact diff
 
 ## Automation
 
-Use the [CLI and local MCP setup](projects.md). Run `Cli.exe instruments FILE.mrlab` with a JSON request on stdin, or call `instrument_study` with the same object under `request`. The current project path is fixed by the host. Use `presets` to discover full configurations and edit a copy. A supplied partial setup uses the record type's field defaults. Presets also include the intended starting scales, meter and stimulus for each exercise.
+Use the [CLI and local MCP setup](projects.md). Run `Cli.exe instruments FILE.mrlab` with a JSON request on stdin, or call `instrument_study` with the same object under `request`. The current project path is fixed by the host. Run and sweep require `setup.target`. Send `{"operation":"run","setup":{"target":"assembly"}}` to inherit the connected step source. Use `drawing` for the schematic. Omit both drive and scope to inherit the voltage and half-height trigger. Use `presets` for full, explicit experimental settings. Choose `filter` explicitly for the RC example, including frequency sweeps.
 
 ~~~powershell
 $cli = Join-Path $PWD 'tools\cli\Cli.exe'

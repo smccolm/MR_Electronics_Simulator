@@ -17,7 +17,7 @@ public record Vertical(double Volts=0.5,double Offset=0,int Probe=1,bool Visible
 public record ScopeSetup(Channel Trigger=Channel.A,bool Falling=false,double Level=0,double PrePercent=20,
     double MsDiv=2,Vertical? A=null,Vertical? B=null,Channel Analyze=Channel.A,
     WindowKind Window=WindowKind.Hann,double GateMs=50);
-public record Setup(Fixture Target=Fixture.Filter,Source? Drive=null,ScopeSetup? Scope=null,
+public record Setup([property:System.Text.Json.Serialization.JsonRequired] Fixture Target=Fixture.Filter,Source? Drive=null,ScopeSetup? Scope=null,
     MeterMode Meter=MeterMode.Voltage,Specimen Device=Specimen.Resistor,
     double Ohms=1000,double Microfarads=1,double LoadOhms=0,double StepLoadOhms=0,
     int Rate=32768,int Count=2048,Fault Fault=Fault.None,string? Part=null,double Scale=1,

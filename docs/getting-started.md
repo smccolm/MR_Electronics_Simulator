@@ -1,6 +1,6 @@
 # Run the workshop
 
-Use **Build → New build** (Ctrl+N) to start a named blank project. Follow the [board-first divider](build.md#build-a-voltage-divider-entirely-on-the-board) to place parts and color wires. Drag the vertical divider to resize the panel or choose **Panel** to hide it. **Tools** opens the advanced workspaces. On a fresh 3D bench choose **Start Lab A → Apply all → Run build**. Press **Tab** to see the drawing. Press **F5** in either workspace to measure that target. A populated assembly opens on the board. The unplaced Lab A example reopens with its green preview. Other drawing-only projects open in the schematic editor. See the [assembly exercise](assembly.md) or [drawing exercise](drawing.md).
+Use **Build → New build** (Ctrl+N) to start a named blank project. Follow the [board-first divider](build.md#build-a-voltage-divider-entirely-on-the-board) to place parts and color wires. Drag the vertical divider to resize the panel or choose **Panel** to hide it. **Tools** opens the advanced workspaces. On a fresh 3D bench choose **Start Lab A → Apply all → Run build**. Press **Ctrl+Tab** to see the drawing. Press **F5** in either workspace to measure that target. A populated assembly opens on the board. The unplaced Lab A example reopens with its green preview. Other drawing-only projects open in the schematic editor. See the [assembly exercise](assembly.md) or [drawing exercise](drawing.md).
 
 ## Save an independent project
 

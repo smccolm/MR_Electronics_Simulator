@@ -4,7 +4,9 @@
 
 ## Build workspace
 
-Switch between **Breadboard** and **Schematic** with Tab. Drag the right panel's left edge to resize it, or choose **Panel** to give the whole window to the build. **Build** contains New build, Open recent, Save and Save As. **Tools** opens the instrument rack, logic, PCB, library, firmware and computer. **Learn** keeps Lab A available when you want it.
+**Keyboard access** · Tab moves focus and Enter activates the selected control. Use Ctrl+L to inspect sockets, enter lead addresses or read the schematic nets and measurements. See the [human factors overhaul](docs/human-factors.md) and [development roadmap](ROADMAP.md#human-factors).
+
+Switch between **Breadboard** and **Schematic** with Ctrl+Tab. Drag the right panel's left edge to resize it, or choose **Panel** to give the whole window to the build. **Build** contains New build, Open recent, Save and Save As. **Tools** opens the instrument rack, logic, PCB, library, firmware and computer. **Learn** keeps Lab A available when you want it.
 
 The [Build guide](docs/build.md) explains Power, Components, Jumpers and Oscilloscope. Start a blank build with **Ctrl+N**, place parts directly and choose jumper colors. Open **Components → Catalogue** for [five through-hole parts and a pushbutton example](docs/build.md#five-reference-parts). Open **Power → + Extech 382260** for [regulated supplies and a load test](docs/build.md#try-the-load-test). Choose **Oscilloscope → Live** to [watch a capacitor charge and discharge](docs/build.md#live-scope). Choose **Generate schematic** to [trace your wiring and create an editable diagram](docs/build.md#generate-a-schematic). Use **Generate board** or **Synchronize** to [place packages, lock a hand adjustment and review changes in either direction](docs/build.md#synchronize-the-board-and-drawing). Use **Boards** to [reuse modules and probe across a cable](docs/build.md#linked-boards). Press **Ctrl+M** to [search saved projects and place independent copies](docs/build.md#module-library) offline. All library controls work without an AI service.
 
@@ -88,13 +90,13 @@ Press **F7** in the schematic editor or on the 3D bench. Measure the circuit you
 
 ## Draw it, build it and find the fault
 
-Draw a circuit or start with Lab A. Switch between the schematic and a 420-socket 3D breadboard with **Tab**. Place the parts yourself or preview a layout. The scope reads the contacts you actually wired. A misplaced jumper stays where you put it until you move it or accept a repair.
+Draw a circuit or start with Lab A. Switch between the schematic and a 420-socket 3D breadboard with **Ctrl+Tab**. Place the parts yourself or preview a layout. The scope reads the contacts you actually wired. A misplaced jumper stays where you put it until you move it or accept a repair.
 
 [Run the Windows build](docs/getting-started.md) · [Assembly guide](docs/assembly.md) · [Drawing guide](docs/drawing.md) · [Projects and MCP](docs/projects.md) · [M3 evidence](docs/m3-results.md) · [Builds and CI](https://github.com/smccolm/MR_Electronics_Simulator/actions/workflows/bench.yml)
 
 ![Working 3D breadboard and measured response of the loaded RC circuit](docs/figures/assembly.jpg)
 
-**Try it.** On a fresh bench choose **Start Lab A → Apply all → Run build**. Channel B settles at 2.5 V. In **Top view**, drag J1 from B10 to B11 and run again. What stopped drawing current? Press **Tab** and run the schematic to compare. Return to the bench and choose **Plan** to see the blueprint. Save the faulty assembly as an exercise, lock the parts you want to keep, then choose **Propose repair**.
+**Try it.** On a fresh bench choose **Start Lab A → Apply all → Run build**. Channel B settles at 2.5 V. In **Top view**, drag J1 from B10 to B11 and run again. What stopped drawing current? Press **Ctrl+Tab** and run the schematic to compare. Return to the bench and choose **Plan** to see the blueprint. Save the faulty assembly as an exercise, lock the parts you want to keep, then choose **Propose repair**.
 
 ## Draw and measure
 

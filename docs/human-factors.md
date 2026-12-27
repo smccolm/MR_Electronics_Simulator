@@ -1,0 +1,76 @@
+# Human factors overhaul
+
+[Development roadmap](../ROADMAP.md) · [All 37 findings and retests](human-factors-register.md) · [Manual bench guide](build.md) · [Instruments](instruments.md)
+
+The learner should be able to name the circuit being measured, predict what a command changes, then recover from an error. Keep the large breadboard, small menu, collapsible instruments, close zoom and one-click camera recovery. Preserve the separate Built and Repair hover cards, the explicit destination in Save As, quantitative variant comparison and the OS fault explanations. Put guidance next to the task. Leave the workspace clear. Manual, offline operation is the baseline. Automation can use the same project operations and results without a required AI service.
+
+## Baseline and evidence
+
+On 27 December 2026 an expert walkthrough of the installed Windows B9 build `4ac84ee` identified **3 P0, 23 P1 and 11 P2 findings**. Two startup surfaces and nine input workflows ran at each of 1280 × 800 and 1920 × 1057 on a private Windows desktop with audio disabled. All 22 sessions reached their expected markers. The 72 new captures covered the empty bench, drawing, RC response, rack and export, logic thresholds, PCB and fault injection, blueprint review, firmware, Bench-8, Byte and Bench OS. Earlier same-revision physical and module trials supplied further examples. Passing a scripted workflow only establishes that its specified path completed.
+
+- **Windows** means an application observation or a Windows UI Automation inspection. The two starting surfaces exposed zero named workbench actions even with accessibility forced on.
+- **Comparison** means an isolated harness with the rack setup code, actual capture engine and display calls stubbed out. **Replay** means project operations against disposable copies. The five bundled examples passed inspection. A damaged test project was restored byte for byte from backup using the CLI.
+- **Handler** means scripted input and inspection of resulting state. **Measured** covers source sRGB contrast, native pixel insets and estimated size after uniform scaling. Eight advanced views each left 114 px unused per side in the wide captures.
+- **Visual** and **Source** entries describe potential difficulties based on screenshots and code paths. The evidence and possible effects are separate in the register. No user data loss was induced. No participant study, fatigue measurement, physical model validation, high-DPI or multi-monitor qualification, or end-to-end AI evaluation was performed.
+
+<a id="p0"></a>
+## P0 · Reliable measurements and access
+
+### M01 · Match the source to the measured network
+
+In the two-stage linked example put B on B/OUT, set Main/V1 to 3 V and switch the active board without touching the circuit. Both the rack and the build calculation should use the connected source. The original setup looked only on the active board and retained a 5 V preset when the source was elsewhere. The following table gives the baseline and acceptance values for the two channels.
+
+| Active board | Build | B9 fresh rack | Corrected default | Explicit 5 V override |
+| --- | --- | --- | --- | --- |
+| Main | 1.2 / 0.6 V | 1.2 / 0.6 V | 1.2 / 0.6 V | 2 / 1 V |
+| A | same network | not sampled in initial comparison | 1.2 / 0.6 V | 2 / 1 V |
+| B | 1.2 / 0.6 V | 2 / 1 V | 1.2 / 0.6 V | 2 / 1 V |
+
+The isolated candidate restored agreement for Main and B. The implementation resolves project defaults from the network used by capture and initializes the trigger halfway up the source step. Explicit drive and trigger choices and saved studies retain their settings. In **Source** change the DC supply for a deliberate override. The plot identifies the captured target and drive. Reselect the project target to restore defaults. The test `RackUsesLinkedSourceRegardlessOfActiveBoard` covers Main, A, B, overrides and replay.
+
+### M02 · An example requires a choice
+
+Previously an empty board opened a 128 Hz filter with 1.581 V peak to peak on B. F7 now starts on the current project surface. If there are blocking issues, return to the project and follow the diagnostic or deliberately choose **Try RC filter example**. The example is identified on the plot and in study history. Closing it and reopening F7 returns to the project. A valid held capture of the same project target can be retained. The saved setup and CSV retain their fixture identifiers.
+
+For CLI and MCP, **run and sweep now require an explicit setup target**. Use `{"operation":"run","setup":{"target":"assembly"}}` or `drawing` to inherit project voltage. An explicit drive overrides the inherited voltage. Use `filter` for the independent example. A missing setup returns `TARGET_REQUIRED`. A setup object without its required target is invalid. Existing records store their original settings. See [instrument requests](instruments.md). The rack trial checks blank startup, explicit selection, saved history, returning to the bench and reopening. Retest a missing probe too.
+
+### A01 · Controls, sockets, nets and measurements
+
+The Windows client enables Godot’s AccessKit updates. Native button peers share bounds and actions with the painted bench, schematic and rack. Focus is visible and controls keep their identities across redraws. Core actions work without an assistant.
+
+1. Use **Tab** and **Shift+Tab** to move focus. Use **Enter** or **Space** to activate. Open a menu, use **Down** or **Up** and press **Esc** to dismiss it. **Ctrl+Tab** now changes between breadboard and schematic. The legacy preview retains Tab.
+2. Choose a part, wire or probe. Use **View → Sockets and readings** or **Ctrl+L**. Type an address such as A3 and press Enter. For a resistor enter the second address next. A package uses pin 1. The list shows all 420 sockets, shared strips, occupants and probes. Without a placement tool the same address inspects a socket. Esc closes the panel.
+3. For a manual check use the [divider example](build.md#build-a-voltage-divider-entirely-on-the-board). Place the step at P1/N1 and two 1 kΩ resistors at A3/A8 and D9/D14. Bridge P3/B3, B8/B9 and B14/N14. Clip A at P2, B at C8 and reference at N2. Run F5, then Ctrl+L. Expect DC A 5 V and B 2.5 V. Undo one change and check the held reading is distinguished from a current run.
+4. In Schematic, **View → Nets and readings** or **Ctrl+L** gives text for the nets, pins and the two DC readings. Use these alongside the graphical editor. This release does not implement full keyboard schematic drafting or accessible controls for all advanced labs.
+
+The project trial tests socket entry and the rack trial tests keyboard focus and menu activation. On Windows inspect both surfaces with UI Automation, verify names, roles, bounds and activation, and repeat the divider with Narrator. Record the reader and user outcome separately. A passing automation test is insufficient for participant sign-off.
+
+## Subsequent work
+
+| Phase | IDs | Completion test |
+| --- | --- | --- |
+| P1 · Protect the work | P01–P03, P06, B01, B04–B05, M03 | Recover a damaged project, find and save a copy, identify the active file and trace, return from a preview and apply the intended correction. |
+| P1 · Reuse and inspect | L01–L06, D02–D03 | Preserve names and sequences, browse beyond page one, save with a named port, undo a group, distinguish hidden layers, reveal partial imports. |
+| P1 · Execute and navigate | C01–C04, A02, A03, A05 | Protect drafts, name the active binary and execution time, avoid accidental history edits, use a touchpad, keyboard and larger text in wide and compact windows. |
+| P2 · Learn and refine | P04–P05, B02–B03, B06, M04–M05, D01, D04, C05, A04 | Place and identify parts and nets, distinguish power from stimulus, understand pinning and scope time, read non-color cues and recover the intended machine state. |
+
+## Moderated validation plan
+
+Recruit six learners and three experienced builders or programmers for an initial qualitative study. Include people who use a keyboard, touchpad or screen reader regularly, adding participants when needed. Use fresh files, three or four relevant tasks per session, breaks and counterbalanced alternate projects. Give the goal alone on the first attempt. Before consequential actions ask what the user expects. Record assistance and stop on a hard barrier.
+
+- Build the divider by hand and identify both voltages. Repeat with the participant’s usual alternative input method and find search result seven.
+- Show a single capacitor charge, then repeated charge and discharge. Identify which trace is held, which is live and why the DC level differs from a cursor sample.
+- Identify the source when opening a blank rack. Measure the linked 3 V example from two boards.
+- Explain B11 versus B10, preview a repair, cancel, then apply and undo one change.
+- Copy a project, rename a group Pair, identify the second board and undo placement. Repeat from a populated board without a port.
+- Explore a counter table without losing vectors. Reveal the short on hidden L2 and explain when it clears.
+- Diagnose a failed build, identify the running image, protect a slot and return from Bench OS.
+- Open a healthy file after a damaged startup project and restore the backup as a copy.
+
+Record anonymous ID, task, version, experience, display, input method, first action, time to first success, wrong turns, unintended edits, hints, recovery, final state, verbal explanation and 1–7 confidence and ease. Report independent and assisted completions separately by task and access method. Aim for at least five independent completions out of six beginners attempting each core task. Require correct measurement attribution, active program identification and preservation of staged work on every critical trial. Fix and repeat severe failures. These are proposed validation thresholds, not measured success rates.
+
+## References reviewed on 27 December 2026
+
+The review used [Nielsen’s usability heuristics](https://www.nngroup.com/articles/ten-usability-heuristics/), [Windows keyboard guidance](https://learn.microsoft.com/en-us/windows/apps/develop/input/keyboard-interactions), [Windows accessibility tools](https://learn.microsoft.com/en-us/windows/win32/winauto/tools) and [Godot screen reader integration](https://docs.godotengine.org/en/stable/tutorials/ui/creating_applications.html#screen-reader-integration). The [Godot project setting](https://docs.godotengine.org/en/stable/classes/class_projectsettings.html#class-projectsettings-property-accessibility-general-accessibility-support) controls whether a reader must be detected before processing accessibility updates.
+
+[WCAG2ICT](https://www.w3.org/TR/wcag2ict-22/), [text contrast](https://www.w3.org/WAI/WCAG22/Understanding/contrast-minimum.html) and [target size](https://www.w3.org/WAI/WCAG22/Understanding/target-size-minimum.html) inform screening. Windows device pixels and CSS pixels are different units. Spacing, alternative actions and exceptions matter. This assessment makes no conformance claim.

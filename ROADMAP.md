@@ -21,10 +21,24 @@
 | [C1–C3](docs/roadmap-compiler.md) | Compile Byte, trace source to the circuit and compare emission strategies | M9 |
 | [S1–S3](docs/roadmap-system.md) | Boot a single-task OS, launch linked applications and trace services | M9, C1–C3 |
 | [B1–B9](#build) | Build freely, compare physical and schematic designs, then reuse assemblies across projects | M1–M4, M7 |
+| [P0–P2](#human-factors) | Measure the intended circuit, work by keyboard, protect edits and recover context | B9, M1–M9, C1–C3, S1–S3 |
 
-The [Build series](#build) is the current development priority. The milestone numbers give the preferred order. The original Lab A preview remains available with `--legacy`. M1 introduced project history, subcircuits and assistant control. M2 added schematic editing and the first scope. M3 links the drawing to an editable assembly. Library scale, advanced instruments and processor support build on these foundations.
+The [human factors overhaul](#human-factors) is the current development priority. The original Lab A preview remains available with `--legacy`. M1 introduced project history, subcircuits and assistant control. M2 added schematic editing and the first scope. M3 links the drawing to an editable assembly. Library scale, advanced instruments and processor support build on these foundations.
 
 **First playable workshop** is M0–M3. **Electronics workbench** is M4–M7. **Programmable machines** is M8–M9. The names describe delivery boundaries. Users never unlock equipment by completing lessons.
+
+<a id="human-factors"></a>
+## Human factors overhaul · After B9
+
+[Assessment, decisions and validation plan](docs/human-factors.md) · [37 findings with individual retests](docs/human-factors-register.md)
+
+Use the B9 walkthrough from 27 December 2026 as the baseline. Preserve the physical workspace, hover comparison and offline manual workflows. Keep the CLI and MCP aligned with the same project semantics. Treat the priority numbers as work order. Verify automation and observed human outcomes separately.
+
+| Phase | Scope | Exit demonstration |
+| --- | --- | --- |
+| P0 · Current implementation | M01 linked voltage, M02 explicit examples, A01 native control access | Measure the linked 3 V input from Main, A and B. Start blank without an example trace. Build and read a divider by keyboard and socket address. Verify Windows control names and activation. Screen reader participant validation remains open. |
+| P1 · Next, 23 findings | Protect drafts, save and recover projects, preserve navigation, clarify measurements and revision targets, fix library editing, logic, PCB, keyboard and window layout | Complete the copy, repair, group reuse and interrupted-edit trials. Show which project, trace and binary is active. Resolve every P1 retest across both window sizes. |
+| P2 · 11 findings | Simplify first use, parts, wires, terminology, color and scale cues, power and timing | Place each part type, interpret both scope modes, identify a hidden layer and recover a machine workspace using the app alone. Repeat the learner study and report assisted and independent outcomes. |
 
 <a id="build"></a>
 ## Build series · From exercise to open workshop

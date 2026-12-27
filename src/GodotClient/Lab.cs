@@ -208,6 +208,7 @@ public partial class Lab : Node3D
     {
         if(e is InputEventMouse && panel.Position!=Vector2.Zero)
             e=panel.MakeInputLocal(e);
+        if(panel.AccessInput(e))return;
         if(panel.ProjectDialog)
         {
             if(e is InputEventMouse pointer)Mouse=pointer.Position;
@@ -263,7 +264,7 @@ public partial class Lab : Node3D
         }
         if(Board.IsWorkbench && !panel.EditingField && e is InputEventKey {Pressed:true,Echo:false,Keycode:Key.F7})
         {panel.ToggleStation();return;}
-        if (e is InputEventKey { Pressed:true,Echo:false,Keycode:Key.Tab } && !panel.EditingField)
+        if (!Board.IsWorkbench && e is InputEventKey { Pressed:true,Echo:false,Keycode:Key.Tab } && !panel.EditingField)
         { panel.ToggleSheet(); return; }
         if (!panel.Drawing && Board.IsWorkbench)
         {

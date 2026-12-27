@@ -168,7 +168,7 @@ The first five through-hole models use catalogue version 1. Sources and drawings
 
 Choose **Build → New build** (Ctrl+N), enter a unique name and press Enter. You get an empty board and drawing in a separate file. You can also continue an existing board. **Build → Open recent** (Ctrl+O) lists the projects in the current folder. **Build → Save As** switches to an independent named copy, including the drawing, values, board, history and saved measurements. **Save** writes the current project. The exercise checkpoint under Learn is a separate operation. See [project ownership and recovery](projects.md).
 
-**Breadboard** and **Schematic** share the window. Use **Tab** to switch. Select a placed component before switching to find its counterpart. The two views have independent probes and readings. Move the divider at the left edge of the panel to resize it. **Panel** hides it or brings it back at the previous width. Both canvases expand into the available space. Width and tab belong to the window session, survive Open and Save As, and reset on restart. They create no project revisions.
+**Breadboard** and **Schematic** share the window. Use **Ctrl+Tab** to switch. Select a placed component before switching to find its counterpart. The two views have independent probes and readings. Move the divider at the left edge of the panel to resize it. **Panel** hides it or brings it back at the previous width. Both canvases expand into the available space. Width and tab belong to the window session, survive Open and Save As, and reset on restart. They create no project revisions.
 
 | Right panel | On the breadboard | On the schematic |
 | --- | --- | --- |

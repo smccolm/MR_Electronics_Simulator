@@ -79,9 +79,10 @@ public partial class Lab
                 if(trace.Samples[^1].Passed!=true)throw new Exception("Expected output");
                 KeyPress(Key.F8);break;
             case 16:KeyPress(Key.F7);break;
-            case 17:ClickControl("logic");break;
-            case 18:ClickControl("threshold");Enter("-0.3 0.3 1");break;
-            case 19:
+            case 17:ClickControl("lab/Filter");break;
+            case 18:ClickControl("logic");break;
+            case 19:ClickControl("threshold");Enter("-0.3 0.3 1");break;
+            case 20:
                 if(panel.Boundary?.At(1953125)!='1')throw new Exception("Threshold conversion");
                 Pointer(new InputEventMouseButton{Position=new(704,695),ButtonIndex=MouseButton.Right,Pressed=true});
                 PressAt(new(704,695),false);
@@ -89,13 +90,13 @@ public partial class Lab
                 if(Math.Abs(sharedCursor-panel.Boundary.EndNs*545.0/789*1e-6)>.000002)
                     throw new Exception("Digital cursor");
                 break;
-            case 20:LogicImage("thresholds");ClickControl("edges:8");break;
-            case 21:ClickControl("edges:-8");break;
-            case 22:ClickControl("kit:Counter");break;
-            case 23:ClickControl("undo");break;
-            case 24:ClickControl("analog");break;
-            case 25:ClickControl("return");break;
-            case 26:
+            case 21:LogicImage("thresholds");ClickControl("edges:8");break;
+            case 22:ClickControl("edges:-8");break;
+            case 23:ClickControl("kit:Counter");break;
+            case 24:ClickControl("undo");break;
+            case 25:ClickControl("analog");break;
+            case 26:ClickControl("return");break;
+            case 27:
                 if(panel.DigitalOpen || !panel.StationOpen || panel.CursorY!=sharedCursor)
                     throw new Exception("Scope cursor synchronization");
                 GD.Print("LOGIC_INPUT_OK");GetTree().Quit();break;

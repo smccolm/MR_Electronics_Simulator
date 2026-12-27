@@ -24,9 +24,9 @@ public partial class Lab
             if(sheet.Symbols.Count!=0 || (Session.Persistent && Session.Title!="Lab A   /   RC response"))
                 throw new Exception("The input test requires a fresh drawing");
             var initial=Session.Current;
-            Stroke(Key.Tab);
-            if(panel.Drawing)throw new Exception("Tab did not return to the bench");
-            Stroke(Key.Tab);
+            Stroke(Key.Tab,true);
+            if(panel.Drawing)throw new Exception("Ctrl+Tab did not return to the bench");
+            Stroke(Key.Tab,true);
             if(!panel.Drawing || initial!=Session.Current)throw new Exception("Workspace switch changed the project");
             Stroke(Key.Key1);Click(-14,0);
             Stroke(Key.Key2);Click(-7,-6);

@@ -69,7 +69,7 @@ public partial class PanelView : Control
     private void Button(float x,float y,float w,string title,string cmd,bool active=false,bool enabled=true,int height=34)
     {
         var rect = new Rect2(x+groupOffset.X,y+groupOffset.Y,w,height);
-        if (enabled) Buttons.Add((rect,cmd));
+        if (enabled) RegisterAction(rect,cmd,title,active);
         bool hover = enabled && rect.HasPoint(OwnerLab.Mouse);
         Box(x,y,w,height,active ? "18463f" : hover ? "304853" : "1d303a",6,active ? "469f91" : hover ? "66838e" : "38505c");
         Center(x,y+height/2f+5,w,title,15,!enabled?"72838a":active?Teal:Ink);
@@ -80,6 +80,7 @@ public partial class PanelView : Control
         if (OwnerLab == null) return;
         if(previewOf!=null){PaintDraft();return;}
         Buttons.Clear();
+        BeginAccessFrame();
         UpdateMonitor();
         groupOffset=Vector2.Zero;
         if(modulesOpen){DrawModules();return;}
