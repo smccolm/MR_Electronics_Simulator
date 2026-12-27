@@ -243,7 +243,7 @@ with tempfile.TemporaryDirectory() as tmp:
         assert len(parts) == 5 and all(p["package"]["version"] == 1 for p in parts.values())
         print("PART_CATALOGUE_OK", flush=True)
         assert "POWER_PANEL_OK" in evidence, evidence
-        assert "LIVE_SCOPE_OK" in evidence, evidence
+        assert "LIVE_SCOPE_OK" in evidence and "GENERATE_DRAWING_OK" in evidence, evidence
         power = command("inspect", file=projects/"Power test.mrlab")
         saved_power = command("inspect", file=projects/"Power copy.mrlab")
         assert power["projectId"] != saved_power["projectId"] and power["circuit"] == saved_power["circuit"]
@@ -321,6 +321,15 @@ with tempfile.TemporaryDirectory() as tmp:
         assert plan["proposal"]["complete"] and plan["assembly"]["matches"] is False
         healthy = apply_edits(restored,plan["proposal"]["edits"],"initial-bench")
         measure_and_compare(healthy,markers[0])
+        base = dict(projectId=pid,baseRevision=healthy["revision"])
+        generated = physical("generate",**base)
+        assert generated == command("generate",**base)
+        draft = generated["draft"]
+        assert not draft["changes"] and len(draft["paths"]) == 3
+        proposed = tool("edit",**base,requestId="drawing-preview",edits=[draft["edit"]],preview=True)
+        assert proposed["assembly"]["matches"] and proposed["circuit"]["drawing"] == draft["sheet"]
+        assert command("inspect")["revision"] == healthy["revision"]
+        print("DRAWING_CLI_MCP_OK", flush=True)
         scope_request = dict(ticks=12500, edge="A-", start=500, length=2)
         live = json.loads(subprocess.check_output([*cli,"scope",lab],input=json.dumps(scope_request),text=True,timeout=15))
         via_mcp = rpc("tools/call",dict(name="live_scope",arguments={"request":scope_request}))

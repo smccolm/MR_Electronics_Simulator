@@ -87,7 +87,8 @@ public partial class Lab : Node3D
     internal void ResizeWorkspace()
     {
         var size=GetViewport().GetVisibleRect().Size;
-        var layout=new WorkspaceLayout(size,Dock.Hidden?0:WorkspaceLayout.ClampDock(size,Dock.Width));
+        var layout=new WorkspaceLayout(size,panel.Reviewing?WorkspaceLayout.ClampDock(size,680):
+            Dock.Hidden?0:WorkspaceLayout.ClampDock(size,Dock.Width));
         panel.AlignDrawing(Board.Layout,layout);
         panel.Position=layout.Offset;
         panel.Size=WorkspaceLayout.Reference;

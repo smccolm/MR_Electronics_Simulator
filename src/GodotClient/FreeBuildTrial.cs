@@ -1,6 +1,8 @@
 using Godot;
 using System;
 using Workshop.Core;
+using Workshop.Projects;
+using System.Linq;
 
 namespace Workshop;
 
@@ -250,6 +252,47 @@ public partial class Lab
                     saved.Revision!=scopeRevision || panel.CurrentReading || saved.Raw.At(25)<2.48)
                     throw new Exception("Scope reload failed. "+panel.Notice);
                 GD.Print("LIVE_SCOPE_OK   live / probe move / hold / resume / single / pin / compare / reload");
+                Hit(Key.O,true);break;
+            case 101:panel.ProjectField!.Text="Free divider";Hit(Key.Enter);break;
+            case 102:Hit(Key.S,true,true);break;
+            case 103:panel.ProjectField!.Text="Board drawing";Hit(Key.Enter);break;
+            case 104:ClickControl("topView");ClickControl("tab/Components");break;
+            case 105:ClickControl("add/capacitor");Pair("C8","N8");Hit(Key.Escape);break;
+            case 106:ClickControl("generate");break;
+            case 107:
+                if(panel.Draft is not {Paths.Length:3,Edit.Member:"create"} || circuit.Drawing.Symbols.Count!=0)
+                    throw new Exception("Missing or destructive preview. "+panel.Notice);
+                SocketClick("P3");break;
+            case 108:
+                CaptureAssembly("drawing-preview");ClickControl("applyDraft");break;
+            case 109:
+                if(!panel.Drawing || !view.Assembly!.Matches || !seats.ContainsKey("C1"))
+                    throw new Exception("Created schematic lost board connectivity. "+panel.Notice);
+                CaptureAssembly("generated-sheet");ClickControl("run");break;
+            case 110:
+                if(panel.Displayed is not { } trace || Math.Abs(trace.Raw.At(5)-1.57938)>.001 ||
+                   Math.Abs(trace.Raw.DcB-2.5)>.00001)throw new Exception("Generated RC trace. "+panel.Notice);
+                ClickControl("bench");break;
+            case 111:
+                Session.Send(Operation.Apply,new Edit(Change.Jumper,"J1",First:"P16",Second:"B3"));Changed();break;
+            case 112:ClickControl("generate");break;
+            case 113:
+                if(panel.Draft==null || !panel.Draft.Changes.Any(i=>i.Code=="RAIL_BREAK"))
+                    throw new Exception("Split input rail missed. "+panel.Notice);
+                CaptureAssembly("rail-break");ClickControl("applyDraft");break;
+            case 114:
+                if(!panel.Reviewing || view.Assembly!.Matches)throw new Exception("Replacement skipped confirmation");
+                ClickControl("dismissDraft");break;
+            case 115:ClickControl("undo");break;
+            case 116:
+                if(!view.Assembly!.Matches)throw new Exception("Cancel changed the drawing");
+                ClickControl("undo");break;
+            case 117:
+                if(circuit.Drawing.Symbols.Count!=0 || seats.Count!=7)throw new Exception("Undo altered board");
+                ClickControl("redo");break;
+            case 118:
+                if(!view.Assembly!.Matches)throw new Exception("Redo did not restore schematic");
+                GD.Print("GENERATE_DRAWING_OK   preview / create / measure / split rail / cancel / undo / redo");
                 GetTree().Quit();break;
         }
     }

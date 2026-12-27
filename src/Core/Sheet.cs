@@ -10,11 +10,14 @@ public readonly record struct Grid(int X,int Y)
     public bool InBounds() => X is >= -1000000 and <= 1000000 && Y is >= -1000000 and <= 1000000;
 }
 
-public enum Shape { Resistor, Capacitor, Step, Ground, Dot, Label, Bus, Block, Missing }
+public enum Shape { Resistor, Capacitor, Step, Ground, Dot, Label, Bus, Block, Missing, Supply, Diode, Switch, Nand }
 
 public sealed record Symbol(Shape Shape, Grid At, int Turns=0, bool Mirror=false,
-    decimal Value=0, string Unit="", string? Name=null, int Width=2)
+    decimal Value=0, string Unit="", string? Name=null, int Width=2,
+    PackagePin? Package=null,BenchSupply? Supply=null)
 {
+    public StockPart? Stock()=>Package is { } p?PartCatalogue.Resolve(p.Number,p.Version):null;
+
     public Grid Transform(Grid offset)
     {
         int x=Mirror ? -offset.X : offset.X, y=offset.Y;
@@ -28,6 +31,14 @@ public sealed record Symbol(Shape Shape, Grid At, int Turns=0, bool Mirror=false
     public Symbol Validate(IReadOnlyDictionary<string,Blueprint> library)
     {
         if (!At.InBounds() || Turns is <0 or >3) throw new DomainError("INVALID_LAYOUT");
+        if((Shape==Shape.Supply)!=(Supply!=null) || Supply!=null && (Supply.Validate().Volts!=Value || Unit!="V"))
+            throw new DomainError("POWER_CONTROL");
+        if(Stock() is { } part)
+        {
+            if(Shape.ToString().ToLowerInvariant()!=part.Model || Value!=part.Value ||
+                Package!.Pressed && Shape!=Shape.Switch)throw new DomainError("PACKAGE_MISMATCH");
+        }
+        else if(Shape is Shape.Diode or Shape.Nand or Shape.Switch)throw new DomainError("PART_VERSION");
         switch (Shape)
         {
             case Shape.Resistor when Unit!="ohm" || Value is <1 or >10000000:
@@ -52,6 +63,15 @@ public sealed record Symbol(Shape Shape, Grid At, int Turns=0, bool Mirror=false
         void Add(string pin,int x=0,int y=0) => pins.Add(id+"."+pin,Transform(new(x,y)));
         switch (Shape)
         {
+            case Shape.Nand: case Shape.Switch:
+                int half=Stock()!.Pins.Length/2;
+                for(int i=0;i<half;i++)
+                {
+                    Add((i+1).ToString(),-5,2*i-half+1);
+                    Add((half*2-i).ToString(),5,2*i-half+1);
+                }
+                break;
+            case Shape.Supply: case Shape.Diode:
             case Shape.Step: case Shape.Capacitor: case Shape.Resistor: case Shape.Missing:
                 Add("1",-3); Add("2",3); break;
             case Shape.Bus:
@@ -84,6 +104,7 @@ public sealed record Sheet(ImmutableSortedDictionary<string,Symbol> Symbols,
     string? ChannelA=null,string? ChannelB=null,string? Reference=null,string? Focus=null,
     string? Prediction=null,string? Explanation=null)
 {
+    public int? GeneratedVersion {get;init;}
     public static readonly Sheet Empty=new(
         ImmutableSortedDictionary.Create<string,Symbol>(StringComparer.Ordinal),
         ImmutableSortedDictionary.Create<string,Link>(StringComparer.Ordinal),
@@ -155,6 +176,8 @@ public sealed record Sheet(ImmutableSortedDictionary<string,Symbol> Symbols,
             return this with {Symbols=Symbols.Remove(id),Links=Links.RemoveRange(adjacent)};
         }
         if (symbol==null) throw new DomainError("SYMBOL_MISSING",id);
+        if(e.Kind==Change.Rate && (symbol.Package!=null || symbol.Supply!=null))
+            throw new DomainError("FIXED_PACKAGE","Edit the board and generate a new drawing.");
         var changed=e.Kind switch
         {
             Change.Layout when e.At.HasValue=>symbol with { At=e.At.Value,Turns=e.Turns,Mirror=e.Mirror },

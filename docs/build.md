@@ -2,6 +2,27 @@
 
 [Start the simulator](getting-started.md) · [B1–B8 development plan](../ROADMAP.md#build) · [3D bench](assembly.md) · [Drawing](drawing.md)
 
+## Generate a schematic
+
+1. Build on the **Breadboard** or open a saved board. Select **Generate schematic** above the board or in **Build**. The board stays on the left and the proposed schematic appears on the right. This preview leaves the project untouched.
+2. Click a connected socket or a drawn pin to follow the same electrical connection in both views. The arrows step through nets. Inspect the part pins, socket numbers, jumpers and scope clips below the drawing. Use **More** for longer lists. Drag the drawing to pan, roll the wheel to zoom and choose **Fit** to recenter.
+3. Check the differences from any saved drawing and use **Next** to review warnings. A disconnected part or missing probe can still be drawn. Resolve run blockers before measuring. Choose **Cancel** or press **Esc** to return without changes.
+4. Choose **Create schematic** to open the editable result. An existing sheet requires **Replace drawing…** followed by **Confirm replacement**. This replaces hand-routed wires and symbols in one undoable edit. Use **Save As** first to keep both designs. Locked drawings require unlocking. If the project changes during review, refresh the preview before applying it.
+
+The drawing captures the current wiring. Later moves on a free build can be compared by generating another preview. They do not automatically redraw the sheet. The **Plan** button works in the opposite direction for the supported layouts. Full two-way synchronization is scheduled for B7.
+
+### Try the split-rail test
+
+Start a new build. Put a 5 V step at P1 and N1, 1 kΩ resistors at A3–A8 and D9–D14, and a 10 µF capacitor at C8–N8. Connect P3–B3, B8–B9 and B14–N14 with jumpers. Clip A to P2, B to C8 and the reference to N2. Run **F5**, generate the schematic and repeat **F5**. Both views should show 5 V at A, 2.500 V steady state at B and about 1.579 V at B after 5 ms.
+
+Back on the board, move the P3 end of the first jumper to P16. Generate again. The preview identifies the break between P15 and P16. Cancel, then undo the jumper move. The previous drawing stays intact throughout.
+
+### Reading generated wiring
+
+A dot marks a real junction. Matching labels connect the same net across the sheet. A crossing by itself adds no connection. A simple series path with branches to ground gets continuous wiring. Complex layouts, multiple sources and disconnected groups use labeled wire ends to keep pins visible. Jumpers are included in their net's path. The generator checks that each original electrical group maps to exactly one distinct drawn group, including isolated contacts and probes. Catalogue identity, switch position and supply settings are retained. Simulation still uses the models and limits described in this guide.
+
+The routing conventions were reviewed on 27 December 2026 against the [KiCad Schematic Editor manual](https://docs.kicad.org/10.0/en/eeschema/eeschema.html). The split-rail exercise checks that physical contacts determine the result even when the existing schematic says otherwise.
+
 <a id="live-scope"></a>
 ## Live oscilloscope · B5
 
@@ -25,7 +46,7 @@ Moving valid probes starts a fresh record without resetting the capacitors. A wi
 
 Lab A has two 1 kΩ resistors and 10 µF. The resistance seen by the capacitor is 500 Ω, giving a 5 ms time constant. During each half-cycle the analytical voltage is `Vfinal + (Vinitial − Vfinal) × exp(−t / 5 ms)`. Use the previous half-cycle's ending voltage as the next starting voltage. LiveScopeTests checks four half-cycles within 1 mV of this result and 2 mV of an independent ngspice solve at selected points.
 
-The solver uses fixed 10 µs backward Euler steps, at most 500 per desktop frame, with a time budget checked every 16 steps. A slow machine slows simulated time. The circular buffer holds just over 200 ms. Very fast edges and time constants near the sample interval need a finer model. The project file stays at schema 14. Reviewed 27 December 2026 against [Tektronix trigger controls](https://www.tek.com/en/documents/primer/oscilloscope-systems-and-controls) and [Godot native windows](https://docs.godotengine.org/en/stable/classes/class_window.html). The desktop trial checks that the secondary view actually opens as a native window on Windows.
+The solver uses fixed 10 µs backward Euler steps, at most 500 per desktop frame, with a time budget checked every 16 steps. A slow machine slows simulated time. The circular buffer holds just over 200 ms. Very fast edges and time constants near the sample interval need a finer model. Reviewed 27 December 2026 against [Tektronix trigger controls](https://www.tek.com/en/documents/primer/oscilloscope-systems-and-controls) and [Godot native windows](https://docs.godotengine.org/en/stable/classes/class_window.html). The desktop trial checks that the secondary view actually opens as a native window on Windows.
 
 ## DC supplies · B4
 
@@ -115,7 +136,7 @@ Under **Oscilloscope** put Clip A on P2, Clip B on C8 and Reference on N2. Press
 - **Values** Press E or click Value before placing or while inspecting a board-only part. Use plain numbers in ohms (1–10,000,000), µF (0.001–10,000) or volts (0.01–100). Edit schematic-linked values on the sheet. A physical-only part stays on the board until removed. Press Undo to return it.
 - **Wires** Pick a labeled swatch or enter a six-digit RGB color in Custom. The current color stays selected for the session. Use the board or list to select a wire, then **Apply color**. Use the + beside each wire for a batch. A batch is one undo step. Click Clear to clear the batch. Unlock a wire before changing it. Reroute retains insulation. Each new wire shows a live preview after the first click.
 - **Measurements** Painting, undoing paint and redoing paint preserve the validity and original revision of a live reading. Moving either end or editing a rating makes that reading historical. A disconnected board saves normally. The scope needs an enabled supply or step, DC return paths and all three clips. Address any run blockers and press F5 again.
-- **Design intent** Free placement never creates or moves schematic symbols. A board without a drawing has no target comparison. With a drawing, extra physical parts receive BOARD_ONLY diagnostics and still count in the measured network. Automatic repair stops before replacing them. Drawing generation is planned for B6.
+- **Design intent** Free placement never creates or moves schematic symbols. A board without a drawing has no target comparison. With a drawing, extra physical parts receive BOARD_ONLY diagnostics and still count in the measured network. Automatic repair stops before replacing them. Use [Generate schematic](#generate-a-schematic) to review a new drawing.
 
 ### Keep the bench predictable
 

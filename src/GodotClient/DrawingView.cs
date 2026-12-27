@@ -17,6 +17,9 @@ public partial class PanelView
     {
         Shape.Resistor=>s.Value>=1000?$"{s.Value/1000:0.###} kΩ":$"{s.Value:0.###} Ω",
         Shape.Step=>$"{s.Value:0.###} V",Shape.Capacitor=>$"{s.Value:0.###} µF",
+        Shape.Supply=>s.Supply!.Enabled?$"{s.Value:0.###} V / {s.Supply.Amps:0.###} A":"Off",
+        Shape.Diode=>s.Package!.Number,Shape.Switch=>s.Package!.Pressed?"Closed":"Open",
+        Shape.Nand=>s.Package!.Number,
         Shape.Ground=>"GND",Shape.Bus=>$"{s.Name}[0…{s.Width-1}]",
         _=>s.Name??""
     };
@@ -26,7 +29,7 @@ public partial class PanelView
         var p=Screen(s.At);
         bool mark=selected.Contains(id);
         var ink=ghost?"709999":mark?Teal:Ink;
-        if(!Canvas.Grow(850).HasPoint(p))return;
+        if(previewOf==null && !Canvas.Grow(850).HasPoint(p))return;
         float x=p.X,y=p.Y;
         bool vertical=s.Turns%2!=0;
         float f=pitch;
@@ -42,10 +45,29 @@ public partial class PanelView
         DrawSetTransform(p,s.Turns*Mathf.Pi/2,new Vector2(s.Mirror?-1:1,1));
         switch(s.Shape)
         {
-            case Shape.Step:
+            case Shape.Supply: case Shape.Step:
                 Segment(-3,0,-1,0);Segment(1,0,3,0);
                 Dot(0,0,f,Paper);DrawArc(Vector2.Zero,f,0,Mathf.Tau,48,new Color(ink),2.3f,true);
                 Segment(-.42f,-.24f,-.42f,.24f);Segment(-.66f,0,-.18f,0);Segment(.43f,-.24f,.43f,.24f);
+                break;
+            case Shape.Diode:
+                Segment(-3,0,-.75f,0);Segment(.75f,0,3,0);
+                Segment(-.75f,-.8f,-.75f,.8f);Segment(-.75f,-.8f,.75f,0);Segment(-.75f,.8f,.75f,0);
+                Segment(.75f,-.8f,.75f,.8f);break;
+            case Shape.Nand: case Shape.Switch:
+                var pads=s.Stock()!.Pins;
+                int half=pads.Length/2;
+                Box(-4*f,-half*f,8*f,2*half*f,"18353d",4,ink);
+                for(int i=0;i<half;i++)
+                {
+                    int row=2*i-half+1;
+                    Segment(-5,row,-4,row);Segment(4,row,5,row);
+                    if(f<9)continue;
+                    int px=Math.Clamp((int)f,9,14);
+                    Text(-3.8f*f,row*f+4,$"{i+1} {pads[i].Name}",px,ink);
+                    DrawString(font,new(.1f*f,row*f+4),$"{pads[^(i+1)].Name} {pads.Length-i}",
+                        HorizontalAlignment.Right,3.7f*f,px,new Color(ink));
+                }
                 break;
             case Shape.Resistor:
                 Segment(-3,0,-1.7f,0);Segment(1.7f,0,3,0);
@@ -56,6 +78,7 @@ public partial class PanelView
             case Shape.Capacitor:
                 Segment(-3,0,-.21f,0);Segment(.21f,0,3,0);
                 Segment(-.21f,-1,-.21f,1);Segment(.21f,-1,.21f,1);
+                if(s.Package!=null){Segment(-.95f,-.75f,-.55f,-.75f);Segment(-.75f,-.55f,-.75f,-.95f);}
                 break;
             case Shape.Ground:
                 Segment(0,0,0,.65f);Segment(-.85f,.65f,.85f,.65f);
@@ -76,8 +99,13 @@ public partial class PanelView
             case Shape.Missing:Box(-2*f,-f,4*f,2*f,Paper,4,Amber);break;
         }
         DrawSetTransform(Vector2.Zero);
-        if(pitch<13 && !mark)return;
-        if(s.Shape is Shape.Bus or Shape.Block)
+        if(pitch<(previewOf==null?10:8) && !mark)return;
+        if(s.Shape is Shape.Nand or Shape.Switch)
+        {
+            int half=s.Stock()!.Pins.Length/2;
+            Center(x-87,y-(vertical?5:half)*pitch-10,174,id+"   "+Rating(s),14,ink);
+        }
+        else if(s.Shape is Shape.Bus or Shape.Block)
         {
             if(s.Shape==Shape.Block && !Design.Library.ContainsKey(s.Name!))return;
             foreach(var (k,pt) in s.Pins(id,Design.Library))
@@ -88,20 +116,25 @@ public partial class PanelView
             }
             Text(x-34,y-1.45f*pitch,id+"   "+Rating(s),14,ink);
         }
-        else if(s.Shape==Shape.Label)Text(x+8,y-21,s.Name!,14,Teal);
+        else if(s.Shape==Shape.Label)Text(x+(s.Mirror?-37:6),y-.65f*pitch-5,s.Name!,Math.Clamp((int)pitch,10,14),Teal);
         else if(s.Shape==Shape.Ground)Text(x+26,y+25,"GND",13,Muted,true);
         else if(s.Shape!=Shape.Dot)
         {
             string text=id+"   "+Rating(s);
             if(vertical)
             {
-                float tx=s.Shape==Shape.Step?x-90:x+1.45f*f;
+                float tx=s.Shape is Shape.Step or Shape.Supply?x-1.3f*f-75:x+1.45f*f;
                 Text(tx,y-4,id,16,ink,true);
-                Text(tx,y+18,Rating(s),15,Muted);
+                if(s.Supply is {Enabled:true} ps)
+                {
+                    Text(tx,y+16,$"{ps.Volts} V",14,Muted);
+                    Text(tx,y+35,$"{ps.Amps} A",14,Muted);
+                }
+                else Text(tx,y+18,Rating(s),15,Muted);
             }
             else Center(x-76,y-.54f*f-13,152,text,15,ink);
         }
-        if(Page.Locked.Contains(id))Text(x+8,y+39,"LOCK",11,Amber,true);
+        if(previewOf==null && Page.Locked.Contains(id))Text(x+8,y+39,"LOCK",11,Amber,true);
     }
 
     private void PathLine(Grid a,Grid corner,Grid b,string hex,float width)
@@ -283,7 +316,7 @@ public partial class PanelView
         bool single=selected.Count==1;
         Text(45,705,"INSPECTOR",14,Teal,true);
         LabelText(45,742,Canvas.Size.X-42,single?id+"    /    "+(s==null?"Wire":s.Shape+"     "+Rating(s)):$"{selected.Count} items",21,Ink);
-        bool editable=single && s!=null && (s.Value>0 || s.Shape is Shape.Label or Shape.Bus);
+        bool editable=single && s!=null && s.Supply==null && s.Package==null && (s.Value>0 || s.Shape is Shape.Label or Shape.Bus);
         Button(45,757,148,"Edit value   E","value",editable,editable);
         Button(202,757,128,"Rotate   R","rotate",false,s!=null);
         Button(339,757,128,"Mirror   M","mirror",false,s!=null);

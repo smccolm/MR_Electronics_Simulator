@@ -113,7 +113,7 @@ public partial class PanelView
 
     internal void ScopeAction(string command)
     {
-        if(ProjectDialog || EditingField || !OnWorkspace)return;
+        if(ProjectDialog || EditingField || !OnWorkspace || Reviewing)return;
         switch(command)
         {
             case "scope/live":

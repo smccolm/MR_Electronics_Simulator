@@ -43,6 +43,7 @@ public partial class PanelView
             if (s.Mirror) q.X=-q.X;
             if (s.Shape==Shape.Bus && Math.Abs(q.X)<.9 && q.Y>=-.5 && q.Y<=s.Width*2-1) return id;
             if (s.Shape==Shape.Block && Math.Abs(q.X)<2.9 && q.Y>=-1 && q.Y<2*Design.Library[s.Name!].Ports.Count) return id;
+            if (s.Shape is Shape.Nand or Shape.Switch && Math.Abs(q.X)<=4 && Math.Abs(q.Y)<=s.Stock()!.Pins.Length/2)return id;
             if (Math.Abs(q.X)<(s.Shape==Shape.Dot ? .55 : 1.85) && Math.Abs(q.Y)<1.1) return id;
         }
         return null;
@@ -74,7 +75,11 @@ public partial class PanelView
         Drawing=!Drawing;
         message="";
         CancelGesture();
-        if (Drawing) RefreshDrawing();
+        if (Drawing)
+        {
+            RefreshDrawing();
+            if(Page.GeneratedVersion!=null && !framedBoardSheet)FitDrawing();
+        }
         QueueRedraw();
     }
 
@@ -260,6 +265,7 @@ public partial class PanelView
     private void EditSelected()
     {
         if (selected.Count!=1 || !Page.Symbols.TryGetValue(selected.First(),out var s)) return;
+        if(s.Supply!=null || s.Package!=null){message="Fixed part   ·   Change it on the board and generate again.";return;}
         if (s.Shape is Shape.Label or Shape.Bus) BeginField(selected.First(),s.Name!);
         else if (s.Value>0) BeginField(selected.First(),s.Value.ToString(CultureInfo.InvariantCulture));
     }
@@ -307,7 +313,7 @@ public partial class PanelView
 
     private void Zoom(float amount,Vector2 point)
     {
-        float next=Math.Clamp(pitch*amount,10,54);
+        float next=Math.Clamp(pitch*amount,Design.Drawing.GeneratedVersion!=null?1:10,54);
         origin=point+(origin-point)*(next/pitch);
         pitch=next;
     }
@@ -328,7 +334,7 @@ public partial class PanelView
             case "undo": case "redo": case "save":
                 Desk.Send(command=="undo"?Operation.Undo:command=="redo"?Operation.Redo:Operation.Save);
                 message=Desk.Status ?? ""; OwnerLab.Changed();break;
-            case "home": origin=Canvas.GetCenter();pitch=23;break;
+            case "home":FitDrawing();break;
             case "rotate": if(tool=="Select")TransformSelection(1,false,default);else facing=(facing+1)%4;break;
             case "mirror": if(tool=="Select")TransformSelection(0,true,default);else flipped=!flipped;break;
             case "delete":DeleteSelected();break;

@@ -85,8 +85,11 @@ public partial class PanelView
                 Button((w+8)/2,145,(w-8)/2,"+   Resistor    1 kΩ","add/resistor",pendingModel=="resistor",height:39);
             }
         }
-        string Model(string id)=>Built.Seats.GetValueOrDefault(id)?.Model??Placement.Model(Page,id)??"";
-        var ids=Stock().Where(id=>!Drawing || Page.Symbols.ContainsKey(id)).Where(id=>Model(id) switch
+        string Model(string id)=>Drawing?Page.Symbols[id].Shape.ToString().ToLowerInvariant():
+            Built.Seats.GetValueOrDefault(id)?.Model??Placement.Model(Page,id)??"";
+        var list=Drawing?Page.Symbols.Where(p=>Placement.Model(p.Value.Shape)!=null || p.Value.Supply!=null ||
+            p.Value.Package!=null).Select(p=>p.Key):Stock();
+        var ids=list.Where(id=>Model(id) switch
         {
             "jumper"=>jumpers,"step" or "supply"=>power,_=>!power && !jumpers
         }).OrderBy(Model,StringComparer.Ordinal).ToArray();
@@ -95,7 +98,7 @@ public partial class PanelView
         int rows=Math.Max(1,(int)((bottom-245-shift)/66));
         int pages=Math.Max(1,(ids.Length+rows-1)/rows);
         shelf=Math.Clamp(shelf,0,pages-1);
-        string caption=jumpers?"ON THE BOARD":power?"STEP SOURCES":"PROJECT PARTS";
+        string caption=jumpers?"ON THE BOARD":power?"SOURCES":"PROJECT PARTS";
         Text(0,222+shift,caption+"    "+ids.Length,13,Muted,true);
         if(pages>1)
         {
@@ -114,10 +117,17 @@ public partial class PanelView
                 Button(w-44,y+12,36,marked?"✓":"+", "check/"+id,marked,!Built.Locked.Contains(id));
             }
             float rowWidth=w-(jumpers?52:0);
-            var zone=new Rect2(groupOffset+new Vector2(0,y),new Vector2(rowWidth-(seat?.Package!=null?96:0),59));
+            var zone=new Rect2(groupOffset+new Vector2(0,y),new Vector2(rowWidth-(!Drawing && seat?.Package!=null?96:0),59));
             if(!Drawing || Page.Symbols.ContainsKey(id))Buttons.Add((zone,(Drawing?"inspect/":"part:")+id));
             Box(0,y,rowWidth,59,active?"18463f":zone.HasPoint(OwnerLab.Mouse)?"243f4b":Face,7,active?"469f91":Rule);
             var model=Model(id);
+            if(Drawing && Page.Symbols[id].Stock() is { } drawn)
+            {
+                SymbolSample(31,y+29,model,Teal);
+                Text(66,y+24,id+"    "+drawn.Number,16,active?Teal:Ink);
+                Text(66,y+45,drawn.Name+"   ·   "+Rating(Page.Symbols[id]),14,Muted);
+                y+=66;continue;
+            }
             if(seat?.Stock() is { } stock)
             {
                 SymbolSample(31,y+29,model,Teal);
@@ -127,14 +137,14 @@ public partial class PanelView
                     (seat.Package!.Pressed?"    ·    Held":""),14,Muted);
                 y+=66;continue;
             }
-            PartIcon(y+29,model,seat?.Color??Seat.Orange);
-            string type=model switch{"jumper"=>"Jumper","step"=>"Step source","capacitor"=>"Capacitor",_=>"Resistor"};
-            string rating=jumpers?ColorName(seat?.Color??Seat.Orange):seat?.Part() is { } part?Rating(part):
+            PartIcon(y+29,model=="supply"?"step":model,seat?.Color??Seat.Orange);
+            string type=model switch{"jumper"=>"Jumper","step"=>"Step source","supply"=>"DC supply","capacitor"=>"Capacitor",_=>"Resistor"};
+            string rating=jumpers?ColorName(seat?.Color??Seat.Orange):!Drawing && seat?.Part() is { } part?Rating(part):
                 Page.Symbols.TryGetValue(id,out var symbol)?Rating(symbol):"";
             LabelText(66,y+24,rowWidth-196,id+"   ·   "+type,16,active?Teal:Ink);
             DrawString(font,new(rowWidth-138,y+24),rating,HorizontalAlignment.Right,122,16,new Color(Ink));
             string pair=seat==null?"Unplaced":seat.First+"   →   "+seat.Second+
-                (seat.Value!=null?"    ·    Board only":"");
+                (seat.Value!=null && !Page.Symbols.ContainsKey(id)?"    ·    Board only":"");
             Text(66,y+45,pair+(Built.Locked.Contains(id)?"    ·    Locked":""),14,seat==null?Muted:Teal);
             y+=66;
         }

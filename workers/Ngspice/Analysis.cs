@@ -109,7 +109,7 @@ public static class Analysis
             throw new DomainError("SPICE_NO_NODE","Separate shorted terminals to verify with ngspice.");
         var board=physical?c.Board:null;
         Trace? solved=null;
-        if(!spice || board?.Seats.Values.Any(p=>p.Package!=null)==true)
+        if(!spice || n.Rated!=null || board?.Seats.Values.Any(p=>p.Package!=null)==true)
             solved=await Task.Run(()=>Linear.Solve(n,cancel,board),cancel).ConfigureAwait(false);
         var trace=spice ? await Independent(plan,cancel).ConfigureAwait(false) : solved!;
         var gate=threshold ?? (stimulus!=null?(double)stimulus.Value:trace.DcA)/2;

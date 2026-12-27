@@ -57,6 +57,8 @@ public static class Planner
             return new(true,[..changes],[],attempts,target);
         }
         if(c.Drawing.Symbols.Count==0)return Reject("EMPTY","sheet","Draw a circuit or load Lab A.");
+        if(c.Drawing.Symbols.Values.Any(s=>s.Supply!=null || s.Package!=null))
+            return Reject("FIXED_PACKAGE","sheet","Automatic placement of supplies and catalogue parts is unavailable.");
         if(current.Seats.Any(p=>p.Value.Value!=null))
             return Reject("BOARD_ONLY","board","Repair would replace board-only parts. Keep them or remove them manually.");
         if(n.Issues.Length>0)return new(false,[],n.Issues,0,null);

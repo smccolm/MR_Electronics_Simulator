@@ -6,7 +6,7 @@ using Bench8=Workshop.Core.Bench8;
 
 namespace Workshop.Projects;
 
-public enum Operation { Create, Inspect, Compare, Preview, Apply, Save, Undo, Redo, Replay, Recover, Plan, Orient, BoardView, Blueprint, SaveAs }
+public enum Operation { Create, Inspect, Compare, Preview, Apply, Save, Undo, Redo, Replay, Recover, Plan, Orient, BoardView, Blueprint, SaveAs, Generate }
 
 public sealed record Request([property:JsonRequired] Operation Operation, long? BaseRevision = null,
     string? RequestId = null, Edit[]? Edits = null, Guid? ProjectId = null, string? Title = null,
@@ -51,7 +51,8 @@ public sealed record Reply(bool Ok, string Code, long Revision = -1, Guid? Proje
     Remap[]? Remaps = null, bool CanUndo = false, bool CanRedo = false,
     string? Title = null, string[]? Tags = null, string? Source = null,
     ImmutableArray<Instrument>? Instruments = null, string[]? Operations = null, Network? Schematic = null,
-    Inspection? Assembly=null, Proposal? Proposal=null, BenchView? Camera=null,BoardViews? Views=null,long ElectricalRevision=0);
+    Inspection? Assembly=null, Proposal? Proposal=null, BenchView? Camera=null,BoardViews? Views=null,long ElectricalRevision=0,
+    DrawingDraft? Draft=null);
 
 public static class Wire
 {
@@ -72,7 +73,7 @@ public static class Wire
 // Replaying the journal reconstructs undo boundaries and idempotency after restart.
 public sealed class Session
 {
-    public const int CurrentSchema=14;
+    public const int CurrentSchema=15;
     private sealed record Frame(Circuit State, ImmutableStack<Circuit> Undo, ImmutableStack<Circuit> Redo,
         long ElectricalRevision=0);
     private readonly List<Frame> frames = [new(Circuit.LabA(),ImmutableStack<Circuit>.Empty,ImmutableStack<Circuit>.Empty)];
@@ -197,6 +198,9 @@ public sealed class Session
                     if (index<0 || index>Revision) throw new DomainError("REVISION_MISSING");
                     return Describe("REPLAY",(int)index);
                 case Operation.Preview: return Describe("PREVIEW",frames.Count-1,Prepare(q));
+                case Operation.Generate:
+                    if(q.BaseRevision.HasValue && q.BaseRevision!=Revision)throw new DomainError("REVISION_CONFLICT");
+                    return Describe("DRAWING_PREVIEW",frames.Count-1) with {Draft=BoardDrawing.Preview(Head.State)};
                 case Operation.Plan:
                 case Operation.Blueprint:
                     if(q.BaseRevision.HasValue && q.BaseRevision!=Revision)throw new DomainError("REVISION_CONFLICT");

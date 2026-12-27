@@ -78,9 +78,10 @@ public static class Experiment
                 bool physical=target==Fixture.Assembly;
                 net=physical?view.Assembly!.Actual:view.Schematic!;
                 if(net.Issues.Length!=0)throw new DomainError(net.Issues[0].Code,net.Issues[0].Advice);
-                if(physical && net.Devices.Any(d=>d.Model=="supply"))
+                if(net.Devices.Any(d=>d.Model=="supply"))
                     throw new DomainError("DC_SUPPLY","Use Run build for regulated DC. The rack drives a single step port.");
-                if(physical && view.Circuit.Board.Seats.Values.Any(p=>p.Model is "nand" or "diode"))
+                if(physical?view.Circuit.Board.Seats.Values.Any(p=>p.Model is "nand" or "diode"):
+                    view.Circuit.Drawing.Symbols.Values.Any(s=>s.Shape is Shape.Nand or Shape.Diode))
                     throw new DomainError("STEP_ONLY","Use Run build (F5) for diode and NAND circuits.");
                 var sheet=view.Circuit.Drawing;
                 var clips=view.Circuit.Board.Clips;

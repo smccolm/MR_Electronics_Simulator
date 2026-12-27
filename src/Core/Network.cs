@@ -3,7 +3,7 @@ namespace Workshop.Core;
 public sealed record Device(string Id,string Model,string A,string B,decimal Value,decimal? Limit=null);
 public sealed record Issue(string Code,string Target,string Advice);
 public sealed record Network(SortedDictionary<string,string> Nets,Device[] Devices,Issue[] Issues,
-    string? Ground,string? A,string? B,string? Reference,OutputReading[]? Power=null)
+    string? Ground,string? A,string? B,string? Reference,OutputReading[]? Power=null,string[]? Rated=null)
 {
     // Deterministic representatives for each connected component. Nothing in
     // this pass uses coordinate coincidence or a projected screen position.
@@ -41,7 +41,7 @@ public sealed record Network(SortedDictionary<string,string> Nets,Device[] Devic
             switch(model)
             {
                 case "jumper": Join(a,b); break;
-                case "resistor": case "capacitor": case "step":
+                case "resistor": case "capacitor": case "step": case "diode":
                     devices.Add(new(id,model,a,b,value)); break;
                 default: issues.Add(new("MODEL_MISSING",id,"Replace this part with a supported electrical model.")); break;
             }
@@ -57,6 +57,14 @@ public sealed record Network(SortedDictionary<string,string> Nets,Device[] Devic
                     for(int i=0;i<s.Width;i++) Named(s.Name+i,id+"."+i);
                     break;
                 case Shape.Dot: break;
+                case Shape.Switch:
+                    Join(pin,id+".2");Join(id+".3",id+".4");
+                    if(s.Package!.Pressed)Join(pin,id+".3");
+                    break;
+                case Shape.Nand:break;
+                case Shape.Supply:
+                    if(s.Supply!.Enabled)devices.Add(new(id,"supply",pin,id+".2",s.Value,s.Supply.Amps));
+                    break;
                 case Shape.Block:
                     var def=circuit.Library[s.Name!];
                     var boundary=def.Ports.ToDictionary(e=>e.Value,e=>id+"."+e.Key);
@@ -92,7 +100,26 @@ public sealed record Network(SortedDictionary<string,string> Nets,Device[] Devic
         }
         var ground=names.TryGetValue("$0",out var zero)?nets[zero]:null;
         if (ground==null) issues.Insert(0,new("GROUND_MISSING","GND","Place ground and connect the source return."));
+        var packages=sheet.Symbols.Where(p=>p.Value.Package!=null).Select(p=>p.Key).ToArray();
+        var rated=packages.Length==0?null:packages;
         var elements=devices.Select(d=>d with {A=nets[d.A],B=nets[d.B]}).ToArray();
+        if(sheet.Symbols.Values.Any(s=>s.Supply!=null || s.Shape is Shape.Nand or Shape.Switch or Shape.Diode))
+        {
+            var all=elements.ToList();
+            var (flow,_,readings)=Continuity.Evaluate(all,nets,issues,
+                sheet.Symbols.Where(p=>p.Value.Supply!=null).Select(p=>(p.Key,p.Value.Supply!)).ToArray(),
+                sheet.Symbols.Where(p=>p.Value.Shape==Shape.Nand).Select(p=>p.Key).ToArray());
+            var aa=Probe(sheet.ChannelA,"A");var bb=Probe(sheet.ChannelB,"B");var rr=Probe(sheet.Reference,"Ref");
+            if(flow!=null)
+            {
+                foreach(var (name,node) in new[]{("A",aa),("B",bb),("Ref",rr)})
+                    if(node!=null && flow.Domain(node)==null)issues.Add(new("PROBE_FLOATING",name,"Choose a driven net."));
+                    else if(node!=null && rr!=null && flow.Domain(node)!=flow.Domain(rr))
+                        issues.Add(new("ISOLATED_PROBE",name,"Use a shared return."));
+                if(ground!=null && flow.Domain(ground)==null)issues.Add(new("FLOATING","GND","Connect ground to a powered net."));
+            }
+            return new(nets,[..all],[..issues],ground,aa,bb,rr,readings,rated);
+        }
         var sources=elements.Where(d=>d.Model=="step").ToArray();
         if (sources.Length!=1) issues.Add(new("SOURCE_COUNT","VIN","Use exactly one step source."));
         else if (ground!=null && sources[0].B!=ground)
@@ -119,6 +146,6 @@ public sealed record Network(SortedDictionary<string,string> Nets,Device[] Devic
         foreach(var pin in new[]{sheet.ChannelA,sheet.ChannelB,sheet.Reference})
             if (pin!=null && nets.TryGetValue(pin,out var node) && node!=ground && !elements.Any(d=>d.A==node||d.B==node))
                 issues.Add(new("PROBE_UNBOUND",pin,"Select a net that has a modeled terminal."));
-        return new(nets,elements,issues.ToArray(),ground,a,b,reference);
+        return new(nets,elements,issues.ToArray(),ground,a,b,reference,Rated:rated);
     }
 }

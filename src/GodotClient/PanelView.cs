@@ -78,9 +78,11 @@ public partial class PanelView : Control
     public override void _Draw()
     {
         if (OwnerLab == null) return;
+        if(previewOf!=null){PaintDraft();return;}
         Buttons.Clear();
         UpdateMonitor();
         groupOffset=Vector2.Zero;
+        if(Reviewing){DrawBoardReview();return;}
         // Fixed-size tool pages cover the bench even outside the reference frame.
         if(ComputerOpen || FirmwareOpen || LibraryOpen || PcbOpen || DigitalOpen || StationOpen)
             DrawRect(Workspace.Bounds,new Color(Dark));

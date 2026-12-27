@@ -69,6 +69,7 @@ public partial class PanelView
         {
             case "Build":
                 Add("New build…","newBuild","Ctrl+N",Desk.Persistent);
+                Add("Generate schematic","generate","",Physical && Built.Seats.Count>0);
                 Add("Open recent…","openProject","Ctrl+O",Desk.Persistent);
                 Add("Save","save","Ctrl+S",Desk.Persistent);
                 Add("Save As…","saveAs","Ctrl+Shift+S",Desk.Persistent);
@@ -163,6 +164,7 @@ public partial class PanelView
             return;
         }
         menu="";
+        if(command=="generate"){ReviewBoard();return;}
         if(command.StartsWith("scope/")){ScopeAction(command);return;}
         if(command=="newBuild"){ShowProjects(false,true);return;}
         if(Physical && FreeBuildAction(command))return;
@@ -201,6 +203,7 @@ public partial class PanelView
 
     internal bool WorkspaceInput(InputEvent e)
     {
+        if(Reviewing)return ReviewInput(e);
         if(EditingField)return false;
         if(menu=="" && !resizing && HandlePin(e))return true;
         if(resizing)

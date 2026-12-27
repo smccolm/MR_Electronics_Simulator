@@ -54,6 +54,9 @@ public sealed class LabTools(ProjectLocation location)
         bool save=false,double? threshold=null) =>
         (await Readings.Measure(location.Path,revision,spice,save,threshold,cancellationToken)).Json;
 
+    [McpServerTool(Name="assembly_generate"), Description("Preview an editable schematic derived from occupied sockets. Returns draft.sheet, network, paths with contacts and jumpers, changes vs the existing drawing, warnings and an optional edit. Read-only. After review, use project_edit at the same projectId and baseRevision with that one edit. Member replace explicitly replaces an existing unlocked sheet.")]
+    public string Generate(Guid projectId,long baseRevision)=>Run(new(Operation.Generate,baseRevision,ProjectId:projectId));
+
     [McpServerTool(Name="assembly_blueprint"), Description("Show the bench Plan from the drawing, independent of wiring. Preview remains available on a conflict. Edits can only add missing parts or clips. No mutation.")]
     public string Blueprint(Guid projectId,long baseRevision) => Run(new(Operation.Blueprint,baseRevision,ProjectId:projectId));
 

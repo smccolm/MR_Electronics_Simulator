@@ -192,7 +192,7 @@ public sealed record Placement(ImmutableSortedDictionary<string,Seat> Seats,
         {
             var part=PartCatalogue.Resolve(e.Definition,e.Version);
             if(old!=null && (old.Package?.Number!=part.Number || old.Package.Version!=part.Version)
-                || c.Drawing.Symbols.ContainsKey(id) || c.Drawing.Links.ContainsKey(id))
+                || c.Drawing.Symbols.TryGetValue(id,out var drawn) && drawn.Package?.Number!=part.Number || c.Drawing.Links.ContainsKey(id))
                 throw new DomainError("ID_TAKEN",id);
             if(e.Value!=null || e.Second!=null || e.Unit!=null)throw new DomainError("FIXED_PACKAGE",id);
             var mounted=part.Place(BoardMap.Get(e.First).Id,e.Turns,old?.Package?.Pressed??false);
@@ -229,6 +229,8 @@ public sealed record Placement(ImmutableSortedDictionary<string,Seat> Seats,
         {
             if(e.Kind==Change.Fit && old?.Value!=null)
                 return c with {Board=board.Insert(id,old with {First=BoardMap.Get(e.First).Id,Second=BoardMap.Get(e.Second).Id})};
+            if(c.Drawing.Symbols.TryGetValue(id,out var fixedSymbol) && (fixedSymbol.Package!=null || fixedSymbol.Supply!=null))
+                throw new DomainError("FIXED_PACKAGE","Place the matching catalogue part or supply.");
             var model=Model(c.Drawing,id);
             if(e.Kind==Change.Jumper)
             {

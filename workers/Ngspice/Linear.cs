@@ -8,11 +8,11 @@ internal static class Linear
 {
     internal static void Ratings(Network n,Placement? board,Func<Device,double> voltage)
     {
-        if(board!=null)
+        if(board!=null || n.Rated!=null)
         {
             foreach(var d in n.Devices)
             {
-                if(board.Seats.GetValueOrDefault(d.Id)?.Package==null)continue;
+                if(board?.Seats.GetValueOrDefault(d.Id)?.Package==null && n.Rated?.Contains(d.Id)!=true)continue;
                 double bias=voltage(d);
                 if(d.Model=="capacitor" && bias < -1e-6)
                     throw new DomainError("REVERSE_BIAS",d.Id+" is reversed. Put pin 1 (+) at the higher DC voltage.");

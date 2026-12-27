@@ -138,7 +138,8 @@ public partial class PanelView
                 if(at==socket)what+="   ·   Plan   "+name;
         }
         DrawAt(Canvas.Position);
-        LabelText(8,25,Canvas.Size.X-490,what,14,Muted);
+        float tools=Page.Symbols.Count==0?0:PreviewVisible?470:225;
+        LabelText(8,25,Canvas.Size.X-tools-215,what,14,Muted);
         float y=Canvas.Size.Y-36;
         Button(0,y,88,"Top view","topView",Board.Tilt==90,height:31);
         Button(94,y,68,"Orbit","orbitView",Board.Tilt>0 && Board.Tilt<90,height:31);
@@ -153,6 +154,11 @@ public partial class PanelView
     private void DrawBenchTools()
     {
         float w=Canvas.Size.X;
+        if(Built.Seats.Count>0 && !overview)
+        {
+            float right=w-(Page.Symbols.Count==0?0:PreviewVisible?478:233);
+            Button(right-184,2,184,"Generate schematic","generate",true,height:32);
+        }
         if(Page.Symbols.Count>0 && !overview)
         {
             float x=w-225-(PreviewVisible?245:0);
