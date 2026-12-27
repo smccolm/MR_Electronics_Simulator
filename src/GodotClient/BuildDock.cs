@@ -47,9 +47,9 @@ public partial class PanelView
         DrawAt(dock.Position+new Vector2(20,0));
         bool jumpers=Dock.Tab=="Jumpers",power=Dock.Tab=="Power";
         if(Physical && power){DrawPowerPanel(w,height);return;}
-        if(Physical && !power && !jumpers)
+        if(!power && !jumpers)
         {
-            if(browseParts){DrawParts(w,height);return;}
+            if(Drawing?browseSymbols:browseParts){DrawParts(w,height);return;}
             Button(w-151,64,151,"Catalogue   ›","browse",true);
         }
         Text(0,92,jumpers?"Jumper wires":power?"Power sources":"Project components",22);

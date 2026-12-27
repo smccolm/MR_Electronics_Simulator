@@ -2,6 +2,27 @@
 
 [Start the simulator](getting-started.md) · [B1–B8 development plan](../ROADMAP.md#build) · [3D bench](assembly.md) · [Drawing](drawing.md)
 
+## Synchronize the board and drawing
+
+**Generate a breadboard.** Open a schematic and choose **Generate board** in the top bar or **Build → Generate breadboard…**. You can start with ordinary drawing tools or use **Components → Catalogue → Draw symbol** for one of the five physical packages. Connect the numbered pins with **Wire**. Add probes in **Oscilloscope** if you plan to measure. A green preview can be built in stages even if probes are missing.
+
+**Choose what to change.** On a populated board or drawing, open **Synchronize**. The arrow points to the side that will change. The list shows each item before and after the proposed edit. Select a row to highlight its destination sockets in amber. Scroll the list or use the arrows. **Apply selected** commits that row and recalculates what remains. **Apply all** records the remaining batch as one undo step. Close leaves every unapplied change alone. Hand edits and applied rows have their own history.
+
+- **Schematic → Board** shows new and moved parts in green. Drag an installed lead or body, then select the part and choose **Lock** or press **K**. The router keeps locked positions and tries to preserve other work, including wire colors and valid probe locations. If it cannot place a package, read the constraint and free a socket, move an obstacle or unlock the conflicting part.
+- **Board → Schematic** can update independent values, supply settings, switch state and scope taps in place. A pin can be rerouted when its destination is unambiguous and rechecking the contacts succeeds. A structural change or ambiguous split can require a fresh drawing. **Review schematic…** opens the full drawing preview. Replacing existing symbols and wires requires a second confirmation. Use **Save As** to keep a separate copy first.
+- Exact matches and electrically equivalent resistor swaps need no action. A board-only part stays in place. Several matching candidates with different IDs require a decision. Resolve the IDs or explicitly generate a new schematic. A concurrent edit disables the old preview until **Refresh preview**.
+
+### Try a round trip
+
+1. Start a blank build, open **Schematic** and choose **Load RC example**. Select R2 and press **E** to change its resistance to 2000 Ω.
+2. Choose **Generate board**, select R1 and **Apply selected**. Drag one lead to another free socket on that strip and lock R1. Review the remaining green parts and **Apply all**.
+3. Run **F5** on the breadboard and on the schematic. Channel B should settle at about 3.333 V in both views. Undo the placement batch to leave just your hand-adjusted, locked R1, then redo.
+4. On the board, edit R2 back to 1000 Ω with **E**. Open **Synchronize** and compare the two directions. Choose **Board → Schematic** and apply the R2 row. The original symbol positions and routes remain intact. Channel B now settles at 2.500 V.
+
+**Limits.** Synchronize plans up to 32 components and 128 existing seats, with at most 4,096 placement candidates and 128 edits per committed batch. It uses the catalogue pin spacing, lead limits, body clearance, row groups and rail splits. Jumper plugs reserve sockets and flexible wires can arch over bodies. The search is bounded and may need hand placement. A successful fit can still have simulation warnings. Nested schematic blocks need individual supported parts. Legacy **Plan** placements can share a rating with the drawing. Newly placed ideal parts from **Synchronize** have independent values.
+
+The review workflow was checked on 27 December 2026 against the [KiCad PCB Editor manual on forward and back annotation](https://docs.kicad.org/10.0/en/pcbnew/pcbnew.html). This exercise checks that changing direction is explicit, existing geometry survives a value update and stale proposals cannot commit. See [automation and replay](projects.md#synchronization).
+
 ## Generate a schematic
 
 1. Build on the **Breadboard** or open a saved board. Select **Generate schematic** above the board or in **Build**. The board stays on the left and the proposed schematic appears on the right. This preview leaves the project untouched.
@@ -9,7 +30,7 @@
 3. Check the differences from any saved drawing and use **Next** to review warnings. A disconnected part or missing probe can still be drawn. Resolve run blockers before measuring. Choose **Cancel** or press **Esc** to return without changes.
 4. Choose **Create schematic** to open the editable result. An existing sheet requires **Replace drawing…** followed by **Confirm replacement**. This replaces hand-routed wires and symbols in one undoable edit. Use **Save As** first to keep both designs. Locked drawings require unlocking. If the project changes during review, refresh the preview before applying it.
 
-The drawing captures the current wiring. Later moves on a free build can be compared by generating another preview. They do not automatically redraw the sheet. The **Plan** button works in the opposite direction for the supported layouts. Full two-way synchronization is scheduled for B7.
+The drawing captures the current wiring. Later moves on a free build can be compared by generating another preview. They do not automatically redraw the sheet. The **Plan** button works in the opposite direction for the supported layouts. Use [Synchronize](#synchronize-the-board-and-drawing) to update selected parts or compare both directions.
 
 ### Try the split-rail test
 

@@ -293,6 +293,60 @@ public partial class Lab
             case 118:
                 if(!view.Assembly!.Matches)throw new Exception("Redo did not restore schematic");
                 GD.Print("GENERATE_DRAWING_OK   preview / create / measure / split rail / cancel / undo / redo");
+                Hit(Key.N,true);break;
+            case 119:panel.ProjectField!.Text="Reverse build";Hit(Key.Enter);break;
+            case 120:ClickControl("topView");ClickControl("sheet");break;
+            case 121:
+                Session.Send(Operation.Apply,[..Exercise.LoadedRc(),new(Change.Rate,"R2",2000,"ohm")]);Changed();break;
+            case 122:ClickControl("sync");break;
+            case 123:
+                if(panel.Review?.ToBoard.Steps[1].Target!="R1" || seats.Count!=0)throw new Exception("Expected R1 in board preview");
+                ClickControl("step/1");break;
+            case 124:CaptureAssembly("generate-board");ClickControl("syncOne");break;
+            case 125:
+                if(seats.Count!=1 || !seats.ContainsKey("R1"))throw new Exception("Selected placement failed");
+                DragTo(seats["R1"].First,Board.ProjectSocket("P14"));break;
+            case 126:
+                if(seats["R1"].First!="P14")throw new Exception("Hand adjustment lost. "+panel.Notice);
+                ClickControl("syncLock");break;
+            case 127:
+                if(!circuit.Board.Locked.Contains("R1") || panel.Review!.ToBoard.Edits.Any(e=>e.Target=="R1"))
+                    throw new Exception("Lock was ignored");
+                CaptureAssembly("sync-locked");ClickControl("syncAll");break;
+            case 128:
+                if(!view.Assembly!.Matches || seats["R1"].First!="P14")throw new Exception("Board did not match");
+                ClickControl("undo");break;
+            case 129:
+                if(seats.Count!=1 || !circuit.Board.Locked.Contains("R1"))throw new Exception("Batch undo");
+                ClickControl("redo");break;
+            case 130:ClickControl("run");break;
+            case 131:
+                if(panel.Displayed is not {Target:"assembly"} output || Math.Abs(output.Raw.DcB-10.0/3)>.00001)
+                    throw new Exception("Reverse build voltage");
+                Session.Send(Operation.Apply,new Edit(Change.BoardRate,"R2",1000,"ohm"));Changed();break;
+            case 132:ClickControl("sync");break;
+            case 133:ClickControl("toDrawing");break;
+            case 134:
+                CaptureAssembly("sync-values");
+                Session.Send(Operation.Apply,new Edit(Change.Layout,"R2",At:new(12,0),Turns:1));Changed();break;
+            case 135:
+                if(panel.Buttons.Any(b=>b.Command is "syncOne" or "syncAll"))throw new Exception("Stale controls");
+                ClickControl("syncRefresh");break;
+            case 136:ClickControl("syncAll");break;
+            case 137:
+                if(!panel.Drawing || !view.Assembly!.Matches || circuit.Drawing.Symbols["R2"].Value!=1000 ||
+                   circuit.Drawing.Symbols["R2"].At.X!=12)throw new Exception("Drawing update discarded layout");
+                ClickControl("tab/Components");break;
+            case 138:ClickControl("browse");break;
+            case 139:ClickControl("stock/SN74HC00N");break;
+            case 140:ClickControl("mountStock");break;
+            case 141:ClickAt(Board.Layout.Paper(false).GetCenter()+new Vector2(155,15));break;
+            case 142:
+                if(!circuit.Drawing.Symbols.Values.Any(s=>s.Shape==Shape.Nand))throw new Exception("Missing catalogue symbol");
+                ClickControl("undo");break;
+            case 143:
+                if(!view.Assembly!.Matches)throw new Exception("Catalogue undo changed assembly");
+                GD.Print("SYNC_BOARD_OK   reverse / hand placement / lock / apply / undo / measurement / stale / preserve routes / catalogue");
                 GetTree().Quit();break;
         }
     }

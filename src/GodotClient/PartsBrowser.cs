@@ -7,7 +7,8 @@ namespace Workshop;
 
 public partial class PanelView
 {
-    private bool browseParts;
+    private bool browseParts,browseSymbols;
+    private PackagePin? drawingPin;
     private string partFilter="";
     private StockPart selectedPart=PartCatalogue.All[0];
     private StockPart? mounting;
@@ -30,7 +31,8 @@ public partial class PanelView
         switch(command)
         {
             case "browse":
-                CancelTool();browseParts=!browseParts;
+                if(Drawing){Mode("Select");browseSymbols=!browseSymbols;}
+                else {CancelTool();browseParts=!browseParts;}
                 return true;
             case "filterParts":
                 BeginField("Find parts  ·  name, number, value, pins or package",partFilter);return true;
@@ -39,6 +41,12 @@ public partial class PanelView
                 partTurns=NextOrientation(selectedPart,partTurns);message="";return true;
             case "datasheet":
                 OS.ShellOpen(selectedPart.Datasheet);return true;
+            case "mountStock" when Drawing:
+                Mode(Enum.Parse<Shape>(selectedPart.Model,true).ToString());
+                drawingPin=new(selectedPart.Number,selectedPart.Version,partTurns);
+                browseSymbols=false;
+                message=selectedPart.Number+"   ·   Click the grid to add a symbol.";
+                return true;
             case "mountStock":
                 int n=1;
                 var prefix=selectedPart.Prefix;
@@ -115,7 +123,7 @@ public partial class PanelView
             "Pin 1   "+p.Pins[0].Name+"      →      Pin 2   "+p.Pins[1].Name,15,Amber);
         Button(0,y+173,112,"Datasheet","datasheet",height:39);
         Button(120,y+173,115,p.AcrossGap?"Turn 180°":"Turn 90°","turnStock",height:39);
-        Button(243,y+173,w-243,mounting!=null?"Click pin 1":"Place "+p.Prefix,"mountStock",true,height:39);
+        Button(243,y+173,w-243,Drawing?"Draw symbol":mounting!=null?"Click pin 1":"Place "+p.Prefix,"mountStock",true,height:39);
         if(height-y>254)Text(0,y+242,"R rotates while placing. Esc cancels.",14,Muted);
     }
 

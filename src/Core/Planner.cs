@@ -24,7 +24,7 @@ public static class Planner
         var trial=c;
         foreach(var edit in additions)
         {
-            try {trial=Placement.Apply(trial,edit);}
+            try {trial=trial.Apply(edit);}
             catch(DomainError){return ReferenceOnly(edit.Target);}
         }
         return Continuity.Inspect(trial).Matches ? plan with {Edits=additions} : ReferenceOnly("board");
@@ -57,14 +57,12 @@ public static class Planner
             return new(true,[..changes],[],attempts,target);
         }
         if(c.Drawing.Symbols.Count==0)return Reject("EMPTY","sheet","Draw a circuit or load Lab A.");
-        if(c.Drawing.Symbols.Values.Any(s=>s.Supply!=null || s.Package!=null))
-            return Reject("FIXED_PACKAGE","sheet","Automatic placement of supplies and catalogue parts is unavailable.");
-        if(current.Seats.Any(p=>p.Value.Value!=null))
-            return Reject("BOARD_ONLY","board","Repair would replace board-only parts. Keep them or remove them manually.");
+        if(c.Drawing.Symbols.Values.Any(s=>s.Supply!=null || s.Package!=null) ||
+            current.Seats.Values.Any(p=>p.Value!=null) || n.Devices.Length>10 || current.Seats.Count>32 ||
+            n.Issues.Any(i=>i.Code=="PROBE_UNBOUND") || c.Drawing.GeneratedVersion!=null)
+            return BoardRouter.Plan(c);
         if(n.Issues.Length>0)return new(false,[],n.Issues,0,null);
         if(n.Devices.Any(d=>d.Id.Contains('/')))return Reject("NO_PACKAGE","block","Use individual two-terminal symbols.");
-        if(n.Devices.Length>10 || current.Seats.Count>32)
-            return Reject("PLAN_LIMIT","board","Automatic placement supports ten devices and 32 occupied pairs.");
         bool Matches(Placement p)=>Continuity.Inspect(c with {Board=p},n).Matches;
         if(Matches(current))return Finish(current);
         var source=n.Devices.Single(d=>d.Model=="step");
@@ -195,6 +193,8 @@ public static class Planner
             var found=Search(start,0);
             if(found!=null)return Finish(found);
         }
+        var routed=BoardRouter.Plan(c);
+        if(routed.Complete)return routed;
         if(conflict!="" && current.Locked.Count>0)
             return Reject("LOCK_CONFLICT",conflict,"Locked strips disagree. Bridge matching nets or move a conflicting part.");
         return Reject("NO_FIT","board","No fit in the search budget. Check locks, bridge split strips or place more parts manually.");

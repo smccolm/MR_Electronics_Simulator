@@ -8,7 +8,7 @@ namespace Workshop;
 public partial class PanelView
 {
     internal DrawingDraft? Draft {get;private set;}
-    internal bool Reviewing=>Draft!=null;
+    internal bool Reviewing=>Draft!=null || Review!=null;
     private PanelView? previewOf,miniature;
     private Control? clipping;
     private bool framedBoardSheet,confirmReplace,dragDraft;

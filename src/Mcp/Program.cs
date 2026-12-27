@@ -54,6 +54,9 @@ public sealed class LabTools(ProjectLocation location)
         bool save=false,double? threshold=null) =>
         (await Readings.Measure(location.Path,revision,spice,save,threshold,cancellationToken)).Json;
 
+    [McpServerTool(Name="assembly_synchronize"), Description("Read-only two-way review of the current schematic and physical board. Inspect sync.toBoard and sync.toDrawing separately. Review findings, conflicts, before/after steps, and physical preview. Commit a single chosen direction or step via project_edit at exactly this project and revision. A generate/replace step replaces the entire drawing and needs explicit confirmation.")]
+    public string Synchronize(Guid projectId,long baseRevision)=>Run(new(Operation.Synchronize,baseRevision,ProjectId:projectId));
+
     [McpServerTool(Name="assembly_generate"), Description("Preview an editable schematic derived from occupied sockets. Returns draft.sheet, network, paths with contacts and jumpers, changes vs the existing drawing, warnings and an optional edit. Read-only. After review, use project_edit at the same projectId and baseRevision with that one edit. Member replace explicitly replaces an existing unlocked sheet.")]
     public string Generate(Guid projectId,long baseRevision)=>Run(new(Operation.Generate,baseRevision,ProjectId:projectId));
 

@@ -50,7 +50,7 @@ public partial class PanelView
                 foreach(var (id,part) in ghost.Seats)
                 {
                     if(!showingPlan && Built.Seats.GetValueOrDefault(id)==part)continue;
-                    Ring(part.First,"168474");Ring(part.Second,"168474");
+                    foreach(var hole in part.Sockets())Ring(hole,"168474");
                 }
                 foreach(var (name,at) in ghost.Clips)
                     if(showingPlan || Built.Clips.GetValueOrDefault(name)!=at)Ring(at,"168474",7);
@@ -234,7 +234,9 @@ public partial class PanelView
             var next=suggestion!.Edits[0];
             note=next.Kind switch {
                 Change.Unseat=>"Next   ·   Remove "+next.Target,
-                Change.Clip=>$"Next   ·   Clip {next.Target} to {next.First}",
+                Change.Clip=>next.First==null?"Detach probe "+next.Target:$"Next   ·   Clip {next.Target} to {next.First}",
+                Change.MountPart=>$"Next   ·   {next.Target}   {next.Definition}   ·   Pin 1 at {next.First}",
+                Change.Actuate=>$"Next   ·   {next.Text} {next.Target}",
                 _=>$"Next   ·   {next.Target}   {next.First} → {next.Second}"};
         }
         if(note=="" && showingPlan && !suggestion!.Complete)note=suggestion.Constraints[0].Advice;

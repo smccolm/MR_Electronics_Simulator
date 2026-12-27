@@ -31,7 +31,7 @@ The [Build series](#build) is the current development priority. The milestone nu
 
 [Workspace design and decisions](docs/build.md) · [Editor and layer model](docs/workspaces.md) · [Testing](docs/verification.md)
 
-The earlier milestones remain available. These follow-ups prioritize the breadboard. All stages include offline manual controls, automation for project operations, undo and recovery, migration of older files, documentation and representative tests. B1–B6 are implemented. B7–B8 are planned.
+The earlier milestones remain available. These follow-ups prioritize the breadboard. All stages include offline manual controls, automation for project operations, undo and recovery, migration of older files, documentation and representative tests. B1–B7 are implemented. B8 is planned.
 
 ### B1 · Make room for the build
 
@@ -76,6 +76,8 @@ The earlier milestones remain available. These follow-ups prioritize the breadbo
 - **Exit demo** Generate a readable drawing of a hand-built RC circuit. Check graph equivalence, voltages, waveform and probe mapping. Move one jumper across a rail break and show the discrepancy without altering the original drawing.
 
 ### B7 · Plan the reverse build and synchronize
+
+[Round-trip exercise](docs/build.md#try-a-round-trip) · [Automation](docs/projects.md#synchronization). SynchronizationTests checks graph partitions, measurement parity, five catalogue packages, regulated supplies, locked obstacles, split rails, equivalent substitutions, conflicts and replay. The project trial adjusts and locks a proposed lead, applies and undoes the remainder, rejects a stale review and preserves a schematic layout while updating R2. Complex rewiring goes through a separate replacement preview. The bounded search can require manual guidance.
 
 - Expand the existing planner to catalogue packages, constrained placement, obstacles, locks and incremental routing. Review a bidirectional change list, distinguish conflicts from equivalent substitutions and provide actionable failures.
 - **Exit demo** Edit a schematic, hand-adjust the proposed board, lock a part and accept the remaining work. Round-trip, compare pin partitions and measurements, and undo the batch. Reject an obsolete preview after a concurrent edit.

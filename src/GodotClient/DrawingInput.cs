@@ -120,6 +120,7 @@ public partial class PanelView
     {
         CancelGesture();
         if (name=="Block" && tool==name) blockIndex++;
+        drawingPin=null;
         tool=name; facing=name is "Step" or "Capacitor" ? 1 : 0;
         flipped=bend=false; message="";
         if (name!="Select") selected.Clear();
@@ -147,16 +148,25 @@ public partial class PanelView
     private string BlockName() => Design.Library.Keys.Where(k=>Design.Library[k].Ports.Count is >=1 and <=16)
         .ToArray() is {Length:>0} keys ? keys[blockIndex%keys.Length] : "Shunt@1";
 
-    private Symbol NewSymbol(Shape shape,Grid at) => shape switch
+    private Symbol NewSymbol(Shape shape,Grid at)
     {
-        Shape.Resistor=>new(shape,at,facing,flipped,1000,"ohm"),
-        Shape.Capacitor=>new(shape,at,facing,flipped,10,"uF"),
-        Shape.Step=>new(shape,at,facing,flipped,5,"V"),
-        Shape.Bus=>new(shape,at,facing,flipped,Name:"D",Width:4),
-        Shape.Label=>new(shape,at,facing,flipped,Name:"OUT"),
-        Shape.Block=>new(shape,at,facing,flipped,Name:BlockName()),
-        _=>new(shape,at,facing,flipped)
-    };
+        if(drawingPin is { } package)
+        {
+            var part=PartCatalogue.Resolve(package.Number,package.Version);
+            string unit=shape switch{Shape.Capacitor=>"uF",Shape.Resistor=>"ohm",Shape.Diode=>"V",_=>""};
+            return new(shape,at,facing,flipped,part.Value,unit,Package:package);
+        }
+        return shape switch
+        {
+            Shape.Resistor=>new(shape,at,facing,flipped,1000,"ohm"),
+            Shape.Capacitor=>new(shape,at,facing,flipped,10,"uF"),
+            Shape.Step=>new(shape,at,facing,flipped,5,"V"),
+            Shape.Bus=>new(shape,at,facing,flipped,Name:"D",Width:4),
+            Shape.Label=>new(shape,at,facing,flipped,Name:"OUT"),
+            Shape.Block=>new(shape,at,facing,flipped,Name:BlockName()),
+            _=>new(shape,at,facing,flipped)
+        };
+    }
 
     private IEnumerable<string> AtSegment(Grid at) => Page.Links.Where(pair=>
         pair.Value.Contains(at,pins[pair.Value.A],pins[pair.Value.B])).Select(p=>p.Key);
@@ -167,7 +177,7 @@ public partial class PanelView
         {
             message="Choose a free grid point, then connect terminals with Wire.";return;
         }
-        var id=NextId(Prefix(shape));
+        var id=NextId(drawingPin==null?Prefix(shape):PartCatalogue.Resolve(drawingPin.Number,drawingPin.Version).Prefix);
         var steps=new List<Edit>();
         var s=NewSymbol(shape,at);
         if (shape==Shape.Block && !Design.Library.ContainsKey(s.Name!))

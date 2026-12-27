@@ -51,6 +51,8 @@ public partial class PanelView
         LabelText(381,30,width/2-518,FitTip(Desk.Title,(int)(width/2-520),16),16,Muted);
         Button(width/2-125,7,123,"Breadboard","bench",!Drawing);
         Button(width/2+2,7,123,"Schematic","sheet",Drawing);
+        if(Board.IsWorkbench)
+            Button(width/2+136,7,Math.Min(164,width/2-557),Drawing && Built.Seats.Count==0?"Generate board":"Synchronize","sync",false,!EmptyBench);
         Button(width-414,7,70,"Undo","undo",false,Desk.CanUndo);
         Button(width-338,7,70,"Redo","redo",false,Desk.CanRedo);
         Button(width-258,7,142,running!=null?"Stop":Drawing?"▶   Run circuit   F5":"▶   Run build   F5","run",true);
@@ -69,6 +71,8 @@ public partial class PanelView
         {
             case "Build":
                 Add("New build…","newBuild","Ctrl+N",Desk.Persistent);
+                Add("Generate breadboard…","generateBoard","",Board.IsWorkbench && Page.Symbols.Count>0);
+                Add("Synchronize…","sync","",Board.IsWorkbench && !EmptyBench);
                 Add("Generate schematic","generate","",Physical && Built.Seats.Count>0);
                 Add("Open recent…","openProject","Ctrl+O",Desk.Persistent);
                 Add("Save","save","Ctrl+S",Desk.Persistent);
@@ -164,9 +168,11 @@ public partial class PanelView
             return;
         }
         menu="";
+        if(command is "sync" or "generateBoard"){StartSync();return;}
         if(command=="generate"){ReviewBoard();return;}
         if(command.StartsWith("scope/")){ScopeAction(command);return;}
         if(command=="newBuild"){ShowProjects(false,true);return;}
+        if(Drawing && PartsCommand(command))return;
         if(Physical && FreeBuildAction(command))return;
         if(command.StartsWith("tab/"))
         {
@@ -203,6 +209,7 @@ public partial class PanelView
 
     internal bool WorkspaceInput(InputEvent e)
     {
+        if(Review!=null)return SyncInput(e);
         if(Reviewing)return ReviewInput(e);
         if(EditingField)return false;
         if(menu=="" && !resizing && HandlePin(e))return true;

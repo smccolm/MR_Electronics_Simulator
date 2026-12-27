@@ -243,7 +243,7 @@ with tempfile.TemporaryDirectory() as tmp:
         assert len(parts) == 5 and all(p["package"]["version"] == 1 for p in parts.values())
         print("PART_CATALOGUE_OK", flush=True)
         assert "POWER_PANEL_OK" in evidence, evidence
-        assert "LIVE_SCOPE_OK" in evidence and "GENERATE_DRAWING_OK" in evidence, evidence
+        assert "LIVE_SCOPE_OK" in evidence and "GENERATE_DRAWING_OK" in evidence and "SYNC_BOARD_OK" in evidence, evidence
         power = command("inspect", file=projects/"Power test.mrlab")
         saved_power = command("inspect", file=projects/"Power copy.mrlab")
         assert power["projectId"] != saved_power["projectId"] and power["circuit"] == saved_power["circuit"]
@@ -330,6 +330,11 @@ with tempfile.TemporaryDirectory() as tmp:
         assert proposed["assembly"]["matches"] and proposed["circuit"]["drawing"] == draft["sheet"]
         assert command("inspect")["revision"] == healthy["revision"]
         print("DRAWING_CLI_MCP_OK", flush=True)
+        review = physical("synchronize",**base)
+        assert review == command("synchronize",**base)
+        assert not review["sync"]["toBoard"]["steps"] and not review["sync"]["toDrawing"]["steps"]
+        assert review["revision"] == healthy["revision"]
+        print("SYNC_CLI_MCP_OK",flush=True)
         scope_request = dict(ticks=12500, edge="A-", start=500, length=2)
         live = json.loads(subprocess.check_output([*cli,"scope",lab],input=json.dumps(scope_request),text=True,timeout=15))
         via_mcp = rpc("tools/call",dict(name="live_scope",arguments={"request":scope_request}))
@@ -338,6 +343,10 @@ with tempfile.TemporaryDirectory() as tmp:
         print("LIVE_SCOPE_CLI_MCP_OK", flush=True)
         defect = apply_edits(healthy,[dict(kind="jumper",target="J1",first="B11",second="C12")],"misplace")
         measure_and_compare(defect,markers[1])
+        updated_sync = physical("synchronize",projectId=pid,baseRevision=defect["revision"])
+        board_edits = updated_sync["sync"]["toBoard"]["edits"]
+        assert board_edits and tool("edit",projectId=pid,baseRevision=defect["revision"],
+                                    requestId="review-routing",edits=board_edits,preview=True)["assembly"]["matches"]
         blueprint = physical("blueprint",projectId=pid,baseRevision=defect["revision"])
         assert blueprint == command("blueprint",projectId=pid,baseRevision=defect["revision"])
         assert blueprint["proposal"]["preview"] == plan["proposal"]["preview"] and not blueprint["proposal"]["edits"]
@@ -347,6 +356,9 @@ with tempfile.TemporaryDirectory() as tmp:
         refused = tool("edit",projectId=pid,baseRevision=defect["revision"],requestId="outdated-repair",
                        edits=pending["proposal"]["edits"],preview=False)
         assert refused["code"] == "REVISION_CONFLICT"
+        refused_sync = tool("edit",projectId=pid,baseRevision=defect["revision"],requestId="old-sync",
+                            edits=board_edits,preview=False)
+        assert refused_sync["code"] == "REVISION_CONFLICT"
         updated = command("plan",projectId=pid,baseRevision=moved["revision"])
         repair = updated["proposal"]["edits"]
         assert len(repair) == 1 and repair[0]["target"] == "J1"
