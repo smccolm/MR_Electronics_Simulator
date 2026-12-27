@@ -11,6 +11,12 @@ opens the same build. Shortcuts use the MR icon built into MRLab.exe.
 
 BUILD WORKSPACE
 
+Try Oscilloscope > Live on the assembled Lab A circuit. The amber
+input switches between 0 and 5 V. The teal trace shows the capacitor
+charging and discharging. Hold freezes the simulation. Pin keeps a
+small scope over the board while using another tab. Detach opens
+a separate window. F5 still measures one step. See guides/build.md.
+
 Breadboard > Power > + Extech 382260 adds a DC supply. Pick positive
 and return sockets. Set volts and amps, then turn the output on.
 Changing range turns it off. Use the step for a separate rising edge.

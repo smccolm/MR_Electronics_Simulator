@@ -51,8 +51,10 @@ public partial class PanelView
     internal void ToggleSheet()
     {
         StopMeasurement();
+        DropLiveScope();
+        comparison=null;
         (trace,otherTrace)=(otherTrace,trace);
-        held=false;
+        held=trace?.Frame!=null;
         if(Board.IsWorkbench)
         {
             overview=false;
@@ -85,6 +87,7 @@ public partial class PanelView
 
     internal void RefreshDrawing()
     {
+        CheckScopeRevision();
         if(!ValidReading(runRevision))StopMeasurement();
         CancelGesture();
         selected.RemoveWhere(id=>!Page.Symbols.ContainsKey(id) && !Page.Links.ContainsKey(id));
@@ -272,7 +275,15 @@ public partial class PanelView
             else if(id=="Trigger")
             {
                 if(double.TryParse(buffer,NumberStyles.Float,CultureInfo.InvariantCulture,out double t) && double.IsFinite(t))
-                { trigger=t;activeEntry=null; BeginRun(false); }
+                {
+                    trigger=t;activeEntry=null;
+                    if(live!=null)
+                    {
+                        if(edgeIndex==0)edgeIndex=1;
+                        RefreshSweep();
+                    }
+                    else BeginRun(false);
+                }
                 else message="Enter a trigger level in volts.";
             }
             else if (Page.Symbols.TryGetValue(id,out var s))
@@ -338,6 +349,7 @@ public partial class PanelView
             case "time":
                 timeIndex=(timeIndex+1)%Times.Length;
                 if(cursorY>Duration || cursorX>Duration){cursorX=Duration*.1;cursorY=Duration*.2;}
+                RefreshSweep();
                 break;
             case "volts":voltIndex=(voltIndex+1)%Volts.Length;break;
             case "gate":BeginField("Trigger",(trigger??trace?.Threshold??2.5).ToString(CultureInfo.InvariantCulture));break;

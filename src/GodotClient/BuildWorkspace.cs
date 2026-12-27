@@ -94,6 +94,8 @@ public partial class PanelView
                 Add("Breadboard","bench",Drawing?"Tab":"",Drawing);
                 Add("Schematic","sheet",Drawing?"":"Tab",!Drawing);
                 Add(Dock.Hidden?"Show panel":"Hide panel","dock");
+                Add(pinned?"Unpin scope":"Pin scope","scope/pin");
+                Add(scopeWindow==null?"Detach scope":"Close detached scope","scope/detach");
                 if(Drawing)Add("Recenter","home","Home");
                 else
                 {
@@ -161,6 +163,7 @@ public partial class PanelView
             return;
         }
         menu="";
+        if(command.StartsWith("scope/")){ScopeAction(command);return;}
         if(command=="newBuild"){ShowProjects(false,true);return;}
         if(Physical && FreeBuildAction(command))return;
         if(command.StartsWith("tab/"))
@@ -199,6 +202,7 @@ public partial class PanelView
     internal bool WorkspaceInput(InputEvent e)
     {
         if(EditingField)return false;
+        if(menu=="" && !resizing && HandlePin(e))return true;
         if(resizing)
         {
             if(e is InputEventMouseMotion move)

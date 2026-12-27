@@ -243,6 +243,7 @@ with tempfile.TemporaryDirectory() as tmp:
         assert len(parts) == 5 and all(p["package"]["version"] == 1 for p in parts.values())
         print("PART_CATALOGUE_OK", flush=True)
         assert "POWER_PANEL_OK" in evidence, evidence
+        assert "LIVE_SCOPE_OK" in evidence, evidence
         power = command("inspect", file=projects/"Power test.mrlab")
         saved_power = command("inspect", file=projects/"Power copy.mrlab")
         assert power["projectId"] != saved_power["projectId"] and power["circuit"] == saved_power["circuit"]
@@ -320,6 +321,12 @@ with tempfile.TemporaryDirectory() as tmp:
         assert plan["proposal"]["complete"] and plan["assembly"]["matches"] is False
         healthy = apply_edits(restored,plan["proposal"]["edits"],"initial-bench")
         measure_and_compare(healthy,markers[0])
+        scope_request = dict(ticks=12500, edge="A-", start=500, length=2)
+        live = json.loads(subprocess.check_output([*cli,"scope",lab],input=json.dumps(scope_request),text=True,timeout=15))
+        via_mcp = rpc("tools/call",dict(name="live_scope",arguments={"request":scope_request}))
+        assert live["ok"] and live == json.loads(via_mcp["content"][0]["text"]), live
+        assert live["result"]["frame"]["startTick"] == 7500 and .90 < live["rows"][0]["b"] < .93
+        print("LIVE_SCOPE_CLI_MCP_OK", flush=True)
         defect = apply_edits(healthy,[dict(kind="jumper",target="J1",first="B11",second="C12")],"misplace")
         measure_and_compare(defect,markers[1])
         blueprint = physical("blueprint",projectId=pid,baseRevision=defect["revision"])

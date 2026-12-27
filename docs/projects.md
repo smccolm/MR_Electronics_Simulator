@@ -78,6 +78,7 @@ From source after a Debug build, use `dotnet` as the command, followed by the ab
 | `schematic_example` | None | Returns a reusable edit array |
 | `schematic_measure` | Optional revision, spice, threshold and save | `measure` |
 | `assembly_measure` | Same options, uses the physical clips | `measure --assembly` |
+| `live_scope` | One [live scope request](#live-scope) for a bounded run, raw sample page, comparison or replay | `scope FILE.mrlab` |
 | `assembly_plan` | Project ID and base revision | `plan` |
 | `assembly_view` | Project ID, base revision and camera | `orient` |
 | `computer_lab` | One [computer request](computer.md#automation) for logic binding, program assembly, [Byte compilation and checking](compiler.md#automation), [OS boot and recovery](system.md#automation), timing, model comparison and blueprints | `computer FILE.mrlab` |
@@ -154,6 +155,20 @@ Use a fresh request ID for each apply, undo or redo. After a lost response or `B
 For versioned entries, imports, tags, behavior and packages, use the [F10 library](library.md). The older project file search remains available separately.
 
 Run `Cli.exe index DIRECTORY`, then `Cli.exe search DIRECTORY filter`. The index covers immediate `.mrlab` files and their blueprint versions. Titles, tags and source text are searchable as literal FTS5 phrases. Search returns up to 100 hits. The hidden `.mr-catalogue.sqlite` file is disposable. Rebuild it after edits or restores. The rebuild validates every journal in a temporary database before replacing the old index. Deleting the index never deletes a project.
+
+## Live scope
+
+Pass the same JSON object to `Cli scope FILE.mrlab` on stdin or to MCP `live_scope` as `request`. Use the [loaded RC board](build.md#live-scope) with the three probes attached.
+
+```json
+{"operation":"run","assembly":true,"ticks":12500,"hertz":20,"msDiv":5,"edge":"A-","level":2.5,"save":true,"start":500,"length":2}
+```
+
+The request solves a frozen revision from the low state. It leaves the open window and journal alone. Each tick is 10 µs. The example selects the falling edge at tick 7500. Sample 500 is 5 ms later, about 0.914 V on B. `result.frame.startTick` is the first raw sample and `headTick` is the simulation clock. The interpolated trigger time is relative to the first raw sample. Inspect `rows` for exact samples. Request a page with zero-based `start` and `length` of 1–512. With length zero only the summary is returned.
+
+* **run** supports an optional historical `revision`, `assembly:false` for the drawing, 1–500000 ticks, 0.1–10 ms/div, `hertz` of 0 (step), 5, 10, 20, 50 or 100, and `edge` of `roll`, `A+`, `A-`, `B+` or `B-`. The level defaults to half the step height. Only `save:true` writes a record.
+* **latest** reads the latest saved capture for this project and target, including long desktop acquisitions. **compare** runs a new simulation and returns B minus the latest baseline at common trigger-relative times. Check both sets of probe names and references.
+* **replay** resolves the saved revision and recomputes both channels to the recorded tick. It checks the raw time and voltage arrays for exact equality. Recalculation is bounded at 500000 ticks (5 simulated seconds). Longer records remain available with **latest** and **Recall latest**. Stored SPICE decks are never executed.
 
 ## Power supply edits
 

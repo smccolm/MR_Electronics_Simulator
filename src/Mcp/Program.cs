@@ -65,6 +65,10 @@ public sealed class LabTools(ProjectLocation location)
         bool save=false,double? threshold=null) =>
         (await Readings.Measure(location.Path,revision,spice,save,threshold,cancellationToken,true)).Json;
 
+    [McpServerTool(Name="live_scope"), Description("Operation run, compare, latest or replay. Assembly defaults true. Run optionally takes revision, ticks (1..500000, 10 us each), hertz (0 for step, 5/10/20/50/100 for square), msDiv (0.1..10), edge (roll/A+/A-/B+/B-), level in volts and save. Compare against latest capture. Replay solves its original revision again. Start and length select up to 512 samples.")]
+    public string Scope(ScopeRequest request,CancellationToken cancellationToken)=>
+        ScopeTools.Execute(location.Path,Wire.Encode(request),cancellationToken).Json;
+
     [McpServerTool(Name="assembly_view"), Description("Save the bench camera without changing the circuit revision. Yaw in degrees, tilt from -90 to 90 degrees (0 is edge-on, negative is underneath), contact separation 0 to 1, zoom 0.45 to 12 and optional panX/panY in viewport units (each limited to ±480 times the larger of 1 and zoom).")]
     public string Orient(Guid projectId,long baseRevision,BenchView camera) =>
         Run(new(Operation.Orient,baseRevision,ProjectId:projectId,Camera:camera));

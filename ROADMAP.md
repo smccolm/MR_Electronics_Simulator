@@ -31,7 +31,7 @@ The [Build series](#build) is the current development priority. The milestone nu
 
 [Workspace design and decisions](docs/build.md) · [Editor and layer model](docs/workspaces.md) · [Testing](docs/verification.md)
 
-The earlier milestones remain available. These follow-ups prioritize the breadboard. All stages include offline manual controls, automation for project operations, undo and recovery, migration of older files, documentation and representative tests. B1–B4 are implemented. B5–B8 are planned.
+The earlier milestones remain available. These follow-ups prioritize the breadboard. All stages include offline manual controls, automation for project operations, undo and recovery, migration of older files, documentation and representative tests. B1–B5 are implemented. B6–B8 are planned.
 
 ### B1 · Make room for the build
 
@@ -62,6 +62,8 @@ The earlier milestones remain available. These follow-ups prioritize the breadbo
 - **Exit demo** Compare a loaded supply against a calculated operating point, enter current limit, demonstrate a range change and protection trip, then diagnose conflicting sources. Repeat from saved settings.
 
 ### B5 · Live instrumentation
+
+[Live scope exercise](docs/build.md#live-scope) · [Automation](docs/projects.md#live-scope). The dock, pinned panel and native window share a simulation clock and cursors. LiveScopeTests checks both half-cycles against the analytical solution and ngspice. The project trial moves a probe during acquisition and exercises Hold, Resume, Single, comparison and recall. Captures include the revision and sample clock. Existing projects keep their schema.
 
 - Add persistent transient state, bounded stepping, adjustable timebase and acquisition controls. Support pinned and detachable scope views, probes, triggers, cursors, single runs, hold, capture and comparison. Keep deterministic replay.
 - **Exit demo** Watch repeated capacitor charging and discharging while placing a probe. Hold, resume and compare with the analytical curve and an independent solve. Verify results survive save and reload with their source revision.

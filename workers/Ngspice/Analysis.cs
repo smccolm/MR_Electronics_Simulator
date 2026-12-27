@@ -30,17 +30,19 @@ public sealed record Trace(double[] Ms,double[] A,double[] B,double DcA,double D
 }
 
 public sealed record Measurement(Guid ProjectId,long Revision,string Engine,string ChannelA,string ChannelB,
-    string Reference,Plan Plan,Trace Raw,double Threshold,double? TriggerMs,double? T63Ms,string Target="drawing",OutputReading[]? Power=null)
+    string Reference,Plan Plan,Trace Raw,double Threshold,double? TriggerMs,double? T63Ms,string Target="drawing",OutputReading[]? Power=null,
+    ScopeFrame? Frame=null)
 {
     public object Summary() => new { ProjectId,Revision,Engine,Target,ChannelA,ChannelB,Reference,
-        Raw.DcA,Raw.DcB,Power,TriggerMs,Threshold,T63Ms,points=Raw.Ms.Length,
+        Raw.DcA,Raw.DcB,Power,TriggerMs,Threshold,T63Ms,Frame,points=Raw.Ms.Length,
         samples=new[]{5,10,50}.Select(t=>new{ms=t,a=Raw.At(t,true),b=Raw.At(t)}),Plan };
 }
 
 public static class Analysis
 {
-    public static Plan Compile(Network n)
+    public static Plan Compile(Network n,int repeatHz=0)
     {
+        LiveScope.CheckFrequency(repeatHz);
         if (n.Issues.Length>0) throw new DomainError(n.Issues[0].Code,n.Issues[0].Target+" · "+n.Issues[0].Advice);
         var nodes=new SortedDictionary<string,string>(StringComparer.Ordinal) { [n.Ground!]="0" };
         // Each island gets its own voltage datum. These ideal zero-volt
@@ -78,7 +80,10 @@ public static class Analysis
                 value=$"I={v}*1e-9+max(0,{v}-{value})/10";
             }
             dc.Add(start+value);
-            tr.Add(start+(d.Model=="step" ? $"PULSE(0 {value} 0 1u 1u 100m 200m)" : value));
+            if(d.Model=="step")
+                value=repeatHz==0?$"PULSE(0 {value} 0 1u 1u 100m 200m)":
+                    $"PULSE(0 {value} 0 1u 1u {500000/repeatHz-1}u {1000000/repeatHz}u)";
+            tr.Add(start+value);
         }
         string V(string pin) => nodes[pin]=="0" ? $"(0*v({vin}))" : $"v({nodes[pin]})";
         string Finish(List<string> lines,string run) => string.Join('\n',
@@ -86,15 +91,16 @@ public static class Analysis
                 $"let chan_a = {V(n.A!)} - {V(n.Reference!)}",
                 $"let chan_b = {V(n.B!)} - {V(n.Reference!)}",
                 "wrdata samples.txt chan_a chan_b","quit",".endc",".end",""]));
-        return new(Finish(dc,"op"),Finish(tr,"tran 10u 50.01m 0 10u"),symbols,nodes);
+        return new(Finish(dc,"op"),Finish(tr,repeatHz==0?"tran 10u 50.01m 0 10u":"tran 10u 200m 0 10u"),symbols,nodes);
     }
 
     public static async Task<Measurement> RunAsync(Guid project,long revision,Circuit c,bool spice=false,
-        double? threshold=null,CancellationToken cancel=default,bool physical=false)
+        double? threshold=null,CancellationToken cancel=default,bool physical=false,int repeatHz=0)
     {
         cancel.ThrowIfCancellationRequested();
         var n=physical?Continuity.Inspect(c).Actual:Network.Resolve(c);
-        var plan=Compile(n);
+        var plan=Compile(n,repeatHz);
+        if(repeatHz!=0 && !spice)throw new DomainError("USE_LIVE_SCOPE");
         bool regulated=n.Devices.Any(d=>d.Model=="supply");
         var stimulus=n.Devices.FirstOrDefault(d=>d.Model=="step");
         if(spice && regulated && stimulus!=null)
@@ -110,7 +116,7 @@ public static class Analysis
         var trigger=trace.Crossing(true,gate);
         var t63=trace.Crossing(false,trace.B[0]+(trace.DcB-trace.B[0])*(1-Math.Exp(-1)),trace.DcB>=trace.B[0]);
         var s=c.Drawing;
-        return new(project,revision,spice?"ngspice":regulated?stimulus==null?"DC":"DC+step":"RC",
+        return new(project,revision,spice?repeatHz==0?"ngspice":$"ngspice {repeatHz} Hz":regulated?stimulus==null?"DC":"DC+step":"RC",
             physical?c.Board.Clips["A"]:s.ChannelA!,physical?c.Board.Clips["B"]:s.ChannelB!,
             physical?c.Board.Clips["Ref"]:s.Reference!,plan,trace,gate,trigger,
             t63>=trigger ? t63-trigger : null,physical?"assembly":"drawing",n.Power);

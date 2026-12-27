@@ -9,6 +9,7 @@ public partial class Lab
     private int freeStage;
     private long firstReading;
     private Guid dividerId;
+    private long sweepTick,scopeRevision;
 
     // Runs only inside the disposable --project-test after testing the old lab.
     private void TestFreeBuild()
@@ -188,6 +189,67 @@ public partial class Lab
                     || seats["PS2"].Supply!.Enabled || view.Assembly!.Actual.Power![0].Amps!=.25)
                     throw new Exception("DC settings were not restored.");
                 GD.Print("POWER_PANEL_OK   CV / CC / range / UVL / conflict / DC scope / replay");
+                Hit(Key.O,true);break;
+            case 78:panel.ProjectField!.Text="Original";Hit(Key.Enter);break;
+            case 79:Hit(Key.S,true,true);break;
+            case 80:panel.ProjectField!.Text="Scope test";Hit(Key.Enter);break;
+            case 81:
+                if(view.Title!="Scope test" || !view.Assembly!.Matches)throw new Exception("Wrong scope fixture");
+                ClickControl("topView");ClickControl("tab/Oscilloscope");break;
+            case 82:ClickControl("scope/live");break;
+            case 83:
+                if(panel.ScopeTick==0)throw new Exception("Live did not start. "+panel.Notice);
+                if(panel.ScopeTick<3000){freeStage--;break;}
+                sweepTick=panel.ScopeTick;
+                ClickControl("clipB");SocketClick("E10");break;
+            case 84:
+                if(panel.ScopeTick<=sweepTick || panel.Displayed is not {ChannelB:"E10"} probe ||
+                    probe.Frame?.StartTick!=sweepTick || probe.Raw.B[0]<=0)throw new Exception("Probe reset the circuit");
+                ClickControl("scope/live");sweepTick=panel.ScopeTick;break;
+            case 85:
+                if(panel.ScopeTick!=sweepTick || panel.CurrentReading)throw new Exception("Hold moved");
+                ClickControl("scope/live");break;
+            case 86:
+                if(panel.ScopeTick<=sweepTick || !panel.CurrentReading)throw new Exception("Resume stalled");
+                ClickControl("scope/single");break;
+            case 87:
+                if(panel.ScopeTick<5000){freeStage--;break;}
+                if(panel.ScopeTick!=5000 || panel.CurrentReading || panel.Displayed is not {Frame:{Hertz:20}} shot ||
+                   shot.Raw.At(25)<2.48 || shot.Raw.At(50)>.02)throw new Exception("Single did not stop after one sweep");
+                scopeRevision=shot.Revision;
+                CaptureAssembly("live-scope");ClickControl("record");ClickControl("scope/pin");break;
+            case 88:ClickControl("tab/Components");break;
+            case 89:CaptureAssembly("scope-pin");ClickControl("tab/Oscilloscope");break;
+            case 90:ClickControl("scope/pin");ClickControl("scope/hz");break;
+            case 91:ClickControl("scope/compare");break;
+            case 92:
+                if(!panel.Comparing)throw new Exception("Comparison failed. "+panel.Notice);
+                if(panel.ScopeTick<5100){freeStage--;break;}
+                ClickControl("scope/live");break;
+            case 93:
+                CaptureAssembly("scope-compare");
+                if(Has("--capture") && OS.GetName()=="Windows")ClickControl("scope/detach");
+                break;
+            case 94:
+                if(Has("--capture") && OS.GetName()=="Windows")
+                {
+                    if(!panel.ScopeDetached)throw new Exception("Native scope missing");
+                    var path=OS.GetEnvironment("BENCH_SCREENSHOT");
+                    using var image=panel.DetachedImage();
+                    if(image.SavePng(path[..^12]+"scope-window.png")!=Error.Ok)throw new Exception("Scope image");
+                    ClickControl("scope/detach");
+                }
+                Hit(Key.O,true);break;
+            case 95:panel.ProjectField!.Text="Power test";Hit(Key.Enter);break;
+            case 96:Hit(Key.O,true);break;
+            case 97:panel.ProjectField!.Text="Scope test";Hit(Key.Enter);break;
+            case 98:ClickControl("tab/Oscilloscope");break;
+            case 99:ClickControl("recall");break;
+            case 100:
+                if(panel.Displayed is not {Frame:{HeadTick:5000,Hertz:20},ChannelB:"E10"} saved ||
+                    saved.Revision!=scopeRevision || panel.CurrentReading || saved.Raw.At(25)<2.48)
+                    throw new Exception("Scope reload failed. "+panel.Notice);
+                GD.Print("LIVE_SCOPE_OK   live / probe move / hold / resume / single / pin / compare / reload");
                 GetTree().Quit();break;
         }
     }

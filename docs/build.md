@@ -2,6 +2,31 @@
 
 [Start the simulator](getting-started.md) · [B1–B8 development plan](../ROADMAP.md#build) · [3D bench](assembly.md) · [Drawing](drawing.md)
 
+<a id="live-scope"></a>
+## Live oscilloscope · B5
+
+### Watch Lab A charge and discharge
+
+1. Open the completed Lab A build and choose **Oscilloscope**. Connect **A** to the positive input strip, **B** to the junction of the resistors and capacitor, and **Reference** to the return. The standard plan uses P3, D10 and N2. Other sockets on those same strips work too. In Schematic, use the corresponding terminals.
+2. Choose **Live**. At the default **20 Hz**, the step source alternates between 0 and 5 V every 25 ms. Amber shows A. Teal shows B rising toward 2.5 V, then falling toward 0 V. One 50 ms sweep takes about one second to watch. The **High-state DC** reading is the settled result with the input high.
+3. Click **Single** for a fresh 50 ms record at 5 ms/div. Drag X to 5 ms and Shift-drag Y to 25 ms. Expect about 1.58 V and 2.48 V on B. At 50 ms about 0.017 V remains. **Resume** continues from that charge. Move B to another socket on the same strip. The graph starts a new record at the current simulated time.
+4. **Hold** freezes the sample clock. **Save capture** keeps the raw channels, leads, revision, settings and cursors. Change **20 Hz** to **50 Hz** and click **Compare**. The violet line is the saved B trace. ΔB at X is the current reading minus the saved reading. **Clear ref** removes the overlay. **Recall latest** restores a held record after reopening the project. Save As copies the capture folder too.
+5. **Pin** keeps a smaller scope on the work surface when you change tabs or hide the panel. Drag its header to move it or its lower right corner to resize. **Detach** opens a resizable window you can move to a second monitor. Both displays use the same two cursors and sample buffer. **Dock** returns to the full controls.
+
+### Acquisition controls
+
+**Roll** scrolls as samples arrive. Click it to cycle through rising and falling edges on A and B. Click the adjacent voltage to set the trigger level. For Lab A try **B rise** at **1.25 V**. Triggered mode aligns complete sweeps and rolls if the selected crossing is absent. Single waits up to one extra cycle. **Restart** resets the simulated time and starts continuous acquisition. The scale buttons cycle through 0.1–10 ms/div and 0.2–20 V/div.
+
+The frequency button cycles through 20, 50, 100 Hz, Step, 5 and 10 Hz. A new frequency starts a fresh run. Only the existing step port is driven. An Extech-only circuit stays at DC. **F5** always returns to the original single-step or DC measurement. With ngspice installed, **F6** during a live square-wave experiment checks a fresh run at the same frequency. Regulated DC plus a varying stimulus uses the internal solver. The **F7** rack retains its own waveform and settings.
+
+Moving valid probes starts a fresh record without resetting the capacitors. A wiring or rating change leaves the old trace held at its source revision. Resolve any wiring warnings, then start Live again. Acquisition itself creates no project edits. Keep the adjacent `.captures` folder for recall and [deterministic replay](projects.md#live-scope).
+
+### How the trace is checked
+
+Lab A has two 1 kΩ resistors and 10 µF. The resistance seen by the capacitor is 500 Ω, giving a 5 ms time constant. During each half-cycle the analytical voltage is `Vfinal + (Vinitial − Vfinal) × exp(−t / 5 ms)`. Use the previous half-cycle's ending voltage as the next starting voltage. LiveScopeTests checks four half-cycles within 1 mV of this result and 2 mV of an independent ngspice solve at selected points.
+
+The solver uses fixed 10 µs backward Euler steps, at most 500 per desktop frame, with a time budget checked every 16 steps. A slow machine slows simulated time. The circular buffer holds just over 200 ms. Very fast edges and time constants near the sample interval need a finer model. The project file stays at schema 14. Reviewed 27 December 2026 against [Tektronix trigger controls](https://www.tek.com/en/documents/primer/oscilloscope-systems-and-controls) and [Godot native windows](https://docs.godotengine.org/en/stable/classes/class_window.html). The desktop trial checks that the secondary view actually opens as a native window on Windows.
+
 ## DC supplies · B4
 
 Choose **Breadboard → Power → + Extech 382260**. Click the positive socket, then the return. The new output starts off. Click a setting to type a value and press Enter. You can also prepare the first unit before placing its leads. Choose **Turn output on** to energize the virtual circuit. The panel shows the loaded voltage, delivered current and watts without requiring scope clips. Settings below the display are targets. Hover over the plugs to check polarity and connections.
@@ -27,7 +52,7 @@ Changing range turns the output off and reduces settings above the new maximum. 
 
 ### Model and evidence
 
-The board solves each connected circuit with modified nodal analysis. Output current is positive when delivered. A voltage constraint changes to a current constraint at the configured limit. Separate islands retain separate references. Parallel source loops, reverse power into a supply and ambiguous or nonconverging solutions produce diagnostics. A board can use several DC units and one step. With a step, F5 starts from the DC bias and recomputes regulator modes as the RC circuit evolves. The panel and UVL use the settled operating point. B5 covers continuous acquisition. For a steady circuit, F6 uses ngspice to check the board at the calculated CV or CC operating point. It holds the selected modes fixed. Use F5 for combined DC and step runs.
+The board solves each connected circuit with modified nodal analysis. Output current is positive when delivered. A voltage constraint changes to a current constraint at the configured limit. Separate islands retain separate references. Parallel source loops, reverse power into a supply and ambiguous or nonconverging solutions produce diagnostics. A board can use several DC units and one step. With a step, F5 starts from the DC bias and recomputes regulator modes as the RC circuit evolves. The panel and UVL use the settled operating point. Use [Live](#live-scope) for continuous acquisition. For a steady circuit, F6 uses ngspice to check the board at the calculated CV or CC operating point. It holds the selected modes fixed. Use F5 for combined DC and step runs.
 
 The standalone model uses the nominal ranges in the [FLIR specification](https://www.flir.com/en-eu/products/382260/?segment=solutions&vertical=condition+monitoring). Range interlock, output enable and shared UVL follow the [Extech guide, pp. 3–6](https://assets.testequity.com/te1/Documents/pdf/extech/manuals/382260_UM.pdf), reviewed 27 December 2026. The manual also lists adjustment margins outside the nominal ranges. The simulator uses nominal endpoints, an explicit reset and simplified readouts. It omits remote sense wiring, master/slave sharing, supply dynamics, meter error, thermal shutdown and ripple. [Automation](projects.md#power-supply-edits) provides the same controls.
 
@@ -89,7 +114,7 @@ Under **Oscilloscope** put Clip A on P2, Clip B on C8 and Reference on N2. Press
 
 - **Values** Press E or click Value before placing or while inspecting a board-only part. Use plain numbers in ohms (1–10,000,000), µF (0.001–10,000) or volts (0.01–100). Edit schematic-linked values on the sheet. A physical-only part stays on the board until removed. Press Undo to return it.
 - **Wires** Pick a labeled swatch or enter a six-digit RGB color in Custom. The current color stays selected for the session. Use the board or list to select a wire, then **Apply color**. Use the + beside each wire for a batch. A batch is one undo step. Click Clear to clear the batch. Unlock a wire before changing it. Reroute retains insulation. Each new wire shows a live preview after the first click.
-- **Measurements** Painting, undoing paint and redoing paint preserve the validity and original revision of a live reading. Moving either end or editing a rating makes that reading historical. A disconnected board saves normally. The solver currently needs one step source, DC return paths and all three clips. Address any run blockers and press F5 again.
+- **Measurements** Painting, undoing paint and redoing paint preserve the validity and original revision of a live reading. Moving either end or editing a rating makes that reading historical. A disconnected board saves normally. The scope needs an enabled supply or step, DC return paths and all three clips. Address any run blockers and press F5 again.
 - **Design intent** Free placement never creates or moves schematic symbols. A board without a drawing has no target comparison. With a drawing, extra physical parts receive BOARD_ONLY diagnostics and still count in the measured network. Automatic repair stops before replacing them. Drawing generation is planned for B6.
 
 ### Keep the bench predictable

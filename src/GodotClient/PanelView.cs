@@ -79,6 +79,7 @@ public partial class PanelView : Control
     {
         if (OwnerLab == null) return;
         Buttons.Clear();
+        UpdateMonitor();
         groupOffset=Vector2.Zero;
         // Fixed-size tool pages cover the bench even outside the reference frame.
         if(ComputerOpen || FirmwareOpen || LibraryOpen || PcbOpen || DigitalOpen || StationOpen)
@@ -94,6 +95,7 @@ public partial class PanelView : Control
             if(Drawing)DrawEditor();else DrawWorkbench();
             DrawWorkspaceHeader();
             DrawDock();
+            DrawPinnedScope();
             DrawMenu();
             DrawEntry();
             if(ProjectDialog)DrawProjectDialog();

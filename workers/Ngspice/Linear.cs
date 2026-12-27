@@ -6,7 +6,7 @@ namespace Workshop.Ngspice;
 // potentials. Factor the nodal conductance once for each distinct timestep.
 internal static class Linear
 {
-    private static void Ratings(Network n,Placement? board,Func<Device,double> voltage)
+    internal static void Ratings(Network n,Placement? board,Func<Device,double> voltage)
     {
         if(board!=null)
         {

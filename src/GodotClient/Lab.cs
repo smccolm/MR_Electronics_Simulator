@@ -317,6 +317,7 @@ public partial class Lab : Node3D
         if (Session.Refresh()) Changed();
         PollSolver();
         panel.PollMeasurement();
+        panel.TickScope(delta);
         panel.PollStation();
         if(panel.PcbOpen)panel.SyncPcb();
         if(panel.FirmwareOpen)panel.SyncFirmware();

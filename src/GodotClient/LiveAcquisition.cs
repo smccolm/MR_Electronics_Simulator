@@ -1,0 +1,184 @@
+using System;
+using System.Collections.Generic;
+using System.Diagnostics;
+using System.Linq;
+using Godot;
+using Workshop.Core;
+using Workshop.Instruments;
+using Workshop.Ngspice;
+
+namespace Workshop;
+
+public partial class PanelView
+{
+    private LiveScope? live;
+    private Measurement? comparison;
+    private int edgeIndex,frequencyIndex;
+    private static readonly string[] Edges=["roll","A+","A-","B+","B-"];
+    private static readonly string[] EdgeTitles=["Roll","A rise","A fall","B rise","B fall"];
+    private static readonly int[] Frequencies=[20,50,100,0,5,10];
+    private double scopeTime,fraction;
+    private string scopeNote="";
+    private bool HasStimulus=>CircuitUnderTest.Devices.Any(d=>d.Model=="step");
+    private string RunLabel=>live==null?"▶  Live":live.Held?"Resume":"Ⅱ  Hold";
+    internal long ScopeTick=>live?.Tick??0;
+    internal bool Comparing=>comparison!=null;
+    private string ScopeState=>running!=null?"Measuring…":
+        trace==null?live==null?"Ready":"Acquiring…":
+        (!CurrentReading?"Held":live!=null?live.Single?"Single":"Live":trace.Engine)+
+        $"   r{trace.Revision}"+(trace.Frame is { } f?$"   {f.HeadTick/100d:0.0} ms":"");
+
+    private void DropLiveScope()
+    {
+        if(live!=null)held=true;
+        live=null;scopeNote="";
+    }
+
+    private void StartSweep(bool single)
+    {
+        if(running!=null)return;
+        try
+        {
+            live=new LiveScope(Desk.View.ProjectId!.Value,State.Revision,Design,Physical,Frequencies[frequencyIndex]);
+            if(single)live.Arm(Duration/10,Edges[edgeIndex],trigger);
+            fraction=0;scopeTime=1;
+            trace=null;held=false;scopeNote=message="";
+        }
+        catch(DomainError e)
+        {
+            DropLiveScope();
+            scopeNote=message=e.Message;
+        }
+    }
+
+    private void CheckScopeRevision()
+    {
+        if(live==null || ValidReading(live.Revision))return;
+        // Probe edits change the project revision but leave the MNA system intact.
+        // Only a running acquisition can follow them. A held record is immutable.
+        if(!live.Held && ProbesMoved() && live.Rebind(State.Revision,Design))
+        {
+            trace=null;scopeTime=1;
+            scopeNote="Probes updated   ·   charge preserved";
+        }
+        else
+        {
+            DropLiveScope();
+            scopeNote="Circuit changed   ·   Live starts a new run.";
+        }
+    }
+
+    private bool ProbesMoved()=>trace!=null && (Physical?
+        Built.Clips.GetValueOrDefault("A")!=trace.ChannelA || Built.Clips.GetValueOrDefault("B")!=trace.ChannelB ||
+        Built.Clips.GetValueOrDefault("Ref")!=trace.Reference:
+        Page.ChannelA!=trace.ChannelA || Page.ChannelB!=trace.ChannelB || Page.Reference!=trace.Reference);
+
+    private void RefreshSweep()
+    {
+        if(live==null || live.Available<1)return;
+        trace=live.Snapshot(Duration/10,Edges[edgeIndex],trigger);
+        held=live.Held;
+        scopeTime=0;
+        QueueRedraw();
+    }
+
+    internal void TickScope(double delta)
+    {
+        if(!OnWorkspace || ProjectDialog || live==null || live.Held)return;
+        try
+        {
+            // 50 ms simulated per second. Drop wall-time debt on slow frames,
+            // never skip an electrical step or accumulate a queue of jobs.
+            fraction+=Math.Min(.1,delta)*5000;
+            int due=(int)fraction;
+            fraction-=due;
+            var start=Stopwatch.GetTimestamp();
+            while(due>0)
+            {
+                int batch=Math.Min(16,due);
+                live.Advance(batch);
+                if(live.Held)break;
+                due-=batch;
+                if(Stopwatch.GetElapsedTime(start).TotalMilliseconds>=2)break;
+            }
+            scopeTime+=delta;
+            if(live.Held || scopeTime>=1d/30)RefreshSweep();
+        }
+        catch(DomainError e)
+        {
+            DropLiveScope();
+            scopeNote=message=e.Message;QueueRedraw();
+        }
+    }
+
+    internal void ScopeAction(string command)
+    {
+        if(ProjectDialog || EditingField || !OnWorkspace)return;
+        switch(command)
+        {
+            case "scope/live":
+                if(live==null)StartSweep(false);
+                else
+                {
+                    live.Held=!live.Held;
+                    held=live.Held;
+                    scopeNote="";
+                    RefreshSweep();
+                }
+                break;
+            case "scope/single":StartSweep(true);break;
+            case "scope/reset":StartSweep(false);break;
+            case "scope/hz":
+                frequencyIndex=(frequencyIndex+1)%Frequencies.Length;
+                if(live!=null)StartSweep(false);
+                break;
+            case "scope/edge":
+                edgeIndex=(edgeIndex+1)%Edges.Length;
+                RefreshSweep();break;
+            case "scope/compare":
+                if(comparison!=null){comparison=null;scopeNote="";break;}
+                if(Desk.File==null)break;
+                try
+                {
+                    comparison=Readings.Latest(Desk.File,Desk.View.ProjectId!.Value,Physical?"assembly":"drawing");
+                    scopeNote="";
+                }
+                catch(Exception e){scopeNote=message="Compare   /   "+e.Message;}
+                break;
+            case "scope/pin":
+                pinned=!pinned;
+                if(pinned)CloseScopeWindow();
+                break;
+            case "scope/detach":
+                if(scopeWindow!=null)CloseScopeWindow();
+                else OpenScopeWindow();
+                break;
+            case "scope/dock":
+                CloseScopeWindow();pinned=false;
+                Dock.Hidden=false;Dock.Tab="Oscilloscope";OwnerLab.ResizeWorkspace();
+                break;
+            case "scope/time":Act("time");break;
+            case "scope/volts":Act("volts");break;
+            case "scope/save":SaveTrace();break;
+        }
+        QueueRedraw();
+    }
+
+    private string ScopeDetail()
+    {
+        if(scopeNote!="")return scopeNote;
+        if(trace!=null && comparison!=null)
+        {
+            var diff=ScopeTools.Difference(trace,comparison,cursorX);
+            return $"Violet B {comparison.ChannelB} / {comparison.Reference}   r{comparison.Revision}   ·   ΔB at X  "+
+                (diff==null?"—":$"{diff:+0.000;-0.000;0.000} V");
+        }
+        if(trace is {Frame:{ } f})
+        {
+            var sync=f.Edge=="roll"?"Rolling":trace.TriggerMs!=null?"Triggered":"No edge · rolling";
+            return $"{sync}   ·   "+(f.Hertz==0?"DC / step":$"0 → high   ·   {f.Hertz} Hz square")+
+                $"   ·   {f.StartTick/100d:0.00} ms start";
+        }
+        return "Drag a cursor   ·   Shift sets Y";
+    }
+}
