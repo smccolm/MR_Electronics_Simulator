@@ -78,7 +78,9 @@ internal sealed partial class Breadboard
         Quad(lid[6],Inside(lid[6]),Inside(lid[5]),lid[5]);
         Part(layer,tool.Commit(),mid,"24252a",frame);
         tool.Begin(Mesh.PrimitiveType.Triangles);
-        for(int i=7;i<7+steps;i++)Quad(pocket[i],pocket[i+1],floor[i+1],floor[i]);
+        // The recessed floor faces up. Its boundary runs opposite to
+        // the inner wall, so the top view sees solid moulding.
+        for(int i=7;i<7+steps;i++)Quad(floor[i],floor[i+1],pocket[i+1],pocket[i]);
         Part(layer,tool.Commit(),mid,"111217",frame);
 
         // One stamped strip per pad. The broad paddle turns through a

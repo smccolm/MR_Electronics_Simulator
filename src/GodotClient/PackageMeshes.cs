@@ -120,7 +120,7 @@ internal sealed partial class Breadboard
         for(int i=0;i<rings.Length;i++)
         {
             float t=diode?.24f:i==rings.Length-1?.34f:-.4f+.61f*i/(rings.Length-2);
-            Rod(layer,center+axis*length*t,center+axis*length*(t+(diode?.14f:.071f)),width*(Math.Abs(t)>.3f?.505f:.47f),rings[i]);
+            Rod(layer,center+axis*length*t,center+axis*length*(t+(diode?.14f:.071f)),width*(diode || Math.Abs(t)>.3f?.505f:.47f),rings[i]);
         }
     }
 
@@ -150,6 +150,23 @@ internal sealed partial class Breadboard
             AlbedoColor=new Color(tint).Lerp(Colors.White,.34f*drive).Darkened(.29f*(1-drive)),
             Roughness=.24f,EmissionEnabled=drive>0,Emission=new Color(tint),EmissionEnergyMultiplier=drive*1.45f
         };
+        if(part.Package=="Clear")
+        {
+            // Water-clear epoxy with visible lead frame and reflector cup.
+            var emission=new Color(tint);
+            var glass=new Color("d2e5ee").Lerp(emission,.19f+.45f*drive);
+            glass.A=.28f+.3f*drive;
+            material.AlbedoColor=glass;
+            material.Transparency=BaseMaterial3D.TransparencyEnum.Alpha;
+            var cup=bottom+axis*Mm*.55f+up*3.25f*Mm;
+            var post=bottom-axis*1.27f*Mm;
+            Rod(layer,post,post+up*3.5f*Mm,.25f*Mm,Silver);
+            Cable(layer,[bottom+axis*1.27f*Mm,bottom+axis*1.27f*Mm+up*1.9f*Mm,cup],.31f*Mm,Silver);
+            Part(layer,new CylinderMesh {TopRadius=1.25f*Mm,BottomRadius=.7f*Mm,Height=1.1f*Mm},
+                cup,Silver);
+            Rod(layer,cup+up*.55f*Mm,cup+up*.73f*Mm,.41f*Mm,tint);
+            Cable(layer,[post+up*3.5f*Mm,post+up*4.35f*Mm,cup+up*.75f*Mm],.035f*Mm,Brass);
+        }
         var body=Rod(layer,bottom,equator,radius,tint);
         body.MaterialOverride=material;
         var dome=Part(layer,new SphereMesh { Radius=radius,Height=radius*2,RadialSegments=40,Rings=18 },equator,tint);

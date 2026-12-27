@@ -92,7 +92,7 @@ public partial class PanelView
         if(CircuitUnderTest.Issues.Length>0)
         {
             var i=CircuitUnderTest.Issues[0];
-            if(i.Code=="PROBE_FLOATING")trace=null;
+            if(NoSignal(i.Code)!=null)trace=comparison=null;
             message=i.Target+"   /   "+i.Advice;return;
         }
         stop=new();

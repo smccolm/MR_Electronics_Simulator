@@ -256,6 +256,12 @@ public partial class PanelView
             case "capacitor":
                 L(-10,0,-4,0);L(4,0,10,0);L(-4,-10,-4,10);L(4,-10,4,10);
                 L(-14,-7,-8,-7);L(-11,-10,-11,-4);break;
+            case "led":
+                foreach(int i in new[]{-3,4})
+                {
+                    L(i,-7,i+6,-13);L(i+6,-13,i+2,-13);L(i+6,-13,i+6,-9);
+                }
+                goto case "diode";
             case "diode":
                 L(-10,0,-7,0);L(-7,-9,-7,9);L(-7,-9,7,0);L(-7,9,7,0);L(7,-9,7,9);L(7,0,10,0);break;
             case "switch":

@@ -127,23 +127,28 @@ public partial class PanelView
 
         DrawAt(Vector2.Zero);
         const int width=394;
-        float height=PartTips.Sum(t=>56+26*t.Leads.Length)+6*(PartTips.Count-1);
+        int Extra(PartTip t)=>font.GetStringSize(t.Value,fontSize:16).X>width-264 ||
+            font.GetStringSize(t.Name+"   "+t.Type,fontSize:16).X>160?24:0;
+        float height=PartTips.Sum(t=>56+Extra(t)+26*t.Leads.Length)+6*(PartTips.Count-1);
         float x=mouse.X+26+width<=area.End.X-6?mouse.X+26:mouse.X-width-26;
         float y=Math.Clamp(mouse.Y-height*.5f,area.Position.Y+6,Math.Max(area.Position.Y+6,area.End.Y-height-6));
         foreach(var tip in PartTips)
         {
             bool built=tip.Layer=="Built";
             string accent=built?Amber:Teal;
-            int h=56+26*tip.Leads.Length;
+            int extra=Extra(tip);
+            int h=56+extra+26*tip.Leads.Length;
             Box(x+2,y+4,width,h,"06101599",10);
             Box(x,y,width,h,"0d1e27",10,built?"886538":"318878");
             Box(x+12,y+10,62,23,built?"392e20":"123f3b",5);
             Center(x+12,y+26,62,tip.Layer.ToUpperInvariant(),13,accent);
-            int space=160-(int)Math.Ceiling(font.GetStringSize("   "+tip.Type,fontSize:16).X);
-            LabelText(x+85,y+28,165,FitTip(tip.Name,space,16)+"   "+tip.Type,16,Ink);
-            DrawString(font,new(x+250,y+28),tip.Value,HorizontalAlignment.Right,width-264,16,new Color(accent));
-            Line(x+14,y+43,x+width-14,y+43);
-            float row=y+66;
+            int titleWidth=extra==0?160:width-100;
+            int space=titleWidth-(int)Math.Ceiling(font.GetStringSize("   "+tip.Type,fontSize:16).X);
+            LabelText(x+85,y+28,titleWidth+5,FitTip(tip.Name,space,16)+"   "+tip.Type,16,Ink);
+            if(extra!=0)LabelText(x+13,y+51,width-26,tip.Value,15,accent);
+            else DrawString(font,new(x+250,y+28),tip.Value,HorizontalAlignment.Right,width-264,16,new Color(accent));
+            Line(x+14,y+43+extra,x+width-14,y+43+extra);
+            float row=y+66+extra;
             foreach(var lead in tip.Leads)
             {
                 LabelText(x+12,row,55,lead.Pin,13,Muted);

@@ -29,11 +29,18 @@ public partial class PanelView
     private string CurrentPins=>$"Now   A {CurrentPin("A")??"—"}   B {CurrentPin("B")??"—"}   Ref {CurrentPin("Ref")??"—"}";
     private string ReadingChange=>CurrentPin("Ref")==null?"Ref missing":
         CurrentPin("A")==null?"A missing":CurrentPin("B")==null?"B missing":ProbesMoved()?"Probes changed":"Circuit changed";
+    private static string? NoSignal(string? code)=>code switch
+    {
+        "PROBE_FLOATING"=>"No signal · floating probe",
+        "MISSING_POWER" or "OUTPUT_OFF"=>"No signal · power off",
+        "PROBE_UNBOUND"=>"Waiting for probes",
+        _=>null
+    };
     internal string ScopeState
     {
         get
         {
-            if(trace==null)return running!=null?"Measuring…":live==null?"Ready":"Acquiring…";
+            if(trace==null)return running!=null?"Measuring…":live==null?NoSignal(CircuitUnderTest.Issues is [var first,..]?first.Code:null)??"Ready":"Acquiring…";
             if(PreviousResult)return $"Previous result r{trace.Revision} · {ReadingChange} · now r{State.Revision}";
             var target=trace.Target=="drawing"?"Drawing":trace.LinkedBoards==true?"Linked":trace.LinkedBoards==null?"Assembly":"Board";
             var mode=live!=null && !live.Held && CurrentReading?live.Single?"Single":"Live":"Held";
@@ -64,7 +71,7 @@ public partial class PanelView
         catch(DomainError e)
         {
             DropLiveScope();
-            if(e.Code=="PROBE_FLOATING")trace=null;
+            if(NoSignal(e.Code)!=null)trace=comparison=null;
             scopeNote=message=e.Message;
         }
     }
@@ -125,7 +132,7 @@ public partial class PanelView
         catch(DomainError e)
         {
             DropLiveScope();
-            if(e.Code=="PROBE_FLOATING")trace=null;
+            if(NoSignal(e.Code)!=null)trace=comparison=null;
             scopeNote=message=e.Message;QueueRedraw();
         }
     }

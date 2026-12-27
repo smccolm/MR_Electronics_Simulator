@@ -238,7 +238,7 @@ public partial class PanelView
             else if(placing)detail+=pendingModel is "step" or "supply" or "capacitor" ?
                 firstHole==null?"    ·    Choose positive (+)":"    ·    Choose negative (−)":
                 $"    ·    Choose lead {(firstHole==null?1:2)}";
-            if(Item?.Package!=null && !placing)detail+=$"    ·    Pin 1 at {Item.First}    ·    {stock!.Pins.Length} pins";
+            if(Item?.Stock()?.AcrossGap==true && !placing)detail+=$"    ·    Pin 1 at {Item.First}    ·    {stock!.Pins.Length} pins";
             else if(Item!=null && !placing)detail+=$"    ·    {Item.First} → {Item.Second}    ·    {BoardMap.Get(Item.First).Distance(BoardMap.Get(Item.Second))*2.54:0.##} mm";
             if(benchId!=null && showingPlan && suggestion?.Preview?.Seats.GetValueOrDefault(benchId) is { } target)
                 detail+=$"    ·    Plan   {target.First} → {target.Second}";
@@ -306,8 +306,8 @@ public partial class PanelView
         if(issueIndex>=problems.Length)issueIndex=0;
         var issue=problems.ElementAtOrDefault(issueIndex);
         bool blocked=Report.Actual.Issues.Length!=0;
-        string status=Report.Actual.Issues.FirstOrDefault()?.Code=="PROBE_FLOATING"?"No signal · floating probe":blocked?"Run blocked":Report.Differences.Length>0?"Can run · differs from drawing":
-            Report.HasDrawing?"Can run · wiring matches drawing":"Can run · occupied sockets";
+        string status=NoSignal(Report.Actual.Issues.FirstOrDefault()?.Code)??(blocked?"Run blocked":Report.Differences.Length>0?"Can run · differs from drawing":
+            Report.HasDrawing?"Can run · wiring matches drawing":"Can run · occupied sockets");
         LabelText(1009,792,302,status,16,blocked?Amber:Teal);
         if(problems.Length>1)Button(1306,773,91,$"Next {issueIndex+1}/{problems.Length}","nextIssue",height:27);
         if(issue==null)LabelText(1009,821,388,"F5 measures this board.",14,Muted);
