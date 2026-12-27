@@ -127,7 +127,7 @@ public partial class PanelView
         else
         {
             Button(w-367,41,168,view.Installed?"Available":"Add definition only","modImport",false,!view.Installed && view.ImportBlock==null,42);
-            Button(w-190,41,164,$"Place {view.Destinations.Length} board(s)","modPlace",true,view.PlaceBlock==null,42);
+            Button(w-190,41,164,$"Place {view.Destinations.Length} "+(view.Destinations.Length==1?"board":"boards"),"modPlace",true,view.PlaceBlock==null,42);
         }
         string info=view.Installed?"Ready in this project. Each copy is independently editable.":
             "Includes board edits and saved code. The source project stays unchanged.";

@@ -4,7 +4,7 @@ Use **Build → New build** (Ctrl+N) to start a named blank project. Follow the 
 
 ## Save an independent project
 
-On the bench or schematic choose **Build → Save As…** or press **Ctrl+Shift+S**. Type a new name such as `Capacitor study` and press **Enter**. Spaces are fine. The app adds `.mrlab` and switches to the copy. Check the title bar before editing. **Build → Open recent** or **Ctrl+O** lists the projects in the same folder. Type part of a name to filter them, then click the file you want. The original starter project is `LabA.mrlab`.
+On the bench or schematic choose **Build → Save As…** or press **Ctrl+Shift+S**. Type a new name such as `Capacitor study` and press **Enter**. Spaces are fine. The app adds `.mrlab` and switches to the copy. Check the title bar before editing. **Build → Open project** or **Ctrl+O** lists the projects in the same folder. Type part of a name to filter them, then click the file you want. Use **Browse** for other folders and **Examples** for editable copies. **Build → Project records** lists saved work and shows the active file and identity. The original starter project is `LabA.mrlab`.
 
 The desktop launcher remembers the last project. Launching with an explicit `--lab-file` always opens that file. The copy preserves component values, the drawing, seats, jumpers, clips, saved exercise, camera, all other project workspaces and undo history. It also copies saved scope and rack records. Library entries stay shared in the folder. Save a trace before switching projects if you want to keep it.
 
@@ -22,7 +22,7 @@ Press **F12**. Slot 1 is at the prompt, slot 2 is a paused game and slot 3 is a 
 
 ## Follow a Byte program
 
-Press **F12**, choose **Byte** beside the logo and press **F5**. Select the plus sign in Carry and press **F1**. The [compiler exercise](compiler.md) explains how to follow the sum through the adder, watch variables and run an independent check. To open all three saved Byte programs from the extracted directory, run
+Press **F12**, choose **Load Byte** beside the logo and press **F5**. Select the plus sign in Carry and press **F1**. The [compiler exercise](compiler.md) explains how to follow the sum through the adder, watch variables and run an independent check. To open all three saved Byte programs from the extracted directory, run
 
 ~~~powershell
 .\MRLab.exe -- --lab-file "$PWD\examples\Byte.mrlab"
@@ -93,7 +93,7 @@ These shortcuts apply only to the M0/M1 fixture. Launch `MRLab.exe -- --legacy` 
 1. On a new project start at B10. The load is connected. Drag on the graph and inspect OUT at 5 ms. Expect about 1.58 V and a final value of 2.5 V.
 2. Select the B11 hole or press J. The open jumper end isolates the load. The capacitor now charges toward 5 V. The dashed curve shows the other build.
 3. Press Z to undo. Rotate the board, separate the contacts and flip it to see the connected strips. These operations leave the electrical state alone.
-4. Click **R1** above the schematic or press **1**. With R1 at 1.5 kΩ and R2 at 1 kΩ the output settles at 2 V, with a 6 ms time constant. Press **Z** to undo, even after restarting the app.
+4. Click **R1** above the schematic or press **1**. With R1 at 1.5 kΩ and R2 at 1 kΩ the output settles at 2 V, with a 6 ms time constant. Press **Ctrl+Z** to undo, even after restarting the app.
 5. With ngspice available, press S to check the three samples against the ideal curve. A new edit invalidates these points. The verifier runs in a separate process with a ten-second deadline.
 
 | Input | Action |

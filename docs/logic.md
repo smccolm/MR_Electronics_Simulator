@@ -12,7 +12,7 @@ Open **Logic** or press **F8** from the schematic or 3D bench. Choose **XOR → 
 2. With **Timed logic** at **2 ns / gate**, look at Y just after **200 ns**. A and B rise together. P takes one gate delay to fall. Q and R briefly go low, and Y goes high at **204 ns** and low at **206 ns**. Equal steady outputs can hide a pulse.
 3. Select **P**. The highlighted branches share U1 pins **3, 5 and 9**. The probe shows its final value and the values at the two cursor positions. Drag on the lower plot to move the nearer cursor. Right-click or Shift-click to move cursor Y.
 4. Click **Timed logic** to switch to **Ideal logic**. Changes at one time now settle in ordered evaluation rounds. There is no two-nanosecond pulse. The ideal table always shows settled results.
-5. Select row **1 0**. P, Q, R and Y settle at **1 0 1 1**. Toggle either input, then try a right-click to cycle through **0**, **1**, **X** and **Z**. Use **Gates** to follow individual equations.
+5. Select row **1 0** and choose **Append inputs**. P, Q, R and Y settle at **1 0 1 1**. Toggle either input, then try a right-click to cycle through **0**, **1**, **X** and **Z**. Use **Gates** to follow individual equations.
 
 The yellow selection marks the probe. On the timing plot a shaded center band means an unknown value, **X**. A dashed center line means high impedance, **Z**. Short marks along the top indicate when input vectors start. Select a signal label to probe it. Times reported by the engine are integer nanoseconds. The graph fits the entire run, so events closer than one pixel can overlap. For exact times query the events through [automation](#automation).
 
@@ -32,7 +32,7 @@ The yellow selection marks the probe. On the timing plot a shaded center band me
 
 ![A four-bit counter after one more clock pulse](figures/counter.jpg)
 
-**Clock** or **Space** appends a rising edge and a return to low on modules with CLK. **Initial** sets one 0, 1 or X per storage cell. The state table varies prior memory and external inputs, then applies a rising edge or a latch level. Choose a row to replace the stimulus with that isolated transition. Ordinary combinational rows append the chosen inputs instead. The display groups D and Q into hexadecimal words, most significant bit first. Page through signals to see individual bits and internal nets.
+**Clock** or **Space** appends a rising edge and a return to low on modules with CLK. **Initial** sets one 0, 1 or X per storage cell. The state table varies prior memory and external inputs, then applies a rising edge or a latch level. Select a row to inspect it. **Start new test from state** replaces the sequence after showing the affected count. **Append inputs** adds a combinational vector. Undo restores the previous test. Press **I** to cycle inputs and Alt+0, Alt+1, Alt+X or Alt+Z to append a level. The display groups D and Q into hexadecimal words, most significant bit first. Page through signals to see individual bits and internal nets.
 
 **Gates** lists the flattened primitive instances. The full adder has two copies of the half adder, each with a four-NAND XOR. Select the output of the first NAND to trace `H1/X/P`. The other copy has its own `H2/X/P`.
 

@@ -137,7 +137,12 @@ public partial class PanelView
             (Shot==null?"":$"\nRevision {Shot.Revision}\n{Shot.Setup.Rate} Hz · {Shot.Setup.Count} samples\n"+
                 string.Join("\n",Shot.Raw.A.Take(48).Select((v,i)=>$"{i}   {v:0.000} / {Shot.Raw.B[i]:0.000} V")));
         string full=Desk.Title+" · r"+State.Revision+"\nCtrl+R · drag left edge\n\n"+info;
-        if(readout!.Text!=full)readout.Text=full;
+        if(readout!.Text!=full)
+        {
+            var scroll=readout.ScrollVertical;
+            readout.Text=full;
+            readout.ScrollVertical=scroll;
+        }
         if(readout.GetThemeFontSize("font_size")!=readingSize)
             readout.AddThemeFontSizeOverride("font_size",readingSize);
         if(rows!.GetThemeFontSize("font_size")!=readingSize)

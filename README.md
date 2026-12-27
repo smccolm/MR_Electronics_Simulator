@@ -6,7 +6,9 @@
 
 **Keyboard access** · Tab moves focus and Enter activates the selected control. Use Ctrl+L to inspect sockets, enter lead addresses or read the schematic nets and measurements. See the [human factors overhaul](docs/human-factors.md) and [development roadmap](ROADMAP.md#human-factors).
 
-Switch between **Breadboard** and **Schematic** with Ctrl+Tab. Drag the right panel's left edge to resize it, or choose **Panel** to give the whole window to the build. **Build** contains New build, Open recent, Save and Save As. **Tools** opens the instrument rack, logic, PCB, library, firmware and computer. **Learn** keeps Lab A available when you want it.
+Switch between **Breadboard** and **Schematic** with Ctrl+Tab. Drag the right panel's left edge to resize it, or choose **Panel** to give the whole window to the build. **Build** contains New build, Open project, Save project, Save As and Project records. **Tools** opens the instrument rack, logic, PCB, library, firmware and computer. **Learn** keeps Lab A available when you want it.
+
+See [recovery, editor drafts and keyboard controls](docs/human-factors.md#p1) for the P1 changes.
 
 The [Build guide](docs/build.md) explains Power, Components, Jumpers and Oscilloscope. Start a blank build with **Ctrl+N**, place parts directly and choose jumper colors. Open **Components → Catalogue** for [five through-hole parts and a pushbutton example](docs/build.md#five-reference-parts). Open **Power → + Extech 382260** for [regulated supplies and a load test](docs/build.md#try-the-load-test). Choose **Oscilloscope → Live** to [watch a capacitor charge and discharge](docs/build.md#live-scope). Choose **Generate schematic** to [trace your wiring and create an editable diagram](docs/build.md#generate-a-schematic). Use **Generate board** or **Synchronize** to [place packages, lock a hand adjustment and review changes in either direction](docs/build.md#synchronize-the-board-and-drawing). Use **Boards** to [reuse modules and probe across a cable](docs/build.md#linked-boards). Press **Ctrl+M** to [search saved projects and place independent copies](docs/build.md#module-library) offline. All library controls work without an AI service.
 
@@ -108,7 +110,7 @@ Draw a circuit or start with Lab A. Switch between the schematic and a 420-socke
 
 ![Running Godot Lab A with a 3D breadboard, two-channel scope, schematic and three independent solver samples](docs/figures/rc-bench.jpg)
 
-For the original fixed demonstration only, launch with `-- --legacy` and press **1** to change R1 from 1 kΩ to 1.5 kΩ. The final voltage falls from 2.5 V to 2 V. Press **Z** to restore R1, then **J** to move the orange jumper to B11. The lower resistor disconnects from the output, the time constant doubles and the capacitor charges toward 5 V. Press **Z** to undo. The colored curve is analytical. The white rings are independent ngspice samples when the optional solver is available.
+For the original fixed demonstration only, launch with `-- --legacy` and press **1** to change R1 from 1 kΩ to 1.5 kΩ. The final voltage falls from 2.5 V to 2 V. Press **Ctrl+Z** to restore R1, then **J** to move the orange jumper to B11. The lower resistor disconnects from the output, the time constant doubles and the capacitor charges toward 5 V. Press **Ctrl+Z** to undo. The colored curve is analytical. The white rings are independent ngspice samples when the optional solver is available.
 
 [Development roadmap](ROADMAP.md) · [First build](docs/labs.md#rc-bench) · [Architecture](docs/architecture.md) · [AI and automation](docs/automation.md)
 

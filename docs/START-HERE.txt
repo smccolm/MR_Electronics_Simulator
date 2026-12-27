@@ -12,7 +12,7 @@ opens the same build. Shortcuts use the MR icon built into MRLab.exe.
 BUILD WORKSPACE
 
 Press Ctrl+M for the offline module library. Search saved projects in the
-same folder, review the parts and connections, then choose Import & place.
+same folder, review the parts and connections, then choose Place 3 boards.
 The copy works independently of the original. AI is optional.
 
 Try Ctrl+N, name a project and choose Boards > Two-stage demo.
@@ -44,7 +44,7 @@ Select a part, turn the preview, choose Place and click pin 1.
 For a chip or pushbutton, start at F or turn 180 degrees and start at E.
 See guides/build.md for a working pushbutton example and model limits.
 
-Choose Build > New build (Ctrl+N) for an empty board. Open recent (Ctrl+O)
+Choose Build > New build (Ctrl+N) for an empty board. Open project (Ctrl+O)
 returns to a saved project. Save As makes an independent copy.
 Tab moves focus. Enter activates a control and Ctrl+L opens sockets or nets.
 Ctrl+Tab switches Breadboard and Schematic. Drag the left edge of the panel

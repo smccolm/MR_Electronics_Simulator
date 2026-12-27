@@ -283,9 +283,9 @@ public partial class PanelView
         LabelText(1009,821,388,issue==null?"F5 measures this board.":FitTip(issue.Target+"   "+issue.Advice,386,14),14,issue==null?Muted:Amber);
         if(issue!=null)
         {
-            Button(1009,832,83,"Locate","locate",height:32);
+            Button(1009,832,83,"Locate","locate",false,Built.Seats.Count>0 || Built.Clips.Count>0,32);
             Button(1098,832,141,showingPlan?"Hide intended":"Show intended","blueprint",showingPlan,Report.HasDrawing,32);
-            Button(1245,832,152,"Preview repair","proposeRepair",false,Report.HasDrawing,32);
+            Button(1245,832,152,"Preview repair","proposeRepair",false,Report.HasDrawing && (Built.Seats.Count>0 || Built.Clips.Count>0),32);
         }
     }
 }

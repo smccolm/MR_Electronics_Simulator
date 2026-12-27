@@ -230,7 +230,11 @@ public partial class PanelView
         if(input is InputEventKey {Pressed:true,Echo:false} key)
         {
             if(key.Keycode==Key.Escape)DismissProject();
-            else if(key.Keycode is Key.Enter or Key.KpEnter)ProjectCommand("confirmProject");
+            else if(key.Keycode is Key.Enter or Key.KpEnter && GetViewport().GuiGetFocusOwner() is not Godot.Button)
+            {
+                GetViewport().SetInputAsHandled();
+                ProjectCommand("confirmProject");
+            }
             return; // LineEdit handles text, selection, clipboard and caret.
         }
         if(input is InputEventMouseMotion)QueueRedraw();

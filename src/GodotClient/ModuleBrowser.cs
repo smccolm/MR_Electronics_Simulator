@@ -40,12 +40,12 @@ public partial class PanelView
         var id=desk.View.ProjectId!.Value;
         long revision=desk.View.Revision;
         moduleJob=Task.Run(()=>desk.QueryModules(request,id,revision));
-        moduleNotice="";moduleView=null;QueueRedraw();
+        moduleNotice="";QueueRedraw();
     }
 
     private void SearchModules()
     {
-        ClearNames();
+        ClearNames();moduleView=null;
         moduleRow=0;moduleHits=[];moduleTotal=moduleSkipped=0;
         FetchModules(new(Query:moduleQuery,Scope:moduleScope,Limit:ResultsPerPage,Offset:resultPage*ResultsPerPage));
     }
@@ -53,7 +53,7 @@ public partial class PanelView
     private void InspectModule(int index,bool reset=true)
     {
         moduleRow=index;
-        if(reset){ClearNames();unitPage=detailPage=0;moduleTab="Preview";moduleAlias=moduleInstance=null;}
+        if(reset){ClearNames();moduleView=null;unitPage=detailPage=0;moduleTab="Preview";moduleAlias=moduleInstance=null;}
         if(Highlighted is { } card)
             FetchModules(new("preview",Token:card.Token,Alias:moduleAlias,Instance:moduleInstance));
     }
@@ -70,7 +70,7 @@ public partial class PanelView
             return;
         }
         var r=done.Result;
-        if(!r.Ok || r.Modules==null){moduleNotice=ModuleProblem(r.Code);return;}
+        if(!r.Ok || r.Modules==null){if(moduleView!=null)namesEdited=true;moduleNotice=ModuleProblem(r.Code);return;}
         if(r.Modules.Preview is { } preview)
         {
             moduleRevision=r.Revision;moduleView=preview;

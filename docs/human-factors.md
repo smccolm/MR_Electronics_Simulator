@@ -45,7 +45,46 @@ The Windows client enables Godot’s AccessKit updates. Native button peers shar
 
 The project trial tests socket entry and the rack trial tests keyboard focus and menu activation. On Windows inspect both surfaces with UI Automation, verify names, roles, bounds and activation, and repeat the divider with Narrator. Record the reader and user outcome separately. A passing automation test is insufficient for participant sign-off.
 
-## Subsequent work
+<a id="p1"></a>
+## P1 · Working with confidence
+
+The following changes cover the 23 P1 entries in the [assessment register](human-factors-register.md). They remain subject to the independent learner and accessibility trials below.
+
+### Find and protect a project · P01, P02, P03, P06
+
+- **Build → Open project** lists the current folder. Use **Browse** to work directly on another file. Edits save there. Use **Examples** to copy a packaged example under a new name. The standard shortcut remembers files in the default project folder. Use Browse to return to other folders.
+- A failed startup keeps **Retry**, **Open another project** and **New build** available. Close another owner before retrying a busy file. **Restore as copy** appears for a backup that replays successfully. The copy gets a new ID. The damaged project and backup stay in place.
+- **Build → Project records** shows file path, project ID, revision, archived measurements, exercise checkpoint, saved code, PCB views, board definitions and recent external changes. Undo operates on the latest editable project action. Check **Edit** first.
+- Ctrl+S saves the project on the bench, a study in the rack and source in a code editor. **Save As** carries saved state and archives to a new project. Existing automation sessions stay bound to their original file. Compare IDs before editing and reconnect to target the copy. Neither the app nor the user needs an AI connection.
+
+### Inspect wiring and measurements · B01, B04, B05, M03
+
+Open Ctrl+M and cancel to return to the original surface. A running acquisition pauses while the module browser is open. **Can run** describes the occupied contacts. **Differs from drawing** reports a comparison. Use **Locate**, **Show intended** and **Preview repair** to check before changing anything. In Synchronize, select a row and read the target on Apply. Other issues can take you to a related row.
+
+The scope labels a held step separately from a live square wave. The Next setting is for a new stimulus. T1 and T2 sample the displayed trace, while final DC or high-state DC describes a steady level. New measurements retain source voltage and linked-board context. Older records may lack those labels.
+
+### Reuse a circuit · L01–L06
+
+Use **Change folder**, **All in this folder**, **Named modules** or **This project**. The search box accepts spaced and unspaced ratings. Arrows and the wheel cross pages. Edit both names before previewing them. A saved module needs a named port. A project copy needs no port. **Add definition only** leaves the board count alone. Place shows the board count, then offers a shortcut to the new board. Selecting another board remains an undoable change. The map and Edit menu identify the next undo and redo.
+
+In F10, **All issues and source** shows omissions and credit separately alongside the retained model and original text. **Edit attribution** records credit for local use. Save partial draft leaves omitted behavior out. Keep your original file for later comparison.
+
+### Inspect a test, program or board · D02, D03, C01–C04
+
+In F8 inspect a row, then choose to append inputs or start a new state test. Undo restores the previous sequence. In F9 a hidden plane can still be shorted. Show the layer to inspect it, then repair and recheck.
+
+F11 and F12 show the live execution position separately from inspected history. F11 labels prior-binary execution. In F12 a source mismatch blocks ordinary execution keys. Run previous ROM explicitly or rebuild. Listing shows generated assembly. The Load buttons switch examples. Storing over a slot requires confirmation and offers an empty slot when available.
+
+On persistent projects local editor changes are backed up in the user profile by project ID. Reopen the corresponding editor after interruption. Save, discard or cancel when leaving, reloading or closing. Compare conflicting source before replacing it. Saving a draft does not compile it.
+
+### Navigate and read · A02, A03, A05
+
+Use Ctrl+Z and Ctrl+Y for history. On the breadboard choose Pan or hold Space while dragging. Use the arrow keys to pan, Shift for smaller steps, plus and minus buttons to zoom, 0 to fit and Ctrl+L for socket addresses. In advanced tools extra width exposes a reading pane. Ctrl+R toggles it even on a compact display. Drag its left edge or use the width button. Ctrl+plus and Ctrl+minus change reading and source text size. Activate available rows with Enter. This supplements the fixed diagrams. It does not rescale every label.
+
+### Verification and next work
+
+Use the packaged project, firmware, compiler, computer, logic and PCB trials alongside the [individual retests](human-factors-register.md). Windows scaling at 125% and 150%, touchpad ergonomics and independent completion with a screen reader still require manual validation.
+
 
 | Phase | IDs | Completion test |
 | --- | --- | --- |

@@ -63,8 +63,8 @@ public partial class PanelView
     internal void CheckDraftFiles()
     {
         if(!Desk.Persistent)return;
-        PendingDraft=File.Exists(DraftFile(false))?"Recovered draft · F11":
-            File.Exists(DraftFile(true))?"Recovered draft · F12":"";
+        PendingDraft=File.Exists(DraftFile(false))?"Draft · F11":
+            File.Exists(DraftFile(true))?"Draft · F12":"";
     }
 
     // Sidecars are per project identity, never written into a browsed project folder.

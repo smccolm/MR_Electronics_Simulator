@@ -75,13 +75,13 @@ The **ASM** and **Byte** buttons beside the logo select a language and load its 
 
 | Control | Effect |
 | --- | --- |
-| **Source**, **Save** or **Ctrl+S** | Edit or save assembly. Saving a draft leaves the active ROM alone. **Reload** discards local typing. If another client saved different source, choose explicitly which version to keep. |
+| **Source**, **Save** or **Ctrl+S** | Edit or save assembly. Saving a draft leaves the active ROM alone. **Reload** offers to save or discard local typing, or cancel. If another client saved different source, choose explicitly which version to keep. |
 | **Build F4** | Assemble the draft. Success replaces the active image and resets execution. Failure identifies the line while preserving the running program. |
 | **Active**, **ROM**, **Trace** | Inspect the running source, disassembly or recent retirements. Scroll long listings with the wheel. Click a trace row to move the cursor. |
 | **Clock F2**, **Cycle F3**, **Step F6** | Advance by one edge, finish the next falling edge, or finish the next instruction. |
 | **Run F5**, **Reset** | Run up to 128 instructions, or clear execution state. A run stops for input, HALT, a fault, a mismatch or the 4,096-instruction trace limit. |
-| **Slot**, **Store**, **Recall** | Cycle slots 1–3. Store the current hardware, built source, ROM, input transcript and both edge positions. Recall replays that snapshot. Store replaces the selected slot and is undoable. Build a changed draft first. |
-| **Undo**, **Redo**, **Return F12** | Step through project history or return to the bench. A normal return saves local edits. Save before quitting the application. |
+| **Slot**, **Store**, **Recall** | Cycle slots 1–3. Store the current hardware, built source, ROM, input transcript and both edge positions. Recall replays that snapshot. An occupied slot requires confirmation. Compare both ROM identities and edges, cancel or choose an empty slot if available. Undo restores a replaced slot. Build a changed draft first. |
+| **Undo**, **Redo**, **Return F12** | Step through project history or return to the bench. Return and window close ask how to handle local edits. Reopen F12 to check a recovered draft. |
 
 The Windows package includes `examples\Bench-8.mrlab`. [Open it in the workshop](getting-started.md#build-a-computer), then press F12. Slot 1 is Carry at edge 8 with the run complete. Slot 2 is the monitor after `WA>WB<P`. Slot 3 is Landing after `AA`. Press A twice more to dock. The three slots travel in this project. They are separate from the F10 catalogue of reusable circuit blocks.
 

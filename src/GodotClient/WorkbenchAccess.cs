@@ -35,6 +35,7 @@ public partial class PanelView
         if(!WorkbenchAccess && !RackAccess && !modulesOpen && !ProjectDialog)return;
         string name=command switch
         {
+            "zoomOut"=>"Zoom out","zoomIn"=>"Zoom in",
             "dock"=>Dock.Hidden?"Show panel":"Hide panel",
             "run"=>running!=null?"Stop measurement":Drawing?"Run circuit F5":"Run build F5",
             "moreParts"=>"Next parts","prevParts"=>"Previous parts",
