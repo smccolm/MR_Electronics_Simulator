@@ -75,6 +75,14 @@ public sealed class PowerFlow
             if(loads[i].Model=="scr" && region[i]!=0){region[i]=0;lu=null;}
     }
 
+    // Off-state voltage is not a forward drop. The same terminal voltage
+    // can correspond to either state after the gate pulse has finished.
+    public bool Conducting(Device thyristor)
+    {
+        int i=Array.IndexOf(loads,thyristor);
+        return i>=0 && loads[i].Model=="scr" && region[i]==1;
+    }
+
     private int Row(int i)=>size-sources.Length+i;
     public double[] Solve(bool high=true,double stepUs=0,double[]? previous=null)
     {

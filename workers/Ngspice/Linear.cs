@@ -6,7 +6,7 @@ namespace Workshop.Ngspice;
 // potentials. Factor the nodal conductance once for each distinct timestep.
 internal static class Linear
 {
-    internal static void Ratings(Network n,Placement? board,Func<Device,double> voltage)
+    internal static void Ratings(Network n,Placement? board,Func<Device,double> voltage,PowerFlow? flow=null)
     {
         if(board!=null || n.Rated!=null || n.Devices.Any(d=>d.Package!=null))
         {
@@ -19,7 +19,7 @@ internal static class Linear
                 if(part?.Active==true)
                 {
                     if(d.Model=="diode" && (bias< -5 || d.Law().Amps(bias,(double)d.Value)>(part.Model=="scr"?.012:.06)+1e-8) ||
-                        d.Model=="photo" && bias>part.Volts || d.Model=="scr" && (Math.Abs(bias)>part.Volts || bias>1.25+1e-6))
+                        d.Model=="photo" && bias>part.Volts || d.Model=="scr" && (Math.Abs(bias)>part.Volts || flow?.Conducting(d)==true && (bias-.85)*2>part.Amps+1e-6))
                         throw new DomainError("PART_LIMIT",d.Id+" exceeds its modeled range.");
                     continue;
                 }
@@ -40,7 +40,7 @@ internal static class Linear
     {
         var flow=new PowerFlow(n.Devices);
         var dc=flow.Solve();
-        Ratings(n,board,d=>flow.Voltage(dc,d));
+        Ratings(n,board,d=>flow.Voltage(dc,d),flow);
         bool pulse=n.Devices.Any(d=>d.Model=="step");
         flow.ResetLatches();
         var point=pulse?flow.Solve(false):dc;

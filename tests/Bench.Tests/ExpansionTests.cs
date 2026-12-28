@@ -69,6 +69,14 @@ public class ExpansionTests
         var circuit=Measure("D12","D10",Part("Q1","2N5064G","B10"),Rail("A16","A10"),
             new(Change.Jumper,"J1",First:"C11",Second:"C16"),Load(1,"E12","E16",330));
         Assert.InRange(await Compare(circuit),.85,.86);
+        var gated=Measure("D12","D10",Part("Q1","2N5064G","B10"),Rail("A16","A10"),
+            Step("C11","C10",1),Load(1,"E12","E16",330));
+        var live=new LiveScope(Guid.NewGuid(),1,gated,true);
+        for(int i=0;i<10;i++)live.Advance(500);
+        var cycle=live.Snapshot().Raw;
+        Assert.InRange(cycle.At(0,"A"),4.99,5.01);
+        Assert.InRange(cycle.At(20,"A"),.85,.86);
+        Assert.InRange(cycle.At(40,"A"),.85,.86);
         foreach(int r in new[]{330,2200})
         {
             var flow=new PowerFlow([new("PS1","supply","V","0",5,.2m),new("V1","step","G","0",1),

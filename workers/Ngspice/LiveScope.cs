@@ -53,10 +53,10 @@ public sealed class LiveScope
         flow=new(network.Devices);
         dc=flow.Solve();
         var board=physical?circuit.Board:null;
-        Linear.Ratings(network,board,d=>flow.Voltage(dc,d));
+        Linear.Ratings(network,board,d=>flow.Voltage(dc,d),flow);
         flow.ResetLatches();
         point=stimulus?flow.Solve(false):dc;
-        if(stimulus)Linear.Ratings(network,board,d=>flow.Voltage(point,d));
+        if(stimulus)Linear.Ratings(network,board,d=>flow.Voltage(point,d),flow);
         Bind(network,revision,circuit);
     }
 

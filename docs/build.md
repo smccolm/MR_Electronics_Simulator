@@ -187,7 +187,9 @@ Open **Components → Catalogue** in either view. Search for an order code or a 
 
 **Try a voltage follower.** Seat LM358P at F10. Supply 5 V from A10 to J13 with an enabled bench supply. Connect H10 to H11 for negative feedback. Use a 1 V step J12 → H13. Clip A at I10 and the reference at I13. Expect 1 V. A 5 V step clips near 3.5 V. Test the same connections with **Generate schematic**.
 
-**Interrupt a beam.** Place TCST2103 at F10. Use a 5 V step J5 → J11 and 1 kΩ between I5 and I10. Add an enabled 5 V bench supply A5 → A10 and 4.7 kΩ B5 → B11. Clip A at C11 and reference at C10. Run F5 with the slot clear, select the sensor and block the beam, then run again. Expect about 1.31 V clear and 5 V blocked. For an isolated VO617A-3, swap the collector and emitter connections. See `ExpansionTests.cs` for the exact circuits, the SCR gate pulse test and the board-to-sheet agreement checks.
+**Interrupt a beam.** Place TCST2103 at F10. Keep both flanges clear by using rows J and A. Use a 5 V step J4 → J11, a jumper I4 → I5 and 1 kΩ J5 → J10. Add an enabled 5 V bench supply A5 → A10, a jumper B5 → B6 and 4.7 kΩ A6 → A11. Clip A at A11 and reference at A10. Run F5 with the slot clear, select the sensor and block the beam, then run again. Expect about 1.31 V clear and 5 V blocked. For an isolated VO617A-3, swap the collector and emitter connections. See `ExpansionTests.cs` for the exact circuits, the SCR gate pulse test and the board-to-sheet agreement checks.
+
+**Latch a lamp.** Place 2N5064G at B12, a 5 V enabled supply A19 → A12 and a 1 V gate step C13 → C12. Fit a WP7113GC LED E15 → E14 and 330 Ω D15 → D19. Probe A at C13, B at C14 and reference at C12. In **Live** at 20 Hz, A drops to zero after 25 ms. B stays near 0.85 V because the load still carries enough current to hold the SCR on. Replace 330 Ω with 2.2 kΩ and restart. Check B again after the gate pulse ends.
 
 **Try a red LED.** Place MBB02070C3300FCT00 (330 Ω) at A3 → A7 and WP710A10ID at B7 → B8. Connect a simulated 5 V step D3 → D8. Clip A at D3, B at B7 and reference at D8. Run the build. Expect about 1.89 V on B. Reverse the LED and compare.
 
