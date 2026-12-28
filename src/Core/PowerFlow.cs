@@ -1,5 +1,7 @@
 namespace Workshop.Core;
 
+public sealed record LedReading(string Id,double Amps);
+
 // Modified nodal analysis. Positive source current is delivered to A from B.
 // Each electrically separate island has its own local datum. The datums do
 // not connect islands and may never be used to take a cross-island reading.
@@ -309,6 +311,21 @@ public sealed class PowerFlow
             return rhs;
         }
         throw new DomainError("POWER_CONVERGENCE","Check competing sources and diode paths.");
+    }
+
+    // Read the solved branch at the same instant as the voltage probes.
+    // Only connected loads enter this system. A missing lamp is dark.
+    public LedReading[] LedCurrents(double[] point)
+    {
+        List<LedReading>? values=null;
+        for(int i=0;i<loads.Length;i++)
+        {
+            var d=loads[i];
+            if(d.Model!="diode" || d.Package is not {} pkg || !PartCatalogue.Resolve(pkg.Number,pkg.Version).IsLed)continue;
+            double amps=curves[i].Amps(Voltage(point,d),(double)d.Value);
+            (values??=[]).Add(new(d.Id,Math.Max(0,amps)));
+        }
+        return values?.ToArray()??[];
     }
 
     public double Voltage(double[] point,Device d)=>point[Node(d.A)]-point[Node(d.B)];

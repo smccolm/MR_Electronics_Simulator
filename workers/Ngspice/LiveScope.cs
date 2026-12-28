@@ -4,8 +4,14 @@ namespace Workshop.Ngspice;
 
 // The sample clock is independent of the UI frame clock. Raw.Ms is relative
 // to StartTick, including when a triggered sweep lags the acquisition head.
+public sealed record ScopeHead(double? A,double? B,double? C,LedReading[] Leds);
+
 public sealed record ScopeFrame(long StartTick,long HeadTick,int Hertz,double MsDiv,string Edge,
-    double VoltsDiv=1,double X=5,double Y=10,double? ViewMsDiv=null);
+    double VoltsDiv=1,double X=5,double Y=10,double? ViewMsDiv=null)
+{
+    // A triggered record can be older than the present operating point.
+    public ScopeHead? Head {get;init;}
+}
 
 public sealed class LiveScope
 {
@@ -144,6 +150,19 @@ public sealed class LiveScope
         }
     }
 
+    public ScopeHead Head
+    {
+        get
+        {
+            double? Value(char channel)
+            {
+                var v=probes.Values(channel);
+                return v.Length==0?null:v[Tick%Capacity];
+            }
+            return new(Value('A'),Value('B'),Value('C'),flow.LedCurrents(point));
+        }
+    }
+
     public Measurement Snapshot(double msDiv=5,string edge="roll",double? level=null,long? replayStart=null)
     {
         int span=Span(msDiv,edge,level);
@@ -175,6 +194,6 @@ public sealed class LiveScope
         for(int i=0;i<length;i++)ms[i]=i/(double)TicksPerMs;
         return new(project,Revision,"Live",labelA,labelB,reference,plan,
             probes.Finish(ms,dc,start),threshold,offset,null,
-            physical?"assembly":"drawing",network.Power,new(start,Tick,Hertz,msDiv,edge)){ChannelC=labelC,ProbeIssues=network.ProbeIssues,StepVolts=network.Devices.FirstOrDefault(d=>d.Model=="step")?.Value,LinkedBoards=linkedSource};
+            physical?"assembly":"drawing",network.Power,new(start,Tick,Hertz,msDiv,edge){Head=Head}){ChannelC=labelC,ProbeIssues=network.ProbeIssues,StepVolts=network.Devices.FirstOrDefault(d=>d.Model=="step")?.Value,LinkedBoards=linkedSource};
     }
 }

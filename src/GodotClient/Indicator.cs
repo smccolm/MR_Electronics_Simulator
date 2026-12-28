@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using Godot;
 using Workshop.Core;
 
@@ -69,7 +70,39 @@ internal sealed partial class Breadboard
         }
         """;
 
-    private void Lens(Node3D layer,StockPart part,Vector3 bottom,Vector3 axis,float drive)
+    private sealed class Lamp(StandardMaterial3D die,ShaderMaterial shell,
+        MeshInstance3D inner,MeshInstance3D crown,OmniLight3D light)
+    {
+        public double Amps;
+        private float previous=-1;
+
+        public void Update()
+        {
+            float power=Mathf.Sqrt((float)Math.Clamp(1.2*Amps/(.003+Amps),0,1));
+            if(previous==power)return;
+            previous=power;
+            die.EmissionEnergyMultiplier=6*power;
+            shell.SetShaderParameter("power",power);
+            ((ShaderMaterial)inner.MaterialOverride).SetShaderParameter("power",power);
+            ((ShaderMaterial)crown.MaterialOverride).SetShaderParameter("power",.82f*power);
+            light.LightEnergy=7.5f*power;
+            inner.Visible=crown.Visible=light.Visible=power>0;
+        }
+    }
+
+    private readonly Dictionary<string,Lamp> lamps=new();
+    private LedReading[] steadyLeds=[];
+
+    public void ShowLeds(LedReading[]? sample=null)
+    {
+        if(lamps.Count==0)return;
+        foreach(var lamp in lamps.Values)lamp.Amps=0;
+        foreach(var reading in sample??steadyLeds)
+            if(lamps.TryGetValue(reading.Id,out var lit))lit.Amps=reading.Amps;
+        foreach(var lamp in lamps.Values)lamp.Update();
+    }
+
+    private void Lens(Node3D layer,StockPart part,Vector3 bottom,Vector3 axis,string? lampId)
     {
         var up=Vector3.Up;
         bool big=part.Width>5;
@@ -89,8 +122,9 @@ internal sealed partial class Breadboard
         Part(layer,new CylinderMesh{TopRadius=radius*.51f,BottomRadius=radius*.3f,
             Height=radius*.46f,RadialSegments=32},foot+up*radius*.23f,Silver);
         var die=Part(layer,new BoxMesh{Size=new Vector3(.29f,.10f,.29f)*radius},emitter,"653831",frame);
-        die.MaterialOverride=new StandardMaterial3D{AlbedoColor=tint.Darkened(.72f),
-            EmissionEnabled=drive>0,Emission=tint.Lerp(Colors.White,.45f),EmissionEnergyMultiplier=drive*6};
+        var chip=new StandardMaterial3D{AlbedoColor=tint.Darkened(.72f),
+            EmissionEnabled=true,Emission=tint.Lerp(Colors.White,.45f),EmissionEnergyMultiplier=0};
+        die.MaterialOverride=chip;
         Vector3 Wire(float t)=>tip.Lerp(emitter,t)+up*radius*(.06f+1.2f*t*(1-t));
         for(int i=0;i<12;i++)Rod(layer,Wire(i/12f),Wire((i+1)/12f),.022f*Mm,Brass);
         // The sub-millimetre reflector would otherwise enclose the light
@@ -100,7 +134,7 @@ internal sealed partial class Breadboard
         var material=new ShaderMaterial{Shader=epoxy??=new Shader{Code=LensCode}};
         material.SetShaderParameter("dye",tint);
         material.SetShaderParameter("height",height);
-        material.SetShaderParameter("power",drive);
+        material.SetShaderParameter("power",0f);
         material.SetShaderParameter("haze",part.Package=="Clear"?.06f:.89f);
         material.SetShaderParameter("radius",radius);
         material.SetShaderParameter("die",emitter-bottom);
@@ -124,22 +158,24 @@ internal sealed partial class Breadboard
         var shell=Part(layer,tool.Commit(),bottom,part.Tint!);
         shell.MaterialOverride=material;
         shell.CastShadow=GeometryInstance3D.ShadowCastingSetting.Off;
-        if(drive<=0 || layer!=fitted)return;
-        void Glow(Vector3 at,float width,float strength)
+        if(lampId==null || layer!=fitted)return;
+        MeshInstance3D Glow(Vector3 at,float width)
         {
             var halo=Part(layer,new QuadMesh{Size=Vector2.One*radius*width},at,part.Tint!);
             var glow=new ShaderMaterial{Shader=flare??=new Shader{Code=FlareCode},RenderPriority=3};
             glow.SetShaderParameter("tint",tint);
-            glow.SetShaderParameter("power",drive*strength);
             halo.MaterialOverride=glow;
             halo.CastShadow=GeometryInstance3D.ShadowCastingSetting.Off;
+            return halo;
         }
-        Glow(emitter,5.8f,1);
-        Glow(bottom+up*(height-.23f*radius),5.4f,.82f);
+        var inner=Glow(emitter,5.8f);
+        var crown=Glow(bottom+up*(height-.23f*radius),5.4f);
         // Forward+ computes visibility separately for each source. Shadows
         // can overlap, or receive fill from a different colour and direction.
-        layer.AddChild(new OmniLight3D{Position=emitter,LightColor=tint,LightEnergy=7.5f*drive,
+        var light=new OmniLight3D{Position=emitter,LightColor=tint,LightEnergy=0,
             OmniRange=18*Mm,OmniAttenuation=1.65f,ShadowEnabled=true,
-            ShadowBias=.015f,ShadowNormalBias=.12f,LightSpecular=.68f});
+            ShadowBias=.015f,ShadowNormalBias=.12f,LightSpecular=.68f};
+        layer.AddChild(light);
+        lamps.Add(lampId,new(chip,material,inner,crown,light));
     }
 }

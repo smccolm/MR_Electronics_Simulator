@@ -373,6 +373,8 @@ with tempfile.TemporaryDirectory() as tmp:
         via_mcp = rpc("tools/call",dict(name="live_scope",arguments={"request":scope_request}))
         assert live["ok"] and live == json.loads(via_mcp["content"][0]["text"]), live
         assert live["result"]["frame"]["startTick"] == 7500 and .90 < live["rows"][0]["b"] < .93
+        head = live["result"]["frame"]["head"]
+        assert head["leds"] == [] and abs(head["a"] - 5) < 1e-6 and 2.47 < head["b"] < 2.50, head
         print("LIVE_SCOPE_CLI_MCP_OK", flush=True)
         defect = apply_edits(healthy,[dict(kind="jumper",target="J1",first="B11",second="C12")],"misplace")
         measure_and_compare(defect,markers[1])

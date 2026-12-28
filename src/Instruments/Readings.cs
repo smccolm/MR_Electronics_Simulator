@@ -38,6 +38,8 @@ public static class Readings
             Network.Channels.Any(ch=>r.Values(ch).Length!=0 && r.Values(ch).Length!=r.Ms.Length) ||
             (r.C.Length>0)!=(r.DcC!=null) || r.Ms.Zip(r.Ms.Skip(1)).Any(p=>p.First>=p.Second) ||
             result.Frame is { } f && (f.StartTick<0 || f.HeadTick<=f.StartTick || f.HeadTick-f.StartTick>20001 ||
+                f.Head is {} h && (h.Leds is not {Length:<=256} || h.Leds.Any(l=>l==null ||
+                string.IsNullOrWhiteSpace(l.Id) || !double.IsFinite(l.Amps) || l.Amps<0)) ||
                 f.MsDiv is <.1 or >10 || f.VoltsDiv is <.2 or >20 || f.X is <0 or >100 || f.Y is <0 or >100 ||
                 f.Edge is not ("roll" or "A+" or "A-" or "B+" or "B-" or "C+" or "C-") || f.Hertz is not (0 or 5 or 10 or 20 or 50 or 100)))
             throw new DomainError("INVALID_CAPTURE");

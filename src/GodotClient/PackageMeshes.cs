@@ -21,33 +21,21 @@ internal sealed partial class Breadboard
         "capacitor"=>PartCatalogue.Resolve("ECEA1EKS100",1),_=>null
     });
 
-    // Illumination is a settled operating-point indication, independent of
-    // where (or whether) the oscilloscope leads are attached.
-    private static Dictionary<string,float>? LedDrive(Circuit c)
+    // Outside a live run, give immediate wiring feedback even without probes.
+    private static LedReading[] SteadyLeds(Circuit c)
     {
-        if(!c.Board.Seats.Values.Any(s=>s.Stock()?.IsLed==true))return null;
-        var lit=new Dictionary<string,float>();
+        if(!c.Board.Seats.Values.Any(s=>s.Stock()?.IsLed==true))return [];
         try
         {
             var n=LinkedCircuit.Physical(c);
-            if(n.Issues.Any(i=>i.Code is not ("PROBE_FLOATING" or "PROBE_UNBOUND" or "ISOLATED_PROBE")))return null;
+            if(n.Issues.Any(i=>i.Code is not ("PROBE_FLOATING" or "PROBE_UNBOUND" or "ISOLATED_PROBE")))return [];
             var dc=new PowerFlow(n.Devices);
-            var solution=dc.Solve();
-            string prefix=c.Boards is {Linked:true} w?w.Active+"/":"";
-            foreach(var d in n.Devices.Where(d=>d.Model=="diode" && d.Id.StartsWith(prefix,StringComparison.Ordinal) &&
-                d.Package is {} pkg && PartCatalogue.Resolve(pkg.Number,pkg.Version).IsLed && dc.Domain(d.A)!=null))
-            {
-                var current=d.Law().Amps(dc.Voltage(solution,d),(double)d.Value);
-                // Tone-map the low end so a 1 mA indicator is visible in
-                // daylight. A dark junction must still produce exactly zero.
-                lit[d.Id[prefix.Length..]]=Mathf.Sqrt((float)Math.Clamp(1.2*current/(.003+current),0,1));
-            }
+            return dc.LedCurrents(dc.Solve());
         }
-        catch(DomainError){return null;}
-        return lit;
+        catch(DomainError){return [];}
     }
 
-    private void MountPackage(Node3D layer,Seat seat,StockPart part,decimal value,float drive)
+    private void MountPackage(Node3D layer,Seat seat,StockPart part,decimal value,string? lampId)
     {
         var pins=seat.Sockets().Select(MountPoint).ToArray();
         var mid=FootprintCenter(seat);
@@ -91,7 +79,7 @@ internal sealed partial class Breadboard
                 Cable(layer,[pins[i],pins[i]+up*.4f*Mm,exit-up*.4f*Mm,exit],wire,Silver);
             }
             if(part.Ceramic){Ceramic(layer,part,bottom,axis);return;}
-            if(part.IsLed){Lens(layer,part,bottom,axis,drive);return;}
+            if(part.IsLed){Lens(layer,part,bottom,axis,lampId);return;}
             Rod(layer,bottom,lid-up*.07f*Mm,width/2,"21628b");
             Rod(layer,lid-up*.07f*Mm,lid,width*.45f,Silver);
             Rod(layer,bottom,bottom+up*.35f*Mm,width*.501f,"152e42");

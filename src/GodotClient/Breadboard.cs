@@ -17,8 +17,6 @@ internal sealed partial class Breadboard
     public float Tilt { get; private set; } = 53;
     public float Yaw { get; private set; } = -12;
 
-    private readonly DirectionalLight3D keyLight=new(),fillLight=new();
-            private readonly Godot.Environment daylight;
             public Breadboard(Node3D scene)
     {
         scene.AddChild(camera);
@@ -33,12 +31,13 @@ internal sealed partial class Breadboard
             AmbientLightColor = new Color("dae6ec"),
             AmbientLightEnergy = .44f
         }};
-        daylight=world.Environment;
         scene.AddChild(world);
+        var keyLight=new DirectionalLight3D();
         keyLight.RotationDegrees = new Vector3(-58, -28, 0);
         keyLight.LightEnergy=.79f;keyLight.ShadowEnabled=true;
         keyLight.ShadowBias=.025f;keyLight.ShadowNormalBias=.4f;
         scene.AddChild(keyLight);
+        var fillLight=new DirectionalLight3D();
         fillLight.RotationDegrees=new Vector3(20,130,5);
         fillLight.LightEnergy=.29f;
         scene.AddChild(fillLight);

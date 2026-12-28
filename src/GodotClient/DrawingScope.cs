@@ -200,6 +200,22 @@ public partial class PanelView
         if(comparison!=null && CompareChannel is {} common)Wave(comparison,common,true);
         if(trace==null)return;
         foreach(string ch in SignalNames)Wave(trace,ch);
+        if(live!=null && trace.Frame is {Head:{} head} f)
+        {
+            // A white ring tracks the latest voltage. Keep it outside the
+            // graticule when a triggered trace shows an earlier interval.
+            double now=(f.HeadTick-f.StartTick)/(double)LiveScope.TicksPerMs-OriginMs;
+            float x=now>Duration?plot.End.X+7:plot.Position.X+(float)(now/Duration)*plot.Size.X;
+            void Mark(string channel,double? value)
+            {
+                if(value is not double v)return;
+                float y=plot.End.Y-(1+(float)(v/Volts[voltIndex]))*plot.Size.Y/8;
+                if(y<plot.Position.Y || y>plot.End.Y)return;
+                surface.DrawCircle(new(x,y),5,new Color(Ink),true,-1,true);
+                surface.DrawCircle(new(x,y),3.5f,new Color(SignalColor(channel)),true,-1,true);
+            }
+            Mark("A",head.A);Mark("B",head.B);Mark("C",head.C);
+        }
         foreach(double t in new[]{cursorX,cursorY})
         {
             if(t>Duration)continue;

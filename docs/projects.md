@@ -187,6 +187,8 @@ Pass the same JSON object to `Cli scope FILE.mrlab` on stdin or to MCP `live_sco
 
 Use a shared `Ref` and any subset of `A`, `B` and `C`. For example, apply `{"kind":"clip","target":"C","first":"C10"}` or a drawing `probe` with `member` set to a pin. Omit the location to detach. Missing samples and DC values are null or omitted. Check `probeIssues` for attached signals that could not be measured. A capture stores empty arrays for missing inputs. Old A/B captures remain readable.
 
+New frames include `result.frame.head`. It contains the available `a`, `b` and `c` voltages and a `leds` array of `{id, amps}` readings at `headTick`. A disconnected LED outside the solved network is absent and dark. Linked devices use board-qualified IDs. Only the current point is stored for LEDs. A triggered window may end earlier. Replay checks these readings as well as the raw traces when present. Older captures without this field still load.
+
 The request solves a frozen revision from the low state. It leaves the open window and journal alone. Each tick is 10 µs. The example selects the falling edge at tick 7500. Sample 500 is 5 ms later, about 0.914 V on B. `result.frame.startTick` is the first raw sample and `headTick` is the simulation clock. The interpolated trigger time is relative to the first raw sample. Inspect `rows` for exact samples. Request a page with zero-based `start` and `length` of 1–512. With length zero only the summary is returned.
 
 * **run** supports an optional historical `revision`, `assembly:false` for the drawing, 1–500000 ticks, 0.1–10 ms/div, `hertz` of 0 (step), 5, 10, 20, 50 or 100, and `edge` of `roll`, `A+`, `A-`, `B+`, `B-`, `C+` or `C-`. The level defaults to half the step height. Only `save:true` writes a record.

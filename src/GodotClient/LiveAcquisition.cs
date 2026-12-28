@@ -20,7 +20,8 @@ public partial class PanelView
     private double scopeTime,fraction;
     private string scopeNote="";
     private bool HasStimulus=>CircuitUnderTest.Devices.Any(d=>d.Model=="step");
-    private string RunLabel=>live==null?"▶  Live":live.Held?"Resume":"Ⅱ  Hold";
+    private bool NewStimulus=>live is {Held:true} && HasStimulus && live.Hertz!=Frequencies[frequencyIndex];
+    private string RunLabel=>live==null || NewStimulus?"▶  Live":live.Held?"Resume":"Ⅱ  Hold";
     internal long ScopeTick=>live?.Tick??0;
     internal bool Comparing=>comparison!=null;
     internal bool PreviousResult=>trace!=null && !ValidReading(trace.Revision);
@@ -59,7 +60,11 @@ public partial class PanelView
 
     private void DropLiveScope()
     {
-        if(live!=null)held=true;
+        if(live!=null)
+        {
+            held=true;
+            if(Physical)Board.ShowLeds();
+        }
         live=null;scopeNote="";
     }
 
@@ -70,6 +75,7 @@ public partial class PanelView
         {
             live=new LiveScope(Desk.View.ProjectId!.Value,State.Revision,Design,Physical,Frequencies[frequencyIndex]);
             if(single)live.Arm(Duration/10,Edges[edgeIndex],trigger);
+            if(Physical)Board.ShowLeds(live.Head.Leds);
             fraction=0;scopeTime=1;
             trace=null;held=false;scopeNote=message="";
         }
@@ -83,11 +89,18 @@ public partial class PanelView
 
     private void CheckScopeRevision()
     {
-        if(live==null || ValidReading(live.Revision))return;
+        if(live==null)return;
+        if(ValidReading(live.Revision))
+        {
+            // Rebuilt meshes must match the displayed frame, even on Hold.
+            if(Physical)Board.ShowLeds(trace?.Frame?.Head?.Leds??live.Head.Leds);
+            return;
+        }
         // Probe edits change the project revision but leave the MNA system intact.
         // Only a running acquisition can follow them. A held record is immutable.
         if(!live.Held && ProbesMoved() && live.Rebind(State.Revision,Design))
         {
+            if(Physical)Board.ShowLeds(live.Head.Leds);
             trace=null;scopeTime=1;
             scopeNote="Probes updated   ·   charge preserved";
         }
@@ -104,9 +117,24 @@ public partial class PanelView
     {
         if(live==null || live.Available<1)return;
         trace=live.Snapshot(Duration/10,Edges[edgeIndex],trigger);
+        if(Physical)Board.ShowLeds(trace.Frame!.Head!.Leds);
         held=live.Held;
         scopeTime=0;
         QueueRedraw();
+    }
+
+    // Deterministic GPU regression captures use the regular acquisition,
+    // Hold and rendering path without depending on desktop frame timing.
+    internal bool CaptureLive(int ticks)
+    {
+        Dock.Hidden=false;Dock.Tab="Oscilloscope";OwnerLab.ResizeWorkspace();
+        StartSweep(false);
+        if(live==null)return false;
+        while(live.Tick<ticks)live.Advance((int)Math.Min(LiveScope.MaxBatch,ticks-live.Tick));
+        live.Held=true;
+        RefreshSweep();
+        GD.Print($"BENCH_LIVE {live.Tick} "+string.Join(", ",live.Head.Leds.Select(l=>$"{l.Id}={l.Amps:G6} A")));
+        return true;
     }
 
     internal void TickScope(double delta)
@@ -145,7 +173,7 @@ public partial class PanelView
         switch(command)
         {
             case "scope/live":
-                if(live==null)StartSweep(false);
+                if(live==null || NewStimulus)StartSweep(false);
                 else
                 {
                     live.Held=!live.Held;
@@ -159,7 +187,7 @@ public partial class PanelView
             case "scope/hz":
                 frequencyIndex=(frequencyIndex+1)%Frequencies.Length;
                 if(live is {Held:false})StartSweep(false);
-                else if(live!=null){DropLiveScope();scopeNote="Held trace unchanged. Live starts the new stimulus.";}
+                else if(live!=null)scopeNote=NewStimulus?"Trace and LEDs held. Live starts the new stimulus.":"";
                 break;
             case "scope/edge":
                 edgeIndex=(edgeIndex+1)%Edges.Length;
@@ -208,6 +236,7 @@ public partial class PanelView
         if(trace is {Frame:{ } f})
         {
             var sync=f.Edge=="roll"?"Rolling":trace.TriggerMs!=null?"Triggered":"No edge · rolling";
+            if(live!=null)return $"{sync}   ·   {f.HeadTick/100d:0.00} ms now"+(live.Held?"":"   ·   1/20 speed");
             return $"{sync}   ·   "+(f.Hertz==0?"DC / step":$"0 → high   ·   {f.Hertz} Hz square")+
                 $"   ·   {f.StartTick/100d:0.00} ms start";
         }

@@ -49,6 +49,9 @@ public static class ScopeTools
                 {
                     if(!result.Raw.A.SequenceEqual(baseline!.Raw.A) || !result.Raw.B.SequenceEqual(baseline.Raw.B) ||
                         !result.Raw.C.SequenceEqual(baseline.Raw.C) || !result.Raw.Ms.SequenceEqual(baseline.Raw.Ms))return Fail("REPLAY_MISMATCH");
+                    if(saved.Head is {} head && (result.Frame?.Head is not {} actual ||
+                        head.A!=actual.A || head.B!=actual.B || head.C!=actual.C ||
+                        !head.Leds.SequenceEqual(actual.Leds)))return Fail("REPLAY_MISMATCH");
                     result=result with {Frame=saved};
                 }
             }

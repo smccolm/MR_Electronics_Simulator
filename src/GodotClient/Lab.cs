@@ -79,6 +79,17 @@ public partial class Lab : Node3D
         if (Has("--draw") || Has("--draw-test") ||
             (!panel.ResumeUnplacedLab() && !Has("--bench") && !Has("--assembly") && !Has("--assembly-test") &&
                 Session.View.Circuit!.Drawing.Symbols.Count>0 && Session.View.Circuit.Board.Seats.Count==0)) panel.ToggleSheet();
+        int at=Array.IndexOf(args,"--live-tick");
+        if (Has("--assembly") && Has("--capture") && at>=0)
+        {
+            if(at+1>=args.Length || !int.TryParse(args[at+1],out int ticks) || ticks is <1 or >20000 ||
+                !panel.CaptureLive(ticks))
+            {
+                GD.PrintErr("Invalid live capture or circuit");
+                GetTree().Quit(1);
+                return;
+            }
+        }
         if (Has("--capture-back")) Board.SetView(14, -43, 1);
         if (Has("--spice")) Simulate();
     }

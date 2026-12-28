@@ -191,23 +191,21 @@ internal sealed partial class Breadboard
     {
         Clear(layer);
         shapes.Clear();
-        if(placement==null)return;
-        var light=layer==fitted?LedDrive(c):null;
         if(layer==fitted)
         {
-            // Compress the ambient fill to leave headroom for saturated LEDs.
-            float exposure=1-.58f*(light?.Values.DefaultIfEmpty(0f).Max()??0f);
-            daylight.AmbientLightEnergy=.44f*exposure;
-            keyLight.LightEnergy=.79f*exposure;
-            fillLight.LightEnergy=.29f*exposure;
+            lamps.Clear();
+            steadyLeds=SteadyLeds(c);
         }
+        if(placement==null)return;
+        string prefix=c.Boards is {Linked:true} w?w.Active+"/":"";
         foreach(var (id,p) in placement.Seats)
         {
             if(layer==ghost && c.Board.Seats.GetValueOrDefault(id)==p)continue;
             int start=layer.GetChildCount();
-            Mount(layer,p,p.Value??c.Drawing.Symbols.GetValueOrDefault(id)?.Value??0,light?.GetValueOrDefault(id)??0);
+            Mount(layer,p,p.Value??c.Drawing.Symbols.GetValueOrDefault(id)?.Value??0,layer==fitted?prefix+id:null);
             RegisterShapes(layer,start,shapes,new(id,false));
         }
+        if(layer==fitted)ShowLeds();
         foreach(var (name,socket) in placement.Clips)
         {
             if(layer==ghost && c.Board.Clips.GetValueOrDefault(name)==socket)continue;
@@ -225,7 +223,7 @@ internal sealed partial class Breadboard
         draft=seat;
         Clear(forming);
         if(seat==null)return;
-        Mount(forming,seat,seat.Value!.Value,0);
+        Mount(forming,seat,seat.Value!.Value,null);
         var tint=new StandardMaterial3D{AlbedoColor=new Color("39d8bca3"),
             Transparency=BaseMaterial3D.TransparencyEnum.Alpha,ShadingMode=BaseMaterial3D.ShadingModeEnum.Unshaded};
         foreach(MeshInstance3D node in forming.GetChildren())
@@ -251,9 +249,9 @@ internal sealed partial class Breadboard
         Rod(owner,b-axis*.16f,b,.153f,"253847");
     }
 
-    private void Mount(Node3D layer,Seat seat,decimal value,float drive)
+    private void Mount(Node3D layer,Seat seat,decimal value,string? lampId)
     {
-        if(PhysicalPackage(seat) is { } part){MountPackage(layer,seat,part,value,drive);return;}
+        if(PhysicalPackage(seat) is { } part){MountPackage(layer,seat,part,value,lampId);return;}
         var a=MountPoint(seat.First);var b=MountPoint(seat.Second);
         var up=Vector3.Up;
         if(seat.Model is "step" or "supply")
