@@ -4,7 +4,7 @@
 
 ## Home
 
-Start with **New Project** or **Open Project**, pick a board thumbnail under **Recent Projects**, or copy an example. **Guided Exercises** includes Lab A and two 555 experiments. **File → Close Project** (Ctrl+W) releases the project and returns to Home. To resume a project automatically, choose **Settings → Reopen last project on startup**. [Home and project controls](docs/home.md)
+In **New Project**, [choose Compact or Jameco ValuePro](docs/home.md#choose-a-breadboard). To resume work choose **Open Project**, pick a board thumbnail under **Recent Projects**, or copy an example. **Guided Exercises** includes Lab A and two 555 experiments. **File → Close Project** (Ctrl+W) releases the project and returns to Home. To resume a project automatically, choose **Settings → Reopen last project on startup**. [Home and project controls](docs/home.md)
 
 ## Workbench
 
@@ -102,7 +102,7 @@ Press **F7** in the schematic editor or on the 3D bench. Measure the circuit you
 
 ## Draw it, build it and find the fault
 
-Draw a circuit or start with Lab A. Switch between the schematic and a 420-socket 3D breadboard with **Ctrl+Tab**. Place the parts yourself or preview a layout. The scope reads the contacts you actually wired. A misplaced jumper stays where you put it until you move it or accept a repair.
+Draw a circuit or start with Lab A. Switch between the schematic and your 3D breadboard with **Ctrl+Tab**. Place the parts yourself or preview a layout. The scope reads the contacts you actually wired. A misplaced jumper stays where you put it until you move it or accept a repair.
 
 [Run the Windows build](docs/getting-started.md) · [Assembly guide](docs/assembly.md) · [Drawing guide](docs/drawing.md) · [Projects and MCP](docs/projects.md) · [M3 evidence](docs/m3-results.md) · [Builds and CI](https://github.com/smccolm/MR_Electronics_Simulator/actions/workflows/bench.yml)
 

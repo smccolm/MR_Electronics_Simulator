@@ -171,7 +171,7 @@ public partial class PanelView
             if(!Drawing && !jumpers)
                 {
                 Text(0,304,power?"Add a step source above.":ExampleResistor?"Try A3 → A8. A3–E3 share a strip.":placing?"Use different strips. Ctrl+L accepts socket names.":
-                    "Try a resistor from A3 to A8 on an empty board.",15,Muted);
+                    StationBoard?"Try A3-1 to A8-1 on section 1. Ctrl+L for sockets.":"Try a resistor from A3 to A8 on an empty board.",15,Muted);
                 Button(0,326,164,"Controls   F1","controls",height:36);
             }
         }

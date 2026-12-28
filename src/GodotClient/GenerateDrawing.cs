@@ -197,7 +197,7 @@ public partial class PanelView
         DrawBoardTargets(null);
         if(!Obsolete)
         {
-            foreach(var hole in BoardMap.Holes)
+            foreach(var hole in Built.Layout.Points)
                 if(net.Strips.Contains(hole.Strip))
                     DrawArc(Board.ProjectSocket(hole.Id),6,0,Mathf.Tau,20,new Color("168474"),2,true);
             foreach(var p in net.Contacts)
@@ -213,7 +213,7 @@ public partial class PanelView
         LabelText(8,51,Canvas.Size.X-24,Obsolete?"Board changed since preview":
             $"Selected   {net.Name}    ·    Click a connected socket to trace its net",15,Teal);
         Text(8,75,"Matching net names connect without a line. VIN = input   ·   OUT = output   ·   GND = reference",14,Ink);
-        Text(8,97,"N1 = a numbered net   ·   AE8 = A8 through E8   ·   P, N, Q, S = four separate rails, each 1–30",14,Muted);
+        Text(8,97,StationBoard?"A8-2 = A8 on section 2   ·   P-1 = positive rail 1   ·   N-1 = negative rail 1":"N1 = a numbered net   ·   AE8 = A8 through E8   ·   P, N, Q, S = four separate rails, each 1–30",14,Muted);
         DrawAt(Workspace.TopLeft);
         Box(0,0,Workspace.Size.X,48,"10212a");
         Button(14,7,158,"‹  Back to board","dismissDraft");

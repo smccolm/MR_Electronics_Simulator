@@ -83,7 +83,7 @@ public partial class Lab : Node3D
         Board = new Breadboard(model);
         bool reference=Has("--legacy") || Has("--fault") || Has("--session-test") || Has("--smoke") ||
             (Has("--capture") && !Has("--project-test") && !Has("--system-test") && !Has("--compiler-test") && !Has("--computer-test") && !Has("--firmware-test") && !Has("--library-test") && !Has("--pcb-test") && !Has("--logic-test") && !Has("--rack-test") && !Has("--assembly") && !Has("--assembly-test") && !Has("--draw-test") && !Has("--draw"));
-        if(!reference)Board.EnableWorkbench(model,Session.View.Camera??Breadboard.DefaultView);
+        if(!reference)Board.EnableWorkbench(model,Session.View.Camera,Session.View.Circuit!.Board.Layout);
         panel = new PanelView { OwnerLab = this, MouseFilter = Control.MouseFilterEnum.Ignore };
         AddChild(panel);panel.CheckDraftFiles();
         GetViewport().SizeChanged+=ResizeWorkspace;
@@ -147,7 +147,7 @@ public partial class Lab : Node3D
         if (Board.IsWorkbench)
         {
             Board.BuildPhysical(Session.View.Circuit!);
-            Board.Frame(Session.View.Camera??Breadboard.DefaultView);
+            Board.Frame(Session.View.Camera??Board.InitialView);
             panel.SyncBoard();
         }
         else

@@ -47,7 +47,7 @@ Press **Ctrl+Tab** to draw a different circuit or inspect a component's value. R
 
 Use **Clip A** at P3, **Clip B** at D10 and **Reference** at N2. The source's second pin defines the circuit ground. The reference clip sets the voltage against which the two channels read. A clip is a high-impedance tap and can share a hole with a lead.
 
-The deck has 30 numbered rows. At each number, A–E form one conductor and F–J another. The central trench separates the banks. Each long rail runs continuously from 1 through 30. P, N, Q and S are four separate conductors. For example, a supply at P1 reaches P30 directly. A jumper from P30 to Q30 also powers Q15. Use **Contacts** to see the strips.
+The Compact deck has 30 numbered rows. At each number, A–E form one conductor and F–J another. The central trench separates the banks. Each long rail runs continuously from 1 through 30. P, N, Q and S are four separate conductors. For example, a supply at P1 reaches P30 directly. A jumper from P30 to Q30 also powers Q15. Use **Contacts** to see the strips.
 
 This applies to saved boards too. If an older board used opposite halves of a rail for different voltages, move one of those connections to another rail before running it. Existing jumpers across 15 and 16 are redundant.
 
@@ -163,3 +163,21 @@ For example, submit this edit array to move the lead, keep R2 in place and remem
 ~~~
 
 Use `assembly_view(projectId, baseRevision, camera)` or the JSON operation `orient` to save the view. Yaw is within ±360°, tilt spans −90° to 90° with 0° edge-on and negative angles underneath, separation is 0–1 and zoom is 0.45–12. Optional panX and panY are offsets from the canvas center in the original 1440 × 900 design units. Each axis allows up to `480 × max(1, zoom)` units in either direction. Positive values move the board right and down. A view update leaves the revision unchanged.
+
+## Jameco ValuePro
+
+Choose the 3,220-socket option in **New Project**. With the binding posts at the top, sections 1–4 and rail pairs 1–5 run from left to right. Row numbers increase down the board. Zoom with the wheel or press Ctrl+L to enter socket addresses.
+
+| Address | Contact |
+| --- | --- |
+| `A3-1` | A3 on section 1. It connects to B3–E3 on that section only. |
+| `J63-4` | J63 in section 4. It shares the F–J strip. |
+| `P1-5`, `N50-5` | First red socket and last blue socket on pair 5. The sockets on each conductor are numbered consecutively across the gaps between groups of five. |
+| `P1-6`, `P1-7` | Leftmost red sockets on the outer and inner cross rails respectively. |
+| `VA`, `VA-L` | Top jack and wire lug of the same binding post. VB, VC and GND work the same way. |
+
+To power a linked station, place a supply from VA to GND. Run a jumper from VA-L to P26-6 and one from GND-L to N50-6. Enable the output. Probe P50-5 relative to N50-5 to check the far end. Each post is isolated until wired. The labels do not set a voltage. The ten starter jumpers form a single undoable edit and can be moved or removed individually.
+
+### Model reference
+
+Reviewed 28 December 2026 against the [Jameco WBU-208-R listing](https://www.jameco.com/z/WBU-208-R-Jameco-ValuePro-3220-Point-Solderless-Breadboard-7-3-Lx7-5-W_20812.html), the [catalogue entry for 20812](https://www.jameco.com/Jameco/catalogs/c142/EssentialsCatalog.pdf#page=24) and the supplied photograph. The simulation uses 2.54 mm pitch, a 9.5 × 8.3 inch base and four independent binding posts. Each of the fourteen rail lines is continuous as requested. The case contours, post profiles, markings and jumper bends are visual approximations. The contact model uses ideal conductors. No removable external equipment or loose test components from the photograph are baked into the board.

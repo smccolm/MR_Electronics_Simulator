@@ -11,7 +11,7 @@ internal sealed class BoardRouter
     private int attempts;
     private Issue? obstacle;
     private readonly bool independent;
-    private static readonly Hole[] Inner=BoardMap.Holes.Where(h=>h.Id[0] is >= 'A' and <= 'J').ToArray();
+    private BoardLayout Layout=>original.Layout;
 
     private BoardRouter(Circuit c,bool independent)
     {
@@ -33,9 +33,9 @@ internal sealed class BoardRouter
     {
         private readonly Dictionary<string,string> roots;
         private readonly Dictionary<string,string> needs;
-        internal Groups()
+        internal Groups(BoardLayout layout)
         {
-            roots=BoardMap.Holes.Select(h=>h.Strip).Distinct().ToDictionary(s=>s);
+            roots=layout.Points.Select(h=>h.Strip).Distinct().ToDictionary(s=>s);
             needs=new();
         }
         internal Groups(Groups from){roots=new(from.roots);needs=new(from.needs);}
@@ -107,8 +107,8 @@ internal sealed class BoardRouter
         // Prefer hand placement, then permit moving only unlocked obstacles.
         foreach(int pass in new[]{0,1,2})
         {
-            var board=Placement.Empty;
-            var groups=new Groups();
+            var board=Placement.Blank(original.Breadboard);
+            var groups=new Groups(Layout);
             foreach(var (id,p) in original.Seats.OrderByDescending(p=>original.Locked.Contains(p.Key)))
             {
                 bool locked=original.Locked.Contains(id);
@@ -168,7 +168,7 @@ internal sealed class BoardRouter
     {
         string a=network.Nets[id+".1"],b=network.Nets[id+".2"];
         var used=board.Seats.Values.SelectMany(p=>p.Sockets()).ToHashSet();
-        var available=BoardMap.Holes.Where(h=>!used.Contains(h.Id)).ToArray();
+        var available=Layout.Holes.Where(h=>!used.Contains(h.Id)).ToArray();
         double Cost(Hole h,string net)
         {
             var old=groups.Net(h.Id);
@@ -180,15 +180,15 @@ internal sealed class BoardRouter
             // Fixed lead patterns are always constructed by the catalogue,
             // including PDIP pin numbering and the opposite row on rotation.
             var options=new List<(Seat Seat,double Score)>();
-            foreach(var h in Inner)
+            foreach(var h in available.Where(h=>h.Id[0] is >= 'A' and <= 'J'))
             foreach(int turn in new[]{0,2,1,3})
             {
                 if(used.Contains(h.Id) || part.AcrossGap && (turn%2!=0 || !part.FirstRows(turn).Contains(h.Id[0])))continue;
                 var end=part.Offset(part.Pins.Length-1,turn);
                 var extent=part.Offset(1,turn);
-                if(h.X+extent.X is <1 or >30 || h.X+end.X is <1 or >30)continue;
+                if(Layout.At(h.X+extent.X,h.Z2+2*extent.Z)==null || Layout.At(h.X+end.X,h.Z2+2*end.Z)==null)continue;
                 if(!part.AcrossGap && (turn%2!=0 && part.Model=="capacitor" ||
-                    h.Z2+2*extent.Z is < -11 or >11))continue;
+                    Layout==BoardMap.Compact && (h.Z2+2*extent.Z is < -11 or >11)))continue;
                 Seat seat;
                 try{seat=part.Place(h.Id,turn,s.Package!.Pressed);}
                 catch(DomainError){continue;}
@@ -218,7 +218,7 @@ internal sealed class BoardRouter
     private Placement? Wire(Placement board,Groups groups)
     {
         var occupied=board.Seats.Values.SelectMany(p=>p.Sockets()).ToHashSet();
-        var free=BoardMap.Holes.Where(h=>!occupied.Contains(h.Id)).ToList();
+        var free=Layout.Points.Where(h=>!occupied.Contains(h.Id)).ToList();
         var previous=new Queue<string>(original.Seats.Where(p=>p.Value.Model=="jumper" && !board.Seats.ContainsKey(p.Key)).Select(p=>p.Key));
         int seq=1;
         foreach(string net in groups.Nets)
@@ -267,7 +267,7 @@ internal sealed class BoardRouter
             string? at=original.Clips.GetValueOrDefault(channel);
             if(at==null || groups.Net(at)!=net)
                 at=(free.FirstOrDefault(h=>groups.Net(h.Id)==net && !board.Clips.ContainsValue(h.Id))??
-                    BoardMap.Holes.FirstOrDefault(h=>groups.Net(h.Id)==net))?.Id;
+                    Layout.Points.FirstOrDefault(h=>groups.Net(h.Id)==net))?.Id;
             if(at==null){obstacle=new("PROBE_UNBOUND",channel,"Attach this probe to a device net.");return null;}
             board=board with {Clips=board.Clips.SetItem(channel,at)};
         }

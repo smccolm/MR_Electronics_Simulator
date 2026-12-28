@@ -2,6 +2,11 @@
 
 [Project overview](README.md) · [Acceptance suite](docs/verification.md) · [Reference circuits](docs/labs.md)
 
+## Breadboard selection
+
+- [x] Offer Compact and [Jameco ValuePro](docs/assembly.md#jameco-valuepro) from Home, File, CLI and MCP. Persist the board in the project and in transferred modules. Leave existing projects on the compact board.
+- [x] Verify all 3,220 sockets, four independent binding posts, continuous rails, removable links, camera picking, generated schematics, automatic placement, replay and project copies. See `BreadboardTests` and the headless Home trial.
+
 ## Project navigation
 
 - [x] **28 December 2026 · [Home and File](docs/home.md).** Home is the default, with rendered recent boards, a project picker, examples, guided exercises and opt-in resume. File manages projects. Tools contains board generation, synchronization and the module library. Close Project releases the editor and automation lease without exiting.

@@ -69,6 +69,8 @@ public partial class PanelView
         dialog.PopupCentered();
         body.GrabFocus();
     }
+    private BreadboardType newBoard;
+    private bool newLinks;
     private int projectOffset;
     private long projectRevision;
     private bool suspendedLead;
@@ -82,7 +84,7 @@ public partial class PanelView
         suspendedLead=placing && firstHole!=null;
         CancelGesture();
         if(!placing && clip==null)CancelBoardDrag();
-        creating=blank;
+        creating=blank;newBoard=BreadboardType.Compact;newLinks=false;
         naming=saveAs || blank;
         projectRevision=State.Revision;
         projectOffset=0;
@@ -91,7 +93,7 @@ public partial class PanelView
         examples=false;copyExample=example;
         if(!naming)ListProjects();
         var field=new LineEdit {
-            Position=new Vector2(401,naming?387:250),Size=new Vector2(638,48),MaxLength=80,
+            Position=new Vector2(401,creating?302:naming?387:250),Size=new Vector2(638,48),MaxLength=80,
             PlaceholderText=naming?"Enter a unique project name":"Find a project…",
             ContextMenuEnabled=false
         };
@@ -118,8 +120,8 @@ public partial class PanelView
         Buttons.Clear();accessActions.Clear();
         DrawAt(Vector2.Zero);
         DrawRect(Workspace.Bounds,new Color("03090fc9"));
-        int y=naming?258:139;
-        Box(369,y,702,naming?384:622,Face,14,"42636a");
+        int y=creating?173:naming?258:139;
+        Box(369,y,702,creating?489:naming?384:622,Face,14,"42636a");
         Text(401,y+50,creating?"New Project":copyExample!=null?"Copy example to your project folder":naming?"Save Project As":"Open Project",25);
         if(!naming)
         {
@@ -130,9 +132,22 @@ public partial class PanelView
         LabelText(401,y+83,637,naming?"Destination   /   "+HomeFolder:ListFolder,16,Muted);
         if(naming)
         {
-            Text(401,375,"PROJECT NAME",14,Teal,true);
-            Text(402,463,"The new .mrlab file opens here. Your original stays unchanged.",16,Ink);
-            Text(402,491,copyExample!=null?"The packaged example stays unchanged.":creating?"Starts with an empty breadboard and schematic. All parts are available.":"Includes history, saved code and measurements. Clients stay on the original.",15,Muted);
+            Text(401,y+117,"PROJECT NAME",14,Teal,true);
+            if(creating)
+            {
+                bool large=newBoard==BreadboardType.Jameco3220;
+                Text(401,387,"BREADBOARD",14,Teal,true);
+                Button(401,402,270,"Compact  ·  420 sockets","pickCompact",!large,true,46);
+                Button(682,402,357,"Jameco ValuePro  ·  3,220 sockets","pickJameco",large,true,46);
+                if(large)
+                    Button(401,462,638,newLinks?"Linked rails  ·  10 removable jumpers":"Link the five rail pairs with 10 removable jumpers","toggleLinks",newLinks,true,42);
+                else Text(402,489,"30 rows  ·  four independent continuous power rails",16,Muted);
+            }
+            else
+            {
+                Text(402,463,"The new .mrlab file opens here. Your original stays unchanged.",16,Ink);
+                Text(402,491,copyExample!=null?"The packaged example stays unchanged.":"Includes history, saved code and measurements. Clients stay on the original.",15,Muted);
+            }
             LabelText(402,534,637,projectError,16,Amber);
             Button(702,568,129,"Cancel","dismissProject",false,true,43);
             Button(842,568,197,creating?"Create Project":"Save As","confirmProject",true,true,43);
@@ -189,6 +204,9 @@ public partial class PanelView
                     catch(Exception e){projectError="Could not open · "+e.Message;QueueRedraw();}
                 });
                 return;
+            case "pickCompact":newBoard=BreadboardType.Compact;newLinks=false;return;
+            case "pickJameco":newBoard=BreadboardType.Jameco3220;return;
+            case "toggleLinks":newLinks=!newLinks;return;
             case "dismissProject":DismissProject();return;
             case "nextProject":projectOffset+=PageRows;return;
             case "previousProject":projectOffset-=PageRows;return;
@@ -197,7 +215,7 @@ public partial class PanelView
         try
         {
             if(copyExample!=null)next=new Inspector(ProjectFile.OpenCopy(copyExample,HomeFolder,ProjectField!.Text),false);
-            else if(creating)next=Inspector.CreateProject(HomeFolder,ProjectField!.Text);
+            else if(creating)next=Inspector.CreateProject(HomeFolder,ProjectField!.Text,newBoard,newLinks);
             else if(naming)next=Desk.SaveAs(ProjectField!.Text,projectRevision);
             else
             {

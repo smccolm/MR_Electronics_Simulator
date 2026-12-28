@@ -21,6 +21,9 @@ internal sealed partial class HomeScreen : Control
     private Label? feedback;
     private string? example;
     private bool lesson;
+    private BreadboardType breadboard;
+    private bool linkRails;
+
     private readonly Dictionary<string,Button> actions=new();
     private const string Ink="edf5f6",Soft="a1b9c1",Teal="65ebd1",Line="28414b",Base="0b161d";
     private static readonly Color Accent=new(Teal);
@@ -84,6 +87,7 @@ internal sealed partial class HomeScreen : Control
     private void NameProject(string? source=null,bool startLesson=false)
     {
         note="";example=source;lesson=startLesson;
+        breadboard=BreadboardType.Compact;linkRails=false;
         field=new LineEdit();
         Layout();
     }
@@ -95,7 +99,7 @@ internal sealed partial class HomeScreen : Control
         try
         {
             string name=ProjectFile.ProjectName(field.Text);
-            next=example==null?Inspector.CreateProject(profile.Folder,name):
+            next=example==null?Inspector.CreateProject(profile.Folder,name,breadboard,linkRails):
                 new Inspector(ProjectFile.OpenCopy(example,profile.Folder,name),false);
             if(lesson)
             {
@@ -194,6 +198,59 @@ internal sealed partial class HomeScreen : Control
         }
     }
 
+    private void BoardChoices(float x,float y,float width)
+    {
+        bool large=breadboard==BreadboardType.Jameco3220;
+        float span=(width-14)*.5f;
+        void Card(string key,float left,string title,string detail,bool station)
+        {
+            bool active=large==station;
+            var button=ActionButton(key,new(left,y,span,98),title+", "+detail,()=>
+            {
+                breadboard=station?BreadboardType.Jameco3220:BreadboardType.Compact;
+                if(!station)linkRails=false;
+                Layout();actions[key].GrabFocus();
+            },active?"153e39":"11242d",active);
+            button.ToggleMode=true;button.SetPressedNoSignal(active);
+            button.Draw+=()=>
+            {
+                float start=span>=300?101:14;
+                if(start>20)
+                {
+                    if(station)Plate(button,new(12,15,76,68),"080f13","415059",5);
+                    int count=station?4:1;
+                    for(int i=0;i<count;i++)
+                    {
+                        float top=station?21+14*i:28;
+                        float h=station?12:42;
+                        Plate(button,new(17,top,station?53:66,h),station?"eae3c9":"c1cfcc","",2);
+                        for(int j=0;j<10;j++)
+                        for(int k=0;k<(station?2:6);k++)
+                            button.DrawCircle(new(20+j*(station?4.9f:6.5f),top+(station?4+k*4:6+6*k)),station?.85f:1.45f,new Color("39464a"));
+                        button.DrawLine(new(19,top+1),new(station?68:81,top+1),new Color("5284bb"),1.5f);
+                        button.DrawLine(new(19,top+h-1),new(station?68:81,top+h-1),new Color("d24c40"),1.5f);
+                    }
+                    if(station)
+                        for(int j=0;j<4;j++)button.DrawCircle(new(79,39+j*11),3,new Color(new[]{"ec4237","f5bc39","2f9bca","64686a"}[j]));
+                }
+                Text(button,start,41,title,19,active?Teal:Ink,span-start-11);
+                Text(button,start,68,detail,15,Soft,span-start-11);
+            };
+        }
+        Card("compact",x,"Compact","420 sockets  ·  30 rows",false);
+        Card("jameco",x+span+14,"Jameco ValuePro","3,220 sockets  ·  4 × 63 rows",true);
+        if(!large){Caption(x,y+137,"Four independent continuous power rails",16,Soft,width);return;}
+        var link=ActionButton("railLinks",new(x,y+108,width,43),"Link the five rail pairs with ten removable jumpers",
+            ()=>{linkRails=!linkRails;Layout();actions["railLinks"].GrabFocus();},"11242d",linkRails);
+        link.ToggleMode=true;link.SetPressedNoSignal(linkRails);
+        link.Draw+=()=>
+        {
+            Plate(link,new(12,12,19,19),linkRails?Teal:Base,linkRails?Teal:Soft,4);
+            if(linkRails)Text(link,15,28,"✓",16,Base);
+            Text(link,44,28,"Link the five rail pairs with 10 removable jumpers",16,Ink,width-55);
+        };
+    }
+
     private void Layout()
     {
         if(!IsInsideTree() || Size.X<800 || Size.Y<500)return;
@@ -237,7 +294,7 @@ internal sealed partial class HomeScreen : Control
             Heading(example!=null?"Copy Example":lesson?"Start Lab A":"New Project",
                 example!=null?"Save an editable copy. The original example stays unchanged.":
                 lesson?"Build a loaded RC circuit from a schematic and compare the two scope traces.":
-                "Start with an empty breadboard and schematic.");
+                "Choose a breadboard for your project.");
             Caption(x,row+38,"Project name",18);
             // Reuse the input and its text when the window changes size.
             if(field.GetParent()!=null)field.Reparent(content,false);
@@ -255,6 +312,11 @@ internal sealed partial class HomeScreen : Control
                 content.AddChild(field);field.GrabFocus();field.SelectAll();
             }
             field.Position=new(x,row+58);field.Size=new(Math.Min(780,w),60);
+            if(example==null && !lesson)
+            {
+                BoardChoices(x,row+144,Math.Min(780,w));
+                row+=190;
+            }
             Caption(x,row+159,"Saved in "+profile.Folder,16,Soft,w);
             Command("create",x,row+212,202,example!=null?"Save As":"Create Project",Create,"plus",primary:true);
             Command("cancel",x+216,row+212,103,"Cancel",()=>Go(page));

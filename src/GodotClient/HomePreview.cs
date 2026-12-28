@@ -105,10 +105,10 @@ internal sealed partial class Breadboard
 {
     internal void MakeThumbnail(Node3D scene,Circuit c)
     {
-        EnableWorkbench(scene,DefaultView);
+        EnableWorkbench(scene,null,c.Board.Layout);
         BuildPhysical(c);
-        var basis=new Basis(Vector3.Up,Mathf.DegToRad(-13))*new Basis(Vector3.Right,Mathf.DegToRad(-38));
-        camera.SetOrthogonal(15.1f,1,100);
+        var basis=new Basis(Vector3.Up,Mathf.DegToRad(Station?-90:-13))*new Basis(Vector3.Right,Mathf.DegToRad(Station?-53:-38));
+        camera.SetOrthogonal(Station?61:15.1f,1,100);
         camera.Transform=new(basis,Vector3.Up*.7f+basis.Z*50);
     }
 }

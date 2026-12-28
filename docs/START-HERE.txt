@@ -11,8 +11,11 @@ opens the same build. Shortcuts use the MR icon built into MRLab.exe.
 
 HOME AND PROJECTS
 
-New Project starts with a blank breadboard and schematic. Open Project
-browses for a saved .mrlab file. Recent Projects shows board previews.
+New Project lets you choose Compact (420 sockets) or Jameco ValuePro
+(3,220 sockets). Select Compact for the exercises below. On Jameco you
+can link the rails with ten removable jumpers. See guides/assembly.md
+for socket names and binding posts. Open Project browses for a saved
+.mrlab file. Recent Projects shows board previews.
 Examples creates editable copies. Guided Exercises includes Lab A.
 File > Close Project (Ctrl+W) returns to Home. Exit closes the application.
 Settings > Reopen last project on startup is off by default.

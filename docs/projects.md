@@ -4,6 +4,16 @@
 
 For the editable workshop, start with [assembly commands](assembly.md#automation) and the [schematic API](drawing.md#automation). These workspaces and the [logic](logic.md#automation), [firmware](firmware.md#automation) and [computer](computer.md#automation) labs share one revision and undo history. The first example below still targets the original M1 exercise.
 
+## Choose the starting breadboard
+
+The project API and MCP `project_create` accept `breadboard` and `linkRails`. The CLI accepts one JSON request on standard input via `Cli project <path.mrlab>`. For example, to start with the Jameco rail jumpers, use
+
+```json
+{"operation":"create","title":"Large station","breadboard":"jameco3220","linkRails":true}
+```
+
+Omit `operation` for the MCP arguments. Omit `linkRails` for an empty board at revision 0. The linked option requires Jameco and creates ten jumpers at revision 1. Use the revision and project ID in the reply when editing. An absent `circuit.board.breadboard` means `compact`. Socket names are layout-specific, including [Jameco sections and posts](assembly.md#jameco-valuepro). Each saved board retains its layout in module transfers. New boards added inside a project inherit the active board type.
+
 ## Try a live edit on the legacy fixture
 
 The Windows archive contains the app and both automation programs. Open PowerShell in the extracted folder. This example creates a new project in the current directory. Choose an unused filename. Existing projects are protected.

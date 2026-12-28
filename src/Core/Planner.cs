@@ -12,7 +12,7 @@ public static class Planner
     // build steps may fill gaps, never reroute a lead or replace a clip.
     public static Proposal Blueprint(Circuit c)
     {
-        var plan=Propose(c with {Board=Placement.Empty});
+        var plan=Propose(c with {Board=Placement.Blank(c.Board.Breadboard)});
         if(!plan.Complete || c.Board.Seats.Count==0 && c.Board.Clips.Count==0)return plan;
         if(Continuity.Inspect(c).Matches)return plan with {Edits=[]};
 
@@ -57,7 +57,7 @@ public static class Planner
             return new(true,[..changes],[],attempts,target);
         }
         if(c.Drawing.Symbols.Count==0)return Reject("EMPTY","sheet","Draw a circuit or load Lab A.");
-        if(c.Drawing.Symbols.Values.Any(s=>s.Supply!=null || s.Package!=null) ||
+        if(current.Breadboard!=BreadboardType.Compact || c.Drawing.Symbols.Values.Any(s=>s.Supply!=null || s.Package!=null) ||
             current.Seats.Values.Any(p=>p.Value!=null) || n.Devices.Length>10 || current.Seats.Count>32 ||
             n.A==null || n.B==null || n.C!=null || n.Issues.Any(i=>i.Code=="PROBE_UNBOUND") || c.Drawing.GeneratedVersion!=null)
             return BoardRouter.Plan(c);

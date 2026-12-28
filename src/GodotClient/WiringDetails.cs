@@ -35,7 +35,7 @@ public partial class PanelView
                 foreach(string strip in strips)
                 {
                     if(Strip(from)==strip || Strip(keep)==strip)continue;
-                    var free=BoardMap.Holes.Where(h=>h.Strip==strip && Built.Occupant(h.Id)==null)
+                    var free=Built.Layout.Points.Where(h=>h.Strip==strip && Built.Occupant(h.Id)==null)
                         .OrderByDescending(h=>h.Id[0]==from[0]).Select(h=>h.Id).ToArray();
                     if(free.Length==0)continue;
                     if(++checks>64)break;

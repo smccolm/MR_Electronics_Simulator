@@ -19,7 +19,7 @@ public static class Continuity
             while(edges.TryGetValue(strip,out var next))strip=next;
             return strip;
         }
-        string Net(string socket)=>Root(BoardMap.Get(socket).Strip);
+        string Net(string socket)=>Root(board.Layout.Get(socket).Strip);
         void Join(string first,string second)
         {
             var a=Net(first);var b=Net(second);

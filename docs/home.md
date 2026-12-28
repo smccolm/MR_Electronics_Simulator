@@ -1,6 +1,17 @@
 # Home and projects
 
-Start the desktop app to see Home. **New Project** creates a separate file with an empty breadboard and schematic. Give it a unique name and press Enter. **Open Project** browses for an existing file. You can also click the thumbnail of a recent project.
+Start the desktop app to see Home. **New Project** creates a separate project. Give it a unique name, choose a breadboard and select **Create Project**. **Open Project** browses for an existing file. You can also click the thumbnail of a recent project.
+
+## Choose a breadboard
+
+Use **New Project** on Home or **File → New Project** (Ctrl+N). The board is part of the project. Open, Save As and Recent Projects keep the layout. Older projects and exercises use Compact.
+
+| Board | Terminals | Power rails |
+| --- | --- | --- |
+| Compact · 420 sockets | 30 numbered rows, A–E and F–J | Four independent conductors, 1–30 |
+| Jameco ValuePro · 3,220 sockets | Four sections of 63 rows, A–E and F–J on each | Five lengthwise pairs and two crosswise pairs, 50 sockets per conductor |
+
+On the Jameco, select **Link the five rail pairs** to start with ten removable jumpers. They join the five red rails to the outer red cross rail and the five blue rails to the outer blue cross rail. The inner pair stays independent. Leave the option off for a bare board. A rail still needs a power source. See [Jameco socket addresses and binding posts](assembly.md#jameco-valuepro).
 
 ## Find your work
 
@@ -15,7 +26,7 @@ A thumbnail is a snapshot of the saved board at a fixed angle. It uses the real 
 
 | Command | Shortcut | Effect |
 |---|---|---|
-| New Project | Ctrl+N | Creates a blank project beside the active file. From Home it uses the project folder. |
+| New Project | Ctrl+N | Creates a project with the selected breadboard beside the active file. From Home it uses the project folder. |
 | Open Project | Ctrl+O | Lists projects near the active file. Browse selects another folder. |
 | Open Recent | | Switches to another recently opened project. |
 | Close Project | Ctrl+W | Stops the active session, releases the project and goes Home. |

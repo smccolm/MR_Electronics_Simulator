@@ -23,7 +23,7 @@ public partial class PanelView
             Center(20,h/2-18,cw,"Schematic only",21,Teal);
             Center(20,h/2+16,cw,"Place a copy and use Generate board to lay out the parts.",15,Muted);
         }
-        else DrawSocketPreview(20,64,cw,h-121,parts,ports);
+        else DrawSocketPreview(20,64,cw,h-121,parts,ports,BoardMap.For(unit.Breadboard));
         string meta=$"{parts.Length} parts · {ports.Length} ports · "+(unit.HasSchematic?"Schematic":"No schematic")+
             " · "+((unit.Firmware,unit.Computer) switch
             {
@@ -50,25 +50,26 @@ public partial class PanelView
 
     private static string PortColor(int index)=>CableTints[index%CableTints.Length];
 
-    private void DrawSocketPreview(float x,float y,float w,float h,ModulePart[] parts,ModulePort[] ports)
+    private void DrawSocketPreview(float x,float y,float w,float h,ModulePart[] parts,ModulePort[] ports,BoardLayout layout)
     {
-        float pitch=Math.Min((w-44)/32f,(h-38)/20.5f);
+        bool large=layout==BoardMap.Jameco;
+        float pitch=large?Math.Min((w-44)/96,(h-38)/84):Math.Min((w-44)/32f,(h-38)/20.5f);
         var center=new Vector2(x+w/2,y+h/2);
-        Vector2 At(Hole socket)=>center+new Vector2(socket.X-15.5f,socket.Z2*.5f)*pitch;
-        var corner=center-new Vector2(15.8f,9.85f)*pitch;
-        Box(corner.X,corner.Y+5,31.6f*pitch,19.7f*pitch,"40545a",8);
-        Box(corner.X,corner.Y,31.6f*pitch,19.7f*pitch,"c3d1d0",8);
-        Box(corner.X,center.Y-.56f*pitch,31.6f*pitch,1.12f*pitch,"9caeaf");
-        Line(corner.X,center.Y-.56f*pitch,corner.X+31.6f*pitch,center.Y-.56f*pitch,"73898b",2);
-        foreach(float dz in new[]{-6.55f,6.55f})
-            Line(corner.X,center.Y+dz*pitch,corner.X+31.6f*pitch,center.Y+dz*pitch,"849899",2);
-        foreach(float dz in new[]{-9.20f,-6.94f,6.94f,9.20f})
+        Vector2 At(Hole socket)=>center+new Vector2(socket.X-layout.CenterX,socket.Z2*.5f)*pitch;
+        var dims=(large?new Vector2(95,83):new Vector2(31.6f,19.7f))*pitch;
+        var corner=center-dims/2;
+        Box(corner.X,corner.Y+5,dims.X,dims.Y,"40545a",8);
+        Box(corner.X,corner.Y,dims.X,dims.Y,large?"373e47":"c3d1d0",8);
+        if(large)Box(corner.X+4*pitch,corner.Y+3.5f*pitch,73*pitch,76*pitch,"e5dfca",4);
+        foreach(float z in large?new[]{-27f,-9,9,27}:new[]{0f})
+            Box(corner.X+(large?4:0)*pitch,center.Y+(z-.56f)*pitch,(large?65:31.6f)*pitch,1.12f*pitch,"9caeaf");
+        foreach(var rail in layout.Holes.Where(p=>p.Id[0]>'J').GroupBy(p=>p.Strip))
         {
-            string color=dz is -9.20f or 6.94f?"ca4a42":"376fa0";
-            foreach(float start in new[]{-15f,0.42f})
-                Line(center.X+start*pitch,center.Y+dz*pitch,center.X+(start+14.58f)*pitch,center.Y+dz*pitch,color,2);
+            var a=At(rail.First());var b=At(rail.Last());
+            string color=rail.Key[0] is 'P' or 'Q'?"ca4a42":"376fa0";
+            Line(a.X,a.Y,b.X,b.Y,color,Math.Max(1,pitch*.28f));
         }
-        foreach(var hole in BoardMap.Holes)
+        foreach(var hole in layout.Points)
         {
             var p=At(hole);
             Dot(p.X,p.Y,.255f*pitch,"91a4a4");

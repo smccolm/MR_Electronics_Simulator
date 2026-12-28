@@ -29,11 +29,12 @@ public sealed class LabTools(ProjectLocation location)
 {
     private string Run(Request q) => Wire.Encode(Bridge.Invoke(location.Path,q));
 
-    [McpServerTool(Name="project_create"), Description("Create a named empty board and schematic at the configured path. Existing files are protected.")]
-    public string Create(string title="Lab A",string[]? tags=null,string? source=null) =>
-        Run(new(Operation.Create,Title:title,Tags:tags,Source:source));
+    [McpServerTool(Name="project_create"), Description("Create a project. Choose compact (420 sockets) or jameco3220 (4 sections and 7 rail pairs). Only the Jameco supports linkRails for ten removable jumpers. Existing files are protected.")]
+    public string Create(string title="Lab A",string[]? tags=null,string? source=null,
+        BreadboardType breadboard=BreadboardType.Compact,bool linkRails=false) =>
+        Run(new Request(Operation.Create,Title:title,Tags:tags,Source:source){Breadboard=breadboard,LinkRails=linkRails});
 
-    [McpServerTool(Name="project_inspect"), Description("Read projectId, revision, units, component IDs, locks and pinned blueprints. Regulated DC settings are on board.seats[id].supply and readbacks are under assembly.actual.power.")]
+    [McpServerTool(Name="project_inspect"), Description("Read projectId, revision, units, component IDs, locks and pinned blueprints. Missing circuit.board.breadboard means compact. On jameco3220 use A1-1 to J63-4, P1-1 to N50-7, VA/VB/VC/GND or their -L lugs. Regulated DC settings are on board.seats[id].supply and readbacks are under assembly.actual.power.")]
     public string Inspect() => Run(new(Operation.Inspect));
 
     [McpServerTool(Name="part_catalogue"), Description("Search offline parts by type, number, value, package or pin count. Returns up to 100 by default. Check simulated and placeable. Layout parts have nominal geometry and pin names only and block simulation. References cannot be placed. When lookup is true the source is a part search. Page with offset and limit. Flexible parts accept an optional second socket on mountPart. Default pin offsets are in grid pitches from pin 1. Multi-row packages require F at 0 turns or E at 2 turns. Transistors, MOSFETs, regulators and SCRs use three pins along a row. Read the ordered pin names per part. Logic pins use / for active low. For a slot sensor use actuate press to block and release to clear. Capacitor searches accept pF, nF and uF.")]

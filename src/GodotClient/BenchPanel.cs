@@ -19,11 +19,12 @@ public partial class PanelView
         DrawPartTips(socket);
     }
 
-    private bool ExampleResistor=>placing && pendingModel=="resistor" && firstHole is null or "A3" &&
+    private bool StationBoard=>Built.Breadboard==BreadboardType.Jameco3220;
+    private bool ExampleResistor=>!StationBoard && placing && pendingModel=="resistor" && firstHole is null or "A3" &&
         Built.Seats.Count==0 && Page.Symbols.Count==0;
     private void DrawBoardTargets(string? socket)
     {
-        if(Board.Tilt>=40 && Math.Abs(Board.Yaw)<18 && Board.Separation<.1f)
+        if(!StationBoard && Board.Tilt>=40 && Math.Abs(Board.Yaw)<18 && Board.Separation<.1f)
         {
             // Printing on the board should disappear under raised packages.
             var covers=Built.Seats.Values.Where(seat=>seat.Stock()?.AcrossGap==true).Select(Board.PackageBounds).ToArray();
@@ -136,7 +137,7 @@ public partial class PanelView
             if(socket!=null)
             {
                 var strip=BoardMap.Get(socket).Strip;
-                foreach(var h in BoardMap.Holes)
+                foreach(var h in Built.Layout.Points)
                     if(h.Strip==strip)Ring(h.Id,"21748d",6);
                 Ring(socket,"e18c2e",10);
             }
@@ -157,13 +158,23 @@ public partial class PanelView
         int available=(int)(Canvas.Size.X-tools-215);
         const string full="420 sockets    ·    2.54 mm pitch    ·    Continuous rails 1–30";
         const string compact="420 sockets  ·  Rails 1–30 continuous";
-        string BoardInfo()=>font.GetStringSize(full,fontSize:14).X<=available?full:
+        string BoardInfo()=>StationBoard?(available>445?"Jameco ValuePro    ·    3,220 sockets    ·    Continuous rails":"Jameco    ·    3,220 sockets"):
+            font.GetStringSize(full,fontSize:14).X<=available?full:
             font.GetStringSize(compact,fontSize:14).X<=available?compact:"Rails 1–30 continuous";
         var what=Board.Tilt==0?"EDGE ON   /   Drag down to tilt away from 0°":
             Board.Tilt<0?"UNDERSIDE   /   inspection only":
             !Board.CanPick?"BELOW DECK   /   Drag down to reveal sockets":
             socket==null?BoardInfo():
             socket+"   /   "+BoardMap.Get(socket).Strip+"   /   "+(Built.Occupant(socket)??"empty");
+        if(StationBoard && socket!=null && !placing && !showingPlan)
+        {
+            var hole=Built.Layout.Get(socket);
+            var address=socket.Split('-');
+            string description=BoardMap.IsPost(hole)?hole.Strip+" post and lug":
+                socket[0] is 'P' or 'N'?$"Rail {address[1]}  ·  {(socket[0]=='P'?"red":"blue")}  ·  1–50":
+                $"Section {address[1]}  ·  {address[0]}  ·  {(socket[0]<='E'?"A–E":"F–J")}";
+            what=$"{socket}   /   {description}   /   {Built.Occupant(socket)??"empty"}";
+        }
         if(socket!=null && showingPlan && suggestion?.Preview is { } plan)
         {
             if(plan.Occupant(socket) is string part)what+="   ·   Plan   "+part;

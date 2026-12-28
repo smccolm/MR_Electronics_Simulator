@@ -269,9 +269,9 @@ public partial class PanelView
             case "nextFit":Accept(true);break;
             case "accept":Accept(false);break;
             case "cancel" when CanCancel:CancelTool();break;
-            case "topView":Camera(cam with {Tilt=90,Yaw=0,Separation=0,PanX=0,PanY=0,Zoom=1});break;
+            case "topView":Camera(cam with {Tilt=90,Yaw=StationBoard?-90:0,Separation=0,PanX=0,PanY=0,Zoom=1});break;
             case "sideView":Camera(new BenchView(cam.Yaw,0,cam.Separation));break;
-            case "orbitView":Camera(Breadboard.DefaultView);break;
+            case "orbitView":Camera(Board.InitialView);break;
             case "fitBoard":Camera(Board.Fit());break;
             case "invert":Camera(cam with {Tilt=-cam.Tilt});break;
             case "quarter":Camera(cam with {Yaw=cam.Yaw+90});break;

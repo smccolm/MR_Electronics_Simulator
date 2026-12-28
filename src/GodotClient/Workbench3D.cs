@@ -15,7 +15,14 @@ internal sealed partial class Breadboard
     public bool IsWorkbench { get; private set; }
     public float Zoom { get; private set; }=1;
     private Vector2 pan;
-    private const float PixelsPerUnit=29f, SocketHeight=.028f;
+    private const float SocketHeight=.028f;
+    private BoardLayout sockets=BoardMap.Compact;
+    private Node3D surface=null!;
+    private bool Station=>sockets==BoardMap.Jameco;
+    private float PixelsPerUnit=>Station
+        ? Math.Clamp(Math.Min(Layout.BoardArea.Size.X/75,Layout.BoardArea.Size.Y/68),4,10)
+        : 29f;
+    internal BenchView InitialView=>Station?new(-90,72,0):DefaultView;
     private static readonly Vector3 Pivot=Vector3.Up*SocketHeight;
     private Vector2 ViewCenter=>Layout.BoardArea.GetCenter();
     internal bool HasPreview=>ghost.GetChildren().Any(node=>node is MeshInstance3D {Visible:true});
@@ -25,7 +32,8 @@ internal sealed partial class Breadboard
     private static Vector3 MountPoint(string id)
     {
         var h=BoardMap.Get(id);
-        return new((h.X-15.5f)*Pitch,SocketHeight,h.Z2*.5f*Pitch);
+        float height=BoardMap.IsPost(h) && h.Id==h.Strip?PostHeight:SocketHeight;
+        return new((h.X-BoardMap.LayoutOf(h).CenterX)*Pitch,height,h.Z2*.5f*Pitch);
     }
     private static Vector3 ClipTop(string name,string socket) => MountPoint(socket)+
         new Vector3(name=="B"?-.59f:name=="C"?.54f:-.24f,1.27f,name=="A"?-.55f:.45f);
@@ -73,12 +81,18 @@ internal sealed partial class Breadboard
         return point+ray*((tray.Position.Y+height-point.Y)/ray.Y);
     }
 
-    private static string? NearestSocket(Vector3 point)
+    private string? NearestSocket(Vector3 point)
     {
-        var x=point.X/Pitch+15.5f;
-        var z=point.Z/Pitch;
-        foreach(var hole in BoardMap.Holes)
-            if(new Vector2(hole.X-x,hole.Z2*.5f-z).LengthSquared()<.46f*.46f)return hole.Id;
+        float x=point.X/Pitch+sockets.CenterX,z=point.Z/Pitch;
+        // Z2 represents half-pitches. Check both neighbours to retain the
+        // same round hit area on integer and half-integer socket rows.
+        int column=Mathf.RoundToInt(x),first=Mathf.FloorToInt(2*z);
+        for(int row=first;row<=first+1;row++)
+            if(sockets.At(column,row) is { } near &&
+                new Vector2(near.X-x,near.Z2*.5f-z).LengthSquared()<.46f*.46f)return near.Id;
+        if(Station)
+            foreach(var post in sockets.Posts)
+                if(post.Id!=post.Strip && new Vector2(post.X-x,post.Z2*.5f-z).LengthSquared()<.86f*.86f)return post.Id;
         return null;
     }
 
@@ -86,8 +100,14 @@ internal sealed partial class Breadboard
     // also be above the camera at shallow positive angles.
     public bool CanPick => Tilt>0 && camera.Position.Y>tray.Position.Y+SocketHeight;
 
-    public string? SocketAt(Vector2 screen) =>
-        CanPick && OnPlane(screen,SocketHeight) is Vector3 hit ? NearestSocket(hit) : null;
+    public string? SocketAt(Vector2 screen)
+    {
+        if(!CanPick)return null;
+        if(Station && OnPlane(screen,PostHeight) is Vector3 cap)
+            foreach(var post in sockets.Posts)
+                if(post.Id==post.Strip && cap.DistanceTo(MountPoint(post.Id))<1.54f)return post.Id;
+        return OnPlane(screen,SocketHeight) is Vector3 hit ? NearestSocket(hit) : null;
+    }
 
     public string? MoveBody(Seat seat,Vector2 from,Vector2 to)
     {
@@ -96,7 +116,7 @@ internal sealed partial class Breadboard
         return NearestSocket(MountPoint(seat.First)+b-a);
     }
 
-    public void EnableWorkbench(Node3D scene,BenchView view)
+    public void EnableWorkbench(Node3D scene,BenchView? view,BoardLayout? layout=null)
     {
         deck.Visible=strips.Visible=false;
         IsWorkbench=true;
@@ -104,29 +124,46 @@ internal sealed partial class Breadboard
         tray=new();rails=new();fitted=new();ghost=new();
         scene.AddChild(tray);scene.AddChild(rails);
         tray.AddChild(fitted);tray.AddChild(ghost);forming=new();tray.AddChild(forming);
-        Box(tray,new(0,-.34f,0),new(23.48f,.45f,14.3f),"8d9b9d");
-        Box(tray,new(0,-.1f,0),new(23.34f,.12f,14.18f),"bdc8c6");
+        surface=new();tray.AddChild(surface);
+        BuildDeck(layout??BoardMap.Compact);
+        Frame(view??InitialView);
+    }
+
+    private void CompactDeck()
+    {
+        Box(surface,new(0,-.34f,0),new(23.48f,.45f,14.3f),"8d9b9d");
+        Box(surface,new(0,-.1f,0),new(23.34f,.12f,14.18f),"bdc8c6");
         foreach(int side in new[]{-1,1})
         {
-            Box(tray,new(0,-.065f,side*3.5f*Pitch),new(23.3f,.13f,5.66f*Pitch),"b5beba");
-            Box(tray,new(0,-.065f,side*8*Pitch),new(23.3f,.13f,2.87f*Pitch),"acbbb8");
-            Box(tray,new(0,-.026f,side*.62f*Pitch),new(23.22f,.06f,.09f),"7a898a");
+            Box(surface,new(0,-.065f,side*3.5f*Pitch),new(23.3f,.13f,5.66f*Pitch),"b5beba");
+            Box(surface,new(0,-.065f,side*8*Pitch),new(23.3f,.13f,2.87f*Pitch),"acbbb8");
+            Box(surface,new(0,-.026f,side*.62f*Pitch),new(23.22f,.06f,.09f),"7a898a");
         }
         foreach(var (name,sign,hex) in new[]{("P",-1,"dc533a"),("N",1,"2c74b1"),("Q",-1,"dc533a"),("S",1,"2c74b1")})
         {
             var p=MountPoint(name+"1");
-            Box(tray,new(0,.015f,p.Z+sign*.67f*Pitch),new((BoardMap.Rows-.45f)*Pitch,.022f,.064f),hex);
+            Box(surface,new(0,.015f,p.Z+sign*.67f*Pitch),new((BoardMap.Rows-.45f)*Pitch,.022f,.064f),hex);
         }
-        var holes=BoardMap.Holes.Select(h=>MountPoint(h.Id)).ToList();
-        RepeatedBox(tray,holes.Select(p=>p-Vector3.Up*.02f).ToList(),new(.335f,.016f,.335f),"758889");
-        RepeatedBox(tray,holes,new(.215f,.021f,.215f),"1d2e37");
-        foreach(var strip in BoardMap.Holes.GroupBy(h=>h.Strip))
+    }
+
+    private void BuildDeck(BoardLayout layout)
+    {
+        sockets=layout;
+        Clear(surface);Clear(rails);
+        if(Station)StationDeck();else CompactDeck();
+        var holes=sockets.Holes.Select(h=>MountPoint(h.Id)).ToList();
+        if(Station)StationSockets(holes);
+        else
+        {
+            RepeatedBox(surface,holes.Select(p=>p-Vector3.Up*.02f).ToList(),new(.335f,.016f,.335f),"758889");
+            RepeatedBox(surface,holes,new(.215f,.021f,.215f),"1d2e37");
+        }
+        foreach(var strip in sockets.Holes.GroupBy(h=>h.Strip))
         {
             var a=MountPoint(strip.First().Id);var b=MountPoint(strip.Last().Id);
             Box(rails,(a+b)*.5f-Vector3.Up*.66f,new(Math.Abs(a.X-b.X)+.36f,.11f,Math.Abs(a.Z-b.Z)+.36f),Brass);
         }
         RepeatedBox(rails,holes.Select(h=>h-Vector3.Up*.61f).ToList(),new(.23f,.19f,.23f),"ba7a32");
-        Frame(view);
     }
 
     public void Frame(BenchView view)
@@ -146,12 +183,12 @@ internal sealed partial class Breadboard
         if(Math.Abs(Tilt)==90)
         {
             inverseDistance=0;
-            camera.SetOrthogonal(height,1,100);
-            camera.Transform=new(basis,Pivot+basis.Z*50+basis.X*shift.X+basis.Y*shift.Y);
+            camera.SetOrthogonal(height,1,Station?200:100);
+            camera.Transform=new(basis,Pivot+basis.Z*(Station?100:50)+basis.X*shift.X+basis.Y*shift.Y);
             return;
         }
         // Ease toward parallel projection near Plan, with bounded camera coordinates.
-        float distance=52/Math.Max(.05f,Mathf.Cos(Mathf.DegToRad(Tilt)));
+        float distance=(Station?185f:52f)/Math.Max(.05f,Mathf.Cos(Mathf.DegToRad(Tilt)));
         inverseDistance=1/distance;
         camera.SetFrustum(height*.5f,shift*.5f,distance*.5f,distance*1.5f);
         camera.Transform=new(basis,Pivot+basis.Z*distance);
@@ -169,9 +206,9 @@ internal sealed partial class Breadboard
         // Bound the deck, contact strips and tall components at the current angle.
         var half=Layout.BoardArea.Size*.5f-new Vector2(16,10);
         float ratio=0;
-        foreach(float x in new[]{-12.1f,12.1f})
-        foreach(float z in new[]{-7.4f,7.4f})
-        foreach(float y in new[]{-.75f-2*Separation,2+2*Separation})
+        foreach(float x in Station?new[]{-35.3f,35.3f}:new[]{-12.1f,12.1f})
+        foreach(float z in Station?new[]{-30.9f,30.9f}:new[]{-7.4f,7.4f})
+        foreach(float y in new[]{(Station?-2f:-.75f)-2*Separation,(Station?5f:2f)+2*Separation})
         {
             var edge=Project(new(x,y,z))-ViewCenter-pan;
             ratio=Math.Max(ratio,Math.Max(Math.Abs(edge.X)/half.X,Math.Abs(edge.Y)/half.Y));
@@ -184,7 +221,15 @@ internal sealed partial class Breadboard
         foreach(Node3D child in layer.GetChildren()){child.Visible=false;child.QueueFree();}
     }
 
-    public void BuildPhysical(Circuit c)=>BuildLayer(c,fitted,LinkedCircuit.Visible(c),installedHits);
+    public void BuildPhysical(Circuit c)
+    {
+        if(sockets!=c.Board.Layout)
+        {
+            Clear(ghost);ShowDraft(null);previewHits.Clear();
+            BuildDeck(c.Board.Layout);
+        }
+        BuildLayer(c,fitted,LinkedCircuit.Visible(c),installedHits);
+    }
 
     private void BuildLayer(Circuit c,Node3D layer,Placement? placement,List<HoverShape> shapes)
     {

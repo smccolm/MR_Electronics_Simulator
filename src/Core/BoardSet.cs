@@ -40,7 +40,7 @@ public sealed record BoardSet(string Active,BoardInfo BoardInfo,ImmutableSortedD
         {
             var pair=value?.Split('/');
             if(pair?.Length==2 && all.TryGetValue(pair[0],out var card) &&
-               (card.BoardInfo.Ports.ContainsKey(pair[1]) || socket && pair[1].StartsWith('#') && BoardMap.Get(pair[1][1..]).Id==pair[1][1..]))
+               (card.BoardInfo.Ports.ContainsKey(pair[1]) || socket && pair[1].StartsWith('#') && card.Content.Board.Layout.Get(pair[1][1..]).Id==pair[1][1..]))
                 return value!;
             throw new DomainError("UNKNOWN_PORT",value??"");
         }
@@ -58,7 +58,7 @@ public sealed record BoardSet(string Active,BoardInfo BoardInfo,ImmutableSortedD
                 var name=Id();
                 if(all.Keys.Any(k=>k.Split('.')[0]==name))throw new DomainError("ID_TAKEN",name);
                 if(all.Count>=8)throw new DomainError("BOARD_LIMIT");
-                return w.Restore(all.Add(name,new(Blank,Circuit.LabA())),name);
+                return w.Restore(all.Add(name,new(Blank,Circuit.LabA() with {Board=Placement.Blank(c.Board.Breadboard)})),name);
             }
             case "remove":
             {
@@ -76,7 +76,7 @@ public sealed record BoardSet(string Active,BoardInfo BoardInfo,ImmutableSortedD
                 {
                     if(ports.ContainsKey(name))throw new DomainError("ID_TAKEN",name);
                     if(ports.Count>=12)throw new DomainError("PORT_LIMIT");
-                    ports=ports.Add(name,BoardMap.Get(step.First).Id);
+                    ports=ports.Add(name,c.Board.Layout.Get(step.First).Id);
                 }
                 else
                 {

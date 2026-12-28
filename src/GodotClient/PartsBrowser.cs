@@ -134,7 +134,7 @@ public partial class PanelView
         if(fitKey==key)return fitExample;
         fitKey=key;
         fitExample="No clear fit. Rotate or make space.";
-        foreach(var hole in BoardMap.Holes)
+        foreach(var hole in board.Layout.Holes)
         {
             if(part.AcrossGap && !part.FirstRows(partTurns).Contains(hole.Id[0]))continue;
             if(part.WideDisplay && hole.Id[0] is not ('G' or 'H' or 'C' or 'D'))continue;

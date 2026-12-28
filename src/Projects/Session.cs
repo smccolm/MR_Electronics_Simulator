@@ -11,7 +11,13 @@ public enum Operation { Create, Inspect, Compare, Preview, Apply, Save, Undo, Re
 public sealed record Request([property:JsonRequired] Operation Operation, long? BaseRevision = null,
     string? RequestId = null, Edit[]? Edits = null, Guid? ProjectId = null, string? Title = null,
     string[]? Tags = null, string? Source = null, long? AtRevision = null, BenchView? Camera = null, PcbView? View = null, string? Bookmark = null,
-    ModuleQuery? Modules=null,ModuleTransfer? Transfer=null);
+    ModuleQuery? Modules=null,ModuleTransfer? Transfer=null)
+{
+    [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingDefault)]
+    public BreadboardType Breadboard {get;init;}
+    [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingDefault)]
+    public bool LinkRails {get;init;}
+}
 
 public sealed record BenchView(float Yaw,float Tilt,float Separation,float Zoom=1,float PanX=0,float PanY=0)
 {
@@ -45,7 +51,11 @@ public record BoardViews(PcbView Current,PcbView? First=null,PcbView? Second=nul
     }
 }
 public sealed record Project(int Schema, Guid ProjectId, string Title, string[] Tags, string Source, Request[] Events, BenchView? Camera=null,BoardViews? Views=null,
-    Firmware.Binary? ActiveImage=null,Bench8.Blueprint? Machine=null);
+    Firmware.Binary? ActiveImage=null,Bench8.Blueprint? Machine=null)
+{
+    [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingDefault)]
+    public BreadboardType Breadboard {get;init;}
+}
 public sealed record Remap(string Pin, string Before, string After);
 public sealed record Reply(bool Ok, string Code, long Revision = -1, Guid? ProjectId = null,
     string? Detail = null, Circuit? Circuit = null, Graph? Comparison = null, Build? Build = null,
@@ -80,7 +90,7 @@ public sealed class Session
     internal Request? Accepted(string? id)=>id!=null && accepted.TryGetValue(id,out var index)?project.Events[index-1]:null;
     private sealed record Frame(Circuit State, ImmutableStack<Circuit> Undo, ImmutableStack<Circuit> Redo,
         long ElectricalRevision=0);
-    private readonly List<Frame> frames = [new(Circuit.LabA(),ImmutableStack<Circuit>.Empty,ImmutableStack<Circuit>.Empty)];
+    private readonly List<Frame> frames = [];
     private readonly Dictionary<string,int> accepted = new(StringComparer.Ordinal);
     private readonly Action<Project>? persist;
     private Project project;
@@ -121,8 +131,25 @@ public sealed class Session
             Events=project.Events.Select(e=>e with {ProjectId=id}).ToArray()};
     }
 
-    public static Project New(Request request) => new(CurrentSchema,request.ProjectId ?? Guid.NewGuid(),
-        Editing.Label(request.Title ?? "Lab A"),request.Tags ?? ["RC"],Editing.Label(request.Source ?? "Workshop / Lab A"),[]);
+    public static Project New(Request request)
+    {
+        var id=request.ProjectId??Guid.NewGuid();
+        BoardMap.For(request.Breadboard);
+        Request[] events=[];
+        if(request.LinkRails)
+        {
+            if(request.Breadboard!=BreadboardType.Jameco3220)throw new DomainError("INVALID_BREADBOARD");
+            // Ordinary removable wires. One Undo returns to an empty station.
+            var wires=new List<Edit>();
+            for(int i=1;i<=5;i++)
+            foreach(char rail in "PN")
+                wires.Add(new(Change.Jumper,"J"+(wires.Count+1),First:$"{rail}1-{i}",Second:$"{rail}{12*i-11}-6",
+                    Color:rail=='P'?"bb293b":"222633"));
+            events=[new(Operation.Apply,0,"rail-links",[..wires],id)];
+        }
+        return new Project(CurrentSchema,id,Editing.Label(request.Title ?? "Lab A"),request.Tags ?? ["RC"],
+            Editing.Label(request.Source ?? "Workshop / Lab A"),events){Breadboard=request.Breadboard};
+    }
 
     public Session(Project data, Action<Project>? persist = null)
     {
@@ -138,6 +165,8 @@ public sealed class Session
         Editing.Label(data.Source);
         foreach (var tag in data.Tags) Editing.Label(tag);
         project = data;
+        var initial=Circuit.LabA() with {Board=Placement.Blank(data.Breadboard)};
+        frames.Add(new(initial,ImmutableStack<Circuit>.Empty,ImmutableStack<Circuit>.Empty));
         foreach (var item in data.Events)
         {
             if (item is null || item.Operation is not (Operation.Apply or Operation.Undo or Operation.Redo) ||

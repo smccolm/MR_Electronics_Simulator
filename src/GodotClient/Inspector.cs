@@ -39,17 +39,17 @@ internal sealed class Inspector : IDisposable
         throw new DomainError("PROJECT_CONFLICT");
     }
 
-    public static Inspector CreateProject(string folder,string title)
+    public static Inspector CreateProject(string folder,string title,BreadboardType breadboard=BreadboardType.Compact,bool linkRails=false)
     {
         string name=ProjectFile.ProjectName(title);
         string path=System.IO.Path.Combine(folder,name+".mrlab");
         foreach(string extension in new[]{"",".bak",".captures",".studies"})
             if(System.IO.File.Exists(path+extension) || System.IO.Directory.Exists(path+extension))
                 throw new DomainError("ALREADY_EXISTS");
-        return new Inspector(path,false,name);
+        return new Inspector(path,false,name,breadboard,linkRails);
     }
 
-    public Inspector(string? path,bool createDefault,string? newProject=null)
+    public Inspector(string? path,bool createDefault,string? newProject=null,BreadboardType breadboard=BreadboardType.Compact,bool linkRails=false)
     {
         File=path;
         if (path==null)
@@ -62,7 +62,7 @@ internal sealed class Inspector : IDisposable
         try
         {
             visible=newProject==null ? owner.Dispatch(new(Operation.Inspect))
-                : owner.Dispatch(new(Operation.Create,Title:newProject,Tags:["Project"],Source:"New project"));
+                : owner.Dispatch(new(Operation.Create,Title:newProject,Tags:["Project"],Source:"New project"){Breadboard=breadboard,LinkRails=linkRails});
             if (createDefault && visible.Code=="NOT_FOUND") visible=owner.Dispatch(new(Operation.Create));
             if (!visible.Ok) throw new DomainError(visible.Code);
             owner.Listen();

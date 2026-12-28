@@ -65,15 +65,15 @@ public partial class PanelView
                 AutowrapMode=TextServer.AutowrapMode.WordSmart,CustomMinimumSize=new Vector2(0,54)};
             body.AddChild(socketHint);
             var row=new HBoxContainer();body.AddChild(row);
-            address=new LineEdit {PlaceholderText="Socket address, for example B10",AccessibilityName="Socket address",
-                MaxLength=3,SizeFlagsHorizontal=SizeFlags.ExpandFill,CustomMinimumSize=new Vector2(0,40)};
+            address=new LineEdit {PlaceholderText=StationBoard?"Socket and section, for example B10-3":"Socket address, for example B10",AccessibilityName="Socket address",
+                MaxLength=5,SizeFlagsHorizontal=SizeFlags.ExpandFill,CustomMinimumSize=new Vector2(0,40)};
             address.TextSubmitted+=UseAddress;
             row.AddChild(address);
             useSocket=new Godot.Button {CustomMinimumSize=new Vector2(195,40)};
             useSocket.Pressed+=()=>UseAddress(address.Text);row.AddChild(useSocket);
             socketList=new ItemList {AccessibilityName="Sockets by row, strip and occupant",CustomMinimumSize=new Vector2(0,163)};
-            socketList.ItemSelected+=i=>address.Text=BoardMap.Holes[(int)i].Id;
-            socketList.ItemActivated+=i=>UseAddress(BoardMap.Holes[(int)i].Id);
+            socketList.ItemSelected+=i=>address.Text=Built.Layout.Points[(int)i].Id;
+            socketList.ItemActivated+=i=>UseAddress(Built.Layout.Points[(int)i].Id);
             body.AddChild(socketList);
         }
         connectionText=new TextEdit {Editable=false,AccessibilityName=Drawing?"Nets, pins and readings":"Installed parts and readings",
@@ -99,13 +99,14 @@ public partial class PanelView
         if(socketList!=null)
         {
             int index=0;
-            foreach(var h in BoardMap.Holes)
+            foreach(var h in Built.Layout.Points)
             {
                 string entry=DescribeSocket(h);
                 if(index>=socketList.ItemCount)socketList.AddItem(entry);
                 else if(socketList.GetItemText(index)!=entry)socketList.SetItemText(index,entry);
                 index++;
             }
+            while(socketList.ItemCount>index)socketList.RemoveItem(index);
             useSocket!.Text=placing || clip!=null?"Use socket":"Inspect socket";
             socketHint!.Text=PlacementPrompt()+"  "+notice;
         }
@@ -119,14 +120,14 @@ public partial class PanelView
     private void UseAddress(string value)
     {
         var id=value.Trim().ToUpperInvariant();
-        var hole=BoardMap.Holes.FirstOrDefault(h=>h.Id==id);
+        var hole=Built.Layout.Points.FirstOrDefault(h=>h.Id==id);
         if(hole==null)
         {
-            socketHint!.Text="Unknown socket. Use A to J or rail P, N, Q or S, followed by 1 to 30.";
+            socketHint!.Text=StationBoard?"Use A1-1 to J63-4, P1-1 to N50-7 or VA, VB, VC, GND and their -L lugs.":"Unknown socket. Use A to J or rail P, N, Q or S, followed by 1 to 30.";
         }
         else
         {
-            socketList!.Select(BoardMap.Holes.IndexOf(hole));
+            socketList!.Select(Built.Layout.Points.IndexOf(hole));
             socketList.EnsureCurrentIsVisible();
             if(placing || clip!=null){PickManual(id);RefreshConnections(message);}
             else RefreshConnections(DescribeSocket(hole));

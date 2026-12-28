@@ -2,6 +2,7 @@ using System;
 using System.IO;
 using Godot;
 using Workshop.Projects;
+using Workshop.Core;
 
 namespace Workshop;
 
@@ -36,6 +37,7 @@ public partial class Lab
                         case "Guides":home!.Activate("lessons");break;
                         case "Settings":home!.Activate("settings");break;
                         case "New":home!.Activate("new");break;
+                        case "Jameco":home!.Activate("new");home.Activate("jameco");home.Activate("railLinks");break;
                     }
                 }
                 if(!home!.ThumbnailsReady || homeWait<15)return;
@@ -73,14 +75,33 @@ public partial class Lab
                     home!.Activate("settings");home.Activate("startup");
                     Verify(new HomeProfile(folder).Resume==first);
                     home.Activate("new");home.Submit("First");
-                    Verify(Session==null);home.Submit("Second");break;
+                    Verify(Session==null);
+                    home.Activate("jameco");home.Activate("railLinks");home.Submit("Second");break;
                 case 5:
-                    Verify(Session.Title=="Second");
+                    Verify(Session.Title=="Second" && Session.View.Circuit!.Board.Breadboard==BreadboardType.Jameco3220 &&
+                        Session.View.Circuit.Board.Seats.Count==10);
+                    foreach(var view in new[]{Board.InitialView,new BenchView(-90,90,0),new BenchView(0,56,0)})
+                    {
+                        Board.Frame(view);
+                        Board.Frame(Board.Fit());
+                        foreach(var socket in BoardMap.Jameco.Points)
+                        {
+                            var point=Board.ProjectSocket(socket.Id);
+                            if(!Board.Layout.BoardArea.HasPoint(point) || Board.SocketAt(point)!=socket.Id)
+                                throw new Exception($"Jameco picking at {socket.Id} ({view.Yaw}, {view.Tilt})");
+                        }
+                        var corner=Board.ProjectSocket("J63-4");
+                        Board.Frame(Board.ZoomAt(corner,32));
+                        Board.Orientation.Validate();
+                        Verify(Board.SocketAt(corner)=="J63-4");
+                    }
+                    Board.Frame(Board.InitialView);
+                    GD.Print("JAMECO_PICKING_OK");
                     ClickControl("menu/File");break;
                 case 6:ClickControl("recent");break;
                 case 7:ClickControl("recent/0");break;
                 case 8:
-                    Verify(Session.View.ProjectId==homeOriginal && Session.View.Revision==1);
+                    Verify(Session.View.ProjectId==homeOriginal && Session.View.Revision==1 && Session.View.Circuit!.Board.Layout==BoardMap.Compact);
                     _Input(new InputEventKey {Keycode=Key.W,CtrlPressed=true,Pressed=true});break;
                 case 9:
                     Verify(home!=null && new HomeProfile(folder).Resume==null);
@@ -105,6 +126,20 @@ public partial class Lab
                     break;
                 case 14:
                     if(home==null)CloseProject();
+                    break;
+                case 15:
+                    home!.Activate("project/"+first);break;
+                case 16:
+                    _Input(new InputEventKey {Keycode=Key.N,CtrlPressed=true,Pressed=true});break;
+                case 17:
+                    ClickControl("pickJameco");break;
+                case 18:
+                    panel.ProjectField!.Text="Large blank";
+                    ClickControl("confirmProject");break;
+                case 19:
+                    Verify(Session.Title=="Large blank" && Session.View.Circuit!.Board.Layout==BoardMap.Jameco &&
+                        Session.View.Circuit.Board.Seats.Count==0 && Session.View.Revision==0);
+                    CloseProject();
                     GD.Print("HOME_PROJECTS_OK");
                     GD.Print("FRESH_LAUNCH_OK");
                     GetTree().Quit();break;

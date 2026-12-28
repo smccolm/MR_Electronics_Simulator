@@ -204,7 +204,11 @@ public partial class PanelView
 
     private void ControlsSheet()=>ReadDetails("Workbench controls","BREADBOARD\n"+
         "Choose a part, then click sockets. No dragging from the list.\n"+
-        "Ideal resistor · click A3 then A8. A3 through E3 share one metal strip.\n"+
+        (StationBoard?"A3-1 means A3 on section 1. A3-1 through E3-1 share one strip.\n"+
+            "P and N run 1–50 on each rail pair. P1-5 is the first positive socket on pair 5.\n"+
+            "Pairs 6 and 7 run across the top. Use a jumper to connect different rails.\n"+
+            "VA, VB, VC and GND connect to their matching -L lugs. Add a source to power them.\n":
+            "Ideal resistor · click A3 then A8. A3 through E3 share one metal strip.\n")+
         "Capacitor or source · positive first. A real package needs only pin 1.\n"+
         "R rotates a package. E changes an ideal value. Esc cancels placement.\n"+
         "Click a part to inspect. Delete removes it. Ctrl+Z undoes the last edit.\n\n"+

@@ -135,14 +135,14 @@ public partial class PanelView
         Text(34,233,FitTip(prompt,401,21),21);
         Text(34,266,linkField switch
         {
-            "socket"=>"Enter a socket such as A3, P2 or N12.",
+            "socket"=>StationBoard?"Enter a socket such as A3-1, P2-5 or N12-7.":"Enter a socket such as A3, P2 or N12.",
             "port"=>"For example IN, OUT or GND.",
             "remove"=>"Type the exact board name to remove it.",
             "save" or "saveGroup"=>"Reuse a name to save the next version.",
             _=>"Choose a unique ID starting with a letter."
         },15,Muted);
         Box(34,291,405,48,Dark,6,Teal);
-        if(linkField=="socket" && BoardMap.Holes.Any(p=>p.Id==linkValue.ToUpperInvariant()))
+        if(linkField=="socket" && Built.Layout.Points.Any(p=>p.Id==linkValue.ToUpperInvariant()))
             Text(34,448,"Selected socket  "+linkValue.ToUpperInvariant()+"  ·  "+BoardMap.Get(linkValue.ToUpperInvariant()).Strip,16,Teal);
         Text(47,321,FitTip(linkValue+"│",378,18),18);
         Text(34,366,FitTip(message,399,14),14,Amber);

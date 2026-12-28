@@ -2,51 +2,6 @@ using System.Collections.Immutable;
 
 namespace Workshop.Core;
 
-public sealed record Hole(string Id,int X,int Z2,string Strip)
-{
-    public long Xnm => X*2540000L;
-    public long Znm => Z2*1270000L;
-    public double Distance(Hole other) => Math.Sqrt(Math.Pow(X-other.X,2)+Math.Pow((Z2-other.Z2)*.5,2));
-}
-
-public static class BoardMap
-{
-    public const string Banks="PNABCDEFGHIJQS";
-    public const int Rows=30;
-    private static readonly int[] Z2=[-17,-15,-11,-9,-7,-5,-3,3,5,7,9,11,15,17];
-    public static readonly ImmutableArray<Hole> Holes=Make();
-    private static readonly Dictionary<string,Hole> ById=Holes.ToDictionary(h=>h.Id,StringComparer.Ordinal);
-
-    private static ImmutableArray<Hole> Make()
-    {
-        var list=new List<Hole>();
-        for(int i=0;i<Banks.Length;i++)
-        for(int row=1;row<=Rows;row++)
-        {
-            char c=Banks[i];
-            string strip=c switch
-            {
-                >= 'A' and <= 'E'=>"AE"+row,
-                >= 'F' and <= 'J'=>"FJ"+row,
-                _=>c.ToString()
-            };
-            list.Add(new(c.ToString()+row,row,Z2[i],strip));
-        }
-        return [..list];
-    }
-    public static Hole Get(string? id)=>id!=null && ById.TryGetValue(id,out var h)?h:throw new DomainError("INVALID_SOCKET",id);
-    public static string? Shift(string id,int dx,int dz2)
-    {
-        var h=Get(id);
-        return Holes.FirstOrDefault(p=>p.X==h.X+dx && p.Z2==h.Z2+dz2)?.Id;
-    }
-    public static string? Rotate(string pivot,string tip)
-    {
-        var a=Get(pivot); var b=Get(tip);
-        return Shift(pivot,(a.Z2-b.Z2)/2,2*(b.X-a.X));
-    }
-}
-
 // A value belongs to a physical-only part. A linked part always reads its
 // rating from the sheet. Wire insulation never participates in connectivity.
 public sealed record Seat(string First,string Second,string Model,decimal? Value=null,string? Color=null,PackagePin? Package=null,BenchSupply? Supply=null)
@@ -76,6 +31,15 @@ public sealed record SavedBuild(Sheet Drawing,Placement Board);
 public sealed record Placement(ImmutableSortedDictionary<string,Seat> Seats,
     ImmutableSortedDictionary<string,string> Clips,ImmutableSortedSet<string> Locked)
 {
+    [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
+    public BreadboardType Breadboard {get;init;}
+    [System.Text.Json.Serialization.JsonIgnore]
+    public BoardLayout Layout=>BoardMap.For(Breadboard);
+    public static Placement Blank(BreadboardType type)
+    {
+        BoardMap.For(type);
+        return type==BreadboardType.Compact?Empty:Empty with {Breadboard=type};
+    }
     public static readonly Placement Empty=new(
         ImmutableSortedDictionary.Create<string,Seat>(StringComparer.Ordinal),
         ImmutableSortedDictionary.Create<string,string>(StringComparer.Ordinal),
@@ -91,7 +55,9 @@ public sealed record Placement(ImmutableSortedDictionary<string,Seat> Seats,
     public Placement Insert(string id,Seat seat)
     {
         if(Locked.Contains(id)) throw new DomainError("LOCKED",id);
-        var a=BoardMap.Get(seat.First); var b=BoardMap.Get(seat.Second);
+        var a=Layout.Get(seat.First); var b=Layout.Get(seat.Second);
+        if((BoardMap.IsPost(a) || BoardMap.IsPost(b)) && seat.Model is not ("step" or "supply" or "jumper"))
+            throw new DomainError("POST_REQUIRES_WIRE","Use a jumper between the binding post and the component.");
         if(a==b) throw new DomainError("SAME_SOCKET",a.Id);
         if(Seats.TryGetValue(id,out var old) && old.Model!=seat.Model)throw new DomainError("PACKAGE_MISMATCH",id);
         var sockets=seat.Sockets();
@@ -165,7 +131,7 @@ public sealed record Placement(ImmutableSortedDictionary<string,Seat> Seats,
             if(id is not ("A" or "B" or "C" or "Ref"))throw new DomainError("INVALID_PROBE",id);
             // High impedance clip contacts are taps, not additional component leads.
             return c with {Board=board with { Clips=e.First==null ? board.Clips.Remove(id)
-                : board.Clips.SetItem(id,BoardMap.Get(e.First).Id) }};
+                : board.Clips.SetItem(id,board.Layout.Get(e.First).Id) }};
         }
         if(e.Kind==Change.Unclamp && board.Locked.Contains(id))
             return c with {Board=board with {Locked=board.Locked.Remove(id)}};
@@ -177,7 +143,7 @@ public sealed record Placement(ImmutableSortedDictionary<string,Seat> Seats,
                 throw new DomainError("ID_TAKEN",id);
             if(e.Value!=null || e.Unit!=null)throw new DomainError("POWER_CONTROL","Use the supply settings.");
             var source=(e.Supply??new BenchSupply()).Validate();
-            var terminals=new Seat(BoardMap.Get(e.First).Id,BoardMap.Get(e.Second).Id,"supply",source.Volts,Supply:source);
+            var terminals=new Seat(board.Layout.Get(e.First).Id,board.Layout.Get(e.Second).Id,"supply",source.Volts,Supply:source);
             return c with {Board=board.Insert(id,terminals)};
         }
         if(e.Kind==Change.Power)
@@ -195,7 +161,7 @@ public sealed record Placement(ImmutableSortedDictionary<string,Seat> Seats,
                 || c.Drawing.Symbols.TryGetValue(id,out var drawn) && drawn.Package?.Number!=part.Number || c.Drawing.Links.ContainsKey(id))
                 throw new DomainError("ID_TAKEN",id);
             if(e.Value!=null || e.Unit!=null)throw new DomainError("FIXED_PACKAGE",id);
-            var mounted=part.Place(BoardMap.Get(e.First).Id,e.Turns,old?.Package?.Pressed??false,e.Second);
+            var mounted=part.Place(board.Layout.Get(e.First).Id,e.Turns,old?.Package?.Pressed??false,e.Second);
             return c with {Board=board.Insert(id,mounted)};
         }
         if(e.Kind==Change.Actuate)
@@ -218,7 +184,7 @@ public sealed record Placement(ImmutableSortedDictionary<string,Seat> Seats,
             {
                 if(old!=null || c.Drawing.Symbols.ContainsKey(id) || c.Drawing.Links.ContainsKey(id))
                     throw new DomainError("ID_TAKEN",id);
-                seat=new(BoardMap.Get(e.First).Id,BoardMap.Get(e.Second).Id,e.Member??"",e.Value);
+                seat=new(board.Layout.Get(e.First).Id,board.Layout.Get(e.Second).Id,e.Member??"",e.Value);
             }
             var part=seat.Part()??throw new DomainError("INVALID_RATING",id);
             if(part.Unit!=e.Unit)throw new DomainError("UNIT_MISMATCH",part.Unit);
@@ -228,7 +194,7 @@ public sealed record Placement(ImmutableSortedDictionary<string,Seat> Seats,
         if(e.Kind is Change.Fit or Change.Jumper)
         {
             if(e.Kind==Change.Fit && old?.Value!=null)
-                return c with {Board=board.Insert(id,old with {First=BoardMap.Get(e.First).Id,Second=BoardMap.Get(e.Second).Id})};
+                return c with {Board=board.Insert(id,old with {First=board.Layout.Get(e.First).Id,Second=board.Layout.Get(e.Second).Id})};
             if(c.Drawing.Symbols.TryGetValue(id,out var fixedSymbol) && (fixedSymbol.Package!=null || fixedSymbol.Supply!=null))
                 throw new DomainError("FIXED_PACKAGE","Place the matching catalogue part or supply.");
             var model=Model(c.Drawing,id);
@@ -239,7 +205,7 @@ public sealed record Placement(ImmutableSortedDictionary<string,Seat> Seats,
             }
             if(model==null)throw new DomainError("NO_PACKAGE",id);
             var color=e.Color==null?old?.Color:Seat.WireColor(e.Color);
-            return c with {Board=board.Insert(id,new(BoardMap.Get(e.First).Id,BoardMap.Get(e.Second).Id,model,
+            return c with {Board=board.Insert(id,new(board.Layout.Get(e.First).Id,board.Layout.Get(e.Second).Id,model,
                 Color:color==Seat.Orange?null:color))};
         }
         if(!board.Seats.ContainsKey(id))throw new DomainError("NOT_PLACED",id);

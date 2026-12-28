@@ -8,7 +8,11 @@ namespace Workshop.Projects;
 // No external project path or runtime image is ever replayed. Rebuild just
 // the selected units through the same edits as a manual build, then check
 // the complete result against the version that was reviewed.
-public sealed record UnitRecipe(string Name,string? Origin,Dictionary<string,string> Ports,Edit[] Edits);
+public sealed record UnitRecipe(string Name,string? Origin,Dictionary<string,string> Ports,Edit[] Edits)
+{
+    [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
+    public BreadboardType Breadboard {get;init;}
+}
 public sealed record ModuleTransfer(ModulePin Pin,string LocalKey,string? Instance,string Source,
     bool Group,UnitRecipe[] Boards,Dictionary<string,Cable> Cables)
 {
@@ -18,7 +22,7 @@ public sealed record ModuleTransfer(ModulePin Pin,string LocalKey,string? Instan
     internal static ModuleTransfer Capture(ModulePin pin,string key,string? instance,Module m)=>
         new(pin,key,instance,m.Source,m.Group,
             [..m.Units.Select(pair=>new UnitRecipe(pair.Key,pair.Value.BoardInfo.Origin,
-                new(pair.Value.BoardInfo.Ports),[..pair.Value.Content.LocalEdits]))],new(m.Cables));
+                new(pair.Value.BoardInfo.Ports),[..pair.Value.Content.LocalEdits]){Breadboard=pair.Value.Content.Board.Breadboard})],new(m.Cables));
 
     private static void CheckPath(string name)
     {
@@ -41,14 +45,14 @@ public sealed record ModuleTransfer(ModulePin Pin,string LocalKey,string? Instan
                 b.Origin?.Any(char.IsControl)==true)throw new DomainError("INVALID_TRANSFER");
             CheckPath(b.Name);
             if(units.ContainsKey(b.Name))throw new DomainError("DUPLICATE_BOARD");
-            var c=Circuit.LabA();
+            var c=Circuit.LabA() with {Board=Placement.Blank(b.Breadboard)};
             foreach(var e in b.Edits)
             {
                 if(++count>8192)throw new DomainError("MODULE_EDIT_LIMIT");
                 if(e==null || e.Kind==Change.Assembly || e.Assembly!=null)throw new DomainError("NESTED_TRANSFER");
                 c=c.Record(e);
             }
-            var ports=b.Ports.ToImmutableSortedDictionary(p=>Circuit.Key(p.Key),p=>BoardMap.Get(p.Value).Id,StringComparer.Ordinal);
+            var ports=b.Ports.ToImmutableSortedDictionary(p=>Circuit.Key(p.Key),p=>c.Board.Layout.Get(p.Value).Id,StringComparer.Ordinal);
             units=units.Add(b.Name,new(new(ports,b.Origin),c));
         }
         string Contact(string endpoint)
