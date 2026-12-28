@@ -35,7 +35,7 @@ The [dual 556](https://www.ti.com/lit/ds/symlink/ne556.pdf) uses two independent
 
 [The audit](catalogue-audit.md) records each requested number once. Search by full part number or choose a type. The offline catalogue has 20,045 unique identifiers.
 
-- **19,850 simulated** including [display drivers and LEDs](displays.md). Check each detail panel for the limits. Amplifier, comparator, regulator and optocoupler models are nominal static approximations. Check the selected pin order, especially for three-lead packages such as [MCP1700](https://ww1.microchip.com/downloads/en/DeviceDoc/MCP1700-Data-Sheet-20001826F.pdf).
+- **19,879 simulated** including [display drivers and LEDs](displays.md). Check each detail panel for the limits. Amplifier, comparator, regulator and optocoupler models are nominal static approximations. Check the selected pin order, especially for three-lead packages such as [MCP1700](https://ww1.microchip.com/downloads/en/DeviceDoc/MCP1700-Data-Sheet-20001826F.pdf).
 - **117 pin layouts** support placement on the board and sheet, with nominal package envelopes and pin names. A layout on a circuit raises LAYOUT_ONLY when measured. Remove it to simulate the other parts. These entries include CPUs and memories without a validated device model.
 - **49 references** preserve the exact search term and source or lookup link. These have no placement or electrical model. For example, [DRV8825](https://www.ti.com/product/DRV8825) is the surface-mount IC. A breadboard carrier would require its own footprint and wiring.
 
