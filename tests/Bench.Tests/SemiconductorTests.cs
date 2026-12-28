@@ -98,7 +98,7 @@ public class SemiconductorTests
     [Fact]
     public void AllLogicPackagesDriveAnExpectedOutput()
     {
-        foreach(var p in PartCatalogue.Search().Where(p=>p.Group=="Chips"))
+        foreach(var p in PartCatalogue.Search().Where(p=>p.StaticGate==true))
         {
             string function=p.Function??p.Model;
             // Output pin, expected high, inputs at VCC and at GND respectively.
@@ -163,17 +163,21 @@ public class SemiconductorTests
             if(p.Model=="scr")continue;
             if(p.Model=="driver")
             {
-                var sink=Measure("C10","J17",Part("U1",p.Number,"F10"),Rail("A5","J17"),
-                    Load(1,"B5","B10",1000),Step("I10","I17"));
+                int ret=9+p.Pins.Length/2;
+                var sink=Measure("C10","J"+ret,Part("U1",p.Number,"F10"),Rail("A5","J"+ret),
+                    Load(1,"B5","B10",1000),Step("I10","I"+ret));
                 Assert.InRange(Output(sink),.7,.71);
                 continue;
             }
             if(p.Model=="regulator")
             {
-                int target=(int)Math.Abs(p.Value);
-                var gnd=p.Value>0?"11":"10";
-                var reg=Measure("D12","D"+gnd,Part("U1",p.Number,"B10"),Step("D10","D11",target+4),
-                    Load(1,"E12","E17",10000),Wire(1,"D17","E"+gnd));
+                int vin=Math.Min((int)p.Volts,(int)Math.Ceiling(Math.Abs(p.Value))+4);
+                string Lead(string name)=>""+(10+Array.FindIndex(p.Pins.ToArray(),s=>s.Name==name));
+                string gnd=Lead(p.Pins.Any(i=>i.Name=="ADJ")?"ADJ":"GND");
+                string inputPin=Lead("IN"),outPin=Lead("OUT");
+                var reg=Measure("D"+outPin,"D"+gnd,Part("U1",p.Number,"B10"),
+                    Step("D"+(p.Value>0?inputPin:gnd),"D"+(p.Value>0?gnd:inputPin),vin),
+                    Load(1,"E"+outPin,"E17",10000),Wire(1,"D17","E"+gnd));
                 Assert.InRange(Output(reg),(double)p.Value-.002,(double)p.Value+.002);
                 continue;
             }

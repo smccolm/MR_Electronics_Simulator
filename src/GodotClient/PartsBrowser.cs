@@ -12,7 +12,7 @@ public partial class PanelView
     private string partFilter="",stockCategory="";
     private int stockPage;
     private const int PageSize=6;
-    private static readonly string[] Families=PartCatalogue.All.Select(p=>p.Group).Distinct().Order(StringComparer.Ordinal).ToArray();
+    private static readonly string[] Families=PartCatalogue.All.Where(p=>p.Simulated).Select(p=>p.Group).Distinct().Order(StringComparer.Ordinal).ToArray();
     private static readonly StockPart[] Featured=PartCatalogue.All.DistinctBy(p=>p.Group).Take(PageSize).ToArray();
     private (string Filter,string Category)? cachedQuery;
     private StockPart[] matches=[];
@@ -93,6 +93,7 @@ public partial class PanelView
             case "allParts":Browse();return true;
             case "prevStock":Browse(partFilter,stockCategory,stockPage-1);return true;
             case "nextStock":Browse(partFilter,stockCategory,stockPage+1);return true;
+            case "turnStock" or "mountStock" when !selectedPart.Placeable:return true;
             case "turnStock":
                 partTurns=NextOrientation(selectedPart,partTurns);message="";return true;
             case "datasheet":
@@ -201,7 +202,11 @@ public partial class PanelView
         int start=stockPage*PageSize,count=Math.Min(PageSize,results.Length-start);
         int row=(int)Math.Clamp((height-631)/PageSize,28,47);
         float y=239;
-        if(featured)Text(0,y+20,"Quick picks    ·    Select a type above for all parts",14,Muted);
+        if(featured)
+        {
+            Button(0,y,w/2-3,"Pin layouts","family/Layouts",height:28);
+            Button(w/2+3,y,w/2-3,"References","family/References",height:28);
+        }
         else
         {
             Button(0,y,59,"‹ Prev","prevStock",false,start>0,28);
@@ -217,12 +222,14 @@ public partial class PanelView
             Box(0,y,w,row-3,active?"18463f":zone.HasPoint(OwnerLab.Mouse)?"243f4b":Face,5,active?"469f91":Rule);
             if(active)Line(4,y+5,4,y+row-8,Teal,3);
             float mid=y+row/2-2;
-            if(entry.IsLed)Dot(26,mid,8,entry.Tint!);
+            if(!entry.Simulated)Center(10,mid+5,32,entry.Placeable?"DIP":"i",14,Amber);
+            else if(entry.IsLed)Dot(26,mid,8,entry.Tint!);
             else SymbolSample(26,mid,entry.Ceramic?"ceramic":entry.Model,active?Teal:Muted);
             string label=entry.Model switch
             {
                 "resistor"=>PartCatalogue.Ohms(entry.Value),
                 "capacitor"=>$"{PartCatalogue.Farads(entry.Value)}  {entry.Volts} V",
+                "layout"=>"Layout · "+entry.Name,"reference"=>"Ref · "+entry.Name,
                 "switch"=>$"NO  {entry.Height} mm",_=>entry.Name
             };
             LabelText(54,mid+5,w-239,label,14,active?Teal:Ink);
@@ -233,6 +240,17 @@ public partial class PanelView
         var p=selectedPart;
         var color="0a171e";
         bool compact=height<792;
+        string document=p.Lookup?"Find part":p.Simulated?"Datasheet":"Source";
+        if(!p.Placeable)
+        {
+            LabelText(0,y+27,w,p.Number+"   ·   Reference only",18,Amber);
+            LabelText(0,y+58,w,p.Name,16,Ink);
+            LabelText(0,y+85,w,p.Rating,15,Teal);
+            LabelText(0,y+112,w,p.Package,15,Muted);
+            LabelText(0,y+143,w,"No placement or electrical model",15,Amber);
+            Button(0,y+161,135,document,"datasheet",height:39);
+            return;
+        }
         float preview=Math.Clamp(height-y-252,88,148);
         Box(0,y,w,preview,color,8,Rule);
         DrawPinMap(w/2,y+preview/2,p,partTurns);
@@ -241,17 +259,17 @@ public partial class PanelView
         y+=preview+(compact?21:27);
         float LineY(int offset)=>y+offset*(compact?.81f:1f);
         LabelText(0,y,w/2+14,p.Name,17,Ink);
-        DrawString(font,new(w/2-12,y),p.Maker+"   ·   v"+p.Version,HorizontalAlignment.Right,w/2+12,15,new Color(Muted));
-        Text(0,LineY(27),p.Rating,16,Teal);
-        Text(0,LineY(53),$"{p.Package}    ·    {p.Length} × {p.Width} × {p.Height} mm",15);
+        DrawString(font,new(w/2-12,y),p.Simulated?p.Maker+"   ·   v"+p.Version:"Layout only",HorizontalAlignment.Right,w/2+12,15,new Color(Muted));
+        LabelText(0,LineY(27),w,p.Rating,16,Teal);
+        LabelText(0,LineY(53),w,(p.Simulated?"":"Nominal  ")+$"{p.Package}    ·    {p.Length} × {p.Width} × {p.Height} mm",15,Ink);
         Text(0,LineY(77),p.Rigid?"Pitch    "+p.Pitch:$"Lead span   {p.MinSpan:0.##}–{p.MaxSpan:0.##} mm    ·    {p.Pitch}",14,Muted);
         Text(0,LineY(101),p.Marking,15,Ink);
-        LabelText(0,LineY(125),w,p.Fidelity,14,Muted);
+        LabelText(0,LineY(125),w,p.Fidelity,14,p.Simulated?Muted:Amber);
         LabelText(0,LineY(154),w,p.Pins.Length==3?$"Pin 1 ({p.Pins[0].Name})   ·   extends {(partTurns==0?"right":"left")} along the row":p.AcrossGap?partTurns==0?"Pin 1 on F    ·    extends right across the gap":
             "Pin 1 on E    ·    extends left across the gap":
             (firstHole==null?$"Click 1 ({p.Pins[0].Name}), then 2 ({p.Pins[1].Name})   ·   diagonals OK":
              $"{firstHole}   →   choose pin 2 ({p.Pins[1].Name})"),15,Amber);
-        Button(0,LineY(173),112,"Datasheet","datasheet",height:39);
+        Button(0,LineY(173),112,document,"datasheet",height:39);
         Button(120,LineY(173),115,p.Rigid?"Turn 180°":"Turn 90°","turnStock",false,p.Rigid || Drawing,39);
         Button(243,LineY(173),w-243,Drawing?"Place on sheet":mounting!=null?firstHole==null?"Click pin 1":"Click pin 2":"Place on board","mountStock",true,height:39);
         if(height-y>254)
@@ -279,7 +297,10 @@ public partial class PanelView
             case "scr":L(7,4,-2,12);L(-2,12,-13,12);goto case "diode";
             case "slot":case "opto":
                 Box(x-12,y-10,24,20,Dark,2,color);Center(x-10,y+4,20,"»",16,color);break;
-            case "opamp":
+            case "timer":
+                Box(x-12,y-10,24,20,Dark,2,color);
+                L(-8,4,-4,4);L(-4,4,-4,-4);L(-4,-4,4,-4);L(4,-4,4,4);L(4,4,8,4);break;
+            case "comparator": case "opamp":
                 L(-10,-10,-10,10);L(-10,-10,10,0);L(-10,10,10,0);L(-19,6,-10,6);break;
             case "ceramic":
                 L(-10,0,-4,0);L(4,0,10,0);L(-4,-10,-4,10);L(4,-10,4,10);break;
@@ -300,7 +321,7 @@ public partial class PanelView
                 Box(x-12,y-11,23,22,Dark,2,color);
                 Center(x-12,y+5,23,model=="and"?"&":model=="or"?"≥1":"=1",13,color);
                 L(-19,5,-12,5);break;
-            case "regulator": case "driver": case "logic":
+            case "regulator": case "driver": case "sequence": case "layout": case "logic":
                 Box(x-12,y-10,24,20,Dark,2,color);Center(x-12,y+4,24,"IC",12,color);break;
             case "nand":
                 Box(x-12,y-11,21,22,Dark,2,color);
@@ -311,7 +332,7 @@ public partial class PanelView
 
     private void DrawPinMap(float x,float y,StockPart p,int turns)
     {
-        float scale=p.Pins.Length==3?44:p.AcrossGap?28:turns%2==0?32:15;
+        float scale=p.Pins.Length==3?44:p.AcrossGap?Math.Min(28,(2*x-30)/(p.Pins.Length/2f)):turns%2==0?32:15;
         Vector2 At(int i)
         {
             var (dx,dz)=p.Offset(i,turns);
@@ -368,7 +389,13 @@ public partial class PanelView
             if(p.AcrossGap)
             {
                 point.Y=y+Math.Sign(point.Y-y)*21;
-                Center(point.X-14,y+Math.Sign(point.Y-y)*36+4,28,p.Pins[i].Name,12,color);
+                if(scale>=22)Center(point.X-scale/2,y+Math.Sign(point.Y-y)*36+4,scale,p.Pins[i].Name,12,color);
+                if(scale<22)
+                {
+                    Dot(point.X,point.Y,scale*.46f,color);Dot(point.X,point.Y,scale*.38f,Dark);
+                    Center(point.X-scale/2,point.Y+3,scale,(i+1).ToString(),9,Ink);
+                    continue;
+                }
             }
             if(p.Pins.Length==3)Center(point.X-18,y+22,36,p.Pins[i].Name,13,color);
             if(i==0)Box(point.X-11,point.Y-11,22,22,Amber,2);

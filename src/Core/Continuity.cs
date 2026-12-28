@@ -127,7 +127,7 @@ public static class Continuity
             if(seat.Stock()?.Active==true)ActiveParts.Add(devices,nodes,id,seat.Package!);
         var (flow,ground,power)=Evaluate(devices,nodes,errors,
             board.Seats.Where(p=>p.Value.Supply!=null).Select(p=>(p.Key,p.Value.Supply!)).ToArray(),
-            board.Seats.Where(p=>p.Value.Stock()?.Group=="Chips").Select(p=>(p.Key,p.Value.Stock()!)).ToArray(),reports);
+            board.Seats.Where(p=>p.Value.Stock()?.StaticGate==true).Select(p=>(p.Key,p.Value.Stock()!)).ToArray(),reports);
         string? Probe(string name,string? intended)
         {
             if(!board.Clips.TryGetValue(name,out var socket))return null;
@@ -158,6 +158,9 @@ public static class Continuity
         List<Device> devices,SortedDictionary<string,string> nodes,List<Issue> errors,
         (string Id,BenchSupply Supply)[] supplies,(string Id,StockPart Part)[] chips,List<Issue>? observations=null)
     {
+        foreach(var d in devices.Where(d=>d.Model=="layout"))
+            errors.Add(new("LAYOUT_ONLY",d.Id,$"{d.Package!.Number} has a pin layout only. Remove it for electrical simulation."));
+        devices.RemoveAll(d=>d.Model=="layout");
         var source=devices.Where(d=>d.Model is "step" or "supply").ToArray();
         var steps=source.Where(d=>d.Model=="step").ToArray();
         if(source.Length==0)

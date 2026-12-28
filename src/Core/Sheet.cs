@@ -10,7 +10,7 @@ public readonly record struct Grid(int X,int Y)
     public bool InBounds() => X is >= -1000000 and <= 1000000 && Y is >= -1000000 and <= 1000000;
 }
 
-public enum Shape { Resistor, Capacitor, Step, Ground, Dot, Label, Bus, Block, Missing, Supply, Diode, Switch, Nand, And, Or, Xor, Opamp, Opto, Slot, Scr, Logic, Bjt, Mosfet, Driver, Regulator }
+public enum Shape { Resistor, Capacitor, Step, Ground, Dot, Label, Bus, Block, Missing, Supply, Diode, Switch, Nand, And, Or, Xor, Opamp, Opto, Slot, Scr, Logic, Bjt, Mosfet, Driver, Regulator, Timer, Comparator, Sequence, Layout }
 
 public sealed record Symbol(Shape Shape, Grid At, int Turns=0, bool Mirror=false,
     decimal Value=0, string Unit="", string? Name=null, int Width=2,
@@ -38,7 +38,7 @@ public sealed record Symbol(Shape Shape, Grid At, int Turns=0, bool Mirror=false
             if(Shape.ToString().ToLowerInvariant()!=part.Model || Value!=part.Value ||
                 Package!.Pressed && Shape is not (Shape.Switch or Shape.Slot))throw new DomainError("PACKAGE_MISMATCH");
         }
-        else if(Shape is Shape.Bjt or Shape.Mosfet or Shape.Driver or Shape.Regulator or Shape.Logic or Shape.Opamp or Shape.Opto or Shape.Slot or Shape.Scr or Shape.Diode or Shape.Nand or Shape.And or Shape.Or or Shape.Xor or Shape.Switch)throw new DomainError("PART_VERSION");
+        else if(Shape is Shape.Bjt or Shape.Mosfet or Shape.Driver or Shape.Regulator or Shape.Logic or Shape.Comparator or Shape.Sequence or Shape.Layout or Shape.Timer or Shape.Opamp or Shape.Opto or Shape.Slot or Shape.Scr or Shape.Diode or Shape.Nand or Shape.And or Shape.Or or Shape.Xor or Shape.Switch)throw new DomainError("PART_VERSION");
         switch (Shape)
         {
             case Shape.Resistor when Unit!="ohm" || Value is <1 or >10000000:
@@ -73,7 +73,7 @@ public sealed record Symbol(Shape Shape, Grid At, int Turns=0, bool Mirror=false
                     {
                         case "B": case "G": case "IN": Add(pin,-3);break;
                         case "OUT": Add(pin,3);break;
-                        case "GND": Add(pin,0,3);break;
+                        case "ADJ": case "GND": Add(pin,0,3);break;
                         case "S": case "E": Add(pin,2,3*side);break;
                         case "C": case "D": Add(pin,2,-3*side);break;
                         default:throw new DomainError("PACKAGE_MISMATCH");
@@ -82,7 +82,7 @@ public sealed record Symbol(Shape Shape, Grid At, int Turns=0, bool Mirror=false
                 break;
             case Shape.Scr:
                 Add("1",3);Add("2",-3,2);Add("3",-3);break;
-            case Shape.Driver: case Shape.Logic: case Shape.Opamp: case Shape.Opto: case Shape.Slot:
+            case Shape.Driver: case Shape.Logic: case Shape.Comparator: case Shape.Sequence: case Shape.Layout: case Shape.Timer: case Shape.Opamp: case Shape.Opto: case Shape.Slot:
             case Shape.And: case Shape.Or: case Shape.Xor: case Shape.Nand: case Shape.Switch:
                 int half=Stock()!.Pins.Length/2;
                 for(int i=0;i<half;i++)

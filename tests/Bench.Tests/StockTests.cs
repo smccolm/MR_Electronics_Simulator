@@ -22,8 +22,8 @@ public class StockTests
     [Fact]
     public void SearchAndPackageGeometry()
     {
-        Assert.Equal(new[]{"Capacitors","Chips","Diodes","Drivers","LEDs","MOSFETs","Op-amps","Optoelectronics","Rectifiers","Regulators","Resistors","Switches","Thyristors","Transistors"},
-            PartCatalogue.Search().Select(p=>p.Group).Distinct());
+        Assert.Equal(new[]{"Capacitors","Chips","Diodes","Drivers","LEDs","MOSFETs","Op-amps","Optoelectronics","Rectifiers","Regulators","Resistors","Switches","Thyristors","Timers","Transistors"},
+            PartCatalogue.Search().Where(p=>p.Simulated).Select(p=>p.Group).Distinct());
         Assert.Contains(PartCatalogue.Search("NAND 14pin pdip"),p=>p.Number==Chip);
         Assert.Contains(PartCatalogue.Search("10 uF"),p=>p.Number==Cap);
         Assert.Contains(PartCatalogue.Search("1 kohm"),p=>p.Number==Res);
@@ -117,7 +117,7 @@ public class StockTests
         Assert.Equal(21,PartCatalogue.Search("LEDs").Length);
         Assert.Equal(1000,PartCatalogue.Resolve("MBB02070C1001FCT00",1).Value);
         Assert.Equal(330,PartCatalogue.Resolve("MBA02040C3300FCT00",1).Value);
-        foreach(var p in all)
+        foreach(var p in all.Where(p=>p.Placeable))
         {
             var seat=p.Place(p.AcrossGap?"F5":"B5",0);
             Assert.Equal(p.Pins.Length,seat.Sockets().Length);

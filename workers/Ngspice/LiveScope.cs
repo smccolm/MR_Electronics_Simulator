@@ -10,6 +10,7 @@ public sealed record ScopeFrame(long StartTick,long HeadTick,int Hertz,double Ms
     double VoltsDiv=1,double X=5,double Y=10,double? ViewMsDiv=null)
 {
     // A triggered record can be older than the present operating point.
+    public bool Timed {get;init;}
     public ScopeHead? Head {get;init;}
 }
 
@@ -61,7 +62,7 @@ public sealed class LiveScope
         var board=physical?circuit.Board:null;
         Linear.Ratings(network,board,d=>flow.Voltage(dc,d),flow);
         flow.ResetLatches();
-        point=stimulus?flow.Solve(false):dc;
+        point=flow.Timed?flow.Solve(false,.001):stimulus?flow.Solve(false):dc;
         if(stimulus)Linear.Ratings(network,board,d=>flow.Voltage(point,d),flow);
         Bind(network,revision,circuit);
     }
@@ -84,7 +85,7 @@ public sealed class LiveScope
         network=n;
         probes=new(n,flow.Node,Capacity);
         var first=Network.Channels.Select(n.Signal).First(net=>net!=null)!;
-        DefaultLevel=(stimulus?(double)n.Devices.First(d=>d.Model=="step").Value:dc[flow.Node(first)]-dc[flow.Node(n.Reference!)])/2;
+        DefaultLevel=(stimulus?(double)n.Devices.First(d=>d.Model=="step").Value:flow.Timed?(double)n.Devices.First(d=>d.Model=="supply").Value:dc[flow.Node(first)]-dc[flow.Node(n.Reference!)])/2;
         labelA=(physical?LinkedCircuit.Label(c,"A"):c.Drawing.ChannelA)??"";
         labelB=(physical?LinkedCircuit.Label(c,"B"):c.Drawing.ChannelB)??"";
         labelC=physical?LinkedCircuit.Label(c,"C"):c.Drawing.ChannelC;
@@ -135,7 +136,7 @@ public sealed class LiveScope
         {
             cancel.ThrowIfCancellationRequested();
             bool high=Hertz==0 || Tick%(100000/Hertz)<50000/Hertz;
-            if(stimulus)point=flow.Solve(high,10,point);
+            if(stimulus || flow.Timed)point=flow.Solve(high,10,point);
             Tick++;
             Sample();
             if(Single)
@@ -193,7 +194,7 @@ public sealed class LiveScope
         var ms=new double[length];
         for(int i=0;i<length;i++)ms[i]=i/(double)TicksPerMs;
         return new(project,Revision,"Live",labelA,labelB,reference,plan,
-            probes.Finish(ms,dc,start),threshold,offset,null,
-            physical?"assembly":"drawing",network.Power,new(start,Tick,Hertz,msDiv,edge){Head=Head}){ChannelC=labelC,ProbeIssues=network.ProbeIssues,StepVolts=network.Devices.FirstOrDefault(d=>d.Model=="step")?.Value,LinkedBoards=linkedSource};
+            probes.Finish(ms,flow.Timed?point:dc,start),threshold,offset,null,
+            physical?"assembly":"drawing",network.Power,new(start,Tick,Hertz,msDiv,edge){Head=Head,Timed=flow.Timed}){ChannelC=labelC,ProbeIssues=network.ProbeIssues,StepVolts=network.Devices.FirstOrDefault(d=>d.Model=="step")?.Value,LinkedBoards=linkedSource};
     }
 }

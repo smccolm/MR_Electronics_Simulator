@@ -21,6 +21,11 @@ public sealed class PowerFlow
         return i<0?0:currents[i];
     }
     private readonly (int P,int N,int Rail)[] controls;
+    private readonly record struct TimerState(int Index,int Gnd,int Trig,int Threshold,int Control,TimerPins Spec);
+    private readonly TimerState[] timers;
+    private readonly ClockedParts[] banks;
+    public bool Timed=>timers.Length>0 || banks.Length>0;
+    private readonly int[] dischargeNodes;
     private readonly int size;
     private double[,]? lu;
     private int[] swaps=[];
@@ -74,6 +79,18 @@ public sealed class PowerFlow
         currents=new double[loads.Length];
         sourcing=new bool[loads.Length];
         curves=loads.Select(d=>d.Law()).ToArray();
+        dischargeNodes=new int[loads.Length];
+        var clocks=new List<TimerState>();
+        for(int i=0;i<loads.Length;i++)
+        {
+            if(loads[i].Model=="digital")region[i]=-1;
+            if(loads[i].Timer is not {} pins)continue;
+            dischargeNodes[i]=Node(pins.Discharge);
+            clocks.Add(new(i,Node(loads[i].B),Node(pins.Trigger),Node(pins.Threshold),Node(pins.Control),pins));
+        }
+        timers=clocks.ToArray();
+        banks=loads.Select(d=>d.Bus).OfType<ClockBus>().Distinct().Select(bus=>new ClockedParts(bus,loads,
+            pin=>index.GetValueOrDefault(pin))).ToArray();
         controls=loads.Select(d=>d.Control is {} p && Domain(p.Positive)!=null && Domain(p.Positive)==Domain(p.Negative)?
             (Node(p.Positive),Node(p.Negative),p.Rail==null?0:Node(p.Rail)):(0,0,0)).ToArray();
     }
@@ -82,8 +99,12 @@ public sealed class PowerFlow
     // before sample zero. Later pulses retain the previous conducting state.
     public void ResetLatches()
     {
+        foreach(var bank in banks)bank.Reset();
         for(int i=0;i<loads.Length;i++)
-            if(loads[i].Model=="scr" && region[i]!=0){region[i]=0;lu=null;}
+        {
+            int initial=loads[i].Model switch {"digital"=>-1,"scr" or "timer"=>0,_=>region[i]};
+            if(initial!=region[i]){region[i]=initial;lu=null;}
+        }
     }
 
     // Off-state voltage is not a forward drop. The same terminal voltage
@@ -95,8 +116,26 @@ public sealed class PowerFlow
     }
 
     private int Row(int i)=>size-sources.Length+i;
+    // Clock the SR latch once from the last converged point. Re-evaluating
+    // during a Newton pass can count a rejected solution as a trigger.
+    private void ClockTimers(double[] point)
+    {
+        foreach(var bank in banks)if(bank.Sample(point,region))lu=null;
+        foreach(var t in timers)
+        {
+            int i=t.Index;
+            double ground=point[t.Gnd],supply=point[controls[i].Rail]-ground;
+            double control=point[t.Control]-ground,reset=point[controls[i].P]-ground;
+            int state=supply<t.Spec.Minimum-1e-6 || supply>t.Spec.Maximum+1e-6 ? -1 :
+                reset<.7 ? 0 : point[t.Trig]-ground<control*.5 ? 1 :
+                point[t.Threshold]-ground>control ? 0 : region[i]==1?1:0;
+            if(region[i]!=state){region[i]=state;lu=null;}
+        }
+    }
+
     public double[] Solve(bool high=true,double stepUs=0,double[]? previous=null)
     {
+        if(Timed && stepUs>0 && previous!=null)ClockTimers(previous);
         var rhs=new double[size];
         for(int pass=0;pass<64;pass++)
         {
@@ -130,6 +169,33 @@ public sealed class PowerFlow
                 double g,bias=0;
                 switch(d.Model)
                 {
+                    case "digital":
+                        ret=state==1?rail:b;
+                        g=state<0?1e-9:1/law.Ohms;
+                        if(state==1 && build){m[a,rail]-=g;m[a,b]+=g;m[ret,rail]+=g;m[ret,b]-=g;}
+                        break;
+                    case "timer":
+                        var spec=d.Timer!;
+                        if(state==1)
+                        {
+                            // Deliver load current from the real supply. In
+                            // the low state a separate transistor sinks DIS.
+                            ret=rail;
+                            g=1/spec.SourceOhms;
+                            if(build){m[a,rail]-=g;m[a,b]+=g;m[ret,rail]+=g;m[ret,b]-=g;}
+                            bias=-spec.Drop*g;
+                        }
+                        else
+                        {
+                            g=state<0?1e-9:1/spec.SinkOhms;
+                            if(build && state==0)
+                            {
+                                int drain=dischargeNodes[i];
+                                double gd=1/spec.SinkOhms;
+                                m[drain,drain]+=gd;m[drain,b]-=gd;m[b,drain]-=gd;m[b,b]+=gd;
+                            }
+                        }
+                        break;
                     case "resistor":g=1/value;break;
                     case "capacitor":
                         g=stepUs==0?0:value/stepUs;
@@ -156,7 +222,7 @@ public sealed class PowerFlow
                             else
                             {
                                 if(build){m[from,p]-=g;m[from,n]+=g;m[ret,p]+=g;m[ret,n]-=g;}
-                                bias=-2*g;
+                                bias=-(double)(d.Limit??2)*g;
                             }
                         }
                         break;
@@ -191,6 +257,11 @@ public sealed class PowerFlow
                             bias=1.05*k;
                         }
                         break;
+                    case "comparator":
+                        ret=state==1?rail:b;
+                        g=state==0?1e-9:state==1?.02:.08;
+                        if(state==1 && build){m[a,rail]-=g;m[a,b]+=g;m[ret,rail]+=g;m[ret,b]-=g;}
+                        break;
                     case "opamp":
                         // Norton output stage, gain referenced to V−. In saturation
                         // follow the rail, including a changing supply.
@@ -200,7 +271,7 @@ public sealed class PowerFlow
                         else if(state>0)
                         {
                             if(build){m[a,rail]-=g;m[a,b]+=g;m[ret,rail]+=g;m[ret,b]-=g;}
-                            bias=-1.5*g;
+                            bias=-(double)(d.Limit??1.5m)*g;
                         }
                         else if(build)
                         {
@@ -229,23 +300,28 @@ public sealed class PowerFlow
                     case "diode":
                         next=v>knee+1e-10?1:law.Reverse>0 && v< -law.Reverse-1e-10?-1:0;
                         break;
+                    case "comparator":
+                        next=rhs[rail]-rhs[Node(d.B)]<1.5?0:input<0?-1:knee>0?1:0;
+                        break;
                     case "opamp":
+                        double headroom=(double)(d.Limit??1.5m);
                         double supply=rhs[rail]-rhs[Node(d.B)];
-                        next=supply<=1.505?-2:input*knee<.005?-1:input*knee>supply-1.5?1:0;
+                        next=supply<=1.505?-2:input*knee<.005?-1:input*knee>supply-headroom?1:0;
                         // With negative feedback, releasing one rail can make
                         // the open-loop estimate jump straight to the other.
                         // Test the closed-loop solution between the two.
                         if(next!=-2 && next*region[i]<0)next=0;
                         if(next==region[i])
                         {
-                            double target=next==-2?0:Math.Clamp(input*knee,.005,supply-1.5);
+                            double target=next==-2?0:Math.Clamp(input*knee,.005,supply-headroom);
                             bool draw=next!=-2 && target-v>1e-8;
                             if(draw!=sourcing[i]){sourcing[i]=draw;changed=true;}
                         }
                         break;
                     case "regulator":
-                        next=input<=2?0:input>=knee+2?1:2;
-                        currents[i]=next==0?0:(Math.Min(knee,input-2)-v)/law.Ohms;
+                        double drop=(double)(d.Limit??2);
+                        next=input<=drop?0:input>=knee+drop?1:2;
+                        currents[i]=next==0?0:(Math.Min(knee,input-drop)-v)/law.Ohms;
                         break;
                     case "bjt":
                         var stage=d.Stage!;

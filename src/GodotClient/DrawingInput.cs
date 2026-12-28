@@ -43,7 +43,7 @@ public partial class PanelView
             if (s.Mirror) q.X=-q.X;
             if (s.Shape==Shape.Bus && Math.Abs(q.X)<.9 && q.Y>=-.5 && q.Y<=s.Width*2-1) return id;
             if (s.Shape==Shape.Block && Math.Abs(q.X)<2.9 && q.Y>=-1 && q.Y<2*Design.Library[s.Name!].Ports.Count) return id;
-            if (s.Shape is Shape.Opamp or Shape.Slot or Shape.Opto or Shape.Nand or Shape.And or Shape.Or or Shape.Xor or Shape.Switch && Math.Abs(q.X)<=4 && Math.Abs(q.Y)<=s.Stock()!.Pins.Length/2)return id;
+            if (s.Shape is Shape.Comparator or Shape.Sequence or Shape.Layout or Shape.Timer or Shape.Opamp or Shape.Slot or Shape.Opto or Shape.Nand or Shape.And or Shape.Or or Shape.Xor or Shape.Switch && Math.Abs(q.X)<=4 && Math.Abs(q.Y)<=s.Stock()!.Pins.Length/2)return id;
             if (Math.Abs(q.X)<(s.Shape==Shape.Dot ? .55 : 1.85) && Math.Abs(q.Y)<1.1) return id;
         }
         return null;

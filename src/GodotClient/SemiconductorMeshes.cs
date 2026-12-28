@@ -44,7 +44,7 @@ internal sealed partial class Breadboard
             Tri(c,d,new(0,top,0),Vector3.Up);Tri(a,b,new(0,3.5f,0),Vector3.Down);
         }
         Part(layer,tool.Commit(),middle,"202228",frame);
-        var label=new TextMesh{Text="onsemi\n"+part.Number,Font=ThemeDB.FallbackFont,FontSize=64,
+        var label=new TextMesh{Text=(part.Maker=="Texas Instruments"?"TI":part.Maker=="STMicroelectronics"?"ST":"onsemi")+"\n"+part.Number,Font=ThemeDB.FallbackFont,FontSize=64,
             PixelSize=Math.Min(.79f,5.7f/part.Number.Length)*Mm/64,Depth=0,HorizontalAlignment=HorizontalAlignment.Center};
         Part(layer,label,At(0,5.95f,flat+.01f),"d7d4cc",frame);
     }

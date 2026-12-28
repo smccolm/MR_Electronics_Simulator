@@ -76,6 +76,8 @@ public static partial class PartCatalogue
         SN7402N,TTL,02
         SN7404N,TTL,04
         SN7405N,TTL,05,sn74ls05
+        SN7406N,TTL,06
+        SN7407N,TTL,07
         SN7414N,TTL,14
         SN7432N,TTL,32
         SN7438N,TTL,38,sn74ls38

@@ -44,7 +44,7 @@ public static class Synchronization
     private static string Power(BenchSupply p)=>$"{p.Volts:G29} V / {p.Amps:G29} A  {(p.Alarm?"alarm":p.Enabled?"on":"off")}  ·  {p.Range} V range, UVL {p.Uvl:G29} V";
     private static string Rate(string model,decimal value)=>model switch
     {
-        "resistor"=>$"{value:G29} Ω","capacitor"=>$"{value:G29} µF","nand" or "and" or "or" or "xor" or "bjt" or "mosfet" or "driver" or "regulator" or "logic" or "opamp" or "scr" or "opto"=>"",_=>$"{value:G29} V"
+        "resistor"=>$"{value:G29} Ω","capacitor"=>$"{value:G29} µF","nand" or "and" or "or" or "xor" or "bjt" or "mosfet" or "driver" or "regulator" or "logic" or "comparator" or "sequence" or "layout" or "timer" or "opamp" or "scr" or "opto"=>"",_=>$"{value:G29} V"
     };
     private static string Setting(Symbol s)=>s.Supply!=null?Power(s.Supply):s.Shape==Shape.Switch?
         s.Package!.Pressed?"Held":"Open":s.Shape==Shape.Slot?s.Package!.Pressed?"Blocked":"Clear":Rate(s.Shape.ToString().ToLowerInvariant(),s.Value);

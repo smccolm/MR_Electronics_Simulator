@@ -51,7 +51,8 @@ public partial class PanelView
             var target=trace.Target=="drawing"?"Drawing":trace.LinkedBoards==true?"Linked":trace.LinkedBoards==null?"Assembly":"Board";
             var mode=live!=null && !live.Held && CurrentReading?live.Single?"Single":"Live":"Held";
             var volts=trace.StepVolts is decimal v?$"{v:0.###} V ":"";
-            var signal=trace.Frame is {Hertz:>0} f?$"{f.Hertz} Hz square wave":
+            var signal=trace.Engine=="Timer" || trace.Frame is {Timed:true,Hertz:0}?"Internal clock":
+                trace.Frame is {Hertz:>0} f?$"{f.Hertz} Hz square wave":
                 trace.Engine.Contains(" Hz")?trace.Engine+" square wave":
                 trace.Engine=="DC" || trace is {Engine:"Live",StepVolts:null,LinkedBoards:not null}?"steady DC":"one "+volts+"step";
             return $"{target} · {mode} · {signal} · r{trace.Revision}";
@@ -139,7 +140,13 @@ public partial class PanelView
 
     internal void TickScope(double delta)
     {
-        if(!OnWorkspace || modulesOpen || ProjectDialog || live==null || live.Held)return;
+        if(!OnWorkspace || modulesOpen || ProjectDialog)return;
+        if(live==null)
+        {
+            if(Physical)Board.TickTimers(delta);
+            return;
+        }
+        if(live.Held)return;
         try
         {
             // 50 ms simulated per second. Drop wall-time debt on slow frames,

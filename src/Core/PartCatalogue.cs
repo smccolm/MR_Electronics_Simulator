@@ -23,8 +23,12 @@ public sealed record StockPart(string Group,string Number,string Maker,string Na
     internal double LogicMax=>Function==null?6:Volts;
     public Junction? Curve {get;init;}
     public bool Ceramic=>Model=="capacitor" && Maker=="KEMET";
+    public bool Placeable=>Model!="reference";
+    public bool Simulated=>Model is not ("reference" or "layout");
+    public bool Lookup=>Datasheet.StartsWith("https://www.digikey.ca/en/products/result?",StringComparison.Ordinal);
     public bool Rigid=>Pins.Length>2;
-    public bool Active=>Model is "bjt" or "mosfet" or "regulator" or "driver" or "opamp" or "opto" or "slot" or "scr";
+    public bool Active=>Model is "bjt" or "mosfet" or "regulator" or "driver" or "comparator" or "sequence" or "layout" or "timer" or "opamp" or "opto" or "slot" or "scr";
+    public bool StaticGate=>Group=="Chips" && !Active;
     public bool IsLed=>Group=="LEDs";
     public string? Tint {get;init;}
     public double WireMm {get;init;}=.5;
@@ -53,6 +57,7 @@ public sealed record StockPart(string Group,string Number,string Maker,string Na
     }
     public string[] Sockets(string first,int turns)
     {
+        if(!Placeable)throw new DomainError("REFERENCE_ONLY",Number);
         BoardMap.Get(first);
         if(AcrossGap && (turns is not (0 or 2) || first[0]!=(turns==0?'F':'E')))
             throw new DomainError("STRADDLE_GAP","Pin 1 needs row "+(turns==0?"F, extending right":"E, extending left")+". Rotate to swap sides.");
@@ -69,6 +74,7 @@ public sealed record StockPart(string Group,string Number,string Maker,string Na
     }
     public Seat Place(string first,int turns,bool pressed=false,string? second=null)
     {
+        if(!Placeable)throw new DomainError("REFERENCE_ONLY",Number);
         if(pressed && Model is not ("switch" or "slot"))throw new DomainError("SWITCH_ACTION");
         if(second!=null)
         {
@@ -120,10 +126,10 @@ public static partial class PartCatalogue
             "Press joins both pairs, no bounce",
             "https://components.omron.com/us-en/datasheet_pdf/A070-E1.pdf",
             [new("A",0,0),new("A",0,-3),new("B",2,0),new("B",2,-3)]) { Tint="f5eacf" },
-        ..Families(),..Expansion(),..LogicStock(),..SemiconductorStock()
+        ..Families(),..Expansion(),..LogicStock(),..SemiconductorStock(),..TimerStock(),..AnalogStock(),..SequentialStock(),..DirectoryParts()
     ];
 
-    private static readonly Dictionary<(string,int),StockPart> ByVersion=All.ToDictionary(p=>(p.Number,p.Version));
+    private static readonly Dictionary<(string,int),StockPart> ByVersion=All.Where(p=>p.Placeable).ToDictionary(p=>(p.Number,p.Version));
     public static StockPart Resolve(string? number,int version) =>
         ByVersion.GetValueOrDefault((number??"",version)) ??
         throw new DomainError("PART_VERSION",$"Catalogue part {number} v{version} is unavailable.");
@@ -131,7 +137,7 @@ public static partial class PartCatalogue
     private static string Key(string s)=>s.ToLowerInvariant().Replace("μ","u").Replace("µ","u")
         .Replace("ω","ohm").Replace(" ","").Replace("-","");
     private static readonly Lazy<(StockPart Part,string Key)[]> Index=new(()=>All.GroupBy(p=>p.Number).Select(g=>g.MaxBy(p=>p.Version)!)
-        .OrderBy(p=>p.Group,StringComparer.Ordinal).ThenBy(p=>p.Number,StringComparer.Ordinal)
+        .OrderByDescending(p=>p.Simulated).ThenBy(p=>p.Group,StringComparer.Ordinal).ThenBy(p=>p.Number,StringComparer.Ordinal)
         .Select(p=>(p,Key(FormattableString.Invariant($"{p.Group} {p.Name} {p.Number} {p.Maker} {p.Package} {p.Rating} {p.Value:G29}"))+
             (p.Name=="Ceramic C0G"?"np0":p.Model=="mosfet"?p.Polarity!.ToLowerInvariant()+"mos":p.Group=="Chips"?"logic"+(p.Name.Contains("mux",StringComparison.Ordinal)?"multiplexer":""):p.Model=="bjt"?"bipolarbjt":""))).ToArray());
 

@@ -98,7 +98,8 @@ internal sealed partial class Breadboard
                 var normal=new Vector3(0,Mathf.Cos(angle),direction*Mathf.Sin(angle))*.125f;
                 return [center-dx+normal,center+dx+normal,center+dx-normal,center-dx-normal];
             }
-            var previous=Section(3,2.42f,0,1.42f);
+            float reach=pins[0].DistanceTo(pins[^1])/(2*Mm);
+            var previous=Section(side-.175f,2.42f,0,1.42f);
             void Sweep(Vector3[] next)
             {
                 if(direction==1)Join(previous,next);else Join(next,previous);
@@ -107,11 +108,11 @@ internal sealed partial class Breadboard
             for(int i=0;i<=8;i++)
             {
                 float angle=Mathf.Pi*i/16;
-                Sweep(Section(3.49f+.32f*Mathf.Sin(angle),2.1f+.32f*Mathf.Cos(angle),angle,1.42f));
+                Sweep(Section(reach-.32f+.32f*Mathf.Sin(angle),2.1f+.32f*Mathf.Cos(angle),angle,1.42f));
             }
-            Sweep(Section(3.81f,.33f,Mathf.Pi/2,1.42f));
-            Sweep(Section(3.81f,.23f,Mathf.Pi/2,.46f));
-            Sweep(Section(3.81f,-.05f,Mathf.Pi/2,.46f));
+            Sweep(Section(reach,.33f,Mathf.Pi/2,1.42f));
+            Sweep(Section(reach,.23f,Mathf.Pi/2,.46f));
+            Sweep(Section(reach,-.05f,Mathf.Pi/2,.46f));
         }
         Part(layer,tool.Commit(),mid,"d2d5d8",frame);
 
@@ -122,7 +123,7 @@ internal sealed partial class Breadboard
                 VerticalAlignment=VerticalAlignment.Center };
             Part(layer,mesh,mid+frame*new Vector3(.45f,top+.016f,row)*Mm,"e7e5dc",new Basis(x,-z,Vector3.Up));
         }
-        if(row==2)
+        if(row==2 && spec.Maker=="Vishay")
         {
             var mark=mid+frame*new Vector3(-1.4f,top+.02f,2)*Mm;
             Rod(layer,mark,mark+Vector3.Up*.025f*Mm,.31f*Mm,"eeeece");
@@ -131,8 +132,9 @@ internal sealed partial class Breadboard
         }
         else
         {
-            Print("TEXAS INSTRUMENTS",-.99f,row==4?.75f:1.15f);
-            Print(spec.Number,.81f,row==4?1.4f:1.86f);
+            string maker=spec.Model=="layout"?"LAYOUT":spec.Maker.ToUpperInvariant();
+            Print(maker,-.99f,Math.Min(row<=4?.75f:1.15f,(float)spec.Length*1.32f/maker.Length));
+            Print(spec.Number,.81f,Math.Min(row<=4?1.4f:1.86f,(float)spec.Length*1.32f/spec.Number.Length));
         }
     }
 }

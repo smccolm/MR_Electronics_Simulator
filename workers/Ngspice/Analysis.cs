@@ -75,7 +75,7 @@ public static class Analysis
         string vin=nodes.Values.FirstOrDefault(name=>name!="0")??"0";
         foreach(var d in n.Devices)
         {
-            var type=d.Model switch { "step" or "supply"=>"V","bjt" or "mosfet" or "regulator" or "diode" or "photo" or "opamp" or "scr"=>"B","capacitor"=>"C","resistor"=>"R",_=>throw new DomainError("MODEL_MISSING",d.Id) };
+            var type=d.Model switch { "step" or "supply"=>"V","bjt" or "mosfet" or "regulator" or "diode" or "photo" or "opamp" or "comparator" or "scr" or "timer" or "digital"=>"B","capacitor"=>"C","resistor"=>"R",_=>throw new DomainError("MODEL_MISSING",d.Id) };
             bool cc=d.Model=="supply" && n.Power!.Any(r=>r.Id==d.Id && r.Mode=="CC");
             if(cc)type="I";
             var name=type+(symbols.Count+1);
@@ -104,18 +104,20 @@ public static class Analysis
                         start=control.Positive==d.A?$"{name} {neg} {nodes[d.B]} ":$"{name} {nodes[d.A]} {pos} ";
                     value=d.Model switch
                     {
-                        "regulator"=>$"I=({input}>2 ? ({v}-min({value},{input}-2))/{F(curve.Ohms)} : {v}*1e-9)",
+                        "regulator"=>$"I=({input}>{F((double)(d.Limit??2))} ? ({v}-min({value},{input}-{F((double)(d.Limit??2))}))/{F(curve.Ohms)} : {v}*1e-9)",
                         "bjt"=>$"I={v}*1e-9+max(0,min(({v}-{F(d.Stage!.Offset)})/{F(curve.Ohms)},{F(d.Stage.Gain)}*({input}-{F(d.Stage.Knee)})))",
                         "mosfet"=>$"I={v}*1e-9+({over}*{x}-0.5*{sat}*{sat})/{F(curve.Ohms*(10-(double)d.Value))}",
                         "photo"=>$"I={v}*1e-9+min({v}/50,{value}*max(0,{input}-1.05)/5)",
-                        "opamp"=>$"I=({rail}>1.505 ? ({v}-min({rail}-1.5,max(0.005,{input}*{value})))/50 : {v}*1e-9)",
+                        "comparator"=>$"I=({rail}<1.5 ? {v}*1e-9 : ({input}<0 ? {v}*0.08 : {(d.Value>0?"("+v+"-"+rail+")/50":v+"*1e-9")}))",
+                        "opamp"=>$"I=({rail}>1.505 ? ({v}-min({rail}-{F((double)(d.Limit??1.5m))},max(0.005,{input}*{value})))/50 : {v}*1e-9)",
                         _=>"* Stateful SCR requires the built-in solver"
                     };
-                    if(d.Model=="opamp")
+                    if(d.Model=="opamp" || d.Model=="comparator" && d.Value>0)
                     {
                         string drain=$"{name}rail {nodes[control.Rail!]} {nodes[d.B]} I=max(0,-({value[2..]}))";
                         dc.Add(drain);tr.Add(drain);
                     }
+                    if(d.Model is "timer" or "digital"){dc.Add("* Timer requires the built-in transient solver");tr.Add(dc[^1]);continue;}
                     if(d.Model=="scr"){dc.Add(value);tr.Add(value);continue;}
                 }
                 else
@@ -152,6 +154,8 @@ public static class Analysis
         if(repeatHz!=0 && !spice)throw new DomainError("USE_LIVE_SCOPE");
         bool regulated=n.Devices.Any(d=>d.Model=="supply");
         var stimulus=n.Devices.FirstOrDefault(d=>d.Model=="step");
+        bool timed=n.Devices.Any(d=>d.Timer!=null || d.Bus!=null);
+        if(spice && timed)throw new DomainError("SPICE_TIMER","Use Live or F5 for the timer and clocked logic models.");
         if(spice && n.Devices.Any(d=>d.Model=="scr"))
             throw new DomainError("SPICE_SCR","Use F5 or Live for the SCR holding-current model.");
         if(spice && regulated && stimulus!=null)
@@ -166,9 +170,9 @@ public static class Analysis
         var first=Network.Channels.First(ch=>trace.Values(ch).Length>0);
         var gate=threshold ?? (stimulus!=null?(double)stimulus.Value:trace.Dc(first)!.Value)/2;
         var trigger=trace.Crossing(first,gate);
-        var t63=trace.B.Length==0?null:trace.Crossing(false,trace.B[0]+(trace.DcB-trace.B[0])*(1-Math.Exp(-1)),trace.DcB>=trace.B[0]);
+        var t63=timed || trace.B.Length==0?null:trace.Crossing(false,trace.B[0]+(trace.DcB-trace.B[0])*(1-Math.Exp(-1)),trace.DcB>=trace.B[0]);
         var s=c.Drawing;
-        return new(project,revision,spice?repeatHz==0?"ngspice":$"ngspice {repeatHz} Hz":regulated?stimulus==null?"DC":"DC+step":"RC",
+        return new(project,revision,spice?repeatHz==0?"ngspice":$"ngspice {repeatHz} Hz":timed?"Timer":regulated?stimulus==null?"DC":"DC+step":"RC",
             (physical?LinkedCircuit.Label(c,"A"):s.ChannelA)??"",(physical?LinkedCircuit.Label(c,"B"):s.ChannelB)??"",
             physical?LinkedCircuit.Label(c,"Ref")!:s.Reference!,plan,trace,gate,trigger,
             t63>=trigger ? t63-trigger : null,physical?"assembly":"drawing",n.Power){ChannelC=physical?LinkedCircuit.Label(c,"C"):s.ChannelC,ProbeIssues=n.ProbeIssues,StepVolts=stimulus?.Value,LinkedBoards=physical && c.Boards?.Linked==true};

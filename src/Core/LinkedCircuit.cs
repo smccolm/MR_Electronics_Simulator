@@ -70,7 +70,7 @@ public static class LinkedCircuit
                 if(seat.Model is "switch" or "jumper")continue;
                 if(seat.Package!=null)rated.Add(id);
                 if(seat.Stock()?.Active==true){ActiveParts.Add(devices,nodes,id,seat.Package!);continue;}
-                if(seat.Stock()?.Group=="Chips"){chips.Add((id,seat.Stock()!));continue;}
+                if(seat.Stock()?.StaticGate==true){chips.Add((id,seat.Stock()!));continue;}
                 var a=nodes[id+".1"];var b=nodes[id+".2"];
                 if(seat.Supply is { } p)
                 {

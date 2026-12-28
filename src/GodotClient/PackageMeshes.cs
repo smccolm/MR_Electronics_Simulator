@@ -22,14 +22,46 @@ internal sealed partial class Breadboard
     });
 
     // Outside a live run, give immediate wiring feedback even without probes.
-    private static LedReading[] SteadyLeds(Circuit c)
+    private PowerFlow? freeTimer;
+    private double[] timerPoint=[];
+    private double timerDebt;
+
+    // The DC supply can run a timer even with every probe unplugged.
+    // A scope run takes exclusive ownership of the visible light.
+    public void TickTimers(double delta)
     {
+        if(freeTimer==null)return;
+        timerDebt+=Math.Min(.1,delta)*5000;
+        int due=(int)timerDebt;
+        timerDebt-=due;
+        try
+        {
+            long start=System.Diagnostics.Stopwatch.GetTimestamp();
+            for(int j=0;j<due;j++)
+            {
+                timerPoint=freeTimer.Solve(true,10,timerPoint);
+                if(j%16==15 && System.Diagnostics.Stopwatch.GetElapsedTime(start).TotalMilliseconds>=2)break;
+            }
+            ShowLeds(freeTimer.LedCurrents(timerPoint));
+        }
+        catch(DomainError){freeTimer=null;ShowLeds([]);}
+    }
+
+    private LedReading[] SteadyLeds(Circuit c)
+    {
+        freeTimer=null;timerDebt=0;
         if(!c.Board.Seats.Values.Any(s=>s.Stock()?.IsLed==true))return [];
         try
         {
             var n=LinkedCircuit.Physical(c);
             if(n.Issues.Any(i=>i.Code is not ("PROBE_FLOATING" or "PROBE_UNBOUND" or "ISOLATED_PROBE")))return [];
             var dc=new PowerFlow(n.Devices);
+            if(dc.Timed && !n.Devices.Any(d=>d.Model=="step"))
+            {
+                timerPoint=dc.Solve(false,.001);
+                freeTimer=dc;
+                return dc.LedCurrents(timerPoint);
+            }
             return dc.LedCurrents(dc.Solve());
         }
         catch(DomainError){return [];}

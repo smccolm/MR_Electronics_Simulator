@@ -45,17 +45,17 @@ internal static class Linear
         Ratings(n,board,d=>flow.Voltage(dc,d),flow);
         bool pulse=n.Devices.Any(d=>d.Model=="step");
         flow.ResetLatches();
-        var point=pulse?flow.Solve(false):dc;
+        var point=flow.Timed?flow.Solve(false,.001):pulse?flow.Solve(false):dc;
         const int count=5003;
         var ms=new double[count];var probes=new ProbeSamples(n,flow.Node,count);
         for(int i=0;i<count;i++)
         {
             cancel.ThrowIfCancellationRequested();
             ms[i]=i==0?0:i==1?.001:(i-1)*.01;
-            if(i>0 && pulse)point=flow.Solve(true,i==1?1:i==2?9:10,point);
+            if(i>0 && (pulse || flow.Timed))point=flow.Solve(true,i==1?1:i==2?9:10,point);
             probes.Sample(i,point);
         }
-        return probes.Finish(ms,dc);
+        return probes.Finish(ms,flow.Timed?point:dc);
     }
 
     public static Trace Solve(Network n,CancellationToken cancel,Placement? board=null)

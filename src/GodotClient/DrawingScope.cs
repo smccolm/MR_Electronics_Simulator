@@ -328,8 +328,9 @@ public partial class PanelView
             LabelText(1235,685,166,FitTip(ScopeDetail(),164,14),14,Violet);
         }
         else LabelText(1009,688,390,FitTip(ScopeDetail(),388,14),14,Muted);
-        Text(1008,716,PreviousResult?"Run again for DC":trace?.Frame is {Hertz:>0}?"High-state DC":"Final DC",20);
-        Text(1260,715,PreviousResult?$"Now r{State.Revision}":trace==null?"Idle":$"r{trace.Revision}  /  DC",14,Muted,true);
+        bool timed=trace?.Frame?.Timed==true || trace?.Engine=="Timer";
+        Text(1008,716,PreviousResult?"Run again for DC":timed?"At sample head":trace?.Frame is {Hertz:>0}?"High-state DC":"Final DC",20);
+        Text(1260,715,PreviousResult?$"Now r{State.Revision}":trace==null?"Idle":$"r{trace.Revision}  /  {(timed?"V":"DC")}",14,Muted,true);
         for(int i=0;i<3;i++)
         {
             string ch=SignalNames[i];

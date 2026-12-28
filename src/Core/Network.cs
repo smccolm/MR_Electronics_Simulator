@@ -1,7 +1,11 @@
 namespace Workshop.Core;
 
+public sealed record TimerPins(string Trigger,string Threshold,string Control,string Discharge,
+    double Minimum,double Maximum,double Drop,double SourceOhms,double SinkOhms);
 public sealed record Device(string Id,string Model,string A,string B,decimal Value,decimal? Limit=null,PackagePin? Package=null)
 {
+    public ClockBus? Bus {get;init;}
+    public TimerPins? Timer {get;init;}
     public GainStage? Stage {get;init;}
     public ControlPins? Control {get;init;}
     public Junction? Curve {get;init;}
@@ -100,7 +104,7 @@ public sealed record Network(SortedDictionary<string,string> Nets,Device[] Devic
                     Join(pin,id+".2");Join(id+".3",id+".4");
                     if(s.Package!.Pressed)Join(pin,id+".3");
                     break;
-                case Shape.Bjt: case Shape.Mosfet: case Shape.Regulator: case Shape.Driver: case Shape.Logic: case Shape.Opamp: case Shape.Opto: case Shape.Slot: case Shape.Scr:
+                case Shape.Bjt: case Shape.Mosfet: case Shape.Regulator: case Shape.Driver: case Shape.Logic: case Shape.Comparator: case Shape.Sequence: case Shape.Layout: case Shape.Timer: case Shape.Opamp: case Shape.Opto: case Shape.Slot: case Shape.Scr:
                 case Shape.And: case Shape.Or: case Shape.Xor: case Shape.Nand:break;
                 case Shape.Supply:
                     if(s.Supply!.Enabled)devices.Add(new(id,"supply",pin,id+".2",s.Value,s.Supply.Amps));
@@ -151,7 +155,7 @@ public sealed record Network(SortedDictionary<string,string> Nets,Device[] Devic
                 if(symbol.Stock()?.Active==true)ActiveParts.Add(all,nets,id,symbol.Package!);
             var (flow,_,readings)=Continuity.Evaluate(all,nets,issues,
                 sheet.Symbols.Where(p=>p.Value.Supply!=null).Select(p=>(p.Key,p.Value.Supply!)).ToArray(),
-                sheet.Symbols.Where(p=>p.Value.Stock()?.Group=="Chips").Select(p=>(p.Key,p.Value.Stock()!)).ToArray(),
+                sheet.Symbols.Where(p=>p.Value.Stock()?.StaticGate==true).Select(p=>(p.Key,p.Value.Stock()!)).ToArray(),
                 // A generated sheet preserves the physical board's unpowered spares.
                 // They remain in the drawing and pin map, outside the active solve.
                 observations:sheet.GeneratedVersion!=null?[]:null);
