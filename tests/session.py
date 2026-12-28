@@ -238,6 +238,9 @@ with tempfile.TemporaryDirectory() as tmp:
         assert "FREE_BUILD_OK" in evidence and "PART_CATALOGUE_OK" in evidence, evidence
         stock = json.loads(rpc("tools/call", dict(name="part_catalogue", arguments={"query": "14 pin"}))["content"][0]["text"])
         assert len(stock) >= 14 and any(p["number"] == "SN74HC00N" and p["pins"][13]["name"] == "VCC" for p in stock)
+        for code, placeable, simulated in [("NE555P", True, True), ("ATMEGA328P-PU", True, False), ("DRV8825", False, False)]:
+            record, = json.loads(rpc("tools/call", dict(name="part_catalogue", arguments={"query": code.lower()}))["content"][0]["text"])
+            assert record["number"] == code and record["placeable"] == placeable and record["simulated"] == simulated
         parts = command("inspect", file=projects/"Parts trial.mrlab")["circuit"]["board"]["seats"]
         assert parts["U1"]["package"]["turns"] == 2 and parts["S1"]["package"]["pressed"]
         assert len(parts) == 5 and all(p["package"]["version"] == 1 for p in parts.values())

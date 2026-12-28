@@ -28,6 +28,10 @@ sed 's#(docs/#(guides/#g' README.md > "$destination/README.md"
 sed 's#(docs/#(guides/#g' ROADMAP.md > "$destination/ROADMAP.md"
 cp -r docs/figures "$destination/guides/"
 cp "$RUNNER_TEMP/workshop-examples/"*.mrlab fixtures/library/divider.cir scripts/Blink.ps1 scripts/Carry.ps1 scripts/Byte.ps1 scripts/Bench-OS.ps1 "$destination/examples/"
+# Keep the editable timer example accessible from the offline guides.
+cp docs/555-DC-blinker.mrlab "$destination/examples/"
+sed -i 's#(555-DC-blinker.mrlab)#(../examples/555-DC-blinker.mrlab)#g' "$destination/guides/build.md" "$destination/guides/timers.md"
+sed -i 's#(guides/555-DC-blinker.mrlab)#(examples/555-DC-blinker.mrlab)#g' "$destination/README.md"
 git rev-parse HEAD > "$destination/REVISION.txt"
 
 for tool in Cli Mcp; do
