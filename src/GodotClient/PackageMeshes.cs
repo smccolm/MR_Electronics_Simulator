@@ -34,7 +34,8 @@ internal sealed partial class Breadboard
             var dc=new PowerFlow(n.Devices);
             var solution=dc.Solve();
             string prefix=c.Boards is {Linked:true} w?w.Active+"/":"";
-            foreach(var d in n.Devices.Where(d=>d.Model=="diode" && d.Id.StartsWith(prefix,StringComparison.Ordinal)))
+            foreach(var d in n.Devices.Where(d=>d.Model=="diode" && d.Id.StartsWith(prefix,StringComparison.Ordinal) &&
+                d.Package is {} pkg && PartCatalogue.Resolve(pkg.Number,pkg.Version).IsLed && dc.Domain(d.A)!=null))
             {
                 var current=d.Law().Amps(dc.Voltage(solution,d),(double)d.Value);
                 lit[d.Id[prefix.Length..]]=Mathf.Sqrt((float)Math.Clamp(current/.015,0,1));
@@ -52,7 +53,8 @@ internal sealed partial class Breadboard
         float length=(float)part.Length*Mm,width=(float)part.Width*Mm,height=(float)part.Height*Mm;
         if(part.Rigid)
         {
-            if(part.Model=="scr"){Thyristor(layer,part,mid,pins);return;}
+            if(part.Package=="TO-220"){PowerPackage(layer,part,mid,pins);return;}
+            if(part.Pins.Length==3){SmallPackage(layer,part,mid,pins);return;}
             if(part.Model=="slot"){Interrupter(layer,part,mid,pins,seat.Package!.Pressed);return;}
             if(part.Model!="switch"){DipPackage(layer,part,mid,pins);return;}
             var start=mid+up*.35f*Mm;

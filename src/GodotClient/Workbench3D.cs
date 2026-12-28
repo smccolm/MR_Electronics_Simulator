@@ -193,6 +193,14 @@ internal sealed partial class Breadboard
         shapes.Clear();
         if(placement==null)return;
         var light=layer==fitted?LedDrive(c):null;
+        if(layer==fitted)
+        {
+            // Compress the ambient fill to leave headroom for saturated LEDs.
+            float exposure=1-.58f*(light?.Values.DefaultIfEmpty(0f).Max()??0f);
+            daylight.AmbientLightEnergy=.44f*exposure;
+            keyLight.LightEnergy=.79f*exposure;
+            fillLight.LightEnergy=.29f*exposure;
+        }
         foreach(var (id,p) in placement.Seats)
         {
             if(layer==ghost && c.Board.Seats.GetValueOrDefault(id)==p)continue;

@@ -32,7 +32,7 @@ public sealed class BoardDrawing
             if(seat.Model=="jumper")continue;
             if(!report.Actual.Nets.ContainsKey(id+".1"))throw new DomainError("STALE_PART",id+" needs its original rating.");
             decimal value=seat.Value??c.Drawing.Symbols[id].Value;
-            string unit=seat.Model switch{"resistor"=>"ohm","capacitor"=>"uF","opamp" or "opto" or "slot" or "scr" or "nand" or "and" or "or" or "xor" or "switch"=>"",_=>"V"};
+            string unit=seat.Model switch{"resistor"=>"ohm","capacitor"=>"uF","bjt" or "mosfet" or "driver" or "regulator" or "logic" or "opamp" or "opto" or "slot" or "scr" or "nand" or "and" or "or" or "xor" or "switch"=>"",_=>"V"};
             var shape=Enum.Parse<Shape>(seat.Model,true);
             parts.Add(id,new(shape,default,Value:value,Unit:unit,Package:seat.Package,Supply:seat.Supply));
         }
@@ -158,7 +158,7 @@ public sealed class BoardDrawing
         {
             int count=s.Stock()?.Pins.Length??2;
             if(x>=columns*23){y+=rowHeight+8;rowHeight=0;x=0;}
-            rowHeight=Math.Max(rowHeight,count);
+            rowHeight=Math.Max(rowHeight,count==3?7:count);
             var sym=s with {At=new(x,y+count/2)};
             Place(id,sym);
             var pins=sym.Pins(id,circuit.Library);

@@ -1,0 +1,262 @@
+namespace Workshop.Core;
+
+public static partial class PartCatalogue
+{
+    // Exact PDIP rows in TI's packaging addenda. The final field overrides
+    // the document slug when a shared family sheet covers multiple products.
+    private const string LogicOrders="""
+        CD4001BE,4000B,4001
+        CD4002BE,4000B,4002
+        CD40106BE,4000B,40106
+        CD4011BE,4000B,4011
+        CD4012BE,4000B,4012
+        CD4023BE,4000B,4023
+        CD4025BE,4000B,4025
+        CD4028BE,4000B,4028
+        CD4049UBE,4000B,4049
+        CD4050BE,4000B,4050
+        CD4068BE,4000B,4068
+        CD4069UBE,4000B,4069
+        CD4070BE,4000B,4070
+        CD4071BE,4000B,4071
+        CD4072BE,4000B,4072
+        CD4073BE,4000B,4073
+        CD4075BE,4000B,4075
+        CD4077BE,4000B,4077
+        CD4081BE,4000B,4081
+        CD4082BE,4000B,4082
+        CD4093BE,4000B,4093
+        CD74HC00E,HC,00
+        CD74HC02E,HC,02
+        CD74HC04E,HC,04
+        CD74HC08E,HC,08
+        CD74HC10E,HC,10
+        CD74HC11E,HC,11
+        CD74HC125E,HC,125
+        CD74HC126E,HC,126
+        CD74HC138E,HC,138
+        CD74HC139E,HC,139
+        CD74HC14E,HC,14
+        CD74HC151E,HC,151
+        CD74HC153E,HC,153
+        CD74HC157E,HC,157
+        CD74HC20E,HC,20
+        CD74HC21E,HC,21
+        CD74HC238E,HC,238,cd74hc138
+        CD74HC240E,HC,240
+        CD74HC241E,HC,241,cd74hc240
+        CD74HC244E,HC,244
+        CD74HC245E,HC,245
+        CD74HC27E,HC,27
+        CD74HC283E,HC,283
+        CD74HC30E,HC,30
+        CD74HC32E,HC,32
+        CD74HC4002E,HC,4002
+        CD74HC4049E,HC,4049
+        CD74HC4050E,HC,4050
+        CD74HC4075E,HC,4075
+        CD74HC688E,HC,688
+        CD74HC85E,HC,85
+        CD74HC86E,HC,86
+        CD74HCT138E,HCT,138,cd74hc138
+        CD74HCT139E,HCT,139,cd74hc139
+        CD74HCT151E,HCT,151,cd74hc151
+        CD74HCT153E,HCT,153,cd74hc153
+        CD74HCT157E,HCT,157,cd74hc157
+        CD74HCT158E,HCT,158,cd74hc157
+        CD74HCT238E,HCT,238,cd74hc138
+        CD74HCT240E,HCT,240,cd74hc240
+        CD74HCT241E,HCT,241,cd74hc240
+        CD74HCT244E,HCT,244,cd74hc240
+        CD74HCT245E,HCT,245,cd74hc245
+        CD74HCT283E,HCT,283,cd74hc283
+        CD74HCT688E,HCT,688,cd74hc688
+        CD74HCT85E,HCT,85,cd74hc85
+        SN7400N,TTL,00
+        SN7402N,TTL,02
+        SN7404N,TTL,04
+        SN7405N,TTL,05,sn74ls05
+        SN7414N,TTL,14
+        SN7432N,TTL,32
+        SN7438N,TTL,38,sn74ls38
+        SN74AC00N,AC,00
+        SN74AC04N,AC,04
+        SN74AC08N,AC,08
+        SN74AC14N,AC,14
+        SN74AC244N,AC,244
+        SN74AC245N,AC,245
+        SN74AC32N,AC,32
+        SN74AC86N,AC,86
+        SN74ACT00N,ACT,00
+        SN74ACT04N,ACT,04
+        SN74ACT08N,ACT,08
+        SN74ACT14N,ACT,14
+        SN74ACT244N,ACT,244
+        SN74ACT245N,ACT,245
+        SN74ACT32N,ACT,32
+        SN74ACT86N,ACT,86
+        SN74AHC00N,AHC,00
+        SN74AHC02N,AHC,02
+        SN74AHC04N,AHC,04
+        SN74AHC08N,AHC,08
+        SN74AHC125N,AHC,125
+        SN74AHC138N,AHC,138
+        SN74AHC14N,AHC,14
+        SN74AHC157N,AHC,157
+        SN74AHC244N,AHC,244
+        SN74AHC245N,AHC,245
+        SN74AHC32N,AHC,32
+        SN74AHC86N,AHC,86
+        SN74AHCT00N,AHCT,00
+        SN74AHCT02N,AHCT,02
+        SN74AHCT04N,AHCT,04
+        SN74AHCT08N,AHCT,08
+        SN74AHCT125N,AHCT,125
+        SN74AHCT138N,AHCT,138
+        SN74AHCT14N,AHCT,14
+        SN74AHCT157N,AHCT,157
+        SN74AHCT244N,AHCT,244
+        SN74AHCT245N,AHCT,245
+        SN74AHCT32N,AHCT,32
+        SN74AHCT86N,AHCT,86
+        SN74ALS08N,ALS,08
+        SN74ALS32N,ALS,32
+        SN74ALS86N,ALS,86
+        SN74AS08N,AS,08,sn74als08
+        SN74AS32N,AS,32,sn74als32
+        SN74AS86AN,AS,86,sn74als86
+        SN74F00N,F,00
+        SN74F02N,F,02
+        SN74F04N,F,04
+        SN74F08N,F,08
+        SN74F125N,F,125
+        SN74F138N,F,138
+        SN74F244N,F,244
+        SN74F245N,F,245
+        SN74F32N,F,32
+        SN74F86N,F,86
+        SN74HC02N,HC,02
+        SN74HC04N,HC,04
+        SN74HC10N,HC,10
+        SN74HC11N,HC,11
+        SN74HC125N,HC,125
+        SN74HC126N,HC,126
+        SN74HC132N,HC,132
+        SN74HC138N,HC,138
+        SN74HC139N,HC,139
+        SN74HC148N,HC,148
+        SN74HC14N,HC,14
+        SN74HC151N,HC,151
+        SN74HC153N,HC,153
+        SN74HC157N,HC,157
+        SN74HC158N,HC,158
+        SN74HC20N,HC,20
+        SN74HC21N,HC,21
+        SN74HC240N,HC,240
+        SN74HC244N,HC,244
+        SN74HC245N,HC,245
+        SN74HC266N,HC,266
+        SN74HC27N,HC,27
+        SN74HC42N,HC,42
+        SN74HC688N,HC,688
+        SN74HCT00N,HCT,00
+        SN74HCT02N,HCT,02
+        SN74HCT04N,HCT,04
+        SN74HCT08N,HCT,08
+        SN74HCT125N,HCT,125
+        SN74HCT138N,HCT,138
+        SN74HCT139N,HCT,139
+        SN74HCT14N,HCT,14
+        SN74HCT157N,HCT,157
+        SN74HCT240N,HCT,240
+        SN74HCT244N,HCT,244
+        SN74HCT245N,HCT,245
+        SN74HCT32N,HCT,32
+        SN74LS00N,LS,00
+        SN74LS02N,LS,02
+        SN74LS03N,LS,03
+        SN74LS04N,LS,04
+        SN74LS05N,LS,05
+        SN74LS06N,LS,06
+        SN74LS07N,LS,07
+        SN74LS08N,LS,08
+        SN74LS09N,LS,09
+        SN74LS10N,LS,10
+        SN74LS11N,LS,11
+        SN74LS132N,LS,132
+        SN74LS136N,LS,136
+        SN74LS138N,LS,138
+        SN74LS148N,LS,148
+        SN74LS14N,LS,14
+        SN74LS151N,LS,151
+        SN74LS153N,LS,153
+        SN74LS157N,LS,157
+        SN74LS158N,LS,158
+        SN74LS20N,LS,20
+        SN74LS21N,LS,21
+        SN74LS240N,LS,240
+        SN74LS241N,LS,241,sn74ls240
+        SN74LS244N,LS,244
+        SN74LS245N,LS,245
+        SN74LS266N,LS,266
+        SN74LS26N,LS,26
+        SN74LS27N,LS,27
+        SN74LS283N,LS,283
+        SN74LS30N,LS,30
+        SN74LS32N,LS,32
+        SN74LS33N,LS,33
+        SN74LS38N,LS,38
+        SN74LS42N,LS,42
+        SN74LS688N,LS,688
+        SN74LS85N,LS,85
+        SN74LS86AN,LS,86
+        SN74S00N,S,00,sn7400
+        SN74S02N,S,02,sn7402
+        SN74S04N,S,04,sn7404
+        SN74S05N,S,05,sn74ls05
+        SN74S08N,S,08,sn74ls08
+        SN74S09N,S,09,sn74ls09
+        SN74S10N,S,10,sn74ls10
+        SN74S138AN,S,138,sn74ls138
+        SN74S20N,S,20,sn74ls20
+        SN74S240N,S,240,sn74ls240
+        SN74S241N,S,241,sn74ls240
+        SN74S244N,S,244,sn74ls240
+        SN74S283N,S,283,sn74ls283
+        SN74S32N,S,32,sn7432
+        SN74S38N,S,38,sn74ls38
+        SN74S85N,S,85,sn74ls85
+        """;
+
+    private static IEnumerable<StockPart> LogicStock()
+    {
+        foreach(string line in LogicOrders.Split('\n',StringSplitOptions.TrimEntries|StringSplitOptions.RemoveEmptyEntries))
+        {
+            var fields=line.Split(',');
+            var number=fields[0];var family=fields[1];var code=fields[2];
+            var (name,map)=GateMap.Layout(code);
+            if(number=="CD74HC4075E")map="2A 2B 1A 1B 1C 1Y GND 2C 2Y 3Y 3A 3B 3C VCC";
+            string[] pads=map.Split(' ');
+            int count=pads.Length;
+            var (low,high,ohms)=family switch
+            {
+                "4000B"=>(3,18d,250),
+                "HC"=>(2,6d,25),
+                "HCT"=>(4.5,5.5,25),
+                "AHC"=>(2,5.5,25),
+                "AC"=>(2,6d,12),
+                "ACT" or "AHCT"=>(4.5,5.5,15),
+                _=>(4.75,5.25,35)
+            };
+            string file=fields.Length==4?fields[3]:number[..^1].ToLowerInvariant();
+            string type=GateMap.Open(code)?"Open output · pull-up required":"Static rail logic · no timing or bias";
+            yield return new StockPart("Chips",number,"Texas Instruments",name,"U","logic",0,
+                FormattableString.Invariant($"{family} · {low}–{high} V · {count} pins"),"PDIP-"+count,
+                count switch{14=>19.3,16=>19.3,20=>25.4,_=>throw new DomainError("PACKAGE_PINS")},
+                6.35,4.3,"2.54 × 7.62 mm","Notch at pin 1 · / means active low",type,
+                "https://www.ti.com/lit/ds/symlink/"+file+".pdf",
+                [..pads.Select((label,i)=>new StockPin(label,i<count/2?i:count-1-i,i<count/2?0:-3))])
+                {Function=code,MinVolts=low,Volts=high,OutputOhms=ohms};
+        }
+    }
+}

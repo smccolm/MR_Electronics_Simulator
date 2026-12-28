@@ -12,10 +12,19 @@ public sealed record StockPart(string Group,string Number,string Maker,string Na
     int Version=1,string Reviewed="2026-12-27",
     string License="Original workshop model. Manufacturer documents linked only.")
 {
+    public string? Polarity {get;init;}
+    public double Threshold {get;init;}
+    public double Resistance {get;init;}
+    public string? Function {get;init;}
+    public double MinVolts {get;init;}=2;
+    public int OutputOhms {get;init;}=25;
+    internal int SupplyPin=>Function is "4049" or "4050"?1:Pins.Length;
+    internal int ReturnPin=>Pins.Length/2;
+    internal double LogicMax=>Function==null?6:Volts;
     public Junction? Curve {get;init;}
     public bool Ceramic=>Model=="capacitor" && Maker=="KEMET";
     public bool Rigid=>Pins.Length>2;
-    public bool Active=>Model is "opamp" or "opto" or "slot" or "scr";
+    public bool Active=>Model is "bjt" or "mosfet" or "regulator" or "driver" or "opamp" or "opto" or "slot" or "scr";
     public bool IsLed=>Group=="LEDs";
     public string? Tint {get;init;}
     public double WireMm {get;init;}=.5;
@@ -26,7 +35,7 @@ public sealed record StockPart(string Group,string Number,string Maker,string Na
     public double Volts {get;init;}=75;
     public double Amps {get;init;}=.3;
     public double MaxSpan=> (PitchMm>0?PitchMm:Length)+2*(LeadMm-6);
-    public bool AcrossGap=>Rigid && Model!="scr";
+    public bool AcrossGap=>Rigid && Pins.Length!=3;
     public double Standoff(Seat seat)
     {
         if(PitchMm<=0)return .55;
@@ -47,7 +56,7 @@ public sealed record StockPart(string Group,string Number,string Maker,string Na
         BoardMap.Get(first);
         if(AcrossGap && (turns is not (0 or 2) || first[0]!=(turns==0?'F':'E')))
             throw new DomainError("STRADDLE_GAP","Pin 1 needs row "+(turns==0?"F, extending right":"E, extending left")+". Rotate to swap sides.");
-        if(Model=="scr" && turns is not (0 or 2))
+        if(Pins.Length==3 && turns is not (0 or 2))
             throw new DomainError("PACKAGE_ROW","Place the three formed leads along a row.");
         var sockets=new string[Pins.Length];
         for(int i=0;i<sockets.Length;i++)
@@ -111,7 +120,7 @@ public static partial class PartCatalogue
             "Press joins both pairs, no bounce",
             "https://components.omron.com/us-en/datasheet_pdf/A070-E1.pdf",
             [new("A",0,0),new("A",0,-3),new("B",2,0),new("B",2,-3)]) { Tint="f5eacf" },
-        ..Families(),..Expansion()
+        ..Families(),..Expansion(),..LogicStock(),..SemiconductorStock()
     ];
 
     private static readonly Dictionary<(string,int),StockPart> ByVersion=All.ToDictionary(p=>(p.Number,p.Version));
@@ -124,7 +133,7 @@ public static partial class PartCatalogue
     private static readonly Lazy<(StockPart Part,string Key)[]> Index=new(()=>All.GroupBy(p=>p.Number).Select(g=>g.MaxBy(p=>p.Version)!)
         .OrderBy(p=>p.Group,StringComparer.Ordinal).ThenBy(p=>p.Number,StringComparer.Ordinal)
         .Select(p=>(p,Key(FormattableString.Invariant($"{p.Group} {p.Name} {p.Number} {p.Maker} {p.Package} {p.Rating} {p.Value:G29}"))+
-            (p.Name=="Ceramic C0G"?"np0":""))).ToArray());
+            (p.Name=="Ceramic C0G"?"np0":p.Model=="mosfet"?p.Polarity!.ToLowerInvariant()+"mos":p.Group=="Chips"?"logic"+(p.Name.Contains("mux",StringComparison.Ordinal)?"multiplexer":""):p.Model=="bjt"?"bipolar":""))).ToArray());
 
     public static StockPart[] Search(string query="")
     {

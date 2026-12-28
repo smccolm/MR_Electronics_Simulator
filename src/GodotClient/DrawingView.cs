@@ -18,7 +18,7 @@ public partial class PanelView
         Shape.Resistor=>s.Value>=1000?$"{s.Value/1000:0.###} kΩ":$"{s.Value:0.###} Ω",
         Shape.Step=>$"{s.Value:0.###} V",Shape.Capacitor=>PartCatalogue.Farads(s.Value),
         Shape.Supply=>s.Supply!.Enabled?$"{s.Value:0.###} V / {s.Supply.Amps:0.###} A":"Off",
-        Shape.Opamp or Shape.Opto or Shape.Scr or Shape.Diode=>s.Package!.Number,Shape.Slot=>s.Package!.Pressed?"Blocked":"Clear",Shape.Switch=>s.Package!.Pressed?"Closed":"Open",
+        Shape.Bjt or Shape.Mosfet or Shape.Regulator or Shape.Driver or Shape.Logic or Shape.Opamp or Shape.Opto or Shape.Scr or Shape.Diode=>s.Package!.Number,Shape.Slot=>s.Package!.Pressed?"Blocked":"Clear",Shape.Switch=>s.Package!.Pressed?"Closed":"Open",
         Shape.Nand or Shape.And or Shape.Or or Shape.Xor=>s.Package!.Number,
         Shape.Ground=>"GND",Shape.Bus=>$"{s.Name}[0…{s.Width-1}]",
         _=>s.Name??""
@@ -70,7 +70,37 @@ public partial class PanelView
                 Segment(-.9f,-1,.85f,0);Segment(-.9f,1,.85f,0);
                 Segment(.85f,-1,.85f,1);Segment(.85f,0,3,0);
                 Segment(.85f,.6f,-.55f,2);Segment(-.55f,2,-3,2);break;
-            case Shape.Opamp: case Shape.Opto: case Shape.Slot:
+            case Shape.Bjt:
+                bool pnp=s.Stock()!.Polarity=="PNP";
+                float e=pnp?-1:1;
+                Segment(-3,0,-.75f,0);Segment(-.75f,-1.5f,-.75f,1.5f);
+                foreach(int side in new[]{-1,1})
+                {
+                    Segment(-.75f,.6f*side,2,2*side);Segment(2,2*side,2,3*side);
+                }
+                // Emitter arrow points into the base on a PNP.
+                float tip=pnp?-.38f:1.8f,level=pnp?-.79f:1.9f;
+                Segment(tip,level,tip-.76f*e,level-.04f);
+                Segment(tip,level,tip-.43f*e,level-.63f);
+                break;
+            case Shape.Mosfet:
+                float direction=s.Stock()!.Polarity=="P"?-1:1;
+                Segment(-3,0,-1,0);Segment(-1,-1.6f,-1,1.6f);
+                foreach(int side in new[]{-1,1})
+                {
+                    Segment(-.55f,.9f*side,-.55f,1.85f*side);
+                    Segment(-.55f,1.5f*side,2,1.5f*side);Segment(2,1.5f*side,2,3*side);
+                }
+                Segment(-.55f,-.45f,-.55f,.45f);Segment(-.55f,0,2,0);Segment(2,0,2,direction*1.5f);
+                float arrow=.6f-.65f*direction;
+                Segment(arrow,0,arrow+.7f*direction,-.35f);Segment(arrow,0,arrow+.7f*direction,.35f);
+                break;
+            case Shape.Regulator:
+                Box(-1.95f*f,-1.35f*f,3.9f*f,2.7f*f,"18353d",4,ink);
+                Segment(-3,0,-1.95f,0);Segment(1.95f,0,3,0);Segment(0,1.35f,0,3);
+                if(f>=11)Center(-1.9f*f,4,3.8f*f,s.Value+" V",12,ink);
+                break;
+            case Shape.Driver: case Shape.Logic: case Shape.Opamp: case Shape.Opto: case Shape.Slot:
             case Shape.And: case Shape.Or: case Shape.Xor: case Shape.Nand: case Shape.Switch:
                 var pads=s.Stock()!.Pins;
                 int half=pads.Length/2;
@@ -117,10 +147,21 @@ public partial class PanelView
         }
         DrawSetTransform(Vector2.Zero);
         if(pitch<(previewOf==null?10:8) && !mark)return;
-        if(s.Shape is Shape.Opamp or Shape.Opto or Shape.Slot or Shape.Nand or Shape.And or Shape.Or or Shape.Xor or Shape.Switch)
+        if(s.Shape is Shape.Driver or Shape.Logic or Shape.Opamp or Shape.Opto or Shape.Slot or Shape.Nand or Shape.And or Shape.Or or Shape.Xor or Shape.Switch)
         {
             int half=s.Stock()!.Pins.Length/2;
             Center(x-87,y-(vertical?5:half)*pitch-10,174,id+"   "+Rating(s),14,ink);
+        }
+        else if(s.Shape is Shape.Bjt or Shape.Mosfet or Shape.Regulator)
+        {
+            Center(x-90,y-3*pitch-13,180,id+"   "+Rating(s),14,ink);
+            var pins=s.Pins(id,Design.Library);
+            var names=s.Stock()!.Pins;
+            for(int i=0;i<names.Length;i++)
+            {
+                var at=Screen(pins[id+"."+(i+1)]);
+                Text(at.X+6,at.Y-5,names[i].Name,12,Muted);
+            }
         }
         else if(s.Shape is Shape.Bus or Shape.Block)
         {

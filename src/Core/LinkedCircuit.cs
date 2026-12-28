@@ -55,7 +55,7 @@ public static class LinkedCircuit
         var nodes=new SortedDictionary<string,string>(StringComparer.Ordinal);
         var devices=new List<Device>();
         var supplies=new List<(string,BenchSupply)>();
-        var chips=new List<(string,string)>();
+        var chips=new List<(string,StockPart)>();
         var rated=new List<string>();
         var errors=new List<Issue>();
         foreach(var (path,unit) in all)
@@ -70,7 +70,7 @@ public static class LinkedCircuit
                 if(seat.Model is "switch" or "jumper")continue;
                 if(seat.Package!=null)rated.Add(id);
                 if(seat.Stock()?.Active==true){ActiveParts.Add(devices,nodes,id,seat.Package!);continue;}
-                if(seat.Stock()?.Group=="Chips"){chips.Add((id,seat.Model));continue;}
+                if(seat.Stock()?.Group=="Chips"){chips.Add((id,seat.Stock()!));continue;}
                 var a=nodes[id+".1"];var b=nodes[id+".2"];
                 if(seat.Supply is { } p)
                 {

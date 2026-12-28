@@ -75,7 +75,7 @@ public static class Analysis
         string vin=nodes.Values.FirstOrDefault(name=>name!="0")??"0";
         foreach(var d in n.Devices)
         {
-            var type=d.Model switch { "step" or "supply"=>"V","diode" or "photo" or "opamp" or "scr"=>"B","capacitor"=>"C","resistor"=>"R",_=>throw new DomainError("MODEL_MISSING",d.Id) };
+            var type=d.Model switch { "step" or "supply"=>"V","bjt" or "mosfet" or "regulator" or "diode" or "photo" or "opamp" or "scr"=>"B","capacitor"=>"C","resistor"=>"R",_=>throw new DomainError("MODEL_MISSING",d.Id) };
             bool cc=d.Model=="supply" && n.Power!.Any(r=>r.Id==d.Id && r.Mode=="CC");
             if(cc)type="I";
             var name=type+(symbols.Count+1);
@@ -94,11 +94,19 @@ public static class Analysis
                 var curve=d.Law();
                 if(d.Control is {} control)
                 {
-                    string input=nodes.TryGetValue(control.Positive,out var pos) && nodes.TryGetValue(control.Negative,out var neg)?
+                    string? neg=null;
+                    string input=nodes.TryGetValue(control.Positive,out var pos) && nodes.TryGetValue(control.Negative,out neg)?
                         $"v({pos},{neg})":"0";
                     string rail=control.Rail!=null?$"v({nodes[control.Rail]},{nodes[d.B]})":"0";
+                    string over=$"max(0,{input}-{value})",x=$"min({v},{over})";
+                    string sat=$"max(0,{x})";
+                    if(d.Model=="regulator" && input!="0")
+                        start=control.Positive==d.A?$"{name} {neg} {nodes[d.B]} ":$"{name} {nodes[d.A]} {pos} ";
                     value=d.Model switch
                     {
+                        "regulator"=>$"I=({input}>2 ? ({v}-min({value},{input}-2))/{F(curve.Ohms)} : {v}*1e-9)",
+                        "bjt"=>$"I={v}*1e-9+max(0,min(({v}-{F(d.Stage!.Offset)})/{F(curve.Ohms)},{F(d.Stage.Gain)}*({input}-{F(d.Stage.Knee)})))",
+                        "mosfet"=>$"I={v}*1e-9+({over}*{x}-0.5*{sat}*{sat})/{F(curve.Ohms*(10-(double)d.Value))}",
                         "photo"=>$"I={v}*1e-9+min({v}/50,{value}*max(0,{input}-1.05)/5)",
                         "opamp"=>$"I=({rail}>1.505 ? ({v}-min({rail}-1.5,max(0.005,{input}*{value})))/50 : {v}*1e-9)",
                         _=>"* Stateful SCR requires the built-in solver"

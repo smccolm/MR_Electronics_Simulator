@@ -212,6 +212,8 @@ Read `circuit.board.seats.PS1.supply` for controls and `assembly.actual.power` f
 
 ## Catalogue edits
 
+Use the same [logic and transistor models](build.md#logic-and-transistor-experiments) from the desktop or API. Query `NPN`, `PMOS`, `decoder`, `driver` or a full manufacturer number. For three-pin packages use one socket and zero or two quarter turns. Read `pins` in order. A 2N3904BU at B10 puts E at B10, B at B11 and C at B12. A BC547BG reverses E and C. On a schematic `bjt`, `mosfet`, `driver`, `regulator` and `logic` have numbered physical terminals and take the selected package version and value. Use the returned package model for existing HC gates as well.
+
 Use MCP `part_catalogue` with optional `query`, zero-based `offset` and `limit` (default 100, maximum 250) or the in-process `PartCatalogue.Search` to list the [offline parts](build.md#catalogue-sources-and-model-checks). Each entry contains ordered pins with offsets in socket pitches relative to pin 1, dimensions in mm, manufacturer, model, limits, markings, source and version. The MCP `project_edit` tool and CLI project requests accept the same edits. Search by exact manufacturer number or combine terms such as `100 nF X7R` or `8 pin opamp`. For an optical switch, mount `TCST2103` on F10 and use the same `actuate` payload as the pushbutton. Press blocks the beam and release clears it. SCRs mount along a row with cathode first. Use `kind: mountPart` with a single starting socket for rigid packages. Preview first with the observed revision. For example, this places a pushbutton and holds it down.
 
 ```json

@@ -18,7 +18,9 @@ internal static class Linear
                 double bias=voltage(d);
                 if(part?.Active==true)
                 {
-                    if(d.Model=="diode" && (bias< -5 || d.Law().Amps(bias,(double)d.Value)>(part.Model=="scr"?.012:.06)+1e-8) ||
+                    if(d.Model is "bjt" or "mosfet" or "regulator" &&
+                        (Math.Abs(bias)>part.Volts+1e-6 || Math.Abs(flow?.Amps(d)??0)>part.Amps+1e-6) ||
+                        d.Model=="diode" && part.Model is ("scr" or "opto" or "slot") && (bias< -5 || d.Law().Amps(bias,(double)d.Value)>(part.Model=="scr"?.012:.06)+1e-8) ||
                         d.Model=="photo" && bias>part.Volts || d.Model=="scr" && (Math.Abs(bias)>part.Volts || flow?.Conducting(d)==true && (bias-.85)*2>part.Amps+1e-6))
                         throw new DomainError("PART_LIMIT",d.Id+" exceeds its modeled range.");
                     continue;

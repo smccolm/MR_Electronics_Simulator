@@ -22,9 +22,9 @@ public class StockTests
     [Fact]
     public void SearchAndPackageGeometry()
     {
-        Assert.Equal(new[]{"Capacitors","Chips","Diodes","LEDs","Op-amps","Optoelectronics","Rectifiers","Resistors","Switches","Thyristors"},
+        Assert.Equal(new[]{"Capacitors","Chips","Diodes","Drivers","LEDs","MOSFETs","Op-amps","Optoelectronics","Rectifiers","Regulators","Resistors","Switches","Thyristors","Transistors"},
             PartCatalogue.Search().Select(p=>p.Group).Distinct());
-        Assert.Equal(Chip,PartCatalogue.Search("NAND 14pin pdip").Single().Number);
+        Assert.Contains(PartCatalogue.Search("NAND 14pin pdip"),p=>p.Number==Chip);
         Assert.Contains(PartCatalogue.Search("10 uF"),p=>p.Number==Cap);
         Assert.Contains(PartCatalogue.Search("1 kohm"),p=>p.Number==Res);
         var c=Build(Mount("U1",Chip,"F7"));

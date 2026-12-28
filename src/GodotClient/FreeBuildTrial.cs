@@ -128,7 +128,7 @@ public partial class Lab
             case 34:
                 ClickControl("filterParts");
                 if(panel.PartSearch is not { } search || !search.HasFocus())throw new Exception("Missing native parts search");
-                search.Text="NAND";Hit(Key.Enter);break;
+                search.Text="SN74HC00N";Hit(Key.Enter);break;
             case 35:ClickControl("stock/SN74HC00N");ClickControl("turnStock");break;
             case 36:CaptureAssembly("pinout");ClickControl("mountStock");SocketClick("A13");break;
             case 37:

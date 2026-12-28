@@ -13,16 +13,20 @@ internal sealed partial class Breadboard
     private const string LensCode="""
         shader_type spatial;
         render_mode blend_mix, depth_draw_never, cull_back, unshaded;
-        uniform vec3 pigment : source_color;
+        uniform vec4 dye : source_color;
+        uniform float height;
+        varying float altitude;
         uniform float power;
         uniform float haze;
         uniform float radius;
         uniform vec3 die;
         varying vec3 center;
         void vertex() {
+            altitude=VERTEX.y/height;
             center=(MODELVIEW_MATRIX*vec4(die,1.0)).xyz;
         }
         void fragment() {
+            vec3 pigment=dye.rgb;
             vec3 delta=center-VERTEX;
             vec3 normal=normalize(NORMAL);
             float r=length(delta-VIEW*dot(VIEW,delta))/radius;
@@ -35,16 +39,22 @@ internal sealed partial class Breadboard
             vec3 cool=vec3(0.66,0.81,0.94);
             vec3 tint=mix(cool,pigment,haze);
             vec3 reflected=cool*(0.32*rim+0.75*key+0.39*strip);
-            ALBEDO=tint*(0.19+0.19*normal.y)+reflected;
-            EMISSION=power*(pigment*(0.42+fill*1.35+core*1.7+0.37*rim)+vec3(core*0.68));
-            ALPHA=clamp(0.13+0.51*haze+0.37*rim+0.50*key+0.22*strip+power*(0.12+fill*0.21),0.0,0.98);
+            // A clear lens still carries light at the rim and converges it in
+            // the crown. In unshaded mode put radiance in the colour output.
+            float crown=smoothstep(0.60,1.0,altitude);
+            float focus=smoothstep(0.88,1.0,altitude);
+            float flange=exp(-800.0*pow(abs(altitude-0.115),2.0));
+            vec3 light=pigment*(0.76+0.95*fill+1.45*crown+0.9*rim+0.6*flange+0.7*haze);
+            light+=vec3(core*1.5+0.85*focus*focus);
+            ALBEDO=mix(tint*(0.19+0.19*normal.y),vec3(0.0),power)+reflected+power*light;
+            ALPHA=clamp(0.13+0.46*haze+0.38*rim+0.50*key+0.22*strip+power*(0.28+0.38*crown+0.2*flange),0.0,0.98);
         }
         """;
 
     private const string FlareCode="""
         shader_type spatial;
         render_mode unshaded, blend_add, depth_draw_never, cull_disabled, shadows_disabled;
-        uniform vec3 tint : source_color;
+        uniform vec4 tint : source_color;
         uniform float power;
         void vertex() {
             vec4 p=MODELVIEW_MATRIX[3];
@@ -54,7 +64,7 @@ internal sealed partial class Breadboard
             vec2 v=UV-0.5;
             float q=dot(v,v);
             float center=exp(-q*950.0);
-            ALBEDO=tint*(0.21*exp(-q*20.0)+0.68*exp(-q*98.0))+center*vec3(1.0,0.9,0.77);
+            ALBEDO=tint.rgb*(0.32*exp(-q*21.0)+0.81*exp(-q*103.0))+center*vec3(1.0,0.97,0.9);
             ALPHA=power*(1.0-smoothstep(0.15,0.25,q));
         }
         """;
@@ -88,7 +98,8 @@ internal sealed partial class Breadboard
         for(int i=start;i<layer.GetChildCount();i++)
             layer.GetChild<MeshInstance3D>(i).CastShadow=GeometryInstance3D.ShadowCastingSetting.Off;
         var material=new ShaderMaterial{Shader=epoxy??=new Shader{Code=LensCode}};
-        material.SetShaderParameter("pigment",tint);
+        material.SetShaderParameter("dye",tint);
+        material.SetShaderParameter("height",height);
         material.SetShaderParameter("power",drive);
         material.SetShaderParameter("haze",part.Package=="Clear"?.06f:.89f);
         material.SetShaderParameter("radius",radius);
@@ -114,16 +125,21 @@ internal sealed partial class Breadboard
         shell.MaterialOverride=material;
         shell.CastShadow=GeometryInstance3D.ShadowCastingSetting.Off;
         if(drive<=0 || layer!=fitted)return;
-        var halo=Part(layer,new QuadMesh{Size=Vector2.One*radius*5.9f},emitter,part.Tint!);
-        var glow=new ShaderMaterial{Shader=flare??=new Shader{Code=FlareCode},RenderPriority=3};
-        glow.SetShaderParameter("tint",tint);
-        glow.SetShaderParameter("power",drive);
-        halo.MaterialOverride=glow;
-        halo.CastShadow=GeometryInstance3D.ShadowCastingSetting.Off;
+        void Glow(Vector3 at,float width,float strength)
+        {
+            var halo=Part(layer,new QuadMesh{Size=Vector2.One*radius*width},at,part.Tint!);
+            var glow=new ShaderMaterial{Shader=flare??=new Shader{Code=FlareCode},RenderPriority=3};
+            glow.SetShaderParameter("tint",tint);
+            glow.SetShaderParameter("power",drive*strength);
+            halo.MaterialOverride=glow;
+            halo.CastShadow=GeometryInstance3D.ShadowCastingSetting.Off;
+        }
+        Glow(emitter,5.8f,1);
+        Glow(bottom+up*(height-.23f*radius),5.4f,.82f);
         // Forward+ computes visibility separately for each source. Shadows
         // can overlap, or receive fill from a different colour and direction.
-        layer.AddChild(new OmniLight3D{Position=emitter,LightColor=tint,LightEnergy=4.6f*drive,
-            OmniRange=15*Mm,OmniAttenuation=1.65f,ShadowEnabled=true,
+        layer.AddChild(new OmniLight3D{Position=emitter,LightColor=tint,LightEnergy=7.5f*drive,
+            OmniRange=18*Mm,OmniAttenuation=1.65f,ShadowEnabled=true,
             ShadowBias=.015f,ShadowNormalBias=.12f,LightSpecular=.68f});
     }
 }

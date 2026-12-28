@@ -9,7 +9,7 @@ internal sealed partial class Breadboard
 {
     // Axes in the lead frame. Form the leads to 2.54 mm without stretching
     // the TO-92 body. Its front is a chord, not a complete cylinder.
-    private void Thyristor(Node3D layer,StockPart part,Vector3 middle,Vector3[] pins)
+    private void SmallPackage(Node3D layer,StockPart part,Vector3 middle,Vector3[] pins)
     {
         var axis=(pins[2]-pins[0]).Normalized();
         var front=axis.Cross(Vector3.Up);
@@ -45,10 +45,61 @@ internal sealed partial class Breadboard
         }
         Part(layer,tool.Commit(),middle,"202228",frame);
         var label=new TextMesh{Text="onsemi\n"+part.Number,Font=ThemeDB.FallbackFont,FontSize=64,
-            PixelSize=.79f*Mm/64,Depth=0,HorizontalAlignment=HorizontalAlignment.Center};
+            PixelSize=Math.Min(.79f,5.7f/part.Number.Length)*Mm/64,Depth=0,HorizontalAlignment=HorizontalAlignment.Center};
         Part(layer,label,At(0,5.95f,flat+.01f),"d7d4cc",frame);
     }
 
+    // TO-220, front view. The copper tab continues behind the epoxy
+    // and the circular mounting bore passes through both plate faces.
+    private void PowerPackage(Node3D layer,StockPart part,Vector3 middle,Vector3[] pins)
+    {
+        var axis=(pins[2]-pins[0]).Normalized();
+        var frame=new Basis(axis,Vector3.Up,axis.Cross(Vector3.Up));
+        Vector3 At(float x,float y,float z)=>middle+frame*new Vector3(x,y,z)*Mm;
+        void Block(float x,float y,float z,Vector3 size,string color)=>
+            Part(layer,new BoxMesh{Size=size*Mm},At(x,y,z),color,frame);
+        float w=(float)part.Length,depth=(float)part.Width,h=(float)part.Height;
+        const float lift=4,body=9.2f,metal=1.27f;
+        float back=-depth/2,front=depth/2,top=lift+h,bore=top-2.8f;
+        for(int i=-1;i<=1;i++)
+        {
+            Block(i*2.54f,1.3f,0,new(.76f,2.65f,.46f),Silver);
+            Block(i*2.54f,3.3f,0,new(1.27f,1.5f,.46f),Silver);
+        }
+        Block(0,lift+body/2,metal/2,new(w,body,depth-metal),"202229");
+        Block(0,lift+body/2,back+metal/2,new(w,body,metal),Silver);
+        using var tab=new SurfaceTool();
+        tab.Begin(Mesh.PrimitiveType.Triangles);
+        Vector3 Point(int i,bool inner,float z)
+        {
+            float t=Mathf.Tau*i/96,u=Mathf.Cos(t),v=Mathf.Sin(t);
+            float r=inner?1.85f:Math.Min(w/(2*Math.Abs(u)),(v>0?top-bore:bore-lift-body)/Math.Abs(v));
+            return new Vector3(r*u,bore+r*v,z)*Mm;
+        }
+        void Face(Vector3 a,Vector3 b,Vector3 c,Vector3 d,Vector3 n)
+        {
+            if((c-a).Cross(b-a).Dot(n)<0)(b,d)=(d,b);
+            tab.SetNormal(n);
+            foreach(var p in new[]{a,b,c,a,c,d})tab.AddVertex(p);
+        }
+        for(int i=0;i<96;i++)
+        {
+            foreach(float z in new[]{back,back+metal})
+                Face(Point(i,false,z),Point(i+1,false,z),Point(i+1,true,z),Point(i,true,z),
+                    z==back?Vector3.Forward:Vector3.Back);
+            foreach(bool inner in new[]{false,true})
+            {
+                var a=Point(i,inner,back);var b=Point(i+1,inner,back);
+                var n=(b-a).Cross(Vector3.Back).Normalized();
+                Face(a,b,Point(i+1,inner,back+metal),Point(i,inner,back+metal),inner?-n:n);
+            }
+        }
+        Part(layer,tab.Commit(),middle,Silver,frame);
+        string brand=part.Maker switch {"Texas Instruments"=>"TI","STMicroelectronics"=>"ST",_=>part.Maker};
+        var text=new TextMesh{Text=brand+"\n"+part.Number,Font=ThemeDB.FallbackFont,FontSize=64,
+            PixelSize=Math.Min(1.32f,13.6f/part.Number.Length)*Mm/64,Depth=0,HorizontalAlignment=HorizontalAlignment.Center};
+        Part(layer,text,At(0,lift+5.1f,front+.02f),"d3d3ce",frame);
+    }
     private void Interrupter(Node3D layer,StockPart part,Vector3 middle,Vector3[] pins,bool blocked)
     {
         var axis=(pins[1]-pins[0]).Normalized();

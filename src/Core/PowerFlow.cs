@@ -11,6 +11,13 @@ public sealed class PowerFlow
     private readonly bool[] limited,sourcing;
     private readonly int[] region;
     private readonly Junction[] curves;
+    private readonly (double G,double Gm,double Bias)[] channels;
+    private readonly double[] currents;
+    public double Amps(Device d)
+    {
+        int i=Array.IndexOf(loads,d);
+        return i<0?0:currents[i];
+    }
     private readonly (int P,int N,int Rail)[] controls;
     private readonly int size;
     private double[,]? lu;
@@ -61,6 +68,8 @@ public sealed class PowerFlow
         if(size>100 || index.Count>66)throw new DomainError("MODEL_LIMIT","Reduce the number of sources or nodes.");
         limited=sources.Select(s=>s.A==s.B).ToArray();
         region=new int[loads.Length];
+        channels=new (double,double,double)[loads.Length];
+        currents=new double[loads.Length];
         sourcing=new bool[loads.Length];
         curves=loads.Select(d=>d.Law()).ToArray();
         controls=loads.Select(d=>d.Control is {} p && Domain(p.Positive)!=null && Domain(p.Positive)==Domain(p.Negative)?
@@ -115,7 +124,7 @@ public sealed class PowerFlow
                 var (p,n,rail)=controls[i];
                 // The output stage draws from V+ when sourcing a load and
                 // returns to V− when sinking. The set point is relative to V−.
-                int ret=sourcing[i]?rail:b;
+                int from=a,ret=sourcing[i]?rail:b;
                 double g,bias=0;
                 switch(d.Model)
                 {
@@ -132,6 +141,43 @@ public sealed class PowerFlow
                     case "scr":
                         g=state==1?2:1e-9;
                         if(state==1)bias=value*g;
+                        break;
+                    case "regulator":
+                        // The series pass element conducts between input and output.
+                        // Ground senses the set point for either rail polarity.
+                        g=1e-9;
+                        if(state!=0)
+                        {
+                            if(d.Control!.Positive==d.A)from=n;else ret=p;
+                            g=1/law.Ohms;
+                            if(state==1)bias=value*g;
+                            else
+                            {
+                                if(build){m[from,p]-=g;m[from,n]+=g;m[ret,p]+=g;m[ret,n]-=g;}
+                                bias=-2*g;
+                            }
+                        }
+                        break;
+                    case "mosfet":
+                        var channel=channels[i];
+                        g=channel.G+1e-9;
+                        bias=channel.Bias;
+                        if(build)
+                        {
+                            m[a,p]+=channel.Gm;m[a,n]-=channel.Gm;
+                            m[b,p]-=channel.Gm;m[b,n]+=channel.Gm;
+                        }
+                        break;
+                    case "bjt":
+                        var stage=d.Stage!;
+                        g=1e-9;
+                        if(state==1)
+                        {
+                            double k=stage.Gain;
+                            if(build){m[a,p]+=k;m[a,n]-=k;m[b,p]-=k;m[b,n]+=k;}
+                            bias=k*stage.Knee;
+                        }
+                        if(state==2){g+=1/law.Ohms;bias=stage.Offset/law.Ohms;}
                         break;
                     case "photo":
                         // Linear transfer limited by collector saturation, or dark.
@@ -162,8 +208,8 @@ public sealed class PowerFlow
                         break;
                     default:throw new DomainError("MODEL_MISSING",d.Id);
                 }
-                if(build){m[a,a]+=g;m[ret,b]+=g;m[a,b]-=g;m[ret,a]-=g;}
-                rhs[a]+=bias;rhs[ret]-=bias;
+                if(build){m[from,a]+=g;m[ret,b]+=g;m[from,b]-=g;m[ret,a]-=g;}
+                rhs[from]+=bias;rhs[ret]-=bias;
             }
             if(build)Factor(m);
             Substitute(m,rhs);
@@ -193,6 +239,35 @@ public sealed class PowerFlow
                             double target=next==-2?0:Math.Clamp(input*knee,.005,supply-1.5);
                             bool draw=next!=-2 && target-v>1e-8;
                             if(draw!=sourcing[i]){sourcing[i]=draw;changed=true;}
+                        }
+                        break;
+                    case "regulator":
+                        next=input<=2?0:input>=knee+2?1:2;
+                        currents[i]=next==0?0:(Math.Min(knee,input-2)-v)/law.Ohms;
+                        break;
+                    case "bjt":
+                        var stage=d.Stage!;
+                        double drive=stage.Gain*Math.Max(0,input-stage.Knee);
+                        double saturated=(v-stage.Offset)/law.Ohms;
+                        // With a floating clamp rail the active tangent can go
+                        // negative. Try the saturated solution before cutting off.
+                        next=drive<=1e-12 || region[i]!=1 && v<stage.Offset-1e-10?0:saturated<drive?2:1;
+                        currents[i]=next==0?0:Math.Min(drive,saturated);
+                        break;
+                    case "mosfet":
+                        // Square-law channel. Set the low-Vds slope from Rds(on)
+                        // at 10 V. Reuse LU until the tangent needs updating.
+                        double over=Math.Max(0,input-knee),k=1/(law.Ohms*(10-knee));
+                        double x=Math.Clamp(v,0,over);
+                        double current=k*(over*Math.Min(v,over)-.5*x*x);
+                        currents[i]=current;
+                        var old=channels[i];
+                        if(Math.Abs(old.G*v+old.Gm*input-old.Bias-current)>1e-10+Math.Abs(current)*1e-7 ||
+                            (over>0 && x==0 && old.G==0) || (over==0 && (old.G!=0 || old.Gm!=0)))
+                        {
+                            double slope=k*(over-x),gm=over>0?k*Math.Min(v,over):0;
+                            channels[i]=(slope,gm,slope*v+gm*input-current);
+                            changed=true;
                         }
                         break;
                     case "photo":
