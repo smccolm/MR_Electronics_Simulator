@@ -128,7 +128,9 @@ public partial class Lab
                     if(home==null)CloseProject();
                     break;
                 case 15:
-                    home!.Activate("project/"+first);break;
+                    // Source builds may have no packaged examples and still be
+                    // showing the Examples page. Start from a known workspace.
+                    home!.Activate("new");home.Submit("Workbench");break;
                 case 16:
                     _Input(new InputEventKey {Keycode=Key.N,CtrlPressed=true,Pressed=true});break;
                 case 17:

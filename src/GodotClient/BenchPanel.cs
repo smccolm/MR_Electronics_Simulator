@@ -187,7 +187,10 @@ public partial class PanelView
         else if(dragHole!=null)what="Move lead · "+benchId+" from "+dragHole;
         else if(dragClip!=null)what="Move probe "+dragClip;
         DrawAt(Canvas.Position);
-        LabelText(8,25,available,FitTip(what,available,14),14,Muted);
+        var label=FitTip(what,available,14);
+        if(StationBoard && (socket!=null || Board.Zoom>1 || Board.Orientation.PanX!=0 || Board.Orientation.PanY!=0))
+            Box(0,5,Math.Min(available,font.GetStringSize(label,fontSize:14).X)+16,28,"10212af5",5);
+        LabelText(8,25,available,label,14,Muted);
         float y=Canvas.Size.Y-36;
         Button(0,y,88,"Top view","topView",Board.Tilt==90,height:31);
         Button(94,y,68,"Orbit","orbitView",Board.Tilt>0 && Board.Tilt<90,height:31);
