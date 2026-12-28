@@ -41,23 +41,38 @@ internal sealed partial class Breadboard
     }
     private static Vector3 ClipTop(string name,string socket) => MountPoint(socket)+
         new Vector3(name=="B"?-.59f:name=="C"?.54f:-.24f,1.27f,name=="A"?-.55f:.45f);
-    private static Vector3 Center(Seat s)
+    private Vector3 Center(Seat s)
     {
         if(PhysicalPackage(s) is { } part)
             return FootprintCenter(s)+Vector3.Up*Mm*(float)(part.Height*.5+(part.Standoff(s)));
         var a=MountPoint(s.First);var b=MountPoint(s.Second);
         return s.Model is "step" or "supply" ? a+Vector3.Up*.93f :
-            (a+b)*.5f+Vector3.Up*(s.Model switch{"capacitor"=>1.14f,"jumper"=>1.44f,_=>.55f});
+            (a+b)*.5f+Vector3.Up*(s.Model switch{"capacitor"=>1.14f,"jumper"=>1.45f+WireLift(a,b,displays),_=>.55f});
     }
-    private static Vector3[] WirePath(Vector3 a,Vector3 b)
+    private const float WireRadius=.083f;
+    private readonly List<Aabb> displays=new(),plannedDisplays=new();
+
+    // A plug beside a display has room to rise vertically. If the wire
+    // crosses the face, delay its bend until the insulation clears the case.
+    private static float WireLift(Vector3 a,Vector3 b,List<Aabb> cases)
+    {
+        float lift=0;
+        foreach(var box in cases)
+            if(box.IntersectsSegment(a,b))
+                lift=Math.Max(lift,box.End.Y+.15f-Math.Min(a.Y,b.Y)-.88f);
+        return lift;
+    }
+
+    private static Vector3[] WirePath(Vector3 a,Vector3 b,List<Aabb> cases)
     {
         var up=Vector3.Up;
         var span=b-a;
-        return [a,a+up*.88f,a+up*1.26f+span*.09f,a+up*1.45f+span*.28f,
-            b+up*1.45f-span*.28f,b+up*1.26f-span*.09f,b+up*.88f,b];
+        var lift=up*WireLift(a,b,cases);
+        return [a,a+lift+up*.88f,a+lift+up*1.26f+span*.09f,a+lift+up*1.45f+span*.28f,
+            b+lift+up*1.45f-span*.28f,b+lift+up*1.26f-span*.09f,b+lift+up*.88f,b];
     }
     public Vector2[] ProjectWire(string first,string second)=>
-        WirePath(MountPoint(first),MountPoint(second)).Select(p=>Project(tray.ToGlobal(p))).ToArray();
+        WirePath(MountPoint(first),MountPoint(second),displays).Select(p=>Project(tray.ToGlobal(p))).ToArray();
     public Vector2 ProjectSocket(string id)=>Project(tray.ToGlobal(MountPoint(id)));
     public Vector2 ProjectBody(Seat s,float alongMm=0)
     {
@@ -271,7 +286,16 @@ internal sealed partial class Breadboard
             lamps.Clear();digits.Clear();segments.Clear();
             steadyLeds=SteadyLeds(c);
         }
+        var cases=layer==fitted?displays:plannedDisplays;
+        cases.Clear();
         if(placement==null)return;
+        foreach(var seat in placement.Seats.Values)
+        {
+            if(seat.Stock() is not {Model:"display"} spec)continue;
+            var size=new Vector3((float)spec.Length,(float)spec.Height+FootGap,(float)spec.Width)*Mm;
+            var corner=FootprintCenter(seat)-new Vector3(size.X,0,size.Z)*.5f;
+            cases.Add(new Aabb(corner,size).Grow(WireRadius));
+        }
         string prefix=c.Boards is {Linked:true} w?w.Active+"/":"";
         foreach(var (id,p) in placement.Seats)
         {
@@ -344,8 +368,8 @@ internal sealed partial class Breadboard
         }
         else if(seat.Model=="jumper")
         {
-            Cable(layer,WirePath(a,b),.083f,seat.Color??Seat.Orange);
-            foreach(var p in new[]{a,b})Rod(layer,p,p+up*.26f,.105f,"23323e");
+            Cable(layer,WirePath(a,b,layer==ghost?plannedDisplays:displays),WireRadius,seat.Color??Seat.Orange);
+            foreach(var p in new[]{a,b})Rod(layer,p,p+up*.26f,(float)Seat.JumperPlugRadiusMm*Mm,"23323e");
         }
     }
 }

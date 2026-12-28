@@ -7,6 +7,8 @@ namespace Workshop.Core;
 public sealed record Seat(string First,string Second,string Model,decimal? Value=null,string? Color=null,PackagePin? Package=null,BenchSupply? Supply=null)
 {
     public const string Orange="fc8e25";
+    // The narrow collar on a formed jumper is the widest part at the socket.
+    public const double JumperPlugRadiusMm=.36;
 
     public static string WireColor(string? text)
     {

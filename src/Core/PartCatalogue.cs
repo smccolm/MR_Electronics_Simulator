@@ -183,7 +183,8 @@ internal readonly record struct Keepout(double X,double Z,double HalfX,double Ha
         var holes=seat.Sockets().Select(BoardMap.Get).ToArray();
         if(seat.Model is "step" or "supply" or "jumper")
         {
-            foreach(var h in holes)yield return new(h.X*2.54,h.Z2*1.27,.65,.65);
+            double radius=seat.Model=="jumper"?Seat.JumperPlugRadiusMm:.65;
+            foreach(var h in holes)yield return new(h.X*2.54,h.Z2*1.27,radius,radius);
             yield break;
         }
         var p=seat.Stock();

@@ -27,6 +27,19 @@ The SC56-11EWA starts at H26. Its common cathode at H28 connects to Q28. Pin 8 i
 | f, upper left | 6 | 9 |
 | g, middle | 7 | 10 |
 
+### Wire the display on the breadboard
+
+With pin 1 at **H26**, choose **Top view** and use **Jumpers** to click a free socket beside the case. The socket shares a metal strip with the corresponding pin. You can fit the jumper before or after the display.
+
+| Free sockets, left to right | Display legs | Pins | Functions |
+|---|---|---|---|
+| C26–C30 | D26–D30 | 10, 9, 8, 7, 6 | g, f, common, a, b |
+| I26–I30 | H26–H30 | 1, 2, 3, 4, 5 | e, d, common, c, decimal point |
+
+The adjacent sockets have 0.635 mm from their centers to the case. The jumper collar uses a 0.36 mm radius in both the renderer and the placement check. Display legs still occupy their own holes. Larger supply plugs need more space. A jumper crossing the face rises over the housing.
+
+The single SC56-11 and SA56-11 models use the [Kingbright drawing](https://www.kingbrightusa.com/images/catalog/SPEC/SC56-11EWA.pdf) for the 6.8 mm housing, 1.2 mm recess between the feet, 0.5 mm leads and slanted digit. The foot taper, unlit tint and dot lettering approximate the [DigiKey product photo](https://www.digikey.ca/en/products/detail/kingbright/SC56-11EWA/2163728). Reviewed 28 December 2026. Placement tests check all ten connections on both board types in both orientations and insertion orders.
+
 ## Choose parts
 
 In **Components → Catalogue → Displays**, search by order code. Use **Datasheet** to open the exact part sheet. Common cathode (C) takes a positive drive on a segment and a return at the common. Common anode (A) takes a positive supply at the common and a driver that sinks current. Fit one series resistor per independently driven segment, including the decimal point if used.

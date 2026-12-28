@@ -10,6 +10,52 @@ public sealed class DisplayTests
     private static Network Fixture(string code)=>Continuity.Inspect(Circuit.LabA()
         .Apply(new(Change.MountPart,"U1",Definition:code,First:"F5"))).Actual;
 
+    [Theory]
+    [InlineData(BreadboardType.Compact,"H26",0)]
+    [InlineData(BreadboardType.Compact,"D30",2)]
+    [InlineData(BreadboardType.Jameco3220,"H30-2",0)]
+    [InlineData(BreadboardType.Jameco3220,"D26-2",2)]
+    public void JumpersReachAllTenDisplayPinsInEitherPlacementOrder(BreadboardType type,string first,int turns)
+    {
+        var display=PartCatalogue.Resolve("SC56-11EWA",1).Place(first,turns);
+        var pins=display.Sockets();
+        var wires=Placement.Blank(type);
+        var board=wires.Insert("DS1",display);
+        for(int i=0;i<10;i++)
+        {
+            var column=pins[i][1..];
+            var wire=pins[i][0] switch
+            {
+                'D'=>new Seat("C"+column,"B"+column,"jumper"),
+                'H'=>new Seat("J"+column,"I"+column,"jumper"),
+                _=>throw new InvalidOperationException(pins[i])
+            };
+            board=board.Insert("J"+(i+1),wire);
+            wires=wires.Insert("J"+(i+1),wire);
+        }
+        var fittedLast=wires.Insert("DS1",display);
+        foreach(var layout in new[]{board,fittedLast})
+        {
+            var nets=Continuity.Inspect(Circuit.LabA() with {Board=layout}).Actual.Nets;
+            for(int i=1;i<=10;i++)
+                Assert.Equal(nets["DS1."+i],nets["wire/J"+i+".1"]);
+            Assert.Equal(nets["DS1.3"],nets["DS1.8"]);
+            Assert.Equal(9,Enumerable.Range(1,10).Select(i=>nets["DS1."+i]).Distinct().Count());
+        }
+    }
+
+    [Theory]
+    [InlineData("D28","jumper","OCCUPIED")]
+    [InlineData("H28","jumper","OCCUPIED")]
+    [InlineData("E28","jumper","BODY_CLEARANCE")]
+    [InlineData("G28","jumper","BODY_CLEARANCE")]
+    [InlineData("C28","supply","BODY_CLEARANCE")]
+    public void DisplayStillExcludesOccupiedSocketsCoveredSocketsAndLargePlugs(string socket,string model,string code)
+    {
+        var board=Placement.Empty.Insert("DS1",PartCatalogue.Resolve("SC56-11EWA",1).Place("H26",0));
+        Assert.Equal(code,Assert.Throws<DomainError>(()=>board.Insert("X",new(socket,"A20",model))).Code);
+    }
+
     [Fact]
     public void EachDigitAndPointIsIndependentlyWired()
     {
