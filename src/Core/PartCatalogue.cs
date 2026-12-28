@@ -133,7 +133,7 @@ public static partial class PartCatalogue
     private static readonly Lazy<(StockPart Part,string Key)[]> Index=new(()=>All.GroupBy(p=>p.Number).Select(g=>g.MaxBy(p=>p.Version)!)
         .OrderBy(p=>p.Group,StringComparer.Ordinal).ThenBy(p=>p.Number,StringComparer.Ordinal)
         .Select(p=>(p,Key(FormattableString.Invariant($"{p.Group} {p.Name} {p.Number} {p.Maker} {p.Package} {p.Rating} {p.Value:G29}"))+
-            (p.Name=="Ceramic C0G"?"np0":p.Model=="mosfet"?p.Polarity!.ToLowerInvariant()+"mos":p.Group=="Chips"?"logic"+(p.Name.Contains("mux",StringComparison.Ordinal)?"multiplexer":""):p.Model=="bjt"?"bipolar":""))).ToArray());
+            (p.Name=="Ceramic C0G"?"np0":p.Model=="mosfet"?p.Polarity!.ToLowerInvariant()+"mos":p.Group=="Chips"?"logic"+(p.Name.Contains("mux",StringComparison.Ordinal)?"multiplexer":""):p.Model=="bjt"?"bipolarbjt":""))).ToArray());
 
     public static StockPart[] Search(string query="")
     {

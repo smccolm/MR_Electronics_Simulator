@@ -104,7 +104,7 @@ public static partial class PartCatalogue
             ("2N7000G",60,.2,5000,1.9),("BS170",60,.5,5000,2),
             ("FQP10N60C",600,9.5,730,3),("FQP12N60C",600,12,650,3),
             ("FQP13N10",100,12.8,180,3),("FQP13N50C",500,13,480,3),
-            ("FQP16N25C",250,15.6,270,3),("FQP19N20",200,19.4,150,4),
+            ("FQP19N20",200,19.4,150,4),
             ("FQP20N06",60,20,60,3),("FQP22N30",300,21,160,4),
             ("FQP30N06",60,30,40,3),("FQP30N06L",60,32,35,1.75),
             ("FQP33N10",100,33,52,3),("FQP34N20",200,31,75,4),
@@ -113,7 +113,7 @@ public static partial class PartCatalogue
             ("FQP55N10",100,55,26,3),("FQP65N06",60,65,16,3),
             ("FQP6N40C",400,6,1000,3),("FQP85N06",60,85,10,3),
             ("FQP8N60C",600,7.5,1200,3),("FQP9N50C",500,9,800,3),
-            ("FQP17P06",-60,17,120,3),("FQP27P06",-60,27,70,3),
+            ("FQP12P20",-200,11.5,470,4),("FQP17P06",-60,17,120,3),("FQP27P06",-60,27,70,3),
             ("FQP3P20",-200,2.8,2700,4),("FQP47P06",-60,47,26,3),
             ("FQP7P06",-60,7,410,3),("FQP8P10",-100,8,530,3),("FQP9P25",-250,9.4,620,4),
             ("IRF510PbF",100,5.6,540,3),("IRF520PbF",100,9.2,270,3),("IRF530PbF",100,14,160,3),
@@ -143,7 +143,7 @@ public static partial class PartCatalogue
                 On+(id=="2N7000G"?"2n7000":id.ToLowerInvariant())+"-d.pdf";
             yield return new StockPart("MOSFETs",id,document!=null?"Vishay":st?"STMicroelectronics":"onsemi",
                 type+"-channel MOSFET","Q","mosfet",(decimal)vt,
-                FormattableString.Invariant($"{v} V · {a} A · {r} mΩ at {type} 10 V").Replace("at N ","at ").Replace("at P ","at −"),
+                FormattableString.Invariant($"{v} V · {a} A · {r} mΩ at {(v<0?-10:10)} V"),
                 small?"TO-92":"TO-220",small?4.83:10.16,small?3.69:4.5,small?4.825:15.6,
                 small?"1.27 mm formed to 2.54 mm":"2.54 mm",pins+(small?" · flat face":" · tab at drain"),
                 FormattableString.Invariant($"Vth model {vt} V · DC + body diode"),link,Leads(pins))
