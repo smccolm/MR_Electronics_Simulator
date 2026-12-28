@@ -197,7 +197,7 @@ The request solves a frozen revision from the low state. It leaves the open wind
 
 ## Power supply edits
 
-Use CLI project requests or MCP `project_edit` with the observed project ID and revision. For example, preview this group on a blank build. The result should show 2 V at 0.2 A in CC for a 10 Ω load.
+Use CLI project requests or MCP `project_edit` with the observed project ID and revision. For example, preview this group on a blank project. The result should show 2 V at 0.2 A in CC for a 10 Ω load.
 
 ```json
 [
@@ -231,7 +231,7 @@ Use `release` to open the button. For flexible two-terminal parts add an explici
 
 ## Board-first edits
 
-A CLI project create or MCP `project_create` starts an empty editable board and sheet. The desktop command **Build → New build** creates a separate named project in the same directory. Use `project_inspect` and pass its projectId and revision as baseRevision for `project_edit`. Preview before committing. Use a unique requestId for the atomic group. Example edits for the [divider exercise](build.md) follow.
+A CLI project create or MCP `project_create` starts an empty editable board and sheet. The desktop command **File → New Project** creates a separate named project in the same directory. Use `project_inspect` and pass its projectId and revision as baseRevision for `project_edit`. Preview before committing. Use a unique requestId for the atomic group. Example edits for the [divider exercise](build.md) follow.
 
 ```json
 [
@@ -257,7 +257,7 @@ Use revision for optimistic concurrency. Within a single project, a live reading
 
 Read `{"operation":"boards"}` with the project CLI or use MCP `assembly_boards`. It returns the built-in kits and ordinary project inspection. The active circuit stays at `circuit`. Once a board operation is applied, `circuit.boards` holds its active ID, boardInfo (ports and origin), detached others, modules, cables, probes and linked mode. `linked.network` contains qualified pins and net representatives, devices, supply readings and run blockers. `linked.connections` reports actual continuity. `linked.warnings` includes deliberately opened cables, which may still have a parallel path. Local comparison remains available under `assembly`.
 
-Use normal preview and apply requests with projectId, baseRevision and edits, adding a unique requestId to commit. For example, on a blank build use the following edit, then inspect the result with `measure file.mrlab --assembly`.
+Use normal preview and apply requests with projectId, baseRevision and edits, adding a unique requestId to commit. For example, on a blank project use the following edit, then inspect the result with `measure file.mrlab --assembly`.
 
 ```json
 {"kind":"assembly","target":"boards","assembly":{"action":"demo"}}

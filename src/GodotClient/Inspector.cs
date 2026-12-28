@@ -39,18 +39,17 @@ internal sealed class Inspector : IDisposable
         throw new DomainError("PROJECT_CONFLICT");
     }
 
-    public Inspector NewBuild(string title)
+    public static Inspector CreateProject(string folder,string title)
     {
-        if(File==null)throw new DomainError("NO_FILE");
         string name=ProjectFile.ProjectName(title);
-        string path=System.IO.Path.Combine(System.IO.Path.GetDirectoryName(File)!,name+".mrlab");
+        string path=System.IO.Path.Combine(folder,name+".mrlab");
         foreach(string extension in new[]{"",".bak",".captures",".studies"})
             if(System.IO.File.Exists(path+extension) || System.IO.Directory.Exists(path+extension))
                 throw new DomainError("ALREADY_EXISTS");
         return new Inspector(path,false,name);
     }
 
-    public Inspector(string? path,bool createDefault,string? newBuild=null)
+    public Inspector(string? path,bool createDefault,string? newProject=null)
     {
         File=path;
         if (path==null)
@@ -62,8 +61,8 @@ internal sealed class Inspector : IDisposable
         owner=new Workshop.Projects.Owner(path);
         try
         {
-            visible=newBuild==null ? owner.Dispatch(new(Operation.Inspect))
-                : owner.Dispatch(new(Operation.Create,Title:newBuild,Tags:["Build"],Source:"Free build"));
+            visible=newProject==null ? owner.Dispatch(new(Operation.Inspect))
+                : owner.Dispatch(new(Operation.Create,Title:newProject,Tags:["Project"],Source:"New project"));
             if (createDefault && visible.Code=="NOT_FOUND") visible=owner.Dispatch(new(Operation.Create));
             if (!visible.Ok) throw new DomainError(visible.Code);
             owner.Listen();

@@ -48,7 +48,21 @@ public partial class Lab : Node3D
             if ((Has("--system-test")||Has("--compiler-test")||Has("--computer-test")||Has("--firmware-test")||Has("--library-test")||Has("--draw-test")||Has("--assembly-test")||Has("--pcb-test")||Has("--logic-test")||Has("--rack-test")) && at>=0 && !Has("--test-project")) throw new DomainError("TEST_FILE_REQUIRED");
             if ((Has("--resume-test") || Has("--project-test")) && (at<0 || !Has("--test-project"))) throw new DomainError("TEST_FILE_REQUIRED");
             if (Has("--session-test") && at<0) throw new DomainError("TEST_FILE_REQUIRED");
-            Session = at>=0 ? new Inspector(startupFile=args[at+1],false) : temporary ? new Inspector(null,false) : OpenProfile();
+            if(at>=0 && Has("--offline-test"))throw new DomainError("INVALID_LAB_FILE");
+            if(at>=0)Session=new Inspector(startupFile=args[at+1],false);
+            else if(temporary)Session=new Inspector(null,false);
+            else
+            {
+                var folder=Has("--offline-test")?System.IO.Directory.CreateTempSubdirectory("mrlab-home-").FullName:ProjectFolder;
+                Profile=new HomeProfile(folder);
+                startupFile=Profile.Resume;
+                if(Has("--offline-test") || Has("--home-capture") ||
+                    startupFile==null && !Has("--bench") && !Has("--assembly") && !Has("--draw") && !Has("--legacy") && !Has("--spice"))
+                {ShowHome();return;}
+                Session=startupFile!=null?new Inspector(startupFile,false):
+                    new Inspector(startupFile=System.IO.Path.Combine(folder,"LabA.mrlab"),true);
+                RememberProject();
+            }
             UpdateProjectTitle();
         }
         catch (Exception e)
@@ -65,10 +79,11 @@ public partial class Lab : Node3D
 
     private void StartWorkshop()
     {
-        Board = new Breadboard(this);
+        model=new Node3D();AddChild(model);
+        Board = new Breadboard(model);
         bool reference=Has("--legacy") || Has("--fault") || Has("--session-test") || Has("--smoke") ||
             (Has("--capture") && !Has("--project-test") && !Has("--system-test") && !Has("--compiler-test") && !Has("--computer-test") && !Has("--firmware-test") && !Has("--library-test") && !Has("--pcb-test") && !Has("--logic-test") && !Has("--rack-test") && !Has("--assembly") && !Has("--assembly-test") && !Has("--draw-test") && !Has("--draw"));
-        if(!reference)Board.EnableWorkbench(this,Session.View.Camera??Breadboard.DefaultView);
+        if(!reference)Board.EnableWorkbench(model,Session.View.Camera??Breadboard.DefaultView);
         panel = new PanelView { OwnerLab = this, MouseFilter = Control.MouseFilterEnum.Ignore };
         AddChild(panel);panel.CheckDraftFiles();
         GetViewport().SizeChanged+=ResizeWorkspace;
@@ -224,7 +239,12 @@ public partial class Lab : Node3D
 
     public override void _Input(InputEvent e)
     {
-        if(panel.AwaitingChoice)return;
+        if(panel==null || panel.AwaitingChoice)return;
+        if(Session.Persistent && !panel.ProjectDialog && e is InputEventKey
+            {Pressed:true,Echo:false,CtrlPressed:true,Keycode:Key.W})
+        {
+            GetViewport().SetInputAsHandled();CloseProject();return;
+        }
         if(e is InputEventMouse && panel.Position!=Vector2.Zero)
             e=panel.MakeInputLocal(e);
         if(panel.SearchInput(e) || panel.ReadingInput(e) || panel.ModuleInput(e))return;
@@ -337,6 +357,7 @@ public partial class Lab : Node3D
 
     public override void _Process(double delta)
     {
+        if(home!=null){if(Has("--offline-test") || Has("--home-capture"))HomeTrial();return;}
         panel.ArrangeTools();
         panel.PollModules();
         if (!panel.ModuleBusy && Session.Refresh()) Changed();
@@ -349,6 +370,7 @@ public partial class Lab : Node3D
         if(panel.ComputerOpen)panel.SyncComputer();
         panel.Pulse(delta);
         frames++;
+        if(Has("--offline-test")){HomeTrial();return;}
         if(Has("--project-test"))
         {
             try{TestProjects();}
@@ -403,7 +425,7 @@ public partial class Lab : Node3D
             catch(Exception e){GD.PrintErr("Instrument stage "+rackStage+": "+panel.StationNotice+" / "+e);GetTree().Quit(1);}
             return;
         }
-        if(Has("--assembly-test") || Has("--offline-test") || Has("--resume-test"))
+        if(Has("--assembly-test") || Has("--resume-test"))
         {
             try {TestAssembly();}
             catch(Exception e){GD.PrintErr("Assembly stage "+assemblyStage+": "+e);GetTree().Quit(1);}
@@ -481,9 +503,7 @@ public partial class Lab : Node3D
             GetWindow().MouseExited-=ClearHover;
         }
         cancel?.Cancel();
-        panel?.StopMeasurement();
-        panel?.StopStation();
-        panel?.CloseScratchShelf();
+        panel?.EndProject();
         Session?.Dispose();
     }
 }

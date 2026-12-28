@@ -2,13 +2,17 @@
 
 **A virtual electronics workshop for learning by building.** Draw a circuit, assemble it on a breadboard, probe it, find a fault and save the working design as a reusable blueprint. Put logic blocks together into an eight-bit computer and trace its software all the way to a light.
 
-## Build workspace
+## Home
+
+Start with **New Project** or **Open Project**, pick a board thumbnail under **Recent Projects**, or copy an example. **Guided Exercises** includes Lab A and two 555 experiments. **File → Close Project** (Ctrl+W) releases the project and returns to Home. To resume a project automatically, choose **Settings → Reopen last project on startup**. [Home and project controls](docs/home.md)
+
+## Workbench
 
 [What changed in P3](docs/human-factors-p3.md) · F9 → F8 previews XOR without replacing your saved test. Check **Previous result** before reading an old graph. Open **Details** on a wiring difference for the full contact list and verified single-wire options.
 
 **Keyboard access** · Tab moves focus and Enter activates the selected control. Use Ctrl+L to inspect sockets, enter lead addresses or read the schematic nets and measurements. See the [human factors overhaul](docs/human-factors.md) and [development roadmap](ROADMAP.md#human-factors).
 
-Switch between **Breadboard** and **Schematic** with Ctrl+Tab. Drag the right panel's left edge to resize it, or choose **Panel** to give the whole window to the build. **Build** contains New build, Open project, Save project, Save As and Project records. **Tools** opens the instrument rack, logic, PCB, library, firmware and computer. **Learn** keeps Lab A available when you want it.
+Switch between **Breadboard** and **Schematic** with Ctrl+Tab. Drag the right panel's left edge to resize it, or choose **Panel** to give the whole window to the board. **File** contains New Project, Open Project, Open Recent, Close Project, Save, Save As, Project Properties and Exit. **Tools** opens the instrument rack, logic, PCB, library, firmware and computer. **Learn** keeps Lab A available when you want it.
 
 Press **F1** on the workbench for placement and camera controls. **Find** brings parts, saved boards and schematic blueprints together. See the [P2 guide](docs/human-factors.md#p2) for jumpers, power, trace comparison and time cursors.
 
@@ -16,7 +20,7 @@ See [recovery, editor drafts and keyboard controls](docs/human-factors.md#p1) fo
 
 Try the [555 and CD4026 counter](docs/555-CD4026-counter.mrlab) or [wire a seven-segment display](docs/displays.md). Each digit and decimal point responds to the current through its own pins.
 
-The [Build guide](docs/build.md) explains Power, Components, Jumpers and Oscilloscope. Start a blank build with **Ctrl+N**, place parts directly and choose jumper colors. Open **Components → Catalogue** for [19,850 simulated parts, 117 pin layouts and 49 references](docs/timers.md). Open the [555 DC blinker](docs/555-DC-blinker.mrlab) and choose **Oscilloscope → Live** for a self-running example. Try **2N3904BU**, **FQP30N06L**, **SN74HC138N**, **LM358P**, **TCST2103**, **2N5064G**, **1N4007**, **100 nF** or **WP7113GC**. Open **Power → + Extech 382260** for [regulated supplies and a load test](docs/build.md#try-the-load-test). Choose **Oscilloscope → Live** to [watch a capacitor charge and discharge](docs/build.md#live-scope) or [blink an LED in sync with the trace](docs/build.md#blink-an-led-on-the-breadboard). Choose **Generate schematic** to [trace your wiring and create an editable diagram](docs/build.md#generate-a-schematic). Use **Generate board** or **Synchronize** to [place packages, lock a hand adjustment and review changes in either direction](docs/build.md#synchronize-the-board-and-drawing). Use **Boards** to [reuse modules and probe across a cable](docs/build.md#linked-boards). Press **Ctrl+M** to [search saved projects and place independent copies](docs/build.md#module-library) offline. All library controls work without an AI service.
+The [Build guide](docs/build.md) explains Power, Components, Jumpers and Oscilloscope. Start a blank project with **Ctrl+N**, place parts directly and choose jumper colors. Open **Components → Catalogue** for [19,850 simulated parts, 117 pin layouts and 49 references](docs/timers.md). Open the [555 DC blinker](docs/555-DC-blinker.mrlab) and choose **Oscilloscope → Live** for a self-running example. Try **2N3904BU**, **FQP30N06L**, **SN74HC138N**, **LM358P**, **TCST2103**, **2N5064G**, **1N4007**, **100 nF** or **WP7113GC**. Open **Power → + Extech 382260** for [regulated supplies and a load test](docs/build.md#try-the-load-test). Choose **Oscilloscope → Live** to [watch a capacitor charge and discharge](docs/build.md#live-scope) or [blink an LED in sync with the trace](docs/build.md#blink-an-led-on-the-breadboard). Choose **Generate schematic** to [trace your wiring and create an editable diagram](docs/build.md#generate-a-schematic). Use **Generate board** or **Synchronize** to [place packages, lock a hand adjustment and review changes in either direction](docs/build.md#synchronize-the-board-and-drawing). Use **Boards** to [reuse modules and probe across a cable](docs/build.md#linked-boards). Press **Ctrl+M** to [search saved projects and place independent copies](docs/build.md#module-library) offline. All library controls work without an AI service.
 
 ## Boot Bench OS
 
@@ -104,7 +108,7 @@ Draw a circuit or start with Lab A. Switch between the schematic and a 420-socke
 
 ![Working 3D breadboard and measured response of the loaded RC circuit](docs/figures/assembly.jpg)
 
-**Try it.** On a fresh bench choose **Start Lab A → Apply all → Run build**. Channel B settles at 2.5 V. In **Top view**, drag J1 from B10 to B11 and run again. What stopped drawing current? Press **Ctrl+Tab** and run the schematic to compare. Return to the bench and choose **Plan** to see the blueprint. Save the faulty assembly as an exercise, lock the parts you want to keep, then choose **Propose repair**.
+**Try it.** On a fresh bench choose **Start Lab A → Apply all → Run board**. Channel B settles at 2.5 V. In **Top view**, drag J1 from B10 to B11 and run again. What stopped drawing current? Press **Ctrl+Tab** and run the schematic to compare. Return to the bench and choose **Plan** to see the blueprint. Save the faulty assembly as an exercise, lock the parts you want to keep, then choose **Propose repair**.
 
 ## Draw and measure
 

@@ -73,7 +73,7 @@ Search a folder with nine divider boards. Down six times reaches result seven. E
 
 **Medium · Build & schematic** · [Windows · two independent files](https://github.com/smccolm/MR_Electronics_Simulator/blob/12acb06fabf5ca9c84821f034a38be36c4d9544d/src/GodotClient/ProjectDialog.cs#L77) · Earlier findings B01 P04
 
-Select a resistor, use the socket address field for A3 and close that panel. Choose Build → Open project → Cancel. The placement prompt reverted to choosing a part, but the message still asked for lead 2. Use socket was unavailable and entering A8 produced no resistor. The journal stayed at zero edits. The learner has no reliable indication of which click comes next. This specifically affects an unfinished action. Already mounted parts were safe.
+Select a resistor, use the socket address field for A3 and close that panel. Choose File → Open Project → Cancel. The placement prompt reverted to choosing a part, but the message still asked for lead 2. Use socket was unavailable and entering A8 produced no resistor. The journal stayed at zero edits. The learner has no reliable indication of which click comes next. This specifically affects an unfinished action. Already mounted parts were safe.
 
 **P3** · Open and Save As leave an in-progress socket pair intact on cancel. If the project changed while the dialog was open, the incomplete placement is cleared with instructions to reselect the part. Switching projects creates a separate workspace.
 
@@ -115,7 +115,7 @@ In the misplaced jumper fixture the meter correctly says Can run · differs from
 
 At 1280 × 800 the compact header starts with an eight-character ID and renders Fresh bench as Fre… and Free divider as Fr…. A completed run with the panel hidden replaces that slot with Show trace. The window title and Project records remain available. Several similar builds become difficult to tell apart during Save As or after an external edit. The display is least informative just before a user inspects a run.
 
-**P3** · The title precedes the board name. Activate it or open Build → Project records for the path, persistent ID, revision and copy warning. A successful hidden-panel run replaces the Panel button with Show trace and keeps the project label visible.
+**P3** · The title precedes the board name. Activate it or open File → Project Properties for the path, persistent ID, revision and copy warning. A successful hidden-panel run replaces the Panel button with Show trace and keeps the project label visible.
 
 **Repeat** · Open two projects with the same prefix in different folders. At both sizes, identify the active file and automation target before an edit, after Save As and while Show trace is visible.
 

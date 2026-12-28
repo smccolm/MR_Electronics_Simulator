@@ -33,7 +33,7 @@ public partial class Lab
                 if(!view.Assembly!.Matches)throw new Exception("Assembly incomplete");
                 originalCircuit=Wire.Encode(view.Circuit);
                 CaptureAssembly("components");
-                ClickControl("menu/Build");break;
+                ClickControl("menu/File");break;
             case 3:CaptureAssembly("build-menu");ClickControl("saveAs");break;
             case 4:panel.ProjectField!.Text=name;break;
             case 5:CaptureAssembly("save-as");ClickControl("confirmProject");break;
@@ -47,7 +47,7 @@ public partial class Lab
                 if(!panel.ProjectDialog || Session.Title!=name)throw new Exception("Duplicate allowed");
                 Shortcut(Key.Escape);
                 Session.Send(Operation.Apply,new Edit(Change.Rate,"C1",22,"uF"));Changed();break;
-            case 10:ClickControl("menu/Build");break;
+            case 10:ClickControl("menu/File");break;
             case 11:ClickControl("openProject");break;
             case 12:panel.ProjectField!.Text="Original";break;
             case 13:Shortcut(Key.Enter);break;

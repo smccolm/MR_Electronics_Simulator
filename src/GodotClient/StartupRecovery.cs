@@ -22,12 +22,18 @@ public partial class Lab
     internal void BrowseProject(Action<string> open)
     {
         var picker=new FileDialog {FileMode=FileDialog.FileModeEnum.OpenFile,
-            Access=FileDialog.AccessEnum.Filesystem,Title="Open project",Exclusive=true,
+            Access=FileDialog.AccessEnum.Filesystem,Title="Open Project",Exclusive=true,
             Filters=["*.mrlab ; Workshop projects"],CurrentDir=Path.GetDirectoryName(Session?.File??startupFile)??ProjectSettings.GlobalizePath("user://")};
         AttachDialog(this,picker);
         picker.FileSelected+=file=>{picker.QueueFree();open(Path.GetFullPath(file));};
         picker.Canceled+=picker.QueueFree;
         picker.PopupCenteredRatio(.78f);
+    }
+
+    internal void RecoverFromHome(string path,Exception error)
+    {
+        home!.Hide();home.QueueFree();home=null;
+        startupFile=path;RecoverStartup(error);
     }
 
     private void RecoverStartup(Exception failure)
@@ -62,13 +68,14 @@ public partial class Lab
             row.AddChild(button);button.Pressed+=action;return button;
         }
         bool busy=failure is DomainError {Code:"BUSY"};
-        var home=ProjectSettings.GlobalizePath("user://");
+        var home=ProjectFolder;
         string reason=busy?"This project is open elsewhere. Close that copy before retrying.":
             "The project could not be read. Your original is unchanged.";
-        text.Text=$"{reason}\n{file}    ·    {failure.Message}\nNew builds and recovered copies go to {home}";
+        text.Text=$"{reason}\n{file}    ·    {failure.Message}\nNew projects and recovered copies go to {home}";
         Add("Open another project…",()=>BrowseProject(path=>Try(()=>new Inspector(path,false)))).GrabFocus();
+        Add("Home",()=>{box.Hide();box.QueueFree();Profile?.Closed();ShowHome();});
         if(file!=null)Add("Retry",()=>Try(()=>new Inspector(file,false)));
-        Add("New build",()=>Try(()=>new Inspector(Path.Combine(home,ProjectFile.ProjectName(name.Text)+".mrlab"),false,ProjectFile.ProjectName(name.Text))));
+        Add("New Project",()=>Try(()=>Inspector.CreateProject(home,name.Text)));
         if(!busy && file!=null && File.Exists(file+".bak"))
         {
             try
@@ -79,7 +86,7 @@ public partial class Lab
             }
             catch(Exception e){error.Text="Backup unavailable. "+e.Message;}
         }
-        else if(!busy)error.Text="No backup found. Open another file or enter a new build name.";
+        else if(!busy)error.Text="No backup found. Open another file or enter a project name.";
         box.AddChild(error);
     }
 }

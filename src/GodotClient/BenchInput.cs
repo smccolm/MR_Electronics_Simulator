@@ -101,7 +101,7 @@ public partial class PanelView
             else ClosePlan();
         }
         if(benchId!=null && Item==null && !Page.Symbols.ContainsKey(benchId))benchId=null;
-        if(Desk.Status=="External edit")message="External change · Build → Project records for details.";
+        if(Desk.Status=="External edit")message="External change · File → Project Properties for details.";
     }
 
     private void Camera(BenchView view,bool save=true)
@@ -300,7 +300,7 @@ public partial class PanelView
             case "keep":if(Send(new Edit(Change.KeepBuild,"lesson"))) Feedback(true,"Exercise saved   ·   Learn → Restore in "+Desk.Title);break;
             case "restore":
                 ClosePlan();
-                if(Send(new Edit(Change.RecallBuild,"lesson")))Feedback(true,"Saved exercise restored. Undo returns to the last build.");
+                if(Send(new Edit(Change.RecallBuild,"lesson")))Feedback(true,"Saved exercise restored. Undo returns to the previous board.");
                 break;
             case "openProject":case "saveAs":
             case "undo":case "redo":case "save":case "record":case "recall":

@@ -54,9 +54,9 @@ The following changes cover the 23 P1 entries in the [assessment register](human
 
 ### Find and protect a project · P01, P02, P03, P06
 
-- **Build → Open project** lists the current folder. Use **Browse** to work directly on another file. Edits save there. Use **Examples** to copy a packaged example under a new name. The standard shortcut remembers files in the default project folder. Use Browse to return to other folders.
-- A failed startup keeps **Retry**, **Open another project** and **New build** available. Close another owner before retrying a busy file. **Restore as copy** appears for a backup that replays successfully. The copy gets a new ID. The damaged project and backup stay in place.
-- **Build → Project records** shows file path, project ID, revision, archived measurements, exercise checkpoint, saved code, PCB views, board definitions and recent external changes. Undo operates on the latest editable project action. Check **Edit** first.
+- **File → Open Project** lists the current folder. Use **Browse** to work directly on another file. Edits save there. Use **Examples** to copy a packaged example under a new name. The standard shortcut remembers files in the default project folder. Use Browse to return to other folders.
+- A failed startup keeps **Retry**, **Open another project** and **New Project** available. Close another owner before retrying a busy file. **Restore as copy** appears for a backup that replays successfully. The copy gets a new ID. The damaged project and backup stay in place.
+- **File → Project Properties** shows file path, project ID, revision, archived measurements, exercise checkpoint, saved code, PCB views, board definitions and recent external changes. Undo operates on the latest editable project action. Check **Edit** first.
 - Ctrl+S saves the project on the bench, a study in the rack and source in a code editor. **Save As** carries saved state and archives to a new project. Existing automation sessions stay bound to their original file. Compare IDs before editing and reconnect to target the copy. Neither the app nor the user needs an AI connection.
 
 ### Inspect wiring and measurements · B01, B04, B05, M03
@@ -94,7 +94,7 @@ Use the packaged project, firmware, compiler, computer, logic and PCB trials alo
 
 Press **F1** on the workbench or choose **Learn → Controls** for mouse, keyboard and touchpad instructions. On an empty board, select an ideal resistor and click **A3**, then **A8**. The first lead stays marked until the second click. A3 through E3 are already joined, so a second lead at B3 would bypass that resistor. The simulator still allows this experiment. Drag empty space to orbit, use **0** to fit, then select a part and press Delete to remove it.
 
-**Find** groups three searches. **Parts to place** opens the catalogue for the current surface. **Saved boards and modules** opens reusable builds in a persistent project. **Circuit blueprints** leads to schematic placement. Use **Build → Open** to continue editing an entire project.
+**Find** groups three searches. **Parts to place** opens the catalogue for the current surface. **Saved boards and modules** opens reusable builds in a persistent project. **Circuit blueprints** leads to schematic placement. Use **File → Open Project** to continue editing an entire project.
 
 For a real package, inspect the value, part number, package and pin map. Click once for pin 1. The square marks that pin. **R** rotates the footprint. For a chip across the gap, follow the row and free socket example for that orientation. The example checks nearby parts without reserving a socket or changing the drawing.
 

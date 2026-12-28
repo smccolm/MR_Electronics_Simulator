@@ -9,7 +9,16 @@ folder and run .\Install-Shortcuts.ps1. Repeat from the new folder after
 upgrading. This also updates an existing standard taskbar pin so it
 opens the same build. Shortcuts use the MR icon built into MRLab.exe.
 
-BUILD WORKSPACE
+HOME AND PROJECTS
+
+New Project starts with a blank breadboard and schematic. Open Project
+browses for a saved .mrlab file. Recent Projects shows board previews.
+Examples creates editable copies. Guided Exercises includes Lab A.
+File > Close Project (Ctrl+W) returns to Home. Exit closes the application.
+Settings > Reopen last project on startup is off by default.
+See guides/home.md for the complete File menu and project folder.
+
+WORKBENCH
 
 Press Ctrl+M for the offline module library. Search saved projects in the
 same folder, review the parts and connections, then choose Place 3 boards.
@@ -44,7 +53,7 @@ Select a part, turn the preview, choose Place and click pin 1.
 For a chip or pushbutton, start at F or turn 180 degrees and start at E.
 See guides/build.md for a working pushbutton example and model limits.
 
-Choose Build > New build (Ctrl+N) for an empty board. Open project (Ctrl+O)
+Choose File > New Project (Ctrl+N) for an empty board. Open Project (Ctrl+O)
 returns to a saved project. Save As makes an independent copy.
 Tab moves focus. Enter activates a control and Ctrl+L opens sockets or nets.
 Ctrl+Tab switches Breadboard and Schematic. Drag the left edge of the panel
@@ -143,7 +152,7 @@ See guides/logic.md for timing assumptions and CLI and MCP examples.
 
 FIRST BUILD
 
-1. Launch MRLab.exe. A fresh profile opens on an empty 3D bench.
+1. Launch MRLab.exe. Choose New Project, enter a name and press Enter.
 2. Choose Start Lab A. The translucent placement is a suggestion. Click
    Fit next to place one item or Apply all to accept the complete build.
 3. Press F5. Check the B meter for 2.500 V and the scope for about 5 ms
@@ -203,10 +212,10 @@ The original fixed demonstration is still available with -- --legacy.
 
 RECOVERY AND DOCUMENTATION
 
-The default project is saved under
+An existing Lab A project may be saved under
 %APPDATA%\Godot\app_userdata\MR Electronics Simulator\LabA.mrlab
 The previous version is in its .bak file. Save copies before recovery.
-The following example recovers a damaged default file with the app closed.
+The following example recovers a damaged Lab A file with the app closed.
 
   $lab = Join-Path $env:APPDATA 'Godot\app_userdata\MR Electronics Simulator\LabA.mrlab'
   '{"operation":"recover"}' | .\tools\cli\Cli.exe project $lab

@@ -37,12 +37,12 @@ public partial class Lab
         {
             case -4:
                 _Input(new InputEventKey{Pressed=true,Keycode=Key.Tab});
-                if(GetViewport().GuiGetFocusOwner()?.AccessibilityName!="Build")
-                    throw new Exception("Tab must reach Build");
+                if(GetViewport().GuiGetFocusOwner()?.AccessibilityName!="File")
+                    throw new Exception("Tab must reach File");
                 _Input(new InputEventKey{Pressed=true,Keycode=Key.Enter});break;
             case -3:
                 _Input(new InputEventKey{Pressed=true,Keycode=Key.Down});
-                if(GetViewport().GuiGetFocusOwner()?.AccessibilityName=="Build")
+                if(GetViewport().GuiGetFocusOwner()?.AccessibilityName=="File")
                     throw new Exception("Menu did not receive focus");
                 _Input(new InputEventKey{Pressed=true,Keycode=Key.Escape});break;
             case -2:ClickControl("menu/Tools");break;

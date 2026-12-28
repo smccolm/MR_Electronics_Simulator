@@ -301,7 +301,7 @@ public partial class PanelView
         }
         if(Page.Symbols.Count==0 && Built.Seats.Count==0)
         {
-            Text(1009,805,"Your physical build starts here.",17,Teal);
+            Text(1009,805,"Start with the breadboard.",17,Teal);
             Text(1009,833,"Each group of five sockets shares a strip.",14,Muted);
             Text(1009,856,"The center gap separates the two banks.",14,Muted);
             return;

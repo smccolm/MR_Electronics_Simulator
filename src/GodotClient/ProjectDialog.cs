@@ -13,7 +13,7 @@ public partial class PanelView
     internal bool ProjectDialog=>ProjectField!=null;
     private bool naming,creating,examples;
     private string? copyExample;
-    private string ExampleFolder=>Path.Combine(Path.GetDirectoryName(OS.GetExecutablePath())!,"examples");
+    private string ExampleFolder=>HomeProfile.Examples;
     private string HomeFolder=>Path.GetDirectoryName(Desk.File!)!;
     private string ListFolder=>examples?ExampleFolder:HomeFolder;
 
@@ -45,13 +45,14 @@ public partial class PanelView
         }
         var origin=Desk.CopyOrigin==null?"":$"\nExisting automation connections still target {Desk.CopyOrigin}. Reconnect to edit this copy.";
         var info=$"{Desk.Title}   ·   {Desk.Identity}   ·   r{State.Revision}\n{Desk.File}{origin}\n"+
+            $"{Design.Board.Seats.Count} placed items   ·   {Design.Drawing.Symbols.Count} schematic symbols   ·   {Design.Boards?.Active??"Main"}\n"+
             "Accepted edits save automatically. Save As includes project history and archived measurements. Editor drafts and temporary traces stay separate.\n"+
             $"Exercise checkpoint   ·   {(Design.ExerciseCopy==null?"None":"Learn → Restore")}\n"+
             $"Firmware F11   ·   {(Design.Firmware==null?0:2)} files    /    Computer F12   ·   {(Design.Computer==null?"No saved program":Design.Computer.Language+" · "+Design.Computer.Live.Board.Program.Hash[..8])}\n"+
             $"PCB views   ·   A {(Desk.View.Views?.First==null?"empty":"saved")}    B {(Desk.View.Views?.Second==null?"empty":"saved")}\n"+
             $"Board versions   ·   {string.Join(", ",Design.Boards?.Modules.Keys??[])}\n"+
             $"{Desk.ExternalSummary}\nUndo on the bench reverses the latest editable change.\n\nScope captures   ·   .captures\n{Records(".captures")}\n\nRack studies   ·   .studies\n{Records(".studies")}";
-        ReadDetails("Project records",info);
+        ReadDetails("Project Properties",info);
     }
 
     private void ReadDetails(string title,string details)
@@ -119,7 +120,7 @@ public partial class PanelView
         DrawRect(Workspace.Bounds,new Color("03090fc9"));
         int y=naming?258:139;
         Box(369,y,702,naming?384:622,Face,14,"42636a");
-        Text(401,y+50,creating?"New build":copyExample!=null?"Copy example to your project folder":naming?"Save project as":"Open project",25);
+        Text(401,y+50,creating?"New Project":copyExample!=null?"Copy example to your project folder":naming?"Save Project As":"Open Project",25);
         if(!naming)
         {
             Button(610,155,124,"My folder","folder",!examples);
@@ -134,7 +135,7 @@ public partial class PanelView
             Text(402,491,copyExample!=null?"The packaged example stays unchanged.":creating?"Starts with an empty breadboard and schematic. All parts are available.":"Includes history, saved code and measurements. Clients stay on the original.",15,Muted);
             LabelText(402,534,637,projectError,16,Amber);
             Button(702,568,129,"Cancel","dismissProject",false,true,43);
-            Button(842,568,197,creating?"Create build":"Save As","confirmProject",true,true,43);
+            Button(842,568,197,creating?"Create Project":"Save As","confirmProject",true,true,43);
             return;
         }
         var files=MatchesFilter();
@@ -196,7 +197,7 @@ public partial class PanelView
         try
         {
             if(copyExample!=null)next=new Inspector(ProjectFile.OpenCopy(copyExample,HomeFolder,ProjectField!.Text),false);
-            else if(creating)next=Desk.NewBuild(ProjectField!.Text);
+            else if(creating)next=Inspector.CreateProject(HomeFolder,ProjectField!.Text);
             else if(naming)next=Desk.SaveAs(ProjectField!.Text,projectRevision);
             else
             {

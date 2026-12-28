@@ -10,11 +10,16 @@ namespace Workshop;
 
 public partial class Lab
 {
+    internal void ExitApplication()
+    {
+        if(panel==null || !panel.GuardSource("close the window",()=>GetTree().Quit()))GetTree().Quit();
+    }
+
     public override void _Notification(int what)
     {
         if(what==NotificationWMCloseRequest && IsInsideTree() && !GetTree().AutoAcceptQuit)
         {
-            if(panel==null || !panel.GuardSource("close the window",()=>GetTree().Quit()))GetTree().Quit();
+            ExitApplication();
         }
     }
 }

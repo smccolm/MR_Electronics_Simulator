@@ -1,6 +1,6 @@
 # A 555 that blinks on DC
 
-Open [555 DC blinker](555-DC-blinker.mrlab) using **Build → Open → Browse**. The project includes the board, generated schematic and three probes. It runs with one 5 V DC supply. Choose **Oscilloscope → Live** for a rolling trace. Leave the signal stimulus disconnected.
+Open [555 DC blinker](555-DC-blinker.mrlab) using **File → Open Project → Browse**. The project includes the board, generated schematic and three probes. It runs with one 5 V DC supply. Choose **Oscilloscope → Live** for a rolling trace. Leave the signal stimulus disconnected.
 
 The LED follows the current through its branch. Watch **A** go high as the LED lights, **B** rise as the capacitor charges, and **C** go low as pin 7 starts discharging it. At the next lower threshold the LED lights again. The scope plays at 1/20 speed, so a 19 Hz signal gives just under one visible blink per second. Hold pauses playback. F5 takes a single 50 ms acquisition, shorter than one full cycle in this example.
 

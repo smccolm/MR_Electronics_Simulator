@@ -6,7 +6,7 @@ Click the project title for the full name, ID, path and revision. After a hidden
 
 ## Module library
 
-**Ctrl+M** or **Build → Module library** opens an offline browser. You can also choose **Module library** on the board map or in the F10 blueprint library. Every step works with the app alone. The [API and MCP](projects.md#module-library) are optional.
+**Ctrl+M** or **Tools → Module library** opens an offline browser. You can also choose **Module library** on the board map or in the F10 blueprint library. Every step works with the app alone. The [API and MCP](projects.md#module-library) are optional.
 
 ### Bring a circuit into another project
 
@@ -50,7 +50,7 @@ The three built-in modules use the simulator's existing part models. Try Step5V@
 
 ## Synchronize the board and drawing
 
-**Generate a breadboard.** Open a schematic and choose **Generate board** in the top bar or **Build → Generate breadboard…**. You can start with ordinary drawing tools or use **Components → Catalogue → Draw symbol** for one of the five physical packages. Connect the numbered pins with **Wire**. Add probes in **Oscilloscope** if you plan to measure. A green preview can be built in stages even if probes are missing.
+**Generate a breadboard.** Open a schematic and choose **Generate board** in the top bar or **Tools → Generate breadboard…**. You can start with ordinary drawing tools or use **Components → Catalogue → Draw symbol** for one of the five physical packages. Connect the numbered pins with **Wire**. Add probes in **Oscilloscope** if you plan to measure. A green preview can be built in stages even if probes are missing.
 
 **Choose what to change.** On a populated board or drawing, open **Synchronize**. The arrow points to the side that will change. The list shows each item before and after the proposed edit. Select a row to highlight its destination sockets in amber. Scroll the list or use the arrows. **Apply selected** commits that row and recalculates what remains. **Apply all** records the remaining batch as one undo step. Close leaves every unapplied change alone. Hand edits and applied rows have their own history.
 
@@ -60,7 +60,7 @@ The three built-in modules use the simulator's existing part models. Try Step5V@
 
 ### Try a round trip
 
-1. Start a blank build, open **Schematic** and choose **Load RC example**. Select R2 and press **E** to change its resistance to 2000 Ω.
+1. Start a blank project, open **Schematic** and choose **Load RC example**. Select R2 and press **E** to change its resistance to 2000 Ω.
 2. Choose **Generate board**, select R1 and **Apply selected**. Drag one lead to another free socket on that strip and lock R1. Review the remaining green parts and **Apply all**.
 3. Run **F5** on the breadboard and on the schematic. Channel B should settle at about 3.333 V in both views. Undo the placement batch to leave just your hand-adjusted, locked R1, then redo.
 4. On the board, edit R2 back to 1000 Ω with **E**. Open **Synchronize** and compare the two directions. Choose **Board → Schematic** and apply the R2 row. The original symbol positions and routes remain intact. Channel B now settles at 2.500 V.
@@ -71,7 +71,7 @@ The review workflow was checked on 27 December 2026 against the [KiCad PCB Edito
 
 ## Generate a schematic
 
-1. Build on the **Breadboard** or open a saved board. Select **Generate schematic** above the board or in **Build**. The board stays on the left and the proposed schematic appears on the right. This preview leaves the project untouched.
+1. Build on the **Breadboard** or open a saved board. Select **Generate schematic** above the board or in **Tools**. The board stays on the left and the proposed schematic appears on the right. This preview leaves the project untouched.
 2. Click a connected socket or a drawn pin to follow the same electrical connection in both views. The arrows step through nets. Inspect the part pins, socket numbers, jumpers and scope clips below the drawing. Use **More** for longer lists. Drag the drawing to pan, roll the wheel to zoom and choose **Fit** to recenter.
 3. Check the differences from any saved drawing and use **Next** to review warnings. A disconnected part or missing probe can still be drawn. Resolve run blockers before measuring. Choose **Cancel** or press **Esc** to return without changes.
 4. Choose **Create schematic** to open the editable result. An existing sheet requires **Replace drawing…** followed by **Confirm replacement**. This replaces hand-routed wires and symbols in one undoable edit. Use **Save As** first to keep both designs. Locked drawings require unlocking. If the project changes during review, refresh the preview before applying it.
@@ -80,7 +80,7 @@ The drawing captures the current wiring. Later moves on a free build can be comp
 
 ### Try the split-rail test
 
-Start a new build. Put a 5 V step at P1 and N1, 1 kΩ resistors at A3–A8 and D9–D14, and a 10 µF capacitor at C8–N8. Connect P3–B3, B8–B9 and B14–N14 with jumpers. Clip A to P2, B to C8 and the reference to N2. Run **F5**, generate the schematic and repeat **F5**. Both views should show 5 V at A, 2.500 V steady state at B and about 1.579 V at B after 5 ms.
+Start a new project. Put a 5 V step at P1 and N1, 1 kΩ resistors at A3–A8 and D9–D14, and a 10 µF capacitor at C8–N8. Connect P3–B3, B8–B9 and B14–N14 with jumpers. Clip A to P2, B to C8 and the reference to N2. Run **F5**, generate the schematic and repeat **F5**. Both views should show 5 V at A, 2.500 V steady state at B and about 1.579 V at B after 5 ms.
 
 Back on the board, move the P3 end of the first jumper to P16. Generate again. The preview identifies the break between P15 and P16. Cancel, then undo the jumper move. The previous drawing stays intact throughout.
 
@@ -156,7 +156,7 @@ Changing range turns the output off and reduces settings above the new maximum. 
 
 ### Try the load test
 
-1. Start a new build. In **Components** choose the editable ideal resistor. Press **E**, enter **10** Ω, then click D4 and D9. Use the ideal resistor for this simulated 2.5 W load.
+1. Start a new project. In **Components** choose the editable ideal resistor. Press **E**, enter **10** Ω, then click D4 and D9. Use the ideal resistor for this simulated 2.5 W load.
 2. Place the Extech leads at A4 and A9. Turn the output on. Expect **5 V, 0.5 A, 2.5 W** in CV. Current equals voltage divided by resistance.
 3. Set the current limit to **0.2 A**. Expect **2 V, 0.2 A, 0.4 W** in CC. Set the upper limit to **3 V**. The actual voltage is still below the threshold.
 4. Select **27 V / 3 A**. The output switches off. Set the current limit back to **1 A** and turn on. The requested 5 V now exceeds UVL under load. Reset the alarm, set **2.5 V** and enable. Expect **0.25 A**.
@@ -247,13 +247,13 @@ The first five through-hole models use catalogue version 1. Sources and drawings
 | Resistors · [Yageo CFR-25JB-52-1K](https://www.newark.com/yageo/cfr-25jb-52-1k/res-1k-0-25w-axial-carbon-film/dp/49AK4870) · [CFR drawing](https://www.mouser.com/datasheet/2/447/Yageo_08272021_CFR_Series-2530393.pdf) | 6.3 ±0.5 mm by 2.4 ±0.2 mm, 10.16 mm formed span. Brown, black, red, gold. | Ideal 1 kΩ, ±5% nameplate, 0.25 W. Either direction gives 2.5 V in an equal pair across 5 V. |
 | Switches · [Omron B3F-1000, p. 4](https://components.omron.com/us-en/datasheet_pdf/A070-E1.pdf) | 6 × 6 mm body, 4.3 mm tall. Drawing pitch 4.5 × 6.5 mm formed to 5.08 × 7.62 mm in this simulation. | Normally open, 3–24 V DC at 1–50 mA resistive load. Pins 1 and 2 are permanently paired, as are 3 and 4. **Press** holds the button down until **Release**. Run again after each change. |
 
-**Try a switch.** Start a blank build. Place the switch at F7 and the catalogue resistor at G9, both unrotated. Add the 5 V step from D7 to H13. Clip A to D7, B to D9 and Reference to H13. Run with F5. B should read 0 V. Select the switch, choose **Press**, then F5. B should read 5 V. Release it and run again. Try placing a second switch on F9 to see the occupied socket message.
+**Try a switch.** Start a blank project. Place the switch at F7 and the catalogue resistor at G9, both unrotated. Add the 5 V step from D7 to H13. Clip A to D7, B to D9 and Reference to H13. Run with F5. B should read 0 V. Select the switch, choose **Press**, then F5. B should read 5 V. Release it and run again. Try placing a second switch on F9 to see the occupied socket message.
 
 **Model boundaries.** The circuits above are calculated examples covered by automated tests. The built-in solver uses static logic levels with a nominal 25 Ω driver. Unresolved gates remain undriven. Conflicting output drivers are rejected. It omits propagation delays, analog thresholds, output load effects on downstream logic and contact bounce. DC checks cover the catalogue capacitor, resistor and diode. Limits are not a complete protection model. There is no tolerance sampling, leakage model for the capacitor, diode recovery or thermal simulation. F6 can check the same reduced deck in ngspice. For chips and diodes use F5 or F6 on the board. The separate rack supports linear circuits. The **Datasheet** button needs internet access. Part records, original model code and project replay work offline. Vendor documents remain with their owners and are linked only.
 
-## Free build · B2
+## Free play · B2
 
-Choose **Build → New build** (Ctrl+N), enter a unique name and press Enter. You get an empty board and drawing in a separate file. You can also continue an existing board. **Build → Open project** (Ctrl+O) lists the projects in the current folder. **Build → Save As** switches to an independent named copy, including the drawing, values, board, history and saved measurements. **Save project** writes the current project. **Build → Project records** shows the open file, ID and saved items. The exercise checkpoint under Learn is a separate operation. See [project ownership and recovery](projects.md).
+Choose **File → New Project** (Ctrl+N), enter a unique name and press Enter. You get an empty board and drawing in a separate file. You can also continue an existing board. **File → Open Project** (Ctrl+O) lists the projects in the current folder. **File → Save As** switches to an independent named copy, including the drawing, values, board, history and saved measurements. **Save** writes the current project. **File → Project Properties** shows the open file, ID and saved items. The exercise checkpoint under Learn is a separate operation. See [project ownership and recovery](projects.md).
 
 **Breadboard** and **Schematic** share the window. Use **Ctrl+Tab** to switch. Select a placed component before switching to find its counterpart. The two views have independent probes and readings. Move the divider at the left edge of the panel to resize it. **Panel** hides it or brings it back at the previous width. Both canvases expand into the available space. Width and tab belong to the window session, survive Open and Save As, and reset on restart. They create no project revisions.
 
@@ -268,11 +268,11 @@ The short menu bar keeps the project name visible. **Edit** contains undo and re
 
 **F5** selects Oscilloscope when the panel is open. When it is hidden, reopen it and select Oscilloscope to see the result. Drag a cursor to read a sample. **Shift** selects Y. The DC meter shows the settled voltages. Rack settings apply to the selected rack experiment. Inspect its target before changing a waveform. The normal project source remains a step.
 
-For a first build, choose **Start Lab A → Apply all → Run build**. A is the 5 V input and B approaches 2.5 V. A capacitor stores energy in its electric field, with charge related to the voltage across its terminals by Q = CV. A single step produces one charging curve. Use the [repeating square-wave exercise](getting-started.md) to watch charge and discharge. The [worked lab](labs.md#rc-bench) explains the time constant.
+For a first build, choose **Start Lab A → Apply all → Run board**. A is the 5 V input and B approaches 2.5 V. A capacitor stores energy in its electric field, with charge related to the voltage across its terminals by Q = CV. A single step produces one charging curve. Use the [repeating square-wave exercise](getting-started.md) to watch charge and discharge. The [worked lab](labs.md#rc-bench) explains the time constant.
 
 ### Build a voltage divider entirely on the board
 
-Start a new build. Use **P** for the overhead view and hover to read socket addresses. For each row, click the control first, then the two holes. There is no stock counter. Add each new part using its **+** button. Selecting an existing row inspects or places that specific part.
+Start a new project. Use **P** for the overhead view and hover to read socket addresses. For each row, click the control first, then the two holes. There is no stock counter. Add each new part using its **+** button. Selecting an existing row inspects or places that specific part.
 
 | Control | First | Second |
 | --- | --- | --- |
@@ -340,4 +340,4 @@ Extend the same selection and inspection model to [layered PCB views](workspaces
 
 Every electrical operation must be accessible through a typed internal API and, where useful, CLI and MCP. The assistant should inspect the same project, propose placements, explain differences, edit and measure through the same validation as manual input. Use project IDs, expected revisions, bounded previews, explicit commits and undoable batches. Return part IDs, affected pins, before/after nets, warnings and solver limits. Keep the workflow fully usable offline. See [existing assembly operations](assembly.md) and [project commands](projects.md). Future catalogue, color, source and conversion operations need equivalent tests before release.
 
-B2 adds [board-first project edits](projects.md#board-first-edits) and preserves the window-local B1 layout. The Godot assembly trial drives real menus, tabs, the divider, scope cursors and component picking. The project trial uses the Build menu to copy and reopen a drawing and board, then builds the three-wire divider and checks the reading after recoloring, rerouting and reopening both copies. Run [the integration suite](getting-started.md) for both paths. The [roadmap](../ROADMAP.md#build) lists exit demonstrations for later work.
+B2 adds [board-first project edits](projects.md#board-first-edits) and preserves the window-local B1 layout. The Godot assembly trial drives real menus, tabs, the divider, scope cursors and component picking. The project trial uses the File menu to copy and reopen a drawing and board, then builds the three-wire divider and checks the reading after recoloring, rerouting and reopening both copies. Run [the integration suite](getting-started.md) for both paths. The [roadmap](../ROADMAP.md#build) lists exit demonstrations for later work.

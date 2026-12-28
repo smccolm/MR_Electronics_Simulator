@@ -18,7 +18,7 @@ public partial class PanelView
 {
     internal bool OnWorkspace=>!(ComputerOpen || FirmwareOpen || LibraryOpen || PcbOpen || DigitalOpen || StationOpen);
     private BuildPanel Dock=>OwnerLab.Dock;
-    private static readonly string[] Menus=["Build","Edit","Find","View","Tools","Learn"];
+    private static readonly string[] Menus=["File","Edit","Find","View","Tools","Learn"];
     private static readonly string[] Tabs=["Power","Components","Jumpers","Oscilloscope"];
     private string menu="";
     private bool resizing,guided;
@@ -60,11 +60,13 @@ public partial class PanelView
             Button(width/2+136,7,Math.Min(164,width/2-557),Drawing && Built.Seats.Count==0?"Generate board":"Synchronize","sync",false,!EmptyBench);
         Button(width-414,7,70,"Undo","undo",false,Desk.CanUndo);
         Button(width-338,7,70,"Redo","redo",false,Desk.CanRedo);
-        Button(width-258,7,142,running!=null?"Stop":Drawing?"▶   Run circuit   F5":"▶   Run build   F5","run",true);
+        Button(width-258,7,142,running!=null?"Stop":Drawing?"▶   Run circuit   F5":"▶   Run board   F5","run",true);
         if(Dock.Hidden && revealRun && CurrentReading && running==null)
             Button(width-106,7,94,"Show trace","scope/dock",true);
         else Button(width-106,7,94,Dock.Hidden?"‹  Panel":"Panel  ›","dock");
     }
+
+    private string[] RecentPaths()=>OwnerLab.Profile?.Recent.Where(p=>!HomeProfile.Paths.Equals(p,Desk.File)).ToArray()??[];
 
     private void DrawMenu()
     {
@@ -72,22 +74,35 @@ public partial class PanelView
         // Only the menu and its headings can receive a click until dismissed.
         Buttons.RemoveAll(b=>!b.Command.StartsWith("menu/"));
         accessActions.RemoveAll(b=>!b.Command.StartsWith("menu/"));
-        DrawAt(Workspace.TopLeft+new Vector2(9+Array.IndexOf(Menus,menu)*58,44));
+        DrawAt(Workspace.TopLeft+new Vector2(9+Math.Max(0,Array.IndexOf(Menus,menu))*58,44));
         var rows=new System.Collections.Generic.List<(string Title,string Cmd,string Key,bool Enabled)>();
         void Add(string title,string cmd,string key="",bool enabled=true)=>rows.Add((title,cmd,key,enabled));
         switch(menu)
         {
-            case "Build":
-                Add("New build…","newBuild","Ctrl+N",Desk.Persistent);
-                Add("Open project…","openProject","Ctrl+O",Desk.Persistent);
-                Add("Save project","save","Ctrl+S",Desk.Persistent);
+            case "File":
+                Add("New Project…","newProject","Ctrl+N",Desk.Persistent);
+                Add("Open Project…","openProject","Ctrl+O",Desk.Persistent);
+                Add("Open Recent   ›","recent","",RecentPaths().Length>0);
+                Add("Close Project","closeProject","Ctrl+W",Desk.Persistent);
+                Add("","","",false);
+                Add("Save","save","Ctrl+S",Desk.Persistent);
                 Add("Save As…","saveAs","Ctrl+Shift+S",Desk.Persistent);
-                Add(Desk.ExternalSummary!=null?"Records · external change…":"Project records…","records","",Desk.Persistent);
-                Add("Module library…","modules","Ctrl+M",Board.IsWorkbench && Desk.Persistent);
-                Add("Linked boards…","boards","",Board.IsWorkbench);
-                Add("Generate breadboard…","generateBoard","",Board.IsWorkbench && Page.Symbols.Count>0);
-                Add("Synchronize…","sync","",Board.IsWorkbench && !EmptyBench);
-                Add("Generate schematic","generate","",Physical && Built.Seats.Count>0);
+                Add("","","",false);
+                Add("Project Properties…","records","",Desk.Persistent);
+                Add("","","",false);
+                Add("Exit","exit","Alt+F4");
+                break;
+            case "Recent":
+                Add("‹   File","backFile");
+                var recent=RecentPaths();
+                for(int i=0;i<recent.Length;i++)
+                {
+                    var p=recent[i];
+                    string name=System.IO.Path.GetFileNameWithoutExtension(p);
+                    if(recent.Count(r=>HomeProfile.Paths.Equals(System.IO.Path.GetFileNameWithoutExtension(r),name))>1)
+                        name+="   ·   "+System.IO.Path.GetFileName(System.IO.Path.GetDirectoryName(p));
+                    Add(name,"recent/"+i);
+                }
                 break;
             case "Edit":
                 Add("Undo "+Desk.History.Undo,"undo","Ctrl+Z",Desk.CanUndo);
@@ -133,6 +148,12 @@ public partial class PanelView
                 if(Board.IsWorkbench)Add("Lab B · XOR PCB","pcb","F9");
                 break;
             case "Tools":
+                Add("Module library…","modules","Ctrl+M",Board.IsWorkbench && Desk.Persistent);
+                Add("Linked boards…","boards","",Board.IsWorkbench);
+                Add("Generate breadboard…","generateBoard","",Board.IsWorkbench && Page.Symbols.Count>0);
+                Add("Synchronize…","sync","",Board.IsWorkbench && !EmptyBench);
+                Add("Generate schematic","generate","",Physical && Built.Seats.Count>0);
+
                 Add("Verify with ngspice","spice","F6",running==null);
                 if(Board.IsWorkbench)
                 {
@@ -162,12 +183,13 @@ public partial class PanelView
                 }
                 break;
         }
-        float height=rows.Count*36+12;
+        float height=rows.Sum(r=>r.Cmd==""?11:36)+12;
         Box(2,5,286,height,"050c11aa",8);
         Box(0,0,286,height,Face,8,"38505c");
         float y=6;
         foreach(var row in rows)
         {
+            if(row.Cmd==""){Line(14,y+5,272,y+5);y+=11;continue;}
             var zone=new Rect2(groupOffset+new Vector2(6,y),new Vector2(274,36));
             if(row.Enabled)
             {
@@ -221,7 +243,18 @@ public partial class PanelView
         if(command is "sync" or "generateBoard"){StartSync();return;}
         if(command=="generate"){ReviewBoard();return;}
         if(command.StartsWith("scope/")){ScopeAction(command);return;}
-        if(command=="newBuild"){ShowProjects(false,true);return;}
+        if(command=="backFile"){menu="File";return;}
+        if(command=="recent"){menu="Recent";return;}
+        if(command.StartsWith("recent/"))
+        {
+            var path=RecentPaths()[int.Parse(command[7..])];
+            try{OwnerLab.SwitchProject(new Inspector(path,false),false);}
+            catch(Exception e){ReadDetails("Could not open project",path+"\n\n"+HomeScreen.Explain(e));}
+            return;
+        }
+        if(command=="closeProject"){OwnerLab.CloseProject();return;}
+        if(command=="exit"){OwnerLab.ExitApplication();return;}
+        if(command=="newProject"){ShowProjects(false,true);return;}
         if(Drawing && PartsCommand(command))return;
         if(Physical && FreeBuildAction(command))return;
         if(command.StartsWith("tab/"))

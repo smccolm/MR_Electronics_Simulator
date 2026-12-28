@@ -41,7 +41,7 @@ public partial class PanelView
         if(!CanNavigate)return;
         string name=command switch
         {
-            "records"=>"Project records "+Desk.Title,
+            "records"=>"Project Properties "+Desk.Title,
             "visibleA" or "probeA"=>"Channel A "+title,
             "visibleB" or "probeB"=>"Channel B "+title,
             _ when PcbOpen && command.StartsWith("show:")=>"Show layer "+title,
@@ -51,7 +51,7 @@ public partial class PanelView
             _ when PcbOpen && command.StartsWith("gap:")=>"Layer separation "+command[4..],
             "zoomOut"=>"Zoom out","zoomIn"=>"Zoom in",
             "dock"=>Dock.Hidden?"Show panel":"Hide panel",
-            "run" when WorkbenchAccess=>running!=null?"Stop measurement":Drawing?"Run circuit F5":"Run build F5",
+            "run" when WorkbenchAccess=>running!=null?"Stop measurement":Drawing?"Run circuit F5":"Run board F5",
             "moreParts"=>"Next parts","prevParts"=>"Previous parts",
             "scope/pin"=>pinned?"Unpin scope":"Keep scope visible",
             _ when command.StartsWith("check/")=>"Select "+command[6..]+" for recoloring, "+ColorName(Built.Seats[command[6..]].Color??Seat.Orange),
@@ -154,7 +154,7 @@ public partial class PanelView
         {
             var prior=menu;
             WorkspaceAction(command);
-            if(menu!="")focusAfterDraw="menu/"+menu;
+            if(menu!="")focusAfterDraw=menu=="Recent"?"recent/0":"menu/"+menu;
             else if(prior!="")focusAfterDraw="menu/"+prior;
         }
         QueueRedraw();
@@ -202,7 +202,7 @@ public partial class PanelView
         string? current=focused==null?null:accessButtons.FirstOrDefault(p=>p.Value==focused).Key;
         if(menu!="" && key.Keycode==Key.Escape)
         {
-            focusAfterDraw="menu/"+menu;menu="";QueueRedraw();return Handle();
+            focusAfterDraw="menu/"+(menu=="Recent"?"File":menu);menu="";QueueRedraw();return Handle();
         }
         if(current!=null && key.Keycode is Key.Enter or Key.KpEnter or Key.Space)
         {

@@ -389,12 +389,6 @@ public partial class Lab
         var view=Session.View;
         var placed=view.Circuit!.Board;
         var report=view.Assembly!;
-        if(Has("--offline-test"))
-        {
-            if(!Session.Persistent || !Board.IsWorkbench || view.Revision!=0 || panel.Drawing ||
-                !panel.Buttons.Any(x=>x.Command=="lab"))throw new Exception("Fresh launch failed");
-            GD.Print("FRESH_LAUNCH_OK");GetTree().Quit();return;
-        }
         if(Has("--resume-test"))
         {
             if(panel.Drawing || Board.Tilt!=90 || Board.Orientation.PanX!=36 || Board.Orientation.PanY!=12 ||

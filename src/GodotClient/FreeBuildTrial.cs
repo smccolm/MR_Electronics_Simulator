@@ -44,12 +44,12 @@ public partial class Lab
         }
         switch(freeStage++)
         {
-            case 0:ClickControl("menu/Build");break;
-            case 1:ClickControl("newBuild");break;
+            case 0:ClickControl("menu/File");break;
+            case 1:ClickControl("newProject");break;
             case 2:panel.ProjectField!.Text="Free divider";Hit(Key.Enter);break;
             case 3:
                 if(panel.Drawing || seats.Count!=0 || circuit.Drawing.Symbols.Count!=0 || view.Revision!=0 ||
-                    view.Title!="Free divider")throw new Exception("New build reused the old project");
+                    view.Title!="Free divider")throw new Exception("New project reused the old project");
                 dividerId=view.ProjectId!.Value;
                 ClickControl("topView");ClickControl("tab/Power");break;
             case 4:ClickControl("add/step");Pair("P1","N1");break;

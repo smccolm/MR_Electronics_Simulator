@@ -8,22 +8,54 @@ namespace Workshop;
 
 public partial class Lab
 {
-    private string? lastProject;
+    private HomeScreen? home;
+    private Node3D model=null!;
+    internal HomeProfile? Profile {get;private set;}
+    internal string ProjectFolder=>Profile?.Folder??ProjectSettings.GlobalizePath("user://");
 
-    private Inspector OpenProfile()
+    private void ShowHome(string error="")
     {
-        var home=ProjectSettings.GlobalizePath("user://");
-        lastProject=Path.Combine(home,"last-project.txt");
-        startupFile=Path.Combine(home,"LabA.mrlab");
-        if(File.Exists(lastProject))
-        {
-            string name;
-            try { name=ProjectFile.ProjectName(File.ReadAllText(lastProject)); }
-            catch(DomainError){return new Inspector(startupFile,true);}
-            startupFile=Path.Combine(home,name+".mrlab");
-            return new Inspector(startupFile,false);
-        }
-        return new Inspector(startupFile,true);
+        GetWindow().Title="Home   —   MR Electronics Simulator";
+        Profile??=new HomeProfile(ProjectFolder);
+        home=new HomeScreen(this,Profile,error);
+        AddChild(home);
+        home.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect);
+        SetProcessInput(false);
+        SetProcess(Has("--offline-test") || Has("--home-capture"));
+    }
+
+    internal void FromHome(Inspector next)
+    {
+        home!.Hide();home.QueueFree();home=null;
+        Session=next;
+        startupFile=next.File;
+        Dock.Hidden=false;Dock.Tab="Components";
+        SetProcess(true);SetProcessInput(true);
+        StartWorkshop();
+        RememberProject();
+    }
+
+    internal void CloseProject()
+    {
+        if(panel.ModuleBusy)return;
+        if(panel.GuardSource("close this project",ReturnHome))return;
+        ReturnHome();
+    }
+
+    private void ReturnHome()
+    {
+        GetViewport().SizeChanged-=ResizeWorkspace;
+        GetWindow().MouseExited-=ClearHover;
+        cancel?.Cancel();cancel?.Dispose();cancel=null;job=null;
+        panel.EndProject();
+        panel.Hide();panel.QueueFree();panel=null!;
+        model.Hide();model.QueueFree();model=null!;Board=null!;
+        Session.Dispose();Session=null!;
+        startupFile=null;Measurement=null;Failure=null;
+        orbit=cursor=slider=false;CursorMs=5;Compare=true;
+        Mouse=new(-1,-1);
+        Profile?.Closed();
+        ShowHome();
     }
 
     private void UpdateProjectTitle()
@@ -39,14 +71,12 @@ public partial class Lab
         // cannot reuse a proposal, measurement, selection or pending edit.
         bool drawing=!blank && panel.Drawing;
         if(blank){Dock.Tab="Components";Dock.Hidden=false;}
-        panel.StopMeasurement();
-        panel.StopStation();
-        panel.CloseScratchShelf();
+        panel.EndProject();
         panel.Hide();
         panel.QueueFree();
         if(savedAs && !blank)next.CopyOrigin=$"{Session.Title} · {Session.Identity}";
         Session.Dispose();
-        Session=next;
+        Session=next;startupFile=next.File;
         UpdateProjectTitle();
         Board.Hint(Session.View.Circuit!,null);
         panel=new PanelView {OwnerLab=this,MouseFilter=Control.MouseFilterEnum.Ignore};
@@ -62,15 +92,14 @@ public partial class Lab
 
     private void RememberProject()
     {
-        if(lastProject!=null && Path.GetDirectoryName(Session.File)==Path.GetDirectoryName(lastProject))
-        {
-            try
-            {
-                System.IO.File.WriteAllText(lastProject+".tmp",Path.GetFileNameWithoutExtension(Session.File));
-                System.IO.File.Move(lastProject+".tmp",lastProject,true);
-            }
-            catch(Exception e) when(e is IOException or UnauthorizedAccessException)
-            {GD.PushWarning("Project open. Unable to remember it for next launch.");}
-        }
+        if(Session.File!=null)Profile?.Remember(Session.File);
+    }
+}
+
+public partial class PanelView
+{
+    internal void EndProject()
+    {
+        StopMeasurement();StopStation();CloseScratchShelf();CloseScopeWindow();
     }
 }

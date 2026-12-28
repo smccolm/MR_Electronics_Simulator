@@ -4,13 +4,13 @@ In the scope panel choose **Details** on a wiring difference. Read the strip and
 
 [Start the app](getting-started.md) · [Draw by hand](drawing.md) · [Project files](projects.md) · [Measured results](m3-results.md)
 
-For free play choose **Build → New build**. The [board-first divider](build.md#build-a-voltage-divider-entirely-on-the-board) uses the same simulator without a drawing. In a guided exercise, select the existing part by ID. The + buttons create extra parts.
+For free play choose **File → New Project**. The [board-first divider](build.md#build-a-voltage-divider-entirely-on-the-board) uses the same simulator without a drawing. In a guided exercise, select the existing part by ID. The + buttons create extra parts.
 
 ## Try Lab A
 
 1. On a fresh bench choose **Start Lab A**. The app draws a loaded RC circuit. Teal parts show a proposed layout. Hover over any hole to see its address, the other holes sharing its metal strip and the occupying lead.
 2. Choose **Apply all** or **Fit next**. The latter commits the first edit and plans again. To place everything manually, choose **Hide** and use the socket table below.
-3. Choose **Run build** or press **F5**. Channel A is the input. Channel B settles at 2.5 V and takes about 5 ms to cover 63% of the change. Choose **Save capture**.
+3. Choose **Run board** or press **F5**. Channel A is the input. Channel B settles at 2.5 V and takes about 5 ms to cover 63% of the change. Choose **Save capture**.
 4. Choose **Top view** to look down on the board. Drag the orange jumper's **B10** end to **B11**, keeping C12 in place. Read the **OPEN** diagnostic and press **F5**. B now settles at 5 V. **Ctrl+Tab** to the schematic and press **F5** there. It still settles at 2.5 V.
 5. Return to the board. Choose **Plan** and hover over B10 to see where J1 belongs. Switch to **Propose repair**. While the suggestion is pending, move R2's D12 lead to E12, then choose **Lock**. This changes the socket without changing the strip. The old proposal expires. Lock R1 and C1 too.
 6. Choose **Learn → Save exercise**, then **Propose repair** again. The one change returns J1 to B10. **Apply all**, run again and check that R2 stayed at E12. **Learn → Restore exercise** brings the fault back. **Undo** reverses the restore.

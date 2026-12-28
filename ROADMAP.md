@@ -2,6 +2,12 @@
 
 [Project overview](README.md) · [Acceptance suite](docs/verification.md) · [Reference circuits](docs/labs.md)
 
+## Project navigation
+
+- [x] **28 December 2026 · [Home and File](docs/home.md).** Home is the default, with rendered recent boards, a project picker, examples, guided exercises and opt-in resume. File manages projects. Tools contains board generation, synchronization and the module library. Close Project releases the editor and automation lease without exiting.
+- [x] Cover first launch, project isolation, duplicate names, closing by menu and shortcut, recents, settings, reopening and the packaged counter copy in the offline desktop test.
+- [ ] Observe first-time users creating a project, locating a saved board, copying an example and closing it. Check names shared by projects in different folders, keyboard navigation and large project histories.
+
 **Baseline · 27 December 2026.** Godot is decided. The [M7 library](docs/library.md), [M6 PCB studio](docs/pcb.md), [M5 logic lab](docs/logic.md), M4 instruments, 3D bench and schematic editor are available in [getting started](docs/getting-started.md). Milestones describe observable outcomes and dependencies. A later phase can have an early experiment, but an experiment alone does not complete that phase. Checked items refer to the scope in [M0 results](docs/m0-results.md), [M1 results](docs/m1-results.md), [M2 results](docs/m2-results.md), [M3 results](docs/m3-results.md) and [M4 results](docs/m4-results.md), with digital checks in [M5 results](docs/m5-results.md), PCB checks in [M6 results](docs/m6-results.md) and import and scale checks in [M7 results](docs/m7-results.md). Production GPU performance and desktop interaction budgets still need measurement on physical hardware.
 
 **Scope update · 27 December 2026.** [Independent A/B/C inputs](docs/build.md#independent-scope-channels) share a reference on the breadboard, linked boards and schematic. Single sweeps, Live, ngspice, capture replay and automation use the available channels. F7 experiments retain their two-input setup.
@@ -122,7 +128,7 @@ The earlier milestones remain available. These follow-ups prioritize the breadbo
 
 ### B9 · Cross-project module library
 
-- **Standalone first.** Open **Build → Module library** or press **Ctrl+M**. Search neighboring saved projects by title, part number, value or port. Review the board, component list and connections. Import only or import and place in a single undoable step. Neither account access nor an AI service is required.
+- **Standalone first.** Open **Tools → Module library** or press **Ctrl+M**. Search neighboring saved projects by title, part number, value or port. Review the board, component list and connections. Import only or import and place in a single undoable step. Neither account access nor an AI service is required.
 - Preserve version, origin, per-board state and cables. Prevent silent changes when a source is edited or moved. Keep imported assemblies usable offline after the original disappears.
 - Expose the same search, preview, import and placement through the [project API and optional MCP tool](docs/projects.md#module-library). Manual and automated actions share validation and revision checks.
 - **Exit demo** Save two linked dividers in one project, find the assembly in a blank second project and name the copy. Undo, redo, attach probes and check 2 V and 1 V. Move the second file to an empty folder and repeat the measurement. Import a single stage without placing it.
