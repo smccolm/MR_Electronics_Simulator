@@ -38,7 +38,9 @@ internal sealed partial class Breadboard
                 d.Package is {} pkg && PartCatalogue.Resolve(pkg.Number,pkg.Version).IsLed && dc.Domain(d.A)!=null))
             {
                 var current=d.Law().Amps(dc.Voltage(solution,d),(double)d.Value);
-                lit[d.Id[prefix.Length..]]=Mathf.Sqrt((float)Math.Clamp(current/.015,0,1));
+                // Tone-map the low end so a 1 mA indicator is visible in
+                // daylight. A dark junction must still produce exactly zero.
+                lit[d.Id[prefix.Length..]]=Mathf.Sqrt((float)Math.Clamp(1.2*current/(.003+current),0,1));
             }
         }
         catch(DomainError){return null;}
