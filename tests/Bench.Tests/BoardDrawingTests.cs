@@ -132,6 +132,17 @@ public class BoardDrawingTests
         var c=session.Dispatch(new(Operation.Inspect)).Circuit!;
         var d=BoardDrawing.Preview(c);
         Assert.True(Continuity.Inspect(c.Apply(d.Edit!)).Matches);
+        Assert.True(d.Sheet.Symbols["U2"].SegmentBlock);
+        Assert.True(d.Sheet.Symbols["DS1"].SegmentBlock);
+        var pins=d.Sheet.Pins(c.Library);
+        foreach(char segment in "ABCDEFG")
+        {
+            var driver=d.Paths.Single(p=>p.Name=="DRV_"+segment);
+            var display=d.Paths.Single(p=>p.Name=="SEG_"+segment);
+            var row=driver.Contacts.Concat(display.Contacts).Where(p=>!p.Pin.Contains('/'))
+                .Select(p=>pins[p.Pin].Y).Distinct();
+            Assert.Single(row);
+        }
         var links=d.Sheet.Links.Values;
         foreach(var net in d.Paths)
         {

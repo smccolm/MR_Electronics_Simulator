@@ -78,6 +78,8 @@ The review workflow was checked on 27 December 2026 against the [KiCad PCB Edito
 
 The drawing captures the current wiring. Later moves on a free build can be compared by generating another preview. They do not automatically redraw the sheet. The **Plan** button works in the opposite direction for the supported layouts. Use [Synchronize](#synchronize-the-board-and-drawing) to update selected parts or compare both directions.
 
+In the 555 and CD4026 example, follow the clock from pin 3 on the timer to pin 1 on the counter. Each segment has its own row from the driver through its resistor to the display. The generator groups those rows only when it finds the matching electrical connections.
+
 ### Try the rail continuity test
 
 Start a new project. Put a 5 V step at P1 and N1, 1 kΩ resistors at A3–A8 and D9–D14, and a 10 µF capacitor at C8–N8. Connect P3–B3, B8–B9 and B14–N14 with jumpers. Clip A to P2, B to C8 and the reference to N2. Run **F5**, generate the schematic and repeat **F5**. Both views should show 5 V at A, 2.500 V steady state at B and about 1.579 V at B after 5 ms.

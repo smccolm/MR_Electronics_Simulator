@@ -19,6 +19,7 @@ public sealed record Symbol(Shape Shape, Grid At, int Turns=0, bool Mirror=false
     // A functional 555 symbol uses the same numbered terminals as its DIP.
     // Absent on legacy sheets, whose pin positions must survive journal replay.
     public bool? TimerBlock {get;init;}
+    public bool? SegmentBlock {get;init;}
 
     public StockPart? Stock()=>Package is { } p?PartCatalogue.Resolve(p.Number,p.Version):null;
 
@@ -36,6 +37,9 @@ public sealed record Symbol(Shape Shape, Grid At, int Turns=0, bool Mirror=false
     {
         if (!At.InBounds() || Turns is <0 or >3) throw new DomainError("INVALID_LAYOUT");
         if(TimerBlock==true && (Shape!=Shape.Timer || Stock()?.Pins.Length!=8))
+            throw new DomainError("INVALID_LAYOUT");
+        if(SegmentBlock==true && !(Stock() is { Group:"Displays" } device &&
+            (Shape==Shape.Sequence && device.Model=="sequence" || Shape==Shape.Display && device.SingleDigit)))
             throw new DomainError("INVALID_LAYOUT");
         if((Shape==Shape.Supply)!=(Supply!=null) || Supply!=null && (Supply.Validate().Volts!=Value || Unit!="V"))
             throw new DomainError("POWER_CONTROL");
@@ -93,6 +97,19 @@ public sealed record Symbol(Shape Shape, Grid At, int Turns=0, bool Mirror=false
             case Shape.Timer when TimerBlock==true:
                 Add("1",0,8);Add("2",-7,6);Add("3",7,-4);Add("4",3,-8);
                 Add("5",7,3);Add("6",-7,4);Add("7",-7,-4);Add("8",-3,-8);
+                break;
+            case Shape.Sequence or Shape.Display when SegmentBlock==true:
+                // Signal order is independent of the order of the package legs.
+                bool driver=Shape==Shape.Sequence;
+                var pads=Stock()!.Pins;
+                int extra=0;
+                for(int i=0;i<pads.Length;i++)
+                {
+                    string name=pads[i].Name;
+                    int row=name.Length==1?"abcdefg".IndexOf(name[0]):-1;
+                    if(row>=0)Add((i+1).ToString(),driver?6:-6,(row-3)*6);
+                    else Add((i+1).ToString(),driver?-6:6,driver?(extra++-4)*4:(extra++-1)*14);
+                }
                 break;
             case Shape.Driver: case Shape.Logic: case Shape.Comparator: case Shape.Sequence: case Shape.Display: case Shape.Layout: case Shape.Timer: case Shape.Opamp: case Shape.Opto: case Shape.Slot:
             case Shape.And: case Shape.Or: case Shape.Xor: case Shape.Nand: case Shape.Switch:

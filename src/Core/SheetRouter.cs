@@ -36,37 +36,97 @@ public sealed partial class BoardDrawing
         }
     }
 
-    private void ConnectParts()
+    // Match seven parallel branches by net identity, not by reference
+    // designator. A different pin order on the physical chip doesn't
+    // require crossing all seven wires on the schematic.
+    private Dictionary<string,Symbol> SegmentBank()
     {
-        var router=new SheetRouter();
-        var groups=new Dictionary<string,List<Terminal>>();
-        int columns=Math.Clamp((int)Math.Ceiling(Math.Sqrt(parts.Count*1.25)),1,8);
-        int y=0,row=0;
-        foreach(var ids in PlacementOrder().Chunk(columns))
+        var drivers=parts.Keys.Where(id=>parts[id].Shape==Shape.Sequence && parts[id].Stock()?.Group=="Displays").ToArray();
+        var digits=parts.Keys.Where(id=>parts[id].Stock()?.SingleDigit==true).ToArray();
+        if(drivers.Length!=1 || digits.Length!=1)return [];
+        string driver=drivers[0],digit=digits[0];
+        var bank=new Dictionary<string,Symbol>
+        {
+            [driver]=parts[driver] with {SegmentBlock=true,At=new(0,0)},
+            [digit]=parts[digit] with {SegmentBlock=true,At=new(36,0)}
+        };
+        var driverPins=parts[driver].Stock()!.Pins.ToArray();
+        var displayPins=parts[digit].Stock()!.Pins.ToArray();
+        for(int i=0;i<7;i++)
+        {
+            string name="abcdefg"[i].ToString();
+            int output=Array.FindIndex(driverPins,pin=>pin.Name==name);
+            int inputPin=Array.FindIndex(displayPins,pin=>pin.Name==name);
+            if(output<0 || inputPin<0)return [];
+            string a=Net(driver,output+1),b=Net(digit,inputPin+1);
+            if(a==b)return [];
+            string? resistor=parts.Keys.FirstOrDefault(id=>parts[id].Shape==Shape.Resistor && !bank.ContainsKey(id) &&
+                (Net(id,1)==a && Net(id,2)==b || Net(id,2)==a && Net(id,1)==b));
+            if(resistor==null)return [];
+            bank.Add(resistor,parts[resistor] with {At=new(18,(i-3)*6),Turns=Net(resistor,1)==a?0:2});
+        }
+        return bank;
+    }
+
+    private IEnumerable<(string Id,Symbol Part)> Positions()
+    {
+        var bank=SegmentBank();
+        foreach(var entry in bank)yield return (entry.Key,entry.Value);
+        var other=PlacementOrder().Where(id=>!bank.ContainsKey(id)).ToArray();
+        int count=other.Length;
+        var chips=other.Where(id=>parts[id].Stock()?.Rigid==true).ToArray();
+        if(bank.Count!=0 && chips.Length==1 && count<=6)
+        {
+            string chip=chips[0];
+            bool timer=parts[chip].Shape==Shape.Timer && parts[chip].Stock()!.Pins.Length==8;
+            yield return (chip,parts[chip] with {At=new(-25,0),TimerBlock=timer});
+            int offset=-(count-2)*6;
+            foreach(var id in other.Where(id=>id!=chip))
+            {
+                yield return (id,parts[id] with {At=new(-49,offset)});
+                offset+=12;
+            }
+            yield break;
+        }
+        int columns=Math.Clamp((int)Math.Ceiling(Math.Sqrt(count*1.25)),1,8);
+        int y=bank.Count==0?0:-11*(int)Math.Ceiling((double)count/columns),row=0;
+        foreach(var ids in other.Chunk(columns))
         {
             int height=ids.Max(id=>Math.Max(8,parts[id].Stock()?.Pins.Length??2));
             y+=height/2;
             for(int i=0;i<ids.Length;i++)
             {
                 string id=ids[i];
-                int x=26*(row%2==0?i:columns-1-i);
-                var symbol=parts[id] with {At=new(x,y)};
-                Place(id,symbol);
-                var pins=symbol.Pins(id,circuit.Library);
-                int half=pins.Count>3?pins.Count/2:pins.Count==3?4:2;
-                router.Block(x-5,y-half-2,x+5,y+half);
-                foreach(var (pin,at) in pins)
-                {
-                    var dir=pins.Count==3 && Math.Abs(at.Y-y)==3?
-                        new Grid(0,Math.Sign(at.Y-y)):new Grid(Math.Sign(at.X-x),0);
-                    var exit=at+dir+dir+dir;
-                    string net=report.Actual.Nets[pin];
-                    if(!groups.TryGetValue(net,out var terminals))groups[net]=terminals=[];
-                    terminals.Add(new(pin,at,exit));
-                    router.Block(Math.Min(at.X,exit.X),Math.Min(at.Y,exit.Y),Math.Max(at.X,exit.X),Math.Max(at.Y,exit.Y));
-                }
+                int x=26*((row%2==0?i:columns-1-i)-(bank.Count==0?0:columns));
+                yield return (id,parts[id] with {At=new(x,y)});
             }
             y+=height/2+14;row++;
+        }
+    }
+
+    private void ConnectParts()
+    {
+        var router=new SheetRouter();
+        var groups=new Dictionary<string,List<Terminal>>();
+        foreach(var (id,symbol) in Positions())
+        {
+            Place(id,symbol);
+            var (x,y)=symbol.At;
+            var pins=symbol.Pins(id,circuit.Library);
+            int half=symbol.TimerBlock==true?8:symbol.SegmentBlock==true?20:pins.Count>3?pins.Count/2:pins.Count==3?4:2;
+            int width=symbol.TimerBlock==true?6:5;
+            router.Block(x-width,y-half-2,x+width,y+half);
+            foreach(var (pin,at) in pins)
+            {
+                bool vertical=pins.Count==3 && Math.Abs(at.Y-y)==3 || symbol.TimerBlock==true && Math.Abs(at.Y-y)==8;
+                var dir=vertical?
+                    new Grid(0,Math.Sign(at.Y-y)):new Grid(Math.Sign(at.X-x),0);
+                var exit=at+dir+dir+dir;
+                string net=report.Actual.Nets[pin];
+                if(!groups.TryGetValue(net,out var terminals))groups[net]=terminals=[];
+                terminals.Add(new(pin,at,exit));
+                router.Block(Math.Min(at.X,exit.X),Math.Min(at.Y,exit.Y),Math.Max(at.X,exit.X),Math.Max(at.Y,exit.Y));
+            }
         }
         // Reserve shared rails first. Only a net that cannot get through within
         // the search or sheet budget uses repeated names as a last resort.

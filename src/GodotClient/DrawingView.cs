@@ -39,6 +39,7 @@ public partial class PanelView
         {
             var r=vertical?new Vector2(1.3f,2.4f):new Vector2(2.4f,1.25f);
             if(s.TimerBlock==true)r=vertical?new Vector2(7,6):new Vector2(6,7);
+            if(s.SegmentBlock==true)r=vertical?new Vector2(20,5):new Vector2(5,20);
             if(s.Shape is Shape.Dot or Shape.Ground) r=Vector2.One;
             var rect=new Rect2(p-r*f,r*f*2);
             DrawRect(rect,new Color("68ebd31a"));DrawRect(rect,new Color("39857e"),false,1.25f);
@@ -100,6 +101,24 @@ public partial class PanelView
                 Box(-1.95f*f,-1.35f*f,3.9f*f,2.7f*f,"18353d",4,ink);
                 Segment(-3,0,-1.95f,0);Segment(1.95f,0,3,0);Segment(0,1.35f,0,3);
                 if(f>=11)Center(-1.9f*f,4,3.8f*f,s.Value+" V",12,ink);
+                break;
+            case Shape.Display or Shape.Sequence when s.SegmentBlock==true:
+                Box(-5*f,-20*f,10*f,40*f,"132b35",5,ink);
+                var segments=s.Stock()!.Pins;
+                var terminals=(s with {At=default,Turns=0,Mirror=false}).Pins(id,Design.Library);
+                for(int i=0;i<segments.Length;i++)
+                {
+                    var (px,py)=terminals[id+"."+(i+1)];
+                    bool left=px<0;
+                    Segment(px,py,left?-5:5,py);
+                    if(f<7)continue;
+                    string name=segments[i].Name;
+                    string pin=left?$"{i+1} {name}":$"{name} {i+1}";
+                    DrawString(font,new((left?-4.7f:.1f)*f,py*f+4),pin,
+                        left?HorizontalAlignment.Left:HorizontalAlignment.Right,4.6f*f,
+                        Math.Clamp((int)f,9,15),new Color(ink));
+                }
+                if(s.Shape==Shape.Display)DigitIcon(0,-4*f,f,ink);
                 break;
             case Shape.Timer when s.TimerBlock==true:
                 Box(-6*f,-7*f,12*f,14*f,"132b35",5,ink);
@@ -169,13 +188,14 @@ public partial class PanelView
             case Shape.Missing:Box(-2*f,-f,4*f,2*f,Paper,4,Amber);break;
         }
         DrawSetTransform(Vector2.Zero);
-        if(pitch<(previewOf==null?10:8) && !mark)return;
+        bool generated=(previewOf?.Draft?.Sheet??Page).GeneratedVersion==2;
+        if(pitch<(generated?7:previewOf==null?10:8) && !mark)return;
         if(previewOf==null && Page.Locked.Contains(id))Text(x+8,y+39,"LOCK",11,Amber,true);
         if(s.TimerBlock==true)return;
         if(s.Shape is Shape.Driver or Shape.Logic or Shape.Comparator or Shape.Sequence or Shape.Display or Shape.Layout or Shape.Timer or Shape.Opamp or Shape.Opto or Shape.Slot or Shape.Nand or Shape.And or Shape.Or or Shape.Xor or Shape.Switch)
         {
-            int half=s.Stock()!.Pins.Length/2;
-            Center(x-87,y-(vertical?5:half)*pitch-10,174,id+"   "+Rating(s),14,ink);
+            int half=s.SegmentBlock==true?20:s.Stock()!.Pins.Length/2;
+            Center(x-87,y-(vertical?5:half)*pitch-10,174,id+"   "+Rating(s),Math.Clamp((int)pitch,10,14),ink);
         }
         else if(s.Shape is Shape.Bjt or Shape.Mosfet or Shape.Regulator)
         {
@@ -220,7 +240,7 @@ public partial class PanelView
                 }
                 else Text(tx,y+18,Rating(s),15,Muted);
             }
-            else Center(x-76,y-(s.Stock()?.IsLed==true?1.55f:.54f)*f-13,152,text,15,ink);
+            else Center(x-76,y-(s.Stock()?.IsLed==true?1.55f:.54f)*f-13,152,text,Math.Clamp((int)pitch,10,15),ink);
         }
     }
 
