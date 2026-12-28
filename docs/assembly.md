@@ -164,6 +164,14 @@ For example, submit this edit array to move the lead, keep R2 in place and remem
 
 Use `assembly_view(projectId, baseRevision, camera)` or the JSON operation `orient` to save the view. Yaw is within ±360°, tilt spans −90° to 90° with 0° edge-on and negative angles underneath, separation is 0–1 and zoom is 0.45–12. Optional panX and panY are offsets from the canvas center in the original 1440 × 900 design units. Each axis allows up to `480 × max(1, zoom)` units in either direction. Positive values move the board right and down. A view update leaves the revision unchanged.
 
+### Verifying the work light
+
+The 2026-12-28 check on Godot 4.8 reproduced missing shadows on the compact counter at 85.5° tilt and 123% zoom. The orbit camera was about 663 units away, beyond the [100-unit directional shadow limit](https://docs.godotengine.org/en/stable/classes/class_directionallight3d.html#class-directionallight3d-property-directional-shadow-max-distance). A second check at 1200% found that a panned view could still lose individual casters. The [directional shadow pass](https://github.com/godotengine/godot/blob/6b1d9928daae3867beddb1110a99468b4b09cf34/servers/rendering/renderer_scene_cull.cpp) builds a centred projection for culling.
+
+The bench now fits one shadow map to a camera depth interval centred on the deck, ±16 units for the compact board and ±50 for the station. Each caster's render bounds reach the orbit axis even with the contacts separated. This keeps more objects eligible for shadow rendering in close-ups. The collision and picking geometry stays unchanged.
+
+Run `--assembly-test --capture` with `BENCH_SCREENSHOT` ending in `assembly.png`. The trial compares frames with the work light's shadows enabled and disabled on the same Lab A geometry. Check for three `BENCH_SHADOW_OK` lines covering Top view, steep Orbit and a 1200% close-up at N8. The test passed locally with both Forward+ and OpenGL Compatibility.
+
 ## Jameco ValuePro
 
 Choose the 3,220-socket option in **New Project**. With the binding posts at the top, sections 1–4 and rail pairs 1–5 run from left to right. Row numbers increase down the board. Zoom with the wheel or press Ctrl+L to enter socket addresses.

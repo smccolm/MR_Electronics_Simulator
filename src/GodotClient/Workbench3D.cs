@@ -16,9 +16,13 @@ internal sealed partial class Breadboard
     public float Zoom { get; private set; }=1;
     private Vector2 pan;
     private const float SocketHeight=.028f;
+    private const float ContactTravel=2;
     private BoardLayout sockets=BoardMap.Compact;
     private Node3D surface=null!;
     private bool Station=>sockets==BoardMap.Jameco;
+    // Enclose the half-diagonal of each deck, parts and exposed contacts
+    // at every rotation. This stays fixed even as the orbit eye backs away.
+    private float BenchRadius=>Station?50f:16f;
     private float PixelsPerUnit=>Station
         ? Math.Clamp(Math.Min(Layout.BoardArea.Size.X/75,Layout.BoardArea.Size.Y/68),4,10)
         : 29f;
@@ -120,6 +124,11 @@ internal sealed partial class Breadboard
     {
         deck.Visible=strips.Visible=false;
         IsWorkbench=true;
+        // The bench occupies one narrow depth interval. Give it the whole
+        // shadow texture and follow the camera's far plane (zero = no cap).
+        keyLight.DirectionalShadowMode=DirectionalLight3D.ShadowMode.Orthogonal;
+        keyLight.DirectionalShadowMaxDistance=0;
+        keyLight.DirectionalShadowFadeStart=1;
         // Only the editable bench needs these scene-owned nodes.
         tray=new();rails=new();fitted=new();ghost=new();
         scene.AddChild(tray);scene.AddChild(rails);
@@ -164,6 +173,24 @@ internal sealed partial class Breadboard
             Box(rails,(a+b)*.5f-Vector3.Up*.66f,new(Math.Abs(a.X-b.X)+.36f,.11f,Math.Abs(a.Z-b.Z)+.36f),Brass);
         }
         RepeatedBox(rails,holes.Select(h=>h-Vector3.Up*.61f).ToList(),new(.23f,.19f,.23f),"ba7a32");
+        IncludeShadowPivot(surface);
+        IncludeShadowPivot(rails);
+    }
+
+    // Godot 4.8 culls directional shadow casters against a centred frustum,
+    // even when SetFrustum shifts the lens to a corner socket. Extend only
+    // their render bounds to the optical axis for the full contact travel.
+    // Picking still uses the original mesh. Do this once per geometry build.
+    private static void IncludeShadowPivot(Node3D layer)
+    {
+        var travel=Vector3.Up*ContactTravel;
+        foreach(var child in layer.GetChildren())
+        {
+            if(child is not MeshInstance3D {Visible:true} part ||
+               part.CastShadow==GeometryInstance3D.ShadowCastingSetting.Off)continue;
+            var local=part.Transform.AffineInverse();
+            part.CustomAabb=part.Mesh.GetAabb().Expand(local*(Pivot-travel)).Expand(local*(Pivot+travel));
+        }
     }
 
     public void Frame(BenchView view)
@@ -174,7 +201,7 @@ internal sealed partial class Breadboard
         var basis=new Basis(Vector3.Up,Mathf.DegToRad(Yaw))*new Basis(Vector3.Right,Mathf.DegToRad(-Tilt));
         float limit=BenchView.PanLimit(Zoom);
         pan=new(Math.Clamp(view.PanX,-limit,limit),Math.Clamp(view.PanY,-limit,limit));
-        tray.Position=Vector3.Up*Separation*2;rails.Position=-tray.Position;
+        tray.Position=Vector3.Up*Separation*ContactTravel;rails.Position=-tray.Position;
 
         // Keep scale at the pivot independent of yaw, tilt and contact separation.
         // Shift the lens to the work area so panning never skews the viewing angle.
@@ -183,14 +210,18 @@ internal sealed partial class Breadboard
         if(Math.Abs(Tilt)==90)
         {
             inverseDistance=0;
-            camera.SetOrthogonal(height,1,Station?200:100);
-            camera.Transform=new(basis,Pivot+basis.Z*(Station?100:50)+basis.X*shift.X+basis.Y*shift.Y);
+            float offset=Station?100:50;
+            camera.SetOrthogonal(height,offset-BenchRadius,offset+BenchRadius);
+            camera.Transform=new(basis,Pivot+basis.Z*offset+basis.X*shift.X+basis.Y*shift.Y);
             return;
         }
         // Ease toward parallel projection near Plan, with bounded camera coordinates.
         float distance=(Station?185f:52f)/Math.Max(.05f,Mathf.Cos(Mathf.DegToRad(Tilt)));
         inverseDistance=1/distance;
-        camera.SetFrustum(height*.5f,shift*.5f,distance*.5f,distance*1.5f);
+        // Move the clip planes with the deck. Rescale the entire near-plane
+        // window so framing, cursor zoom and the picking rays are unchanged.
+        float near=distance-BenchRadius,scale=near/distance;
+        camera.SetFrustum(height*scale,shift*scale,near,distance+BenchRadius);
         camera.Transform=new(basis,Pivot+basis.Z*distance);
     }
 
@@ -208,7 +239,7 @@ internal sealed partial class Breadboard
         float ratio=0;
         foreach(float x in Station?new[]{-35.3f,35.3f}:new[]{-12.1f,12.1f})
         foreach(float z in Station?new[]{-30.9f,30.9f}:new[]{-7.4f,7.4f})
-        foreach(float y in new[]{(Station?-2f:-.75f)-2*Separation,(Station?5f:2f)+2*Separation})
+        foreach(float y in new[]{(Station?-2f:-.75f)-ContactTravel*Separation,(Station?5f:2f)+ContactTravel*Separation})
         {
             var edge=Project(new(x,y,z))-ViewCenter-pan;
             ratio=Math.Max(ratio,Math.Max(Math.Abs(edge.X)/half.X,Math.Abs(edge.Y)/half.Y));
@@ -257,6 +288,7 @@ internal sealed partial class Breadboard
             Clip(layer,name,socket);
             RegisterShapes(layer,start,shapes,new(name,true));
         }
+        if(layer==fitted)IncludeShadowPivot(layer);
     }
 
     private Node3D? forming;

@@ -11,13 +11,14 @@ internal sealed partial class Breadboard
     private readonly Node3D deck = new(), strips = new(), jumper = new();
     private readonly Dictionary<string, StandardMaterial3D> finishes = new();
     private readonly Camera3D camera = new() { Projection = Camera3D.ProjectionType.Orthogonal };
+    private readonly DirectionalLight3D keyLight = new();
     private const float Pitch = .74f;
     private const string Silver = "b2bdc0", Brass = "db9d46", Jacket = "f69532";
     public float Separation { get; private set; }
     public float Tilt { get; private set; } = 53;
     public float Yaw { get; private set; } = -12;
 
-            public Breadboard(Node3D scene)
+    public Breadboard(Node3D scene)
     {
         scene.AddChild(camera);
         scene.AddChild(deck);
@@ -32,7 +33,6 @@ internal sealed partial class Breadboard
             AmbientLightEnergy = .44f
         }};
         scene.AddChild(world);
-        var keyLight=new DirectionalLight3D();
         keyLight.RotationDegrees = new Vector3(-58, -28, 0);
         keyLight.LightEnergy=.79f;keyLight.ShadowEnabled=true;
         keyLight.ShadowBias=.025f;keyLight.ShadowNormalBias=.4f;

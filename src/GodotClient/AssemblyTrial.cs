@@ -6,6 +6,11 @@ using Workshop.Projects;
 
 namespace Workshop;
 
+internal sealed partial class Breadboard
+{
+    internal void TrialShadows(bool enabled)=>keyLight.ShadowEnabled=enabled;
+}
+
 public partial class Lab
 {
     private int assemblyStage;
@@ -155,6 +160,57 @@ public partial class Lab
         var path=OS.GetEnvironment("BENCH_SCREENSHOT");
         if(!path.EndsWith("assembly.png",StringComparison.Ordinal))throw new Exception("Test output must end in assembly.png");
         if(image.SavePng(path[..^12]+name+".png")!=Error.Ok)throw new Exception("Cannot capture "+name);
+    }
+
+    // Compare identical frames with and without the key's shadows. A screen
+    // full of well-lit geometry can pass a camera or exposure check while
+    // every caster is outside the light's range.
+    private Image? shadowFrame;
+    private int shadowStep;
+    private void CheckBenchShadows()
+    {
+        int index=shadowStep/3;
+        string name=index switch {0=>"top",1=>"orbit",_=>"corner"};
+        switch(shadowStep++%3)
+        {
+            case 0:
+                Board.Frame(index switch
+                {
+                    0=>new(105,90,0,1.23f),
+                    1=>new(59,85.5f,0,1.23f),
+                    _=>new(0,85.5f,0,BenchView.MaxZoom)
+                });
+                if(index==2)
+                {
+                    var delta=Board.Layout.BoardArea.GetCenter()-Board.ProjectSocket("N8");
+                    Board.Frame(Board.Orientation with {PanX=delta.X,PanY=delta.Y});
+                }
+                panel.QueueRedraw();
+                break;
+            case 1:
+                CaptureAssembly("shadows-"+name);
+                shadowFrame=GetViewport().GetTexture().GetImage();
+                Board.TrialShadows(false);
+                break;
+            case 2:
+                using(var lit=GetViewport().GetTexture().GetImage())
+                using(var shaded=shadowFrame!)
+                {
+                    Board.TrialShadows(true);
+                    var area=Board.Layout.BoardArea;
+                    var scale=(Vector2)lit.GetSize()/Board.Layout.Size;
+                    var start=(area.Position+panel.Position)*scale;
+                    var end=(area.End+panel.Position)*scale;
+                    int darker=0;
+                    for(int y=(int)start.Y;y<end.Y;y+=3)
+                    for(int x=(int)start.X;x<end.X;x+=3)
+                        if(lit.GetPixel(x,y).G-shaded.GetPixel(x,y).G>.12f)darker++;
+                    if(darker<40)throw new Exception($"Missing {name} shadows ({darker} samples)");
+                    GD.Print($"BENCH_SHADOW_OK {name} {darker}");
+                }
+                shadowFrame=null;
+                break;
+        }
     }
 
     private void CheckBenchCamera()
@@ -412,6 +468,7 @@ public partial class Lab
         if(!checkedCamera){CheckBuildPanel();return;}
         if(assemblyStage==1){CheckPreviewNavigation();return;}
         if(assemblyStage==18){CheckBlueprintAndRepair();return;}
+        if(assemblyStage==37 && Has("--capture") && shadowStep<9){CheckBenchShadows();return;}
         switch(assemblyStage++)
         {
             case 0:
@@ -527,6 +584,8 @@ public partial class Lab
                 Pointer(new InputEventMouseButton{Position=start+delta,ButtonIndex=MouseButton.Middle,Pressed=false});
                 if(Board.Orientation.PanX!=36 || Board.Orientation.PanY!=12 ||
                     Board.ProjectSocket("B10").DistanceTo(original+delta)>.05f)throw new Exception("Pan failed");
+                break;
+            case 37:
                 GD.Print("ASSEMBLY_INPUT_OK");
                 GetTree().Quit();break;
         }
