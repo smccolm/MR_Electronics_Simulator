@@ -214,14 +214,14 @@ public sealed class BoardDrawing
         {
             string drawn=network.Nets[path.Anchor];
             if(!used.Add(drawn) || path.Contacts.Any(p=>!p.Pin.Contains('/') && network.Nets[p.Pin]!=drawn) ||
-                path.Probes.Any(ch=>(ch=="A"?network.A:ch=="B"?network.B:network.Reference)!=drawn))
+                path.Probes.Any(ch=>(ch=="A"?network.A:ch=="B"?network.B:ch=="C"?network.C:network.Reference)!=drawn))
                 throw new DomainError("GENERATED_NET_MISMATCH",path.Name);
         }
         var changes=new List<Issue>();
         if(report.HasDrawing)
         {
             changes.AddRange(report.Differences);
-            foreach(var (name,old) in new[]{("A",circuit.Drawing.ChannelA),("B",circuit.Drawing.ChannelB),("Ref",circuit.Drawing.Reference)})
+            foreach(var (name,old) in new[]{("A",circuit.Drawing.ChannelA),("B",circuit.Drawing.ChannelB),("C",circuit.Drawing.ChannelC),("Ref",circuit.Drawing.Reference)})
                 if(old!=null && !circuit.Board.Clips.ContainsKey(name))changes.Add(new("PROBE_REMOVED",name,"No clip for "+old+"."));
                 else if(old==null && circuit.Board.Clips.TryGetValue(name,out var location))
                     changes.Add(new("PROBE_ADDED",name,"New clip on "+location+"."));

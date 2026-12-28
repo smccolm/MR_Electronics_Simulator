@@ -133,7 +133,7 @@ public partial class PanelView
             var id=prefix+i;
             if (Page.Symbols.ContainsKey(id)||Page.Links.ContainsKey(id)||pending?.Contains(id)==true ||
                 Built.Seats.GetValueOrDefault(id)?.Value!=null) continue;
-            if (new[]{Page.ChannelA,Page.ChannelB,Page.Reference,Page.Focus}.Any(p=>p?.StartsWith(id+".",StringComparison.Ordinal)==true)) continue;
+            if (new[]{Page.ChannelA,Page.ChannelB,Page.ChannelC,Page.Reference,Page.Focus}.Any(p=>p?.StartsWith(id+".",StringComparison.Ordinal)==true)) continue;
             pending?.Add(id);
             return id;
         }
@@ -347,6 +347,9 @@ public partial class PanelView
             case "home":FitDrawing();break;
             case "rotate": if(tool=="Select")TransformSelection(1,false,default);else facing=(facing+1)%4;break;
             case "mirror": if(tool=="Select")TransformSelection(0,true,default);else flipped=!flipped;break;
+            case "delete" when tool is "A" or "B" or "C" or "Ref":
+                if(CurrentPin(tool)!=null)Send(new Edit(Change.Probe,tool));
+                Mode("Select");break;
             case "delete":DeleteSelected();break;
             case "value":EditSelected();break;
             case "lock":
@@ -406,7 +409,7 @@ public partial class PanelView
                 {
                     Key.Key1=>"Step",Key.Key2=>"Resistor",Key.Key3=>"Capacitor",Key.Key4=>"Ground",
                     Key.Key5=>"Dot",Key.Key6 or Key.W=>"Wire",Key.Key7=>"Label",Key.Key8=>"Bus",Key.Key9=>"Block",
-                    Key.A=>"A",Key.B=>"B",Key.G=>"Ref",Key.Q=>"Select",Key.Delete=>"delete",
+                    Key.A=>"A",Key.B=>"B",Key.C=>"C",Key.G=>"Ref",Key.Q=>"Select",Key.Delete=>"delete",
                     Key.R=>"rotate",Key.M=>"mirror",Key.Home=>"home",Key.Enter or Key.E=>"value",
                     Key.F5=>"run",Key.F6=>"spice",_=>""
                 };
@@ -458,7 +461,7 @@ public partial class PanelView
         var pin=PickPin(p);
         var at=Snap(p);
         if(tool=="Wire"){Connect(pin,at);return;}
-        if(tool is "A" or "B" or "Ref")
+        if(tool is "A" or "B" or "C" or "Ref")
         {
             if(pin==null){message="Click a terminal to attach the probe.";return;}
             Send(new Edit(Change.Probe,tool,Member:pin));Mode("Select");return;

@@ -33,12 +33,13 @@ public partial class PanelView
         Line(0,50,width,50);
         if(ScopeVisible)
         {
-            float span=(width-40)/3;
+            float span=(width-46)/4;
             void Probe(int index,string name,string title) =>
                 Button(14+index*(span+6),59,span,title,Drawing?name:"clip"+name,Drawing?tool==name:clip==name,height:33);
             Probe(0,"A",Drawing?"Probe A":"Clip A");
             Probe(1,"B",Drawing?"Probe B":"Clip B");
-            Probe(2,"Ref","Reference");
+            Probe(2,"C",Drawing?"Probe C":"Clip C");
+            Probe(3,"Ref","Reference");
             DrawInstruments();
             return;
         }

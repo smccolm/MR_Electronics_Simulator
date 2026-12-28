@@ -246,7 +246,7 @@ public partial class PanelView
         Text(4,32,"From the breadboard",21);
         Button(w-72,10,72,"Fit","fitDraft",height:31);
         int count=Built.Seats.Values.Count(s=>s.Model!="jumper");
-        string probes=string.Join("     ",new[]{"A","B","Ref"}.Select(ch=>ch+"  "+
+        string probes=string.Join("     ",new[]{"A","B","C","Ref"}.Select(ch=>ch+"  "+
             (draft.Paths.FirstOrDefault(p=>p.Probes.Contains(ch))?.Name??"—")));
         Text(4,66,$"{count} parts    ·    {draft.Paths.Length} nets",15,Muted);
         Text(192,66,probes,14,Teal,true);

@@ -34,17 +34,16 @@ internal static class Linear
         Ratings(n,board,d=>flow.Voltage(dc,d));
         bool pulse=n.Devices.Any(d=>d.Model=="step");
         var point=pulse?flow.Solve(false):dc;
-        int a=flow.Node(n.A!),b=flow.Node(n.B!),r=flow.Node(n.Reference!);
         const int count=5003;
-        var ms=new double[count];var va=new double[count];var vb=new double[count];
+        var ms=new double[count];var probes=new ProbeSamples(n,flow.Node,count);
         for(int i=0;i<count;i++)
         {
             cancel.ThrowIfCancellationRequested();
             ms[i]=i==0?0:i==1?.001:(i-1)*.01;
             if(i>0 && pulse)point=flow.Solve(true,i==1?1:i==2?9:10,point);
-            va[i]=point[a]-point[r];vb[i]=point[b]-point[r];
+            probes.Sample(i,point);
         }
-        return new(ms,va,vb,dc[a]-dc[r],dc[b]-dc[r]);
+        return probes.Finish(ms,dc);
     }
 
     public static Trace Solve(Network n,CancellationToken cancel,Placement? board=null)
@@ -58,7 +57,6 @@ internal static class Linear
             nodes.TryAdd(d.B,nodes.Count);
         }
         int size=nodes.Count;
-        int a=nodes[n.A!],b=nodes[n.B!],reference=nodes[n.Reference!];
         double input=(double)supply.Value;
         var parts=n.Devices.Where(d=>d.Model!="step").Select(d=>
             (A:nodes[d.A],B:nodes[d.B],C:d.Model=="capacitor",Diode:d.Model=="diode",Value:(double)d.Value)).ToArray();
@@ -118,8 +116,7 @@ internal static class Linear
 
         const int count=5003;
         var ms=new double[count];
-        var chA=new double[count];
-        var chB=new double[count];
+        var probes=new ProbeSamples(n,key=>nodes[key],count);
         var old=new double[size];
         var next=new double[size];
         // Reuse the factorization until a diode crosses its knee. Never emit
@@ -146,17 +143,49 @@ internal static class Linear
         }
         SolveStep(0);
         Ratings(n,board,d=>next[nodes[d.A]]-next[nodes[d.B]]);
-        double dcA=next[a]-next[reference],dcB=next[b]-next[reference];
+        var dc=(double[])next.Clone();
         for(int i=1;i<count;i++)
         {
             cancel.ThrowIfCancellationRequested();
             ms[i]=i==1 ? .001 : (i-1)*.01;
             // Backward Euler companion model, with an explicit 1 us source edge.
             SolveStep(i==1?1:i==2?9:10);
-            chA[i]=next[a]-next[reference];
-            chB[i]=next[b]-next[reference];
+            probes.Sample(i,next);
             (old,next)=(next,old);
         }
-        return new(ms,chA,chB,dcA,dcB);
+        return probes.Finish(ms,dc);
+    }
+}
+
+// Both single sweeps and the live ring sample the same driven inputs.
+// Empty vectors represent no measurement, including in saved captures.
+internal sealed class ProbeSamples
+{
+    private readonly int reference;
+    private readonly (int Node,double[] Buffer)[] inputs;
+    public ProbeSamples(Network n,Func<string,int> index,int capacity)
+    {
+        reference=index(n.Reference!);
+        inputs=Network.Channels.Select(name=>n.Signal(name) is {} net?
+            (index(net),new double[capacity]):(-1,Array.Empty<double>())).ToArray();
+    }
+    public double[] Values(char name)=>inputs[name-'A'].Buffer;
+    public void Sample(int i,double[] point)
+    {
+        foreach(var (node,buffer) in inputs)
+            if(node>=0)buffer[i]=point[node]-point[reference];
+    }
+    public Trace Finish(double[] ms,double[] dc,long? start=null)
+    {
+        double? Dc(int i)=>inputs[i].Node<0?null:dc[inputs[i].Node]-dc[reference];
+        double[] Window(int i)
+        {
+            var samples=inputs[i].Buffer;
+            if(start==null || samples.Length==0)return samples;
+            var window=new double[ms.Length];
+            for(int j=0;j<ms.Length;j++)window[j]=samples[(start.Value+j)%samples.Length];
+            return window;
+        }
+        return new(ms,Window(0),Window(1),Dc(0)??0,Dc(1)??0){C=Window(2),DcC=Dc(2)};
     }
 }

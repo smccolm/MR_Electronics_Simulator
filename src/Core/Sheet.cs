@@ -104,6 +104,7 @@ public sealed record Sheet(ImmutableSortedDictionary<string,Symbol> Symbols,
     string? ChannelA=null,string? ChannelB=null,string? Reference=null,string? Focus=null,
     string? Prediction=null,string? Explanation=null)
 {
+    public string? ChannelC {get;init;}
     public int? GeneratedVersion {get;init;}
     public static readonly Sheet Empty=new(
         ImmutableSortedDictionary.Create<string,Symbol>(StringComparer.Ordinal),
@@ -137,6 +138,7 @@ public sealed record Sheet(ImmutableSortedDictionary<string,Symbol> Symbols,
             return id switch
             {
                 "A"=>this with {ChannelA=e.Member}, "B"=>this with {ChannelB=e.Member},
+                "C"=>this with {ChannelC=e.Member},
                 "Ref"=>this with {Reference=e.Member}, _=>throw new DomainError("INVALID_PROBE")
             };
         }

@@ -96,7 +96,7 @@ public partial class PanelView
             bool selectable=action.Selected || action.Command.StartsWith("mapPick/") || action.Command.StartsWith("mapPort/") ||
                 action.Command.StartsWith("row:") || action.Command.StartsWith("show:") || action.Command.StartsWith("linkTab/") ||
                 action.Command.StartsWith("tab/") || action.Command.StartsWith("lab/") ||
-                action.Command is "bench" or "sheet" or "clipA" or "clipB" or "clipRef" ||
+                action.Command is "bench" or "sheet" or "clipA" or "clipB" or "clipC" or "clipRef" ||
                 action.Command.StartsWith("stock/") || action.Command.StartsWith("add/") || action.Command.StartsWith("color/") || action.Command.StartsWith("check/");
             if(button.ToggleMode!=selectable)button.ToggleMode=selectable;
             if(selectable)button.SetPressedNoSignal(action.Selected);

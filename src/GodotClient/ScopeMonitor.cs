@@ -79,10 +79,13 @@ public partial class PanelView
         if(PreviousResult)Label(16,46,CurrentPins,Amber,14,size.X-32);
         else if(trace!=null)
         {
-            Label(16,46,"A  "+trace.ChannelA,Amber,14,100);
-            Label(127,46,"B  "+trace.ChannelB,Teal,14,100);
-            Label(238,46,"Ref  "+trace.Reference,Muted,14,100);
-            if(comparison!=null)Label(size.X-93,46,"B  r"+comparison.Revision,Violet);
+            float column=(size.X-(comparison==null?32:104))/4;
+            for(int i=0;i<4;i++)
+            {
+                string ch=i<3?SignalNames[i]:"Ref";
+                Label(16+i*column,46,ProbeTitle(ch),SignalColor(ch),13,column-3);
+            }
+            if(comparison!=null)Label(size.X-86,46,(CompareChannel??"—")+" r"+comparison.Revision,Violet);
         }
         surface.DrawRect(plot,new Color("09151b"));
         for(int i=0;i<=10;i++)
@@ -101,12 +104,12 @@ public partial class PanelView
         {
             double t=first?cursorX:cursorY;
             float y=plot.End.Y+(first?21:42);
-            Label(18,y,$"{(first?"T1":"T2")}   {t:0.00} ms",Muted);
-            Label(136,y,CursorValue(t,true),Amber);
-            Label(240,y,CursorValue(t,false),Teal);
+            Label(15,y,$"{(first?"T1":"T2")} {t:0.00} ms",Muted,13);
+            for(int i=0;i<3;i++)
+                Label(111+i*(size.X-192)/3,y,CursorValue(t,SignalNames[i]),SignalColor(SignalNames[i]),13);
         }
-        Label(size.X-96,plot.End.Y+21,"Δt   ms",Muted);
-        Label(size.X-96,plot.End.Y+42,$"{Math.Abs(cursorY-cursorX):0.00}",Ink);
+        Label(size.X-78,plot.End.Y+21,"Δt   ms",Muted);
+        Label(size.X-78,plot.End.Y+42,$"{Math.Abs(cursorY-cursorX):0.00}",Ink);
         string[] labels=[RunLabel,"Single",Times[timeIndex]+" ms/div",Volts[voltIndex]+" V/div","Dock"];
         for(int i=0;i<labels.Length;i++)
         {

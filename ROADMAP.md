@@ -4,6 +4,8 @@
 
 **Baseline · 27 December 2026.** Godot is decided. The [M7 library](docs/library.md), [M6 PCB studio](docs/pcb.md), [M5 logic lab](docs/logic.md), M4 instruments, 3D bench and schematic editor are available in [getting started](docs/getting-started.md). Milestones describe observable outcomes and dependencies. A later phase can have an early experiment, but an experiment alone does not complete that phase. Checked items refer to the scope in [M0 results](docs/m0-results.md), [M1 results](docs/m1-results.md), [M2 results](docs/m2-results.md), [M3 results](docs/m3-results.md) and [M4 results](docs/m4-results.md), with digital checks in [M5 results](docs/m5-results.md), PCB checks in [M6 results](docs/m6-results.md) and import and scale checks in [M7 results](docs/m7-results.md). Production GPU performance and desktop interaction budgets still need measurement on physical hardware.
 
+**Scope update · 27 December 2026.** [Independent A/B/C inputs](docs/build.md#independent-scope-channels) share a reference on the breadboard, linked boards and schematic. Single sweeps, Live, ngspice, capture replay and automation use the available channels. F7 experiments retain their two-input setup.
+
 ## Delivery map
 
 | ID | Outcome a learner can demonstrate | Depends on |

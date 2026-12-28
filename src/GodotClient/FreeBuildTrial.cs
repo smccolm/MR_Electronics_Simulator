@@ -225,7 +225,7 @@ public partial class Lab
             case 81:
                 if(view.Title!="Scope test" || !view.Assembly!.Matches)throw new Exception("Wrong scope fixture");
                 ClickControl("topView");ClickControl("tab/Oscilloscope");break;
-            case 82:ClickControl("scope/live");break;
+            case 82:ClickControl("clipC");SocketClick("N4");ClickControl("scope/live");break;
             case 83:
                 if(panel.ScopeTick==0)throw new Exception("Live did not start. "+panel.Notice);
                 if(panel.ScopeTick<3000){freeStage--;break;}
@@ -244,7 +244,7 @@ public partial class Lab
             case 87:
                 if(panel.ScopeTick<5000){freeStage--;break;}
                 if(panel.ScopeTick!=5000 || panel.CurrentReading || panel.Displayed is not {Frame:{Hertz:20}} shot ||
-                   shot.Raw.At(25)<2.48 || shot.Raw.At(50)>.02)throw new Exception("Single did not stop after one sweep");
+                   shot.ChannelC!="N4" || shot.Raw.At(25,"C")!=0 || shot.Raw.At(25)<2.48 || shot.Raw.At(50)>.02)throw new Exception("Single did not stop after one sweep");
                 scopeRevision=shot.Revision;
                 CaptureAssembly("live-scope");ClickControl("record");ClickControl("scope/pin");break;
             case 88:ClickControl("tab/Components");break;
@@ -279,7 +279,7 @@ public partial class Lab
             case 99:ClickControl("recall");break;
             case 100:
                 if(panel.Displayed is not {Frame:{HeadTick:5000,Hertz:20},ChannelB:"E10"} saved ||
-                    saved.Revision!=scopeRevision || panel.CurrentReading || saved.Raw.At(25)<2.48)
+                    saved.ChannelC!="N4" || saved.Raw.At(25,"C")!=0 || saved.Revision!=scopeRevision || panel.CurrentReading || saved.Raw.At(25)<2.48)
                     throw new Exception("Scope reload failed. "+panel.Notice);
                 GD.Print("LIVE_SCOPE_OK   live / probe move / hold / resume / single / pin / compare / reload");
                 Hit(Key.O,true);break;

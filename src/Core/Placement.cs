@@ -162,7 +162,7 @@ public sealed record Placement(ImmutableSortedDictionary<string,Seat> Seats,
         }
         if(e.Kind==Change.Clip)
         {
-            if(id is not ("A" or "B" or "Ref"))throw new DomainError("INVALID_PROBE",id);
+            if(id is not ("A" or "B" or "C" or "Ref"))throw new DomainError("INVALID_PROBE",id);
             // High impedance clip contacts are taps, not additional component leads.
             return c with {Board=board with { Clips=e.First==null ? board.Clips.Remove(id)
                 : board.Clips.SetItem(id,BoardMap.Get(e.First).Id) }};

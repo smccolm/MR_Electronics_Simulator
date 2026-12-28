@@ -28,7 +28,7 @@ internal sealed partial class Breadboard
         return new((h.X-15.5f)*Pitch,SocketHeight,h.Z2*.5f*Pitch);
     }
     private static Vector3 ClipTop(string name,string socket) => MountPoint(socket)+
-        new Vector3(name=="B"?-.59f:-.24f,1.27f,name=="A"?-.55f:.45f);
+        new Vector3(name=="B"?-.59f:name=="C"?.54f:-.24f,1.27f,name=="A"?-.55f:.45f);
     private static Vector3 Center(Seat s)
     {
         if(PhysicalPackage(s) is { } part)
@@ -237,7 +237,7 @@ internal sealed partial class Breadboard
     {
         var a=MountPoint(socket);var b=ClipTop(name,socket);
         var axis=(b-a).Normalized();
-        string color=name=="A"?"ed9531":name=="B"?"12aa90":"30475b";
+        string color=name=="A"?"ed9531":name=="B"?"12aa90":name=="C"?"e55294":"30475b";
         Rod(owner,a,a+axis*.48f,.044f,Silver);
         Rod(owner,a+axis*.4f,b,.131f,color);
         Rod(owner,b-axis*.16f,b,.153f,"253847");

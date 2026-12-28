@@ -75,7 +75,7 @@ public partial class PanelView
             return false;
         var example=Exercise.LoadedRc().Aggregate(Sheet.Empty,(sheet,edit)=>sheet.Apply(edit,Design.Library));
         if(!Page.Symbols.SequenceEqual(example.Symbols) || !Page.Links.SequenceEqual(example.Links) ||
-           Page.ChannelA!=example.ChannelA || Page.ChannelB!=example.ChannelB || Page.Reference!=example.Reference)
+           Page.ChannelA!=example.ChannelA || Page.ChannelB!=example.ChannelB || Page.ChannelC!=example.ChannelC || Page.Reference!=example.Reference)
             return false;
         ShowPreview(blueprint:true);
         return true;
@@ -245,11 +245,11 @@ public partial class PanelView
             case "firmware":ToggleFirmware();break;
             case "nextIssue":issueIndex++;break;
             case "issueDetails":
-                if(Report.Actual.Issues.Concat(Report.Differences).ElementAtOrDefault(issueIndex) is { } fault)
+                if(Report.Actual.Issues.Concat(Report.Actual.ProbeIssues).Concat(Report.Differences).ElementAtOrDefault(issueIndex) is { } fault)
                     ReadDetails("Wiring comparison",ExplainIssue(fault));
                 break;
             case "locate":
-                var issue=Report.Actual.Issues.Concat(Report.Differences).ElementAtOrDefault(issueIndex);
+                var issue=Report.Actual.Issues.Concat(Report.Actual.ProbeIssues).Concat(Report.Differences).ElementAtOrDefault(issueIndex);
                 var id=issue?.Target.Split('.')[0];
                 if(id!=null && Built.Seats.ContainsKey(id)){SelectItem(id);Camera(Board.Fit());}
                 if(issue!=null)Feedback(false,issue.Target+" · "+issue.Advice);
@@ -276,7 +276,7 @@ public partial class PanelView
             case "invert":Camera(cam with {Tilt=-cam.Tilt});break;
             case "quarter":Camera(cam with {Yaw=cam.Yaw+90});break;
             case "explode":Camera(cam with {Tilt=cam.Separation>0?56:32,Separation=cam.Separation>0?0:1});break;
-            case "clipA":case "clipB":case "clipRef":overview=false;CancelTool();clip=command[4..];message="Click a socket for "+clip+"   ·   Delete detaches the clip";break;
+            case "clipA":case "clipB":case "clipC":case "clipRef":overview=false;CancelTool();clip=command[4..];message="Click a socket for "+clip+"   ·   Delete detaches the clip";break;
             case "jumper":NewJumper();break;
             case "again" when benchId!=null:SelectItem(benchId,true);break;
             case "rotatePart" when mounting!=null:PartsCommand("turnStock");break;
@@ -404,7 +404,7 @@ public partial class PanelView
                 Key.P=>"topView",Key.V when !k.CtrlPressed=>"sideView",Key.L=>"explode",Key.F=>"invert",
                 Key.R=>"rotatePart",Key.T=>"quarter",Key.Key0=>"fitBoard",
                 Key.Z when k.CtrlPressed=>k.ShiftPressed?"redo":"undo",Key.Y when k.CtrlPressed=>"redo",Key.Delete=>"unseat",Key.K=>"fix",
-                Key.W=>"jumper",Key.A=>"clipA",Key.B=>"clipB",Key.G=>"clipRef",Key.S when k.CtrlPressed=>"save",_=>""
+                Key.W=>"jumper",Key.A=>"clipA",Key.B=>"clipB",Key.C when !k.CtrlPressed=>"clipC",Key.G=>"clipRef",Key.S when k.CtrlPressed=>"save",_=>""
             });
             return;
         }

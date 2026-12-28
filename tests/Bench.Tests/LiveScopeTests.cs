@@ -14,6 +14,68 @@ public sealed class LiveScopeTests
         while(ticks>0){int n=Math.Min(ticks,size);scope.Advance(n);ticks-=n;}
     }
 
+    [Theory]
+    [InlineData("A")]
+    [InlineData("B")]
+    [InlineData("C")]
+    [InlineData("AB")]
+    [InlineData("AC")]
+    [InlineData("BC")]
+    [InlineData("ABC")]
+    public async Task AnySubsetCanMeasureIncludingARealZero(string connected)
+    {
+        var c=Drawing();
+        foreach(string ch in Network.Channels)
+            c=c.Apply(new(Change.Probe,ch,Member:!connected.Contains(ch)?null:ch=="A"?"V1.1":ch=="B"?"V1.2":"C1.1"));
+        var id=Guid.NewGuid();
+        var step=await Analysis.RunAsync(id,1,c);
+        var live=new LiveScope(id,1,c,false,0);
+        Advance(live,5200);
+        var shot=live.Snapshot(10);
+        var spice=File.Exists("/usr/bin/ngspice")?await Analysis.RunAsync(id,1,c,true):null;
+        foreach(string ch in Network.Channels)
+        {
+            var expected=ch=="A"?5:ch=="B"?0:2.5;
+            Assert.Equal(connected.Contains(ch),step.Plan.Transient.Contains("let chan_"+ch.ToLowerInvariant()));
+            foreach(var trace in new[]{step.Raw,shot.Raw,spice?.Raw}.OfType<Workshop.Ngspice.Trace>())
+            {
+                if(!connected.Contains(ch))
+                {
+                    Assert.Empty(trace.Values(ch));Assert.Null(trace.Dc(ch));Assert.Null(trace.Sample(5,ch));
+                }
+                else
+                {
+                    Assert.Equal(trace.Ms.Length,trace.Values(ch).Length);
+                    Assert.Equal(expected,trace.Dc(ch)!.Value,5);
+                    Assert.Equal(ch=="C"?1.58:expected,trace.At(5,ch),2);
+                }
+            }
+        }
+    }
+
+    [Fact]
+    public void RebindingToCOnlyPreservesChargeAndRequiresSharedReference()
+    {
+        var c=Drawing();
+        var live=new LiveScope(Guid.NewGuid(),1,c,false);
+        Advance(live,1000);
+        double held=live.Snapshot().Raw.B[^1];
+        c=c.Apply(new(Change.Probe,"A")).Apply(new(Change.Probe,"B")).Apply(new(Change.Probe,"C",Member:"C1.1"));
+        Assert.True(live.Rebind(2,c));
+        live.Advance(20);
+        Assert.Equal(held,live.Snapshot().Raw.C[0]);
+        Advance(live,12000);
+        Assert.NotNull(live.Snapshot(5,"C+",1.25).TriggerMs);
+        Assert.NotNull(live.Snapshot(5,"C-",1.25).TriggerMs);
+        Assert.Null(live.Snapshot(5,"B+").TriggerMs);
+        foreach(string ch in new[]{"C","Ref"})
+        {
+            var invalid=c.Apply(new(Change.Probe,ch));
+            Assert.False(live.Rebind(3,invalid));
+            Assert.Contains(Network.Resolve(invalid).Issues,i=>i.Code=="PROBE_UNBOUND");
+        }
+    }
+
     [Fact]
     public async Task RepeatedChargeAndDischargeFollowAnalyticAndIndependentCurves()
     {
@@ -137,6 +199,32 @@ public sealed class LiveScopeTests
         Assert.Equal(0,live.Hertz);
         Assert.All(live.Snapshot().Raw.A,v=>Assert.Equal(2,v,8));
         Assert.Null(live.Snapshot(5,"A+",1).TriggerMs);
+    }
+
+    [Fact]
+    public void BoardCaptureReplaysWithOnlyC()
+    {
+        var dir=Directory.CreateTempSubdirectory("single-scope-");
+        try
+        {
+            var path=Path.Combine(dir.FullName,"partial.mrlab");
+            var id=Bridge.Invoke(path,new Request(Operation.Create)).ProjectId!.Value;
+            Edit[] edits=[new(Change.AddPart,"V1",5,"V",Member:"step",First:"P1",Second:"N1"),
+                new(Change.Clip,"C",First:"P2"),new(Change.Clip,"Ref",First:"N2")];
+            var build=Bridge.Invoke(path,new Request(Operation.Apply,0,"clips",edits,id));
+            Assert.Empty(build.Assembly!.Actual.Issues);
+            var run=ScopeTools.Execute(path,Wire.Encode(new ScopeRequest(Ticks:13456,Save:true,Edge:"C-",Length:5)));
+            Assert.True(run.Ok,run.Json);
+            var record=Readings.Latest(path,id,"assembly");
+            Assert.Equal("P2",record.ChannelC);
+            Assert.Empty(record.Raw.A);Assert.Empty(record.Raw.B);
+            Assert.Equal(5,record.Raw.DcC!.Value);
+            Assert.NotNull(record.TriggerMs);
+            var replay=ScopeTools.Execute(path,Wire.Encode(new ScopeRequest("replay",Length:1)));
+            Assert.True(replay.Ok,replay.Json);
+            Assert.True(ScopeTools.Execute(path,Wire.Encode(new ScopeRequest("compare"))).Ok);
+        }
+        finally{dir.Delete(true);}
     }
 
     [Fact]

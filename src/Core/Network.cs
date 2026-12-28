@@ -5,6 +5,39 @@ public sealed record Issue(string Code,string Target,string Advice);
 public sealed record Network(SortedDictionary<string,string> Nets,Device[] Devices,Issue[] Issues,
     string? Ground,string? A,string? B,string? Reference,OutputReading[]? Power=null,string[]? Rated=null)
 {
+    public string? C {get;init;}
+    public Issue[] ProbeIssues {get;init;}=[];
+    public static IEnumerable<string> Channels => ["A","B","C"];
+    public string? Signal(string channel)=>ProbeIssues.Any(i=>i.Target==channel)?null:
+        channel switch {"A"=>A,"B"=>B,"C"=>C,_=>null};
+
+    // Keep the original nets for wiring comparisons. Only driven clips in the
+    // reference domain can be sampled. A bad signal never masks a good one.
+    internal Network CheckProbes(PowerFlow? flow)
+    {
+        bool Floating(string net)=>flow!=null?flow.Domain(net)==null:
+            !Devices.Any(d=>d.A==net || d.B==net);
+        var errors=Issues.ToList();
+        var warnings=ProbeIssues.ToList();
+        if(Reference==null)errors.Add(new("PROBE_UNBOUND","Ref","Connect the shared reference."));
+        else if(Floating(Reference))errors.Add(new("PROBE_FLOATING","Ref","Move the reference to a driven return."));
+        int valid=0;
+        foreach(string name in Channels)
+        {
+            if(Signal(name) is not {} net)continue;
+            if(Floating(net))warnings.Add(new("PROBE_FLOATING",name,"No signal. This strip has no DC reference."));
+            else if(flow?.Domain(Reference) is {} common && flow.Domain(net)!=common)
+                warnings.Add(new("ISOLATED_PROBE",name,"Probe and reference need the same return path."));
+            else valid++;
+        }
+        if(valid==0)
+        {
+            if(warnings.Count==0)errors.Add(new("PROBE_UNBOUND","A/B/C","Connect at least one signal clip."));
+            else {errors.AddRange(warnings);warnings.Clear();}
+        }
+        return this with {Issues=[..errors],ProbeIssues=[..warnings]};
+    }
+
     // Deterministic representatives for each connected component. Nothing in
     // this pass uses coordinate coincidence or a projected screen position.
     public static Network Resolve(Circuit circuit)
@@ -92,10 +125,11 @@ public sealed record Network(SortedDictionary<string,string> Nets,Device[] Devic
             if (count==0 || (type==Shape.Dot && count<2))
                 issues.Add(new("DANGLING",pin,"Wire this end or remove the unused item."));
         }
+        var unbound=new List<Issue>();
         string? Probe(string? pin,string channel)
         {
             if (pin!=null && nets.TryGetValue(pin,out var net)) return net;
-            issues.Add(new("PROBE_UNBOUND",pin ?? channel,"Select "+channel+" and click a connected terminal."));
+            if(pin!=null && channel!="Ref")unbound.Add(new("PROBE_UNBOUND",channel,"Missing "+pin+". Click a connected terminal."));
             return null;
         }
         var ground=names.TryGetValue("$0",out var zero)?nets[zero]:null;
@@ -110,15 +144,10 @@ public sealed record Network(SortedDictionary<string,string> Nets,Device[] Devic
                 sheet.Symbols.Where(p=>p.Value.Supply!=null).Select(p=>(p.Key,p.Value.Supply!)).ToArray(),
                 sheet.Symbols.Where(p=>p.Value.Stock()?.Group=="Chips").Select(p=>(p.Key,p.Value.Stock()!.Model)).ToArray());
             var aa=Probe(sheet.ChannelA,"A");var bb=Probe(sheet.ChannelB,"B");var rr=Probe(sheet.Reference,"Ref");
-            if(flow!=null)
-            {
-                foreach(var (name,node) in new[]{("A",aa),("B",bb),("Ref",rr)})
-                    if(node!=null && flow.Domain(node)==null)issues.Add(new("PROBE_FLOATING",name,"Choose a driven net."));
-                    else if(node!=null && rr!=null && flow.Domain(node)!=flow.Domain(rr))
-                        issues.Add(new("ISOLATED_PROBE",name,"Use a shared return."));
-                if(ground!=null && flow.Domain(ground)==null)issues.Add(new("FLOATING","GND","Connect ground to a powered net."));
-            }
-            return new(nets,[..all],[..issues],ground,aa,bb,rr,readings,rated);
+            var cc=Probe(sheet.ChannelC,"C");
+            if(flow!=null && ground!=null && flow.Domain(ground)==null)
+                issues.Add(new("FLOATING","GND","Connect ground to a powered net."));
+            return new Network(nets,[..all],[..issues],ground,aa,bb,rr,readings,rated){C=cc,ProbeIssues=[..unbound]}.CheckProbes(flow);
         }
         var sources=elements.Where(d=>d.Model=="step").ToArray();
         if (sources.Length!=1) issues.Add(new("SOURCE_COUNT","VIN","Use exactly one step source."));
@@ -143,9 +172,7 @@ public sealed record Network(SortedDictionary<string,string> Nets,Device[] Devic
         var a=Probe(sheet.ChannelA,"A");
         var b=Probe(sheet.ChannelB,"B");
         var reference=Probe(sheet.Reference,"Ref");
-        foreach(var pin in new[]{sheet.ChannelA,sheet.ChannelB,sheet.Reference})
-            if (pin!=null && nets.TryGetValue(pin,out var node) && node!=ground && !elements.Any(d=>d.A==node||d.B==node))
-                issues.Add(new("PROBE_UNBOUND",pin,"Select a net that has a modeled terminal."));
-        return new(nets,elements,issues.ToArray(),ground,a,b,reference,Rated:rated);
+        var chC=Probe(sheet.ChannelC,"C");
+        return new Network(nets,elements,issues.ToArray(),ground,a,b,reference,Rated:rated){C=chC,ProbeIssues=[..unbound]}.CheckProbes(null);
     }
 }

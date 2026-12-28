@@ -140,7 +140,7 @@ public static class Synchronization
         if(sameParts)
         {
             var net=Network.Resolve(trial);
-            foreach(var (channel,pin) in new[]{("A",trial.Drawing.ChannelA),("B",trial.Drawing.ChannelB),("Ref",trial.Drawing.Reference)})
+            foreach(var (channel,pin) in new[]{("A",trial.Drawing.ChannelA),("B",trial.Drawing.ChannelB),("C",trial.Drawing.ChannelC),("Ref",trial.Drawing.Reference)})
             {
                 var contact=check.Contacts.FirstOrDefault(p=>p.Pin=="clip/"+channel);
                 if(contact==null && pin==null)continue;

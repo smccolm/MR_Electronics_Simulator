@@ -83,7 +83,9 @@ public class PowerTests
     public async Task IndependentReturnsSeriesOperationAndConflicts()
     {
         var c=Probe(Build(Supply(),Supply("PS2","F4","F9",3),Load(),Load("R2","H4","H9",30)),b:"I4");
-        Assert.Contains(Inspect(c).Issues,x=>x.Code=="ISOLATED_PROBE");
+        Assert.Contains(Inspect(c).ProbeIssues,x=>x.Code=="ISOLATED_PROBE");
+        var partial=(await Run(c)).Raw;
+        Assert.Equal(5,partial.DcA);Assert.Empty(partial.B);
         var restored=Build(Workshop.Catalogue.Starters.Layout(c.Board));
         Assert.Equal(c.Board.Seats.ToArray(),restored.Board.Seats.ToArray());
         Assert.Equal(.1,Inspect(c).Power![1].Amps,8);

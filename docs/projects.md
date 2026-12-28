@@ -185,11 +185,13 @@ Pass the same JSON object to `Cli scope FILE.mrlab` on stdin or to MCP `live_sco
 {"operation":"run","assembly":true,"ticks":12500,"hertz":20,"msDiv":5,"edge":"A-","level":2.5,"save":true,"start":500,"length":2}
 ```
 
+Use a shared `Ref` and any subset of `A`, `B` and `C`. For example, apply `{"kind":"clip","target":"C","first":"C10"}` or a drawing `probe` with `member` set to a pin. Omit the location to detach. Missing samples and DC values are null or omitted. Check `probeIssues` for attached signals that could not be measured. A capture stores empty arrays for missing inputs. Old A/B captures remain readable.
+
 The request solves a frozen revision from the low state. It leaves the open window and journal alone. Each tick is 10 µs. The example selects the falling edge at tick 7500. Sample 500 is 5 ms later, about 0.914 V on B. `result.frame.startTick` is the first raw sample and `headTick` is the simulation clock. The interpolated trigger time is relative to the first raw sample. Inspect `rows` for exact samples. Request a page with zero-based `start` and `length` of 1–512. With length zero only the summary is returned.
 
-* **run** supports an optional historical `revision`, `assembly:false` for the drawing, 1–500000 ticks, 0.1–10 ms/div, `hertz` of 0 (step), 5, 10, 20, 50 or 100, and `edge` of `roll`, `A+`, `A-`, `B+` or `B-`. The level defaults to half the step height. Only `save:true` writes a record.
-* **latest** reads the latest saved capture for this project and target, including long desktop acquisitions. **compare** runs a new simulation and returns B minus the latest baseline at common trigger-relative times. Check both sets of probe names and references.
-* **replay** resolves the saved revision and recomputes both channels to the recorded tick. It checks the raw time and voltage arrays for exact equality. Recalculation is bounded at 500000 ticks (5 simulated seconds). Longer records remain available with **latest** and **Recall latest**. Stored SPICE decks are never executed.
+* **run** supports an optional historical `revision`, `assembly:false` for the drawing, 1–500000 ticks, 0.1–10 ms/div, `hertz` of 0 (step), 5, 10, 20, 50 or 100, and `edge` of `roll`, `A+`, `A-`, `B+`, `B-`, `C+` or `C-`. The level defaults to half the step height. Only `save:true` writes a record.
+* **latest** reads the latest saved capture for this project and target, including long desktop acquisitions. **compare** runs a new simulation and returns each available signal minus its latest baseline at common trigger-relative times. Check both sets of probe names and references.
+* **replay** resolves the saved revision and recomputes all active channels to the recorded tick. It checks the raw time and voltage arrays for exact equality. Recalculation is bounded at 500000 ticks (5 simulated seconds). Longer records remain available with **latest** and **Recall latest**. Stored SPICE decks are never executed.
 
 ## Power supply edits
 
@@ -206,7 +208,7 @@ Use CLI project requests or MCP `project_edit` with the observed project ID and 
 
 The first terminal is positive, the second the return. Each `addSupply` accepts an optional `supply` object with `range`, `volts`, `amps`, `uvl`, `enabled` and `alarm`. Use the defaults to start with output off. To adjust a unit, specify `power` and a member of `range` (16, 27, 36), `volts`, `amps` or `uvl` with a numeric value in V or A. Actions `on`, `off` and `reset` omit value. Use `fit` to move the terminals. Protection runs after each board edit, so connect the load before enabling output.
 
-Read `circuit.board.seats.PS1.supply` for controls and `assembly.actual.power` for each unit's id, mode, volts, amps and watts. Only CV and CC have valid energized readbacks. A fault has no solved values. Probe diagnostics are separate from panel readback. For a scope run, connect A, B and Ref within one island, then call `assembly_measure`. Watch for `SOURCE_CONFLICT`, `SOURCE_BACKFEED`, `OUTPUT_OFF` and `ISOLATED_PROBE`. [Worked example](build.md#try-the-load-test).
+Read `circuit.board.seats.PS1.supply` for controls and `assembly.actual.power` for each unit's id, mode, volts, amps and watts. Only CV and CC have valid energized readbacks. A fault has no solved values. Probe diagnostics are separate from panel readback. For a scope run, connect Ref and at least one of A, B or C within one island, then call `assembly_measure`. Watch for `SOURCE_CONFLICT`, `SOURCE_BACKFEED`, `OUTPUT_OFF` and `ISOLATED_PROBE`. [Worked example](build.md#try-the-load-test).
 
 ## Catalogue edits
 
@@ -265,7 +267,7 @@ Use normal preview and apply requests with projectId, baseRevision and edits, ad
 | place | id is a fresh instance name, module is the exact key such as Stage@1 or LowPass@1 |
 | connect | id names the cable, first and second name endpoints such as A/OUT and B/IN. Optional color uses six hex digits. |
 | open, close, removeCable | id selects a cable such as K3 or Pair.K3 |
-| tap | id is A, B or Ref. Set first to a port or socket such as Pair.A/OUT or Pair.A/#B8. Omit first to detach. |
+| tap | id is A, B, C or Ref. Set first to a port or socket such as Pair.A/OUT or Pair.A/#B8. Omit first to detach. |
 | linked, local | Select the physical measurement target. Connecting or tapping enables linked mode. Ordinary clip edits remain local. |
 
 Each board has its own drawing, placement, PCB layout, logic and software. Selecting a board swaps these together. A group instance may expose a pin such as Pair.A/R1.2. Names are case sensitive. Up to eight boards, four path levels, twelve ports per board, 32 cables and 16 project module versions are supported. Remove attached cables and probes before removing a port or board. One step source, 256 devices and 64 unknown nodes remain the analysis limits. Inspect the [worked example](build.md#linked-boards) for expected values.

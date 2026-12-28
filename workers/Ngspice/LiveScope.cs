@@ -12,14 +12,14 @@ public sealed class LiveScope
     private readonly bool linkedSource;
     public const int TicksPerMs=100, MaxBatch=512;
     private const int Capacity=2*100*TicksPerMs+2;
-    private readonly double[] va=new double[Capacity],vb=new double[Capacity];
+    private ProbeSamples probes=null!;
     private readonly Guid project;
-    private readonly Network network;
+    private Network network;
     private readonly PowerFlow flow;
     private readonly double[] dc;
     private readonly bool physical,stimulus;
     private double[] point;
-    private int a,b,r;
+    private string? labelC;
     private string labelA="",labelB="",reference="";
     private Plan plan=null!;
     private long firstTick;
@@ -31,7 +31,7 @@ public sealed class LiveScope
     public long Tick {get;private set;}
     public long Revision {get;private set;}
     public int Hertz {get;}
-    public double DefaultLevel {get;}
+    public double DefaultLevel {get;private set;}
     public bool Held {get;set;}
     public long Available=>Tick-firstTick;
 
@@ -57,7 +57,6 @@ public sealed class LiveScope
         point=stimulus?flow.Solve(false):dc;
         if(stimulus)Linear.Ratings(network,board,d=>flow.Voltage(point,d));
         Bind(network,revision,circuit);
-        DefaultLevel=(step!=null?(double)step.Value:dc[a]-dc[r])/2;
     }
 
     private Network Resolve(Circuit c)=>physical?LinkedCircuit.Physical(c):Network.Resolve(c);
@@ -75,9 +74,13 @@ public sealed class LiveScope
 
     private void Bind(Network n,long revision,Circuit c)
     {
-        a=flow.Node(n.A!);b=flow.Node(n.B!);r=flow.Node(n.Reference!);
-        labelA=physical?LinkedCircuit.Label(c,"A")!:c.Drawing.ChannelA!;
-        labelB=physical?LinkedCircuit.Label(c,"B")!:c.Drawing.ChannelB!;
+        network=n;
+        probes=new(n,flow.Node,Capacity);
+        var first=Network.Channels.Select(n.Signal).First(net=>net!=null)!;
+        DefaultLevel=(stimulus?(double)n.Devices.First(d=>d.Model=="step").Value:dc[flow.Node(first)]-dc[flow.Node(n.Reference!)])/2;
+        labelA=(physical?LinkedCircuit.Label(c,"A"):c.Drawing.ChannelA)??"";
+        labelB=(physical?LinkedCircuit.Label(c,"B"):c.Drawing.ChannelB)??"";
+        labelC=physical?LinkedCircuit.Label(c,"C"):c.Drawing.ChannelC;
         reference=physical?LinkedCircuit.Label(c,"Ref")!:c.Drawing.Reference!;
         Revision=revision;
         firstTick=Tick;
@@ -88,7 +91,7 @@ public sealed class LiveScope
     private static int Span(double msDiv,string edge,double? level)
     {
         if(!double.IsFinite(msDiv) || msDiv is <.1 or >10 || !double.IsFinite(level??0) ||
-            edge is not ("roll" or "A+" or "A-" or "B+" or "B-"))throw new DomainError("SCOPE_SETTINGS");
+            edge is not ("roll" or "A+" or "A-" or "B+" or "B-" or "C+" or "C-"))throw new DomainError("SCOPE_SETTINGS");
         return (int)Math.Round(msDiv*10*TicksPerMs);
     }
 
@@ -103,7 +106,8 @@ public sealed class LiveScope
 
     private double? Crossing(long t,string edge,double threshold)
     {
-        var v=edge[0]=='A'?va:vb;
+        var v=probes.Values(edge[0]);
+        if(v.Length==0)return null;
         double x=v[t%Capacity],y=v[(t+1)%Capacity];
         if(edge[1]=='+'?x<threshold && y>=threshold:x>threshold && y<=threshold)
             return (threshold-x)/(y-x)/TicksPerMs;
@@ -113,7 +117,7 @@ public sealed class LiveScope
     private void Sample()
     {
         int i=(int)(Tick%Capacity);
-        va[i]=point[a]-point[r];vb[i]=point[b]-point[r];
+        probes.Sample(i,point);
     }
 
     public void Advance(int ticks,CancellationToken cancel=default)
@@ -166,15 +170,10 @@ public sealed class LiveScope
             }
         }
         int length=(int)Math.Min(Tick-start,span+1)+1;
-        var ms=new double[length];var chA=new double[length];var chB=new double[length];
-        for(int i=0;i<length;i++)
-        {
-            long k=(start+i)%Capacity;
-            ms[i]=i/(double)TicksPerMs;
-            chA[i]=va[k];chB[i]=vb[k];
-        }
+        var ms=new double[length];
+        for(int i=0;i<length;i++)ms[i]=i/(double)TicksPerMs;
         return new(project,Revision,"Live",labelA,labelB,reference,plan,
-            new(ms,chA,chB,dc[a]-dc[r],dc[b]-dc[r]),threshold,offset,null,
-            physical?"assembly":"drawing",network.Power,new(start,Tick,Hertz,msDiv,edge)){StepVolts=network.Devices.FirstOrDefault(d=>d.Model=="step")?.Value,LinkedBoards=linkedSource};
+            probes.Finish(ms,dc,start),threshold,offset,null,
+            physical?"assembly":"drawing",network.Power,new(start,Tick,Hertz,msDiv,edge)){ChannelC=labelC,ProbeIssues=network.ProbeIssues,StepVolts=network.Devices.FirstOrDefault(d=>d.Model=="step")?.Value,LinkedBoards=linkedSource};
     }
 }

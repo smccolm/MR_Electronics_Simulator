@@ -105,15 +105,15 @@ public partial class PanelView
             Text(19,216,"Scope across boards",19);
             Text(19,249,"Choose a clip, then click any named port.",15,Muted);
             i=0;
-            foreach(var name in new[]{"A","B","Ref"})
+            foreach(var name in new[]{"A","B","C","Ref"})
             {
-                float y=281+i++*63;
+                float y=281+i++*52;
                 var target=w.Probes.GetValueOrDefault(name);
                 Button(17,y,82,name,"linkProbe/"+name,linkProbe==name);
-                Text(117,y+22,FitTip(target??"Unassigned",220,16),16,name=="A"?Amber:name=="B"?Teal:Muted);
+                Text(117,y+22,FitTip(target??"Unassigned",220,16),16,SignalColor(name));
                 Button(350,y,106,"Detach","detachProbe/"+name,false,target!=null);
             }
-            Text(19,502,"Both channels share one reference.",15,Muted);
+            Text(19,502,"All channels share one reference.",15,Muted);
             Text(19,530,"Use the breadboard to clip individual sockets.",15,Muted);
             note="F5 solves all boards. Open Oscilloscope to see traces.";
         }

@@ -1,4 +1,5 @@
 using System;
+using System.Linq;
 using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
@@ -69,6 +70,7 @@ public partial class PanelView
         Diff("Board group",before.LinkedBoards,after.LinkedBoards);
         Diff("Channel A",before.ChannelA,after.ChannelA);
         Diff("Channel B",before.ChannelB,after.ChannelB);
+        Diff("Channel C",before.ChannelC,after.ChannelC);
         Diff("Reference",before.Reference,after.Reference);
         Diff("Step (V)",before.StepVolts,after.StepVolts);
         var a=before.Frame;var b=after.Frame;
@@ -78,7 +80,9 @@ public partial class PanelView
         Diff("Trigger (V)",before.Threshold,after.Threshold);
         Diff("Time (ms/div)",a?.ViewMsDiv??a?.MsDiv,b?.ViewMsDiv??b?.MsDiv);
         Diff("Voltage (V/div)",a?.VoltsDiv,b?.VoltsDiv);
-        return $"B {before.ChannelB} / {before.Reference} r{before.Revision} → B {after.ChannelB} / {after.Reference} r{after.Revision}\n\n"+
+        var common=new[]{"B","A","C"}.FirstOrDefault(ch=>before.Raw.Values(ch).Length>0 && after.Raw.Values(ch).Length>0);
+        var title=common==null?"No common channel":$"{common} {before.Label(common)} / {before.Reference} r{before.Revision} → {common} {after.Label(common)} / {after.Reference} r{after.Revision}";
+        return $"{title}\n\n"+
             (lines.Count>0?string.Join("\n",lines):"No recorded setting differences.");
     }
     private bool revealRun,dashedReference=true;
@@ -160,14 +164,15 @@ public partial class PanelView
 
     private void DrawWaveforms(CanvasItem surface,Rect2 plot)
     {
-        void Wave(Measurement capture,bool first,bool ghost=false)
+        void Wave(Measurement capture,string channel,bool ghost=false)
         {
             var raw=capture.Raw;
-            var color=new Color(ghost?Violet:first?Amber:Teal);
+            var color=new Color(ghost?Violet:SignalColor(channel));
             double origin=capture.TriggerMs??0;
             // Preserve the extrema in each pixel column, even at slow timebases.
             var points=new List<Vector2>();
-            var values=first?raw.A:raw.B;
+            var values=raw.Values(channel);
+            if(values.Length==0)return;
             float Y(double v)=>Math.Clamp(plot.End.Y-(1+(float)(v/Volts[voltIndex]))*plot.Size.Y/8,plot.Position.Y,plot.End.Y);
             int i=0;
             double dt=Duration/plot.Size.X;
@@ -176,7 +181,7 @@ public partial class PanelView
             {
                 double t=origin+x*dt;
                 if(t>raw.Ms[^1])break;
-                double v=raw.At(t,first),low=v,high=v;
+                double v=raw.At(t,channel),low=v,high=v;
                 while(i<raw.Ms.Length && raw.Ms[i]<t+dt)
                 {
                     low=Math.Min(low,values[i]);high=Math.Max(high,values[i]);i++;
@@ -192,30 +197,39 @@ public partial class PanelView
             }
             else if(points.Count>=2)surface.DrawPolyline(points.ToArray(),color,ghost?3.8f:2.15f,true);
         }
-        if(comparison!=null)Wave(comparison,false,true);
+        if(comparison!=null && CompareChannel is {} common)Wave(comparison,common,true);
         if(trace==null)return;
-        Wave(trace,true);Wave(trace,false);
+        foreach(string ch in SignalNames)Wave(trace,ch);
         foreach(double t in new[]{cursorX,cursorY})
         {
             if(t>Duration)continue;
             float x=plot.Position.X+(float)(t/Duration)*plot.Size.X;
             surface.DrawLine(new(x,plot.Position.Y),new(x,plot.End.Y),new Color("839da2"),1.2f,true);
             if(t+OriginMs>trace.Raw.Ms[^1])continue;
-            foreach(bool first in new[]{true,false})
+            foreach(string ch in SignalNames)
             {
-                var v=trace.Raw.At(t+OriginMs,first);
+                if(trace.Raw.Sample(t+OriginMs,ch) is not double v)continue;
                 float y=plot.End.Y-(1+(float)(v/Volts[voltIndex]))*plot.Size.Y/8;
                 if(y>=plot.Position.Y && y<=plot.End.Y)
                 {
-                    if(first)surface.DrawCircle(new(x,y),4.2f,new Color(Amber),true,-1,true);
-                    else surface.DrawRect(new Rect2(x-4,y-4,8,8),new Color(Teal));
+                    if(ch=="A")surface.DrawCircle(new(x,y),4.2f,new Color(Amber),true,-1,true);
+                    else if(ch=="B")surface.DrawRect(new Rect2(x-4,y-4,8,8),new Color(Teal));
+                    else surface.DrawColoredPolygon([new(x,y-5),new(x+5,y),new(x,y+5),new(x-5,y)],new Color(SignalColor(ch)));
                 }
             }
         }
     }
 
-    private string CursorValue(double t,bool first)=>trace==null || t+OriginMs>trace.Raw.Ms[^1]?"—":
-        trace.Raw.At(t+OriginMs,first).ToString("0.000")+" V";
+    private string CursorValue(double t,string name)=>trace==null || t+OriginMs>trace.Raw.Ms[^1] ||
+        trace.Raw.Sample(t+OriginMs,name) is not double v?"—":$"{v:0.000} V";
+
+    private string ProbeTitle(string ch)
+    {
+        string? value=trace!=null?trace.Label(ch):CurrentPin(ch);
+        if(string.IsNullOrEmpty(value))value="—";
+        else if(trace!=null && ch!="Ref" && trace.Raw.Values(ch).Length==0)value="no signal";
+        return ch+" "+value;
+    }
 
     private void DrawInstruments()
     {
@@ -227,13 +241,16 @@ public partial class PanelView
         Button(1151,155,161,pinned?"Stop keeping visible":"Keep scope visible","scope/pin",pinned,height:32);
         Button(1319,155,81,scopeWindow!=null?"Close":"Detach","scope/detach",scopeWindow!=null,height:32);
         LabelText(1010,207,380+ScopeExtra,ScopeState,14,held || trace!=null && !CurrentReading?Amber:Teal);
-        string Pin(string? value) => value==null?"—":value.Length>10?value[..9]+"…":value;
         if(PreviousResult)LabelText(1010,228,380+ScopeExtra,CurrentPins,14,Amber);
         else
         {
-            Text(1010,228,"● A "+Pin(trace!=null?trace.ChannelA:Physical?LinkedCircuit.Label(Design,"A"):Page.ChannelA),14,Amber,true);
-            Text(1130,228,"■ B "+Pin(trace!=null?trace.ChannelB:Physical?LinkedCircuit.Label(Design,"B"):Page.ChannelB),14,Teal,true);
-            Text(1250,228,"Ref  "+Pin(trace!=null?trace.Reference:Physical?LinkedCircuit.Label(Design,"Ref"):Page.Reference),14,Muted,true);
+            float column=(394+ScopeExtra)/4;
+            for(int i=0;i<4;i++)
+            {
+                var ch=i<3?SignalNames[i]:"Ref";
+                var prefix=i switch {0=>"● ",1=>"■ ",2=>"◆ ",_=>""};
+                LabelText(1009+i*column,228,column-3,FitTip(prefix+ProbeTitle(ch),(int)column-4,13),13,SignalColor(ch));
+            }
         }
         Box(1004,234,396+ScopeExtra,plot.Size.Y+48,"09151b",7,"334952");
         for(int i=0;i<=10;i++)
@@ -254,7 +271,7 @@ public partial class PanelView
             string empty=problem?.Code switch
             {
                 "PROBE_FLOATING"=>"No signal · "+problem.Target+" floating",
-                "PROBE_UNBOUND"=>"Connect "+problem.Target,
+                "PROBE_UNBOUND"=>problem.Target=="A/B/C"?"Connect A, B or C":"Connect "+problem.Target,
                 "MISSING_POWER" or "OUTPUT_OFF"=>"No signal · power off",
                 _=>problem==null?"Ready to measure":"No capture"
             };
@@ -280,8 +297,8 @@ public partial class PanelView
             var t=first?cursorX:cursorY;
             int y=first?563:585;
             Text(1009,y,$"{(first?"T1":"T2")}  {t,5:0.00} ms",14,Muted,true);
-            Text(1144,y,CursorValue(t,true),14,Amber,true);
-            Text(1261,y,CursorValue(t,false),14,Teal,true);
+            for(int i=0;i<3;i++)
+                Text(1127+i*93,y,CursorValue(t,SignalNames[i]),13,SignalColor(SignalNames[i]),true);
         }
         Text(1009,608,$"Δt  {Math.Abs(cursorX-cursorY):0.00} ms",14,Ink,true);
         Text(1191,608,trace?.T63Ms is double tau?$"t63  {tau:0.000} ms":trace?.Frame!=null?"10 µs / sample":"t63  —",14,Muted,true);
@@ -297,8 +314,12 @@ public partial class PanelView
         else LabelText(1009,688,390,FitTip(ScopeDetail(),388,14),14,Muted);
         Text(1008,716,PreviousResult?"Run again for DC":trace?.Frame is {Hertz:>0}?"High-state DC":"Final DC",20);
         Text(1260,715,PreviousResult?$"Now r{State.Revision}":trace==null?"Idle":$"r{trace.Revision}  /  DC",14,Muted,true);
-        Text(1009,746,"A",16,Amber,true);Text(1030,748,trace==null || PreviousResult?"—":$"{trace.Raw.DcA:0.000} V",22,Amber,true);
-        Text(1210,746,"B",16,Teal,true);Text(1231,748,trace==null || PreviousResult?"—":$"{trace.Raw.DcB:0.000} V",22,Teal,true);
+        for(int i=0;i<3;i++)
+        {
+            string ch=SignalNames[i];
+            string value=!PreviousResult && trace?.Raw.Dc(ch) is double v?$"{v:0.000} V":"—";
+            Text(1009+i*132,746,ch+" "+value,17,SignalColor(ch),true);
+        }
         Line(1009,768,1397,768);
         if(Physical){DrawDifference();return;}
         if(Page.Symbols.Count==0)
@@ -308,10 +329,10 @@ public partial class PanelView
             Text(1009,856,"Place them on the grid and connect with W.",14,Muted);
             return;
         }
-        var issue=Net.Issues.Length>0 ? Net.Issues[0] : null;
+        var issue=Net.Issues.FirstOrDefault()??Net.ProbeIssues.FirstOrDefault();
         Dot(1015,795,4,issue==null?Teal:Amber);
         LabelText(1028,801,359,issue==null?"Drawing ready":issue.Code+"   /   "+issue.Target,16,issue==null?Teal:Amber);
-        var detail=issue?.Advice ?? (trace?.TriggerMs!=null ? "Triggered on A   ·   readings relative to Ref" : "Probe A, B and Ref by clicking terminals.");
+        var detail=issue?.Advice ?? (trace?.TriggerMs!=null ? "Triggered   ·   readings relative to Ref" : "Choose Ref and any signal probe.");
         LabelText(1009,831,380,detail,14,Muted);
         LabelText(1009,856,381,Net.Issues.Length>1?$"{Net.Issues.Length} checks remaining":"Drag a cursor    ·    Shift sets T2",14,Muted);
     }

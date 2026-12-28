@@ -59,7 +59,7 @@ public static class Planner
         if(c.Drawing.Symbols.Count==0)return Reject("EMPTY","sheet","Draw a circuit or load Lab A.");
         if(c.Drawing.Symbols.Values.Any(s=>s.Supply!=null || s.Package!=null) ||
             current.Seats.Values.Any(p=>p.Value!=null) || n.Devices.Length>10 || current.Seats.Count>32 ||
-            n.Issues.Any(i=>i.Code=="PROBE_UNBOUND") || c.Drawing.GeneratedVersion!=null)
+            n.A==null || n.B==null || n.C!=null || n.Issues.Any(i=>i.Code=="PROBE_UNBOUND") || c.Drawing.GeneratedVersion!=null)
             return BoardRouter.Plan(c);
         if(n.Issues.Length>0)return new(false,[],n.Issues,0,null);
         if(n.Devices.Any(d=>d.Id.Contains('/')))return Reject("NO_PACKAGE","block","Use individual two-terminal symbols.");

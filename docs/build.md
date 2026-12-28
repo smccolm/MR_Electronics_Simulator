@@ -42,7 +42,7 @@ Choose **Oscilloscope** for the traces. Click a board header and **Edit this boa
 1. On any populated board, open **Boards → Ports → Add port**. Give it a name such as OUT, press Enter, type a socket such as B8 and press Enter again. Check its strip. This is a logical tap and can share a socket with a lead.
 2. Choose **Boards → Save module** and enter a name. Each save under the same name adds a version to this project's library. **Place** a specific version twice with distinct board names. Editing one leaves the other and the saved definition intact. **Save group** captures all boards, their ports and internal cables. Placing the group prefixes each child name. Reassign the measuring clips separately.
 3. Click **Cables**, choose a color and click two ports on different boards. Connect returns as well as signals. Select a cable to see its endpoint nets, open it for a test or unplug it. Opening one of two parallel paths still leaves continuity through the other. The map shows four boards and four ports per card at a time. Change pages between clicks to connect more distant boards.
-4. In **Probes**, choose A, B and Ref in turn and click a port for each. **F5** on the map always measures the linked build. In the breadboard editor you can also clip a socket directly. Use the top **Linked** switch on the map to return to the active board's local clips. Schematic generation, sync and schematic runs always operate on that board alone.
+4. In **Probes**, choose Ref and any of A, B and C and click a port for each. **F5** on the map always measures the linked build. In the breadboard editor you can also clip a socket directly. Use the top **Linked** switch on the map to return to the active board's local clips. Schematic generation, sync and schematic runs always operate on that board alone.
 
 The three built-in modules use the simulator's existing part models. Try Step5V@1 with LowPass@1, VIN to IN and GND to GND. Probe IN and OUT relative to GND. The 1 kΩ, 10 µF filter has a 10 ms time constant. Only conductive breadboard paths and closed cables connect boards. PCB layers and CPU or firmware state travel with their board but do not drive the analog solver. The solver still permits one step stimulus, with regulated DC sources available for additional rails.
 
@@ -101,9 +101,17 @@ The routing conventions were reviewed on 27 December 2026 against the [KiCad Sch
 4. **Hold** freezes the sample clock. **Save capture** keeps the raw channels, leads, revision, settings and cursors. Change **Next 20 Hz** to **Next 50 Hz**, start **Live** and click **Compare**. The violet line is the saved B trace. ΔB at X is the current reading minus the saved reading. **Clear ref** removes the overlay. **Recall latest** restores a held record after reopening the project. Save As copies the capture folder too.
 5. **Keep scope visible** keeps a smaller scope on the work surface when you change tabs or hide the panel. Drag its header to move it or its lower right corner to resize. **Detach** opens a resizable window you can move to a second monitor. Both displays use the same two cursors and sample buffer. **Dock** returns to the full controls.
 
+### Independent scope channels
+
+Open **Oscilloscope**. Select **Reference** and click the return socket. Select **Clip A**, **Clip B** or **Clip C** and click a signal socket. In the schematic, use the same controls on terminals. Any one channel is enough. Press **F5** for a single step or **Live** for repeated cycles. Select a clip and press **Delete** to detach it. Keyboard shortcuts are **A**, **B**, **C** and **G** for reference.
+
+On the standard Lab A layout, try only A on P3 and Reference on N3. Add C on C10 to watch the capacitor charge. A is amber with circles, B teal with squares and C pink with diamonds. An unused, floating or isolated input has no trace. A driven socket at the reference potential draws a real 0 V line. A missing or floating reference affects every channel. Moving a probe during Live starts a fresh record and preserves the circuit state.
+
+**Compare** overlays a shared signal, preferring B, then A, then C. The separate F7 experiment rack still uses inputs A and B.
+
 ### Acquisition controls
 
-**Roll** scrolls as samples arrive. Click it to cycle through rising and falling edges on A and B. Click the adjacent voltage to set the trigger level. For Lab A try **B rise** at **1.25 V**. Triggered mode aligns complete sweeps and rolls if the selected crossing is absent. Single waits up to one extra cycle. **Restart** resets the simulated time and starts continuous acquisition. The scale buttons cycle through 0.1–10 ms/div and 0.2–20 V/div.
+**Roll** scrolls as samples arrive. Click it to cycle through rising and falling edges on A, B and C. Click the adjacent voltage to set the trigger level. For Lab A try **B rise** at **1.25 V**. Triggered mode aligns complete sweeps and rolls if the selected crossing is absent. Single waits up to one extra cycle. **Restart** resets the simulated time and starts continuous acquisition. The scale buttons cycle through 0.1–10 ms/div and 0.2–20 V/div.
 
 The frequency button cycles through 20, 50, 100 Hz, Step, 5 and 10 Hz. A new frequency restarts a running sweep. On Hold the old trace keeps its original frequency until you start Live. Only the existing step port is driven. An Extech-only circuit stays at DC. **F5** always returns to the original single-step or DC measurement. With ngspice installed, **F6** during a live square-wave experiment checks a fresh run at the same frequency. Regulated DC plus a varying stimulus uses the internal solver. The **F7** rack retains its own waveform and settings.
 
@@ -170,7 +178,7 @@ Reviewed 27 December 2026. The offline catalogue contains **2,459** distinct ord
 
 **Try a red LED.** Place MBB02070C3300FCT00 (330 Ω) at A3 → A7 and WP710A10ID at B7 → B8. Connect a simulated 5 V step D3 → D8. Clip A at D3, B at B7 and reference at D8. Run the build. Expect about 1.89 V on B. Reverse the LED and compare.
 
-**Unpowered chips and the scope.** A chip without a modeled supply across pins 14 and 7 contributes no output drivers. A disconnected spare part has no source. Neither stops the live scope or F5 from measuring the powered RC circuit. Lab A with a spare U1 should still show 5 V at P3 and a rise to 2.5 V at C10 relative to N3. A floating probe has no defined voltage. The paired scope shows no signal until both probes and the reference have a return. An external pull resistor can still determine a voltage at an undriven output. Phantom powering and protection diodes are outside this model.
+**Unpowered chips and the scope.** A chip without a modeled supply across pins 14 and 7 contributes no output drivers. A disconnected spare part has no source. Neither stops the live scope or F5 from measuring the powered RC circuit. Lab A with a spare U1 should still show 5 V at P3 and a rise to 2.5 V at C10 relative to N3. A floating probe has no defined voltage. Only that channel goes blank unless the reference itself is floating. An external pull resistor can still determine a voltage at an undriven output. Phantom powering and protection diodes are outside this model.
 
 ### Five reference parts
 
@@ -199,7 +207,7 @@ Choose **Build → New build** (Ctrl+N), enter a unique name and press Enter. Yo
 | Power | Add DC supplies or a step. Choose positive and return sockets. Rack settings opens the separate instrument experiment. | Add a step source. Select its row, then Edit value. |
 | Components | Add a 10 µF capacitor or 1 kΩ resistor, or pick an unplaced part from the drawing. Click two sockets. Press E to edit board-only values. Select an installed part to move, rotate, reverse, reroute, lock or remove it. | Place symbols or select a listed part to center it and edit its properties. |
 | Jumpers | Choose a color, then **Add jumper** or **W**. Click two sockets per wire and press Esc to finish. | Use **Wire** for schematic connections or switch back to inspect physical jumpers. |
-| Oscilloscope | Attach Clip A, Clip B and Reference to sockets. Run measures the occupied contacts. | Bind the probes to terminals. Run measures the drawing. |
+| Oscilloscope | Attach Reference and any of Clip A, B or C to sockets. Run measures the occupied contacts. | Bind the probes to terminals. Run measures the drawing. |
 
 The short menu bar keeps the project name visible. **Edit** contains undo and redo plus actions for the active editor. **View** contains orientation, fit and panel controls. **Tools** opens independent verification (F6), the instrument rack (F7), logic (F8), PCB (F9), library (F10), firmware (F11) and the computer (F12). **Learn** contains Lab A, the exercise overview, checkpoint and restore on the board. In Schematic, use **Lesson** to show or hide the guided notes. Only implemented commands appear.
 
@@ -261,7 +269,7 @@ B3 includes the five [reference parts](#five-reference-parts). Future work will 
 
 Use the [B4 DC supplies](#dc-supplies--b4) for regulated power. Keep future battery and signal generator models distinct from DC instruments.
 
-Keep A, B and reference visible on the board while editing. Allow the scope to remain pinned beside another tab, resize or detach it, run continuously in simulated time, trigger, hold, capture once, compare traces, adjust scales and inspect cursor values. Retain the [rack](instruments.md) for deeper investigation. Show the circuit, revision, timebase and acquisition state. Editing a real connection should clearly mark old results as held. Continuous RC simulation should preserve capacitor state between time steps.
+Keep A, B, C and reference visible on the board while editing. Allow the scope to remain pinned beside another tab, resize or detach it, run continuously in simulated time, trigger, hold, capture once, compare traces, adjust scales and inspect cursor values. Retain the [rack](instruments.md) for deeper investigation. Show the circuit, revision, timebase and acquisition state. Editing a real connection should clearly mark old results as held. Continuous RC simulation should preserve capacitor state between time steps.
 
 ### From board to drawing and back
 

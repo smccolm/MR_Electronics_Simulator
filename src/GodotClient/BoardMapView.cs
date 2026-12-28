@@ -88,7 +88,7 @@ public partial class PanelView
                 foreach(var tag in w.Probes.Where(t=>t.Value==key))
                 {
                     float cx=x+cw-110-count++*31;
-                    Dot(cx,py,13,tag.Key=="A"?Amber:tag.Key=="B"?Teal:Muted);
+                    Dot(cx,py,13,SignalColor(tag.Key));
                     Center(cx-14,py+4,28,tag.Key,12,Dark);
                 }
             }
@@ -132,13 +132,13 @@ public partial class PanelView
         LabelText(26,h-132,width-56,"Undo   "+(Desk.CanUndo?history.Undo:"—")+"       /       Redo   "+(Desk.CanRedo?history.Redo:"—")+"       ·       Selecting a board adds a history step.",15,Muted);
         Box(22,h-108,width-44,84,Face,9,Rule);
         int i=0;
-        foreach(string probe in new[]{"A","B","Ref"})
+        foreach(string probe in new[]{"A","B","C","Ref"})
         {
-            float rx=45+i*(width-60)/3;
-            string color=i==0?Amber:i==1?Teal:Muted;
-            LabelText(rx,h-78,(width-110)/3,probe+"    "+w.Probes.GetValueOrDefault(probe,"Unassigned"),15,color);
-            string value=i==2?"Reference":Linked && CurrentReading?$"{(i==0?trace!.Raw.DcA:trace!.Raw.DcB):0.000} V":"—";
-            Text(rx,h-45,value,21,i==2?Muted:color,true);
+            float rx=45+i*(width-60)/4;
+            string color=SignalColor(probe);
+            LabelText(rx,h-78,(width-110)/4,probe+"    "+w.Probes.GetValueOrDefault(probe,"Unassigned"),15,color);
+            string value=i==3?"Reference":Linked && CurrentReading && trace!.Raw.Dc(probe) is double v?$"{v:0.000} V":"—";
+            Text(rx,h-45,value,19,color,true);
             i++;
         }
         DrawAt(Workspace.TopLeft+new Vector2(width,0));

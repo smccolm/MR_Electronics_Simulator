@@ -145,7 +145,7 @@ public sealed record BoardSet(string Active,BoardInfo BoardInfo,ImmutableSortedD
                 break;
             }
             case "tap":
-                if(step.Id is not ("A" or "B" or "Ref"))throw new DomainError("INVALID_PROBE");
+                if(step.Id is not ("A" or "B" or "C" or "Ref"))throw new DomainError("INVALID_PROBE");
                 w=w with {Linked=true,Probes=step.First==null?probes.Remove(step.Id):probes.SetItem(step.Id,Endpoint(step.First,true))};
                 break;
             case "local":case "linked":w=w with {Linked=step.Action=="linked"};break;

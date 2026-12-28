@@ -68,7 +68,7 @@ public class DrawingTests
         var moved=Do(new Edit(Change.Layout,"C1",At:new(7,0),Turns:1,Mirror:true));
         Assert.Equal(r.Schematic.Nets,moved.Schematic!.Nets);
         var missing=Do(new Edit(Change.Erase,"C1"),new(Change.Draw,"Q",Symbol:new(Shape.Missing,new(0,0))));
-        Assert.Contains(missing.Schematic!.Issues,i=>i.Code=="PROBE_UNBOUND" && i.Target=="C1.1");
+        Assert.Contains(missing.Schematic!.ProbeIssues,i=>i.Code=="PROBE_UNBOUND" && i.Target=="B" && i.Advice.Contains("C1.1"));
         Assert.Contains(missing.Schematic.Issues,i=>i.Code=="MODEL_MISSING" && i.Target=="Q");
         Assert.Contains(missing.Schematic.Issues,i=>i.Code=="DANGLING");
     }

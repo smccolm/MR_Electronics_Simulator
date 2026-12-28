@@ -155,7 +155,7 @@ public partial class PanelView
             Text(971,303,"INTERFACE",14,Muted,true);
             string pins=model.Logic!=null?string.Join("   ",model.Logic.Inputs)+"    →    "+string.Join("   ",model.Logic.Outputs):
                 model.Ports!=null?string.Join("      ",model.Ports):model.Experiment!=null?
-                model.Experiment.Target+"   ·   "+model.Experiment.Rate+" Hz":m.Kind=="layout"?"Bench sockets   /   A, B, Ref":"Inspection only";
+                model.Experiment.Target+"   ·   "+model.Experiment.Rate+" Hz":m.Kind=="layout"?"Bench sockets   /   A, B, C, Ref":"Inspection only";
             LabelText(971,336,417,pins,20,Ink);
             LabelText(971,363,417,c.MinV!=null?$"Declared  {c.MinV}–{c.MaxV} V   /   "+string.Join("  ·  ",c.Packages):
                 c.Key=="Xor@1"?string.Join("   ",Pcb.Packages.Select(p=>p.Name)):

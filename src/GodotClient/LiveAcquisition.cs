@@ -14,8 +14,8 @@ public partial class PanelView
     private LiveScope? live;
     private Measurement? comparison;
     private int edgeIndex,frequencyIndex;
-    private static readonly string[] Edges=["roll","A+","A-","B+","B-"];
-    private static readonly string[] EdgeTitles=["Roll","A rise","A fall","B rise","B fall"];
+    private static readonly string[] Edges=["roll","A+","A-","B+","B-","C+","C-"];
+    private static readonly string[] EdgeTitles=["Roll","A rise","A fall","B rise","B fall","C rise","C fall"];
     private static readonly int[] Frequencies=[20,50,100,0,5,10];
     private double scopeTime,fraction;
     private string scopeNote="";
@@ -24,14 +24,19 @@ public partial class PanelView
     internal long ScopeTick=>live?.Tick??0;
     internal bool Comparing=>comparison!=null;
     internal bool PreviousResult=>trace!=null && !ValidReading(trace.Revision);
+    private static string SignalColor(string id)=>id switch {"A"=>Amber,"B"=>Teal,"C"=>"ff8bbd",_=>Muted};
+    private static readonly string[] SignalNames=["A","B","C"];
+    private string? CompareChannel=>comparison==null?null:
+        new[]{"B","A","C"}.FirstOrDefault(ch=>comparison.Raw.Values(ch).Length>0 && (trace==null || trace.Raw.Values(ch).Length>0));
     private string? CurrentPin(string id)=>Physical?LinkedCircuit.Label(Design,id):
-        id=="Ref"?Page.Reference:id=="A"?Page.ChannelA:Page.ChannelB;
-    private string CurrentPins=>$"Now   A {CurrentPin("A")??"—"}   B {CurrentPin("B")??"—"}   Ref {CurrentPin("Ref")??"—"}";
+        id=="Ref"?Page.Reference:id=="A"?Page.ChannelA:id=="B"?Page.ChannelB:Page.ChannelC;
+    private string CurrentPins=>$"Now   A {CurrentPin("A")??"—"}   B {CurrentPin("B")??"—"}   C {CurrentPin("C")??"—"}   Ref {CurrentPin("Ref")??"—"}";
     private string ReadingChange=>CurrentPin("Ref")==null?"Ref missing":
-        CurrentPin("A")==null?"A missing":CurrentPin("B")==null?"B missing":ProbesMoved()?"Probes changed":"Circuit changed";
+        Network.Channels.All(ch=>CurrentPin(ch)==null)?"No signal clips":ProbesMoved()?"Probes changed":"Circuit changed";
     private static string? NoSignal(string? code)=>code switch
     {
         "PROBE_FLOATING"=>"No signal · floating probe",
+        "ISOLATED_PROBE"=>"No signal · isolated probe",
         "MISSING_POWER" or "OUTPUT_OFF"=>"No signal · power off",
         "PROBE_UNBOUND"=>"Waiting for probes",
         _=>null
@@ -93,11 +98,8 @@ public partial class PanelView
         }
     }
 
-    private bool ProbesMoved()=>trace!=null && (Physical?
-        LinkedCircuit.Label(Design,"A")!=trace.ChannelA || LinkedCircuit.Label(Design,"B")!=trace.ChannelB ||
-        LinkedCircuit.Label(Design,"Ref")!=trace.Reference:
-        Page.ChannelA!=trace.ChannelA || Page.ChannelB!=trace.ChannelB || Page.Reference!=trace.Reference);
-
+    private bool ProbesMoved()=>trace!=null && (CurrentPin("Ref")!=trace.Reference ||
+        SignalNames.Any(ch=>(CurrentPin(ch)??"")!=(trace.Label(ch)??"")));
     private void RefreshSweep()
     {
         if(live==null || live.Available<1)return;
@@ -198,8 +200,9 @@ public partial class PanelView
         if(scopeNote!="")return scopeNote;
         if(trace!=null && comparison!=null)
         {
-            var diff=ScopeTools.Difference(trace,comparison,cursorX);
-            return "ΔB at T1  "+
+            if(CompareChannel is not {} ch)return "No common channel";
+            var diff=ScopeTools.Difference(trace,comparison,cursorX,ch);
+            return "Δ"+ch+" at T1  "+
                 (diff==null?"—":$"{diff:+0.000;-0.000;0.000} V");
         }
         if(trace is {Frame:{ } f})

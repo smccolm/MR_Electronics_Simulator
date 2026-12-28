@@ -165,7 +165,7 @@ public class AssemblyTests
         Assert.Equal("PROBE_MISMATCH",issue.Code);
         Assert.Equal("B",issue.Target);
         var detached=Do(new Edit(Change.Clip,"B"));
-        Assert.Equal("PROBE_UNBOUND",Assert.Single(detached.Assembly!.Actual.Issues).Code);
+        Assert.Empty(detached.Assembly!.Actual.Issues);
         Assert.Empty(detached.Assembly.Differences);
     }
 
@@ -185,7 +185,7 @@ public class AssemblyTests
         var connected=Do(WireAt("P14","P17","Rail"));
         Assert.True(connected.Assembly!.Matches);
         var loose=Do(new Edit(Change.Clip,"B",First:"F10"));
-        Assert.Contains(loose.Assembly!.Actual.Issues,i=>i.Code=="PROBE_FLOATING");
+        Assert.Contains(loose.Assembly!.Actual.ProbeIssues,i=>i.Code=="PROBE_FLOATING");
         var partial=Do(new Edit(Change.Unseat,"V1"));
         Assert.Contains(partial.Assembly!.Actual.Issues,i=>i.Code=="MISSING_POWER");
     }
@@ -293,7 +293,8 @@ public class AssemblyTests
         Assert.True(moved.Assembly!.Matches);
         Assert.Equal("C1",moved.Circuit!.Board.Occupant("C10"));
         var detached=Do(new Edit(Change.Clip,"B"));
-        Assert.Contains(detached.Assembly!.Actual.Issues,i=>i.Code=="PROBE_UNBOUND" && i.Target=="B");
+        Assert.Empty(detached.Assembly!.Actual.Issues);
+        Assert.Null(detached.Assembly.Actual.B);
         var missing=Do(new Edit(Change.Unseat,"V1"));
         Assert.Contains(missing.Assembly!.Differences,i=>i.Code=="MISSING_POWER");
         Assert.Equal(Wire.Encode(good.Schematic),Wire.Encode(missing.Schematic));

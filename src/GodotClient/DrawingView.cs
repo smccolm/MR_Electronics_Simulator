@@ -204,7 +204,7 @@ public partial class PanelView
             Dot(p.X,p.Y,4,color);Dot(p.X+dx,p.Y+dy,10,color);
             Center(p.X+dx-10,p.Y+dy+4,20,letter,12,Dark);
         }
-        Badge(Page.ChannelA,"A",Amber,false);Badge(Page.ChannelB,"B",Teal,false);
+        Badge(Page.ChannelA,"A",Amber,false);Badge(Page.ChannelB,"B",Teal,false);Badge(Page.ChannelC,"C",SignalColor("C"),false);
         Badge(Page.Reference,"R","9abad4",true);
         if(Canvas.HasPoint(OwnerLab.Mouse) && Enum.TryParse<Shape>(tool,out var shape))
             PaintSymbol(Prefix(shape),NewSymbol(shape,Snap(OwnerLab.Mouse)),true);
@@ -237,7 +237,7 @@ public partial class PanelView
         "Wire"=>startPin==null?"Click the first terminal. Crossings stay separate unless you place a junction.":
             "Click a terminal to finish or the grid to bend   ·   Space flips the elbow   ·   Esc cancels",
         "Dot"=>"Click a wire or crossing to join every passing segment. Undo removes the whole junction.",
-        "A" or "B" or "Ref"=>"Click a terminal to bind "+tool+". Probe references follow the terminal when it moves.",
+        "A" or "B" or "C" or "Ref"=>"Click a terminal to bind "+tool+". Delete detaches the probe.",
         "Block"=>"Place "+BlockName()+"   ·   Press 9 again to cycle through pinned definitions",
         _=>"Click the grid to place   ·   R rotate   ·   M mirror   ·   Esc cancel"
     };

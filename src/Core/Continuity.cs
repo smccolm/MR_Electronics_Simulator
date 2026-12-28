@@ -116,7 +116,7 @@ public static class Continuity
            drawing.Devices.Length==devices.Count && expected.Length==2*devices.Count &&
            devices.All(d=>d.Model is "step" or "capacitor" or "resistor"))
         {
-            var probes=new[]{("A",drawing.A),("B",drawing.B),("Ref",drawing.Reference)}
+            var probes=new[]{("A",drawing.A),("B",drawing.B),("C",drawing.C),("Ref",drawing.Reference)}
                 .Where(p=>p.Item2!=null && board.Clips.ContainsKey(p.Item1))
                 .Select(p=>(Net(board.Clips[p.Item1]),p.Item2!)).ToArray();
             equivalent=WiringMatch.Align(drawing,devices,expected,probes);
@@ -128,13 +128,8 @@ public static class Continuity
             board.Seats.Where(p=>p.Value.Stock()?.Group=="Chips").Select(p=>(p.Key,p.Value.Model)).ToArray(),reports);
         string? Probe(string name,string? intended)
         {
-            if(!board.Clips.TryGetValue(name,out var socket))
-            {
-                errors.Add(new("PROBE_UNBOUND",name,"Clip "+name+" to a socket on the build."));
-                return null;
-            }
+            if(!board.Clips.TryGetValue(name,out var socket))return null;
             var pin=Bind("clip/"+name,socket,intended);
-            if(flow!=null && flow.Domain(pin.Actual)==null)errors.Add(new("PROBE_FLOATING",name,"No signal. This strip has no DC reference."));
             bool matches=equivalent!=null ? equivalent.GetValueOrDefault(pin.Actual)==intended :
                 expected.Any(p=>p.Intended==intended && p.Actual==pin.Actual);
             // Generated probe-only islands have a label but no device pin
@@ -149,14 +144,10 @@ public static class Continuity
                 reports.Add(new("PROBE_MISMATCH",name,"The clip is away from the drawing's measurement net."));
             return pin.Actual;
         }
-        var chA=Probe("A",drawing.A);var chB=Probe("B",drawing.B);var reference=Probe("Ref",drawing.Reference);
-        if(flow?.Domain(reference) is { } common)
-            foreach(var (ch,net) in new[]{("A",chA),("B",chB)})
-                if(flow.Domain(net) is { } island && island!=common)
-                    errors.Add(new("ISOLATED_PROBE",ch,"Probe and reference need the same return path."));
+        var chA=Probe("A",drawing.A);var chB=Probe("B",drawing.B);var chC=Probe("C",drawing.C);var reference=Probe("Ref",drawing.Reference);
         if(hasDrawing)foreach(var issue in drawing.Issues)
             reports.Add(new("INTENT_"+issue.Code,issue.Target,issue.Advice));
-        return new([..pins],[..reports],new(nodes,[..devices],[..errors],ground,chA,chB,reference,power),equivalent,hasDrawing);
+        return new([..pins],[..reports],new Network(nodes,[..devices],[..errors],ground,chA,chB,reference,power){C=chC}.CheckProbes(flow),equivalent,hasDrawing);
     }
 
     // The sheet and the board build independent contact partitions. Only

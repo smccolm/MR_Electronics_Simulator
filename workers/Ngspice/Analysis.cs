@@ -8,9 +8,16 @@ public sealed record Plan(string OperatingPoint,string Transient,
 
 public sealed record Trace(double[] Ms,double[] A,double[] B,double DcA,double DcB)
 {
-    public double At(double ms,bool first=false)
+    public double[] C {get;init;}=[];
+    public double? DcC {get;init;}
+    public double[] Values(string name)=>name switch {"A"=>A,"B"=>B,"C"=>C,_=>throw new DomainError("INVALID_PROBE")};
+    public double? Dc(string name)=>Values(name).Length==0?null:name switch {"A"=>DcA,"B"=>DcB,_=>DcC};
+    public double? Sample(double ms,string name)=>Values(name).Length==0?null:At(ms,name);
+    public double At(double ms,bool first=false)=>At(ms,first?"A":"B");
+    public double At(double ms,string name)
     {
-        var channel=first?A:B;
+        var channel=Values(name);
+        if(channel.Length==0)throw new DomainError("PROBE_UNBOUND",name);
         if (ms<=Ms[0]) return channel[0];
         if (ms>=Ms[^1]) return channel[^1];
         int i=Array.BinarySearch(Ms,ms);
@@ -19,9 +26,10 @@ public sealed record Trace(double[] Ms,double[] A,double[] B,double DcA,double D
         return channel[i-1]+(channel[i]-channel[i-1])*(ms-Ms[i-1])/(Ms[i]-Ms[i-1]);
     }
 
-    public double? Crossing(bool first,double level,bool rising=true)
+    public double? Crossing(bool first,double level,bool rising=true)=>Crossing(first?"A":"B",level,rising);
+    public double? Crossing(string name,double level,bool rising=true)
     {
-        var v=first?A:B;
+        var v=Values(name);
         for(int i=1;i<v.Length;i++)
             if (rising ? v[i-1]<level && v[i]>=level : v[i-1]>level && v[i]<=level)
                 return Ms[i-1]+(level-v[i-1])*(Ms[i]-Ms[i-1])/(v[i]-v[i-1]);
@@ -33,11 +41,14 @@ public sealed record Measurement(Guid ProjectId,long Revision,string Engine,stri
     string Reference,Plan Plan,Trace Raw,double Threshold,double? TriggerMs,double? T63Ms,string Target="drawing",OutputReading[]? Power=null,
     ScopeFrame? Frame=null)
 {
+    public string? ChannelC {get;init;}
+    public Issue[] ProbeIssues {get;init;}=[];
+    public string? Label(string channel)=>channel switch {"A"=>ChannelA,"B"=>ChannelB,"C"=>ChannelC,_=>Reference};
     public decimal? StepVolts {get;init;}
     public bool? LinkedBoards {get;init;}
-    public object Summary() => new { StepVolts,LinkedBoards,ProjectId,Revision,Engine,Target,ChannelA,ChannelB,Reference,
-        Raw.DcA,Raw.DcB,Power,TriggerMs,Threshold,T63Ms,Frame,points=Raw.Ms.Length,
-        samples=new[]{5,10,50}.Select(t=>new{ms=t,a=Raw.At(t,true),b=Raw.At(t)}),Plan };
+    public object Summary() => new { StepVolts,LinkedBoards,ProjectId,Revision,Engine,Target,ChannelA,ChannelB,ChannelC,Reference,ProbeIssues,
+        DcA=Raw.Dc("A"),DcB=Raw.Dc("B"),DcC=Raw.Dc("C"),Power,TriggerMs,Threshold,T63Ms,Frame,points=Raw.Ms.Length,
+        samples=new[]{5,10,50}.Select(t=>new{ms=t,a=Raw.Sample(t,"A"),b=Raw.Sample(t,"B"),c=Raw.Sample(t,"C")}),Plan };
 }
 
 public static class Analysis
@@ -88,11 +99,15 @@ public static class Analysis
             tr.Add(start+value);
         }
         string V(string pin) => nodes[pin]=="0" ? $"(0*v({vin}))" : $"v({nodes[pin]})";
-        string Finish(List<string> lines,string run) => string.Join('\n',
-            lines.Concat([".control","set wr_singlescale","set numdgt=15",run,
-                $"let chan_a = {V(n.A!)} - {V(n.Reference!)}",
-                $"let chan_b = {V(n.B!)} - {V(n.Reference!)}",
-                "wrdata samples.txt chan_a chan_b","quit",".endc",".end",""]));
+        string Finish(List<string> lines,string run)
+        {
+            var active=Network.Channels.Where(ch=>n.Signal(ch)!=null).ToArray();
+            string Column(string name)=>"chan_"+name.ToLowerInvariant();
+            lines.AddRange([".control","set wr_singlescale","set numdgt=15",run]);
+            foreach(var ch in active)lines.Add($"let {Column(ch)} = {V(n.Signal(ch)!)} - {V(n.Reference!)}");
+            lines.AddRange(["wrdata samples.txt "+string.Join(" ",active.Select(Column)),"quit",".endc",".end",""]);
+            return string.Join('\n',lines);
+        }
         return new(Finish(dc,"op"),Finish(tr,repeatHz==0?"tran 10u 50.01m 0 10u":"tran 10u 200m 0 10u"),symbols,nodes);
     }
 
@@ -113,19 +128,21 @@ public static class Analysis
         Trace? solved=null;
         if(!spice || n.Rated!=null || board?.Seats.Values.Any(p=>p.Package!=null)==true)
             solved=await Task.Run(()=>Linear.Solve(n,cancel,board),cancel).ConfigureAwait(false);
-        var trace=spice ? await Independent(plan,cancel).ConfigureAwait(false) : solved!;
-        var gate=threshold ?? (stimulus!=null?(double)stimulus.Value:trace.DcA)/2;
-        var trigger=trace.Crossing(true,gate);
-        var t63=trace.Crossing(false,trace.B[0]+(trace.DcB-trace.B[0])*(1-Math.Exp(-1)),trace.DcB>=trace.B[0]);
+        var trace=spice ? await Independent(plan,n,cancel).ConfigureAwait(false) : solved!;
+        var first=Network.Channels.First(ch=>trace.Values(ch).Length>0);
+        var gate=threshold ?? (stimulus!=null?(double)stimulus.Value:trace.Dc(first)!.Value)/2;
+        var trigger=trace.Crossing(first,gate);
+        var t63=trace.B.Length==0?null:trace.Crossing(false,trace.B[0]+(trace.DcB-trace.B[0])*(1-Math.Exp(-1)),trace.DcB>=trace.B[0]);
         var s=c.Drawing;
         return new(project,revision,spice?repeatHz==0?"ngspice":$"ngspice {repeatHz} Hz":regulated?stimulus==null?"DC":"DC+step":"RC",
-            physical?LinkedCircuit.Label(c,"A")!:s.ChannelA!,physical?LinkedCircuit.Label(c,"B")!:s.ChannelB!,
+            (physical?LinkedCircuit.Label(c,"A"):s.ChannelA)??"",(physical?LinkedCircuit.Label(c,"B"):s.ChannelB)??"",
             physical?LinkedCircuit.Label(c,"Ref")!:s.Reference!,plan,trace,gate,trigger,
-            t63>=trigger ? t63-trigger : null,physical?"assembly":"drawing",n.Power){StepVolts=stimulus?.Value,LinkedBoards=physical && c.Boards?.Linked==true};
+            t63>=trigger ? t63-trigger : null,physical?"assembly":"drawing",n.Power){ChannelC=physical?LinkedCircuit.Label(c,"C"):s.ChannelC,ProbeIssues=n.ProbeIssues,StepVolts=stimulus?.Value,LinkedBoards=physical && c.Boards?.Linked==true};
     }
 
-    private static async Task<Trace> Independent(Plan plan,CancellationToken token)
+    private static async Task<Trace> Independent(Plan plan,Network network,CancellationToken token)
     {
+        var active=Network.Channels.Where(ch=>network.Signal(ch)!=null).ToArray();
         async Task<double[][]> Read(string deck)
         {
             var result=await Transient.Execute(deck,TimeSpan.FromSeconds(12),token,"ngspice").ConfigureAwait(false);
@@ -133,7 +150,7 @@ public static class Analysis
             var rows=result.Data.Split('\n',StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
                 .Select(line=>line.Split((char[]?)null,StringSplitOptions.RemoveEmptyEntries)
                     .Select(t=>double.Parse(t,CultureInfo.InvariantCulture)).ToArray()).ToArray();
-            if (rows.Length==0 || rows.Any(r=>r.Length!=3 || r.Any(x=>!double.IsFinite(x))))
+            if (rows.Length==0 || rows.Any(r=>r.Length!=active.Length+1 || r.Any(x=>!double.IsFinite(x))))
                 throw new InvalidDataException(result.Log);
             return rows;
         }
@@ -142,8 +159,11 @@ public static class Analysis
             var dc=(await Read(plan.OperatingPoint))[0];
             var data=await Read(plan.Transient);
             if (data.Length<2 || data[^1][0]<.050) throw new InvalidDataException("Incomplete transient");
-            return new(data.Select(r=>r[0]*1000).ToArray(),data.Select(r=>r[1]).ToArray(),
-                data.Select(r=>r[2]).ToArray(),dc[1],dc[2]);
+            int Column(string name)=>Array.IndexOf(active,name)+1;
+            double[] Samples(string name)=>Column(name)==0?[]:data.Select(row=>row[Column(name)]).ToArray();
+            double? Dc(string name)=>Column(name)==0?null:dc[Column(name)];
+            return new(data.Select(r=>r[0]*1000).ToArray(),Samples("A"),Samples("B"),Dc("A")??0,Dc("B")??0)
+                {C=Samples("C"),DcC=Dc("C")};
         }
         catch (System.ComponentModel.Win32Exception) { throw new DomainError("SPICE_UNAVAILABLE","Install ngspice on PATH or use RC."); }
         catch (Exception e) when (e is InvalidDataException or FormatException or IOException or TimeoutException)

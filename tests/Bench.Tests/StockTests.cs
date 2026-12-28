@@ -88,7 +88,7 @@ public class StockTests
     {
         var c=Supply(Build(Mount("U1",Chip,"F7")),"P1","N1","F9");
         Assert.Contains(Continuity.Inspect(c).Differences,i=>i.Code=="UNPOWERED");
-        Assert.Contains(Continuity.Inspect(c).Actual.Issues,i=>i.Code=="PROBE_FLOATING");
+        Assert.Contains(Continuity.Inspect(c).Actual.ProbeIssues,i=>i.Code=="PROBE_FLOATING");
         int k=1;
         void WireTo(string socket,bool high)
         {
@@ -149,8 +149,12 @@ public class StockTests
         Assert.Equal(5*(1-Math.Exp(-1)),(await Run(c)).At(10),2);
         var live=new LiveScope(Guid.NewGuid(),1,c,true);
         var floating=c.Apply(new(Change.Clip,"B",First:"F20"));
-        Assert.False(live.Rebind(2,floating));
-        Assert.Equal("PROBE_FLOATING",(await Assert.ThrowsAsync<DomainError>(()=>Run(floating))).Code);
+        Assert.True(live.Rebind(2,floating));
+        live.Advance(200);
+        Assert.Empty(live.Snapshot().Raw.B);
+        var partial=await Run(floating);
+        Assert.NotEmpty(partial.A);Assert.Empty(partial.B);Assert.Null(partial.Dc("B"));
+        Assert.Equal("PROBE_FLOATING",(await Assert.ThrowsAsync<DomainError>(()=>Run(floating.Apply(new(Change.Clip,"A"))))).Code);
     }
 
     [Theory]

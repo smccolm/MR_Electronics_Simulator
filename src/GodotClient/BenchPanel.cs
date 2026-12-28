@@ -143,7 +143,7 @@ public partial class PanelView
                 var p=Board.ProjectClip(name,at);
                 if(!Canvas.Grow(-15).HasPoint(p))continue;
                 Dot(p.X,p.Y,9,Dark);
-                Center(p.X-9,p.Y+4,18,name=="Ref"?"R":name,11,name=="A"?Amber:name=="B"?Teal:Ink);
+                Center(p.X-9,p.Y+4,18,name=="Ref"?"R":name,11,name=="Ref"?Ink:SignalColor(name));
             }
         }
     }
@@ -289,7 +289,7 @@ public partial class PanelView
         if(Linked)
         {
             var report=Desk.View.Linked!;
-            var first=report.Network.Issues.FirstOrDefault()??report.Warnings.FirstOrDefault();
+            var first=report.Network.Issues.FirstOrDefault()??report.Network.ProbeIssues.FirstOrDefault()??report.Warnings.FirstOrDefault();
             LabelText(1009,801,385,first==null?"Linked boards    /    Ready":first.Code+"   /   "+first.Target,16,first==null?Teal:Amber);
             LabelText(1009,829,385,first?.Advice??"Probes span the connected boards.",14,Muted);
             Button(1009,836,160,"Boards","boards",height:30);
@@ -302,11 +302,11 @@ public partial class PanelView
             Text(1009,856,"The center gap separates the two banks.",14,Muted);
             return;
         }
-        var problems=Report.Actual.Issues.Concat(Report.Differences).ToArray();
+        var problems=Report.Actual.Issues.Concat(Report.Actual.ProbeIssues).Concat(Report.Differences).ToArray();
         if(issueIndex>=problems.Length)issueIndex=0;
         var issue=problems.ElementAtOrDefault(issueIndex);
         bool blocked=Report.Actual.Issues.Length!=0;
-        string status=NoSignal(Report.Actual.Issues.FirstOrDefault()?.Code)??(blocked?"Run blocked":Report.Differences.Length>0?"Can run · differs from drawing":
+        string status=NoSignal(Report.Actual.Issues.FirstOrDefault()?.Code)??(blocked?"Run blocked":Report.Actual.ProbeIssues.Length>0?"Can run · partial signal":Report.Differences.Length>0?"Can run · differs from drawing":
             Report.HasDrawing?"Can run · wiring matches drawing":"Can run · occupied sockets");
         LabelText(1009,792,302,status,16,blocked?Amber:Teal);
         if(problems.Length>1)Button(1306,773,91,$"Next {issueIndex+1}/{problems.Length}","nextIssue",height:27);

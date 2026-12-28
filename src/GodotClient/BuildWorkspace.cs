@@ -195,7 +195,7 @@ public partial class PanelView
         "FIND AND MEASURE\n"+
         "Find opens parts, saved boards or schematic blueprints. W starts wiring.\n"+
         "Check existing jumpers to recolor them together. Esc ends wiring.\n"+
-        "Oscilloscope · place A, B and reference. F5 measures once. Live repeats.");
+        "Oscilloscope · place a reference and any of A, B or C. F5 measures once. Live repeats.");
 
     private void WorkspaceAction(string command)
     {

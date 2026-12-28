@@ -97,6 +97,8 @@ public static class Experiment
                 bool physical=target==Fixture.Assembly;
                 net=ProjectNetwork(view,target);
                 if(net.Issues.Length!=0)throw new DomainError(net.Issues[0].Code,net.Issues[0].Advice);
+                if(net.Signal("A")==null || net.Signal("B")==null)
+                    throw new DomainError("RACK_PROBES","The two-input rack needs A and B. Use the oscilloscope for individual channels.");
                 if(net.Devices.Any(d=>d.Model=="supply"))
                     throw new DomainError("DC_SUPPLY","Use Run build for regulated DC. The rack drives a single step port.");
                 if(physical?net.Devices.Any(p=>p.Model is not ("step" or "resistor" or "capacitor")):

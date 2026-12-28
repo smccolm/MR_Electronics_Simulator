@@ -260,7 +260,7 @@ internal sealed class BoardRouter
                 }
             }
         }
-        foreach(var (channel,net) in new[]{("A",network.A),("B",network.B),("Ref",network.Reference)})
+        foreach(var (channel,net) in new[]{("A",network.A),("B",network.B),("C",network.C),("Ref",network.Reference)})
         {
             if(net==null)continue;
             string? at=original.Clips.GetValueOrDefault(channel);
@@ -299,7 +299,7 @@ internal sealed class BoardRouter
                 install.Add(new(Change.SyncPart,id,Member:"board",First:p.First,Second:p.Second));
             else install.Add(new(Change.Fit,id,First:p.First,Second:p.Second));
         }
-        foreach(string name in new[]{"A","B","Ref"})
+        foreach(string name in new[]{"A","B","C","Ref"})
             if(original.Clips.GetValueOrDefault(name)!=target.Clips.GetValueOrDefault(name))
                 install.Add(new(Change.Clip,name,First:target.Clips.GetValueOrDefault(name)));
         Edit[] edits=[..free,..install];

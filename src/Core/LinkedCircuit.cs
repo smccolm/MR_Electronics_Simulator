@@ -93,21 +93,12 @@ public static class LinkedCircuit
         var (flow,ground,power)=Continuity.Evaluate(devices,nodes,errors,[..supplies],[..chips],warnings);
         string? Probe(string name)
         {
-            if(!w.Probes.TryGetValue(name,out var endpoint))
-            {
-                errors.Add(new("PROBE_UNBOUND",name,"Choose "+name+" in Boards / Probes and click a port."));
-                return null;
-            }
+            if(!w.Probes.TryGetValue(name,out var endpoint))return null;
             var net=Tap(endpoint);
-            if(flow!=null && flow.Domain(net)==null)errors.Add(new("PROBE_FLOATING",endpoint,"Move the clip to a connected strip."));
             return nodes["clip/"+name]=net;
         }
-        var chA=Probe("A");var chB=Probe("B");var reference=Probe("Ref");
-        if(flow?.Domain(reference) is { } common)
-            foreach(var (ch,net) in new[]{("A",chA),("B",chB)})
-                if(flow.Domain(net) is { } island && island!=common)
-                    errors.Add(new("ISOLATED_PROBE",ch,"Probe and reference need the same return path."));
-        return new(new(nodes,[..devices],[..errors],ground,chA,chB,reference,power,rated.Count==0?null:[..rated]),[..checks],[..warnings]);
+        var chA=Probe("A");var chB=Probe("B");var chC=Probe("C");var reference=Probe("Ref");
+        return new(new Network(nodes,[..devices],[..errors],ground,chA,chB,reference,power,rated.Count==0?null:[..rated]){C=chC}.CheckProbes(flow),[..checks],[..warnings]);
     }
 
     internal static Circuit Protect(Circuit c,BoardSet w)
