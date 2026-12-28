@@ -44,6 +44,42 @@ public class StockTests
     }
 
     [Fact]
+    public void OneMicrofaradSearchShowsBothPackageStyles()
+    {
+        string[] cans=["50MH51MEFC4X5","860010672005","860010772005","860020672005"];
+        var page=PartCatalogue.Search("1 μF").Take(6).ToArray();
+        Assert.Equal(cans,page.Where(p=>!p.Ceramic).Select(p=>p.Number));
+        Assert.Contains(page,p=>p.Ceramic);
+        foreach(string query in new[]{"1 µF can","1uF blue","1 uf electrolytic","1000 nF radial"})
+            Assert.Equal(cans,PartCatalogue.Search(query).Select(p=>p.Number));
+        var yellow=PartCatalogue.Search("1 μF yellow");
+        Assert.NotEmpty(yellow);
+        Assert.All(yellow,p=>Assert.True(p.Ceramic && p.Value==1));
+    }
+
+    [Theory]
+    [InlineData("50MH51MEFC4X5",4,5,1.5,50)]
+    [InlineData("860010672005",5,11,2,50)]
+    [InlineData("860010772005",5,11,2,63)]
+    [InlineData("860020672005",5,11,2,50)]
+    public async Task OneMicrofaradCansFitBothBoardsAndRespectPolarity(string number,double diameter,double height,double pitch,double volts)
+    {
+        var p=PartCatalogue.Resolve(number,1);
+        Assert.Equal((diameter,diameter,height,pitch,volts),(p.Length,p.Width,p.Height,p.PitchMm,p.Volts));
+        var small=Build(Mount("C1",number,"A8") with {Second="N8"});
+        var station=Circuit.LabA() with {Board=Placement.Blank(BreadboardType.Jameco3220)};
+        var large=station.Apply(Mount("C1",number,"B45-1") with {Second="C43-1"});
+        Assert.Equal(new[]{"A8","N8"},small.Board.Seats["C1"].Sockets());
+        Assert.Equal(new[]{"B45-1","C43-1"},large.Board.Seats["C1"].Sockets());
+
+        var c=Supply(Build(Mount("R1",Res,"A3"),Mount("C1",number,"B7")),"D3","D8","B7");
+        // The 1 kΩ / 1 µF network reaches 63.2% after 1 ms, within one integration step.
+        Assert.InRange(Math.Abs(5*(1-Math.Exp(-1))-(await Run(c)).At(1)),0,.012);
+        var reversed=c.Apply(Mount("C1",number,"B8",2));
+        Assert.Equal("REVERSE_BIAS",(await Assert.ThrowsAsync<DomainError>(()=>Run(reversed))).Code);
+    }
+
+    [Fact]
     public async Task ChargeThroughOneKAndCheckPolarity()
     {
         var board=Build(Mount("R1",Res,"A3"),Mount("C1",Cap,"B7"));

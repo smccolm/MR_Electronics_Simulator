@@ -8,6 +8,7 @@ public static partial class PartCatalogue
     {
         foreach(var p in Film())yield return p;
         foreach(var p in Cans())yield return p;
+        foreach(var p in RadialElectrolytics())yield return p;
         foreach(var p in Lamps())yield return p;
 
         foreach(var (type,gate) in new[]{("08","AND"),("32","OR"),("86","XOR")})
@@ -91,6 +92,41 @@ public static partial class PartCatalogue
                 "https://industrial.panasonic.com/ww/products/pt/aluminum-cap-lead/models/"+number,
                 [new("+",0,0),new("−",1,0)]) { PitchMm=pitch, LeadMm=14, WireMm=.45, Volts=v };
         }
+    }
+
+    private static IEnumerable<StockPart> RadialElectrolytics()
+    {
+        static StockPart Can(string number,string maker,string series,decimal uf,double volts,
+            double diameter,double height,double pitch,double wire,string sheet)=>
+            new("Capacitors",number,maker,"Electrolytic","C","capacitor",uf,
+                FormattableString.Invariant($"{Farads(uf)}  ±20%   ·   {volts} V"),"Radial "+series,
+                diameter,diameter,height,FormattableString.Invariant($"{pitch} mm, formed"),
+                "Pin 1 positive · stripe marks negative","Ideal capacitance, no leakage or ESR",sheet,
+                [new("+",0,0),new("−",1,0)],Reviewed:"2026-12-28")
+                {PitchMm=pitch,LeadMm=15,WireMm=wire,Volts=volts};
+
+        // Rubycon MH5 standard size table. Each row groups the listed values
+        // by voltage and diameter. EFC PET sleeve, straight leads, 5 mm high.
+        (double Volts,double Diameter,decimal[] Values)[] mh5=[
+            (6.3,4,[22]),(6.3,5,[33,47]),(6.3,6.3,[100]),
+            (10,5,[22,33]),(10,6.3,[47,100]),
+            (16,4,[10]),(16,5,[22]),(16,6.3,[33,47,100]),
+            (25,5,[10]),(25,6.3,[22,33,47]),
+            (35,4,[4.7m]),(35,5,[10]),(35,6.3,[22]),
+            (50,4,[.47m,1,2.2m,3.3m]),(50,5,[4.7m]),(50,6.3,[10])
+        ];
+        foreach(var (volts,d,values) in mh5)
+        foreach(var uf in values)
+        {
+            var number=FormattableString.Invariant($"{volts}MH5{uf}MEFC{d}X5");
+            yield return Can(number,"Rubycon","MH5 (discontinued)",uf,volts,d,5,d==4?1.5:d==5?2:2.5,.45,
+                "https://www.rubycon.co.jp/wp-content/uploads/catalog-aluminum/MH5.pdf");
+        }
+
+        foreach(var (number,series,volts) in new[]{
+            ("860010672005","WCAP-ATG8",50),("860010772005","WCAP-ATG8",63),("860020672005","WCAP-ATG5",50)})
+            yield return Can(number,"Würth Elektronik",series,1,volts,5,11,2,.5,
+                $"https://www.we-online.com/components/products/datasheet/{number}.pdf");
     }
 
     private static IEnumerable<StockPart> Lamps()

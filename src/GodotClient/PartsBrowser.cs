@@ -226,17 +226,19 @@ public partial class PanelView
             if(!entry.Simulated)Center(10,mid+5,32,entry.Placeable?"DIP":"i",14,Amber);
             else if(entry.Model=="display")DigitIcon(26,mid,6,entry.Tint!);
             else if(entry.IsLed)Dot(26,mid,8,entry.Tint!);
-            else SymbolSample(26,mid,entry.Ceramic?"ceramic":entry.Model,active?Teal:Muted);
+            else if(entry.Model=="capacitor")CapacitorIcon(26,mid,entry);
+            else SymbolSample(26,mid,entry.Model,active?Teal:Muted);
             string label=entry.Model switch
             {
                 "resistor"=>PartCatalogue.Ohms(entry.Value),
-                "capacitor"=>$"{PartCatalogue.Farads(entry.Value)}  {entry.Volts} V",
+                "capacitor"=>$"{(entry.Ceramic?"Ceramic":"Can")}  {PartCatalogue.Farads(entry.Value)}  {entry.Volts} V",
                 "display"=>entry.Name+" · "+entry.Polarity,
                 "layout"=>"Layout · "+entry.Name,"reference"=>"Ref · "+entry.Name,
                 "switch"=>$"NO  {entry.Height} mm",_=>entry.Name
             };
-            LabelText(54,mid+5,w-239,label,14,active?Teal:Ink);
-            DrawString(font,new(w-183,mid+5),entry.Number,HorizontalAlignment.Right,173,14,new Color(active?Teal:Ink));
+            float numberWidth=entry.Model=="capacitor"?font.GetStringSize(entry.Number,fontSize:14).X+3:173;
+            LabelText(54,mid+5,w-66-numberWidth,label,14,active?Teal:Ink);
+            DrawString(font,new(w-10-numberWidth,mid+5),entry.Number,HorizontalAlignment.Right,numberWidth,14,new Color(active?Teal:Ink));
             y+=row;
         }
         y+=4;
@@ -278,6 +280,20 @@ public partial class PanelView
         if(height-y>254)
             LabelText(0,y+242,w,Drawing?"Click the grid after choosing Place on sheet.":
                 !p.Rigid?"Pick two free sockets   ·   Esc cancels":PinExample()+"   ·   Esc cancels",14,Muted);
+    }
+
+    private void CapacitorIcon(float x,float y,StockPart part)
+    {
+        for(int side=-1;side<=1;side+=2)Line(x+side*4,y+3,x+side*4,y+10,"b6cbd4",1.5f);
+        if(part.Ceramic)
+        {
+            Box(x-10,y-8,20,13,"d7a839",4,"f6d27b");
+            return;
+        }
+        float top=y-(part.Height>part.Width*1.5?10:7);
+        Box(x-8,top,16,y+6-top,"21628b",3,"52a5d6");
+        Box(x+3,top+2,3,y+3-top,"c3deea",1);
+        Box(x-7,top,14,3,"b6cbd4",2);
     }
 
     private void DigitIcon(float x,float y,float unit,string color)

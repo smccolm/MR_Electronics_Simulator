@@ -153,6 +153,13 @@ public static partial class PartCatalogue
         if(exact!=null)return [exact];
         bool Matches(StockPart p,string key,string w)
         {
+            if(p.Model=="capacitor")
+            {
+                // Match the two package styles people see on the workbench.
+                if(w is "blue" or "can" or "cans" or "electrolytics" or "aluminum" or "aluminium")
+                    return !p.Ceramic;
+                if(w is "yellow" or "ceramics")return p.Ceramic;
+            }
             if(w.Length>2 && w[^1]=='f' && w[^2] is 'p' or 'n' or 'u' &&
                 decimal.TryParse(w[..^2],System.Globalization.NumberStyles.AllowDecimalPoint,
                     System.Globalization.CultureInfo.InvariantCulture,out var v))

@@ -33,7 +33,7 @@ The [dual 556](https://www.ti.com/lit/ds/symlink/ne556.pdf) uses two independent
 
 ## Catalogue support
 
-[The audit](catalogue-audit.md) records each requested number once. Search by full part number or choose a type. The offline catalogue has 20,016 unique identifiers.
+[The audit](catalogue-audit.md) records each requested number once. Search by full part number or choose a type. The offline catalogue has 20,045 unique identifiers.
 
 - **19,850 simulated** including [display drivers and LEDs](displays.md). Check each detail panel for the limits. Amplifier, comparator, regulator and optocoupler models are nominal static approximations. Check the selected pin order, especially for three-lead packages such as [MCP1700](https://ww1.microchip.com/downloads/en/DeviceDoc/MCP1700-Data-Sheet-20001826F.pdf).
 - **117 pin layouts** support placement on the board and sheet, with nominal package envelopes and pin names. A layout on a circuit raises LAYOUT_ONLY when measured. Remove it to simulate the other parts. These entries include CPUs and memories without a validated device model.
