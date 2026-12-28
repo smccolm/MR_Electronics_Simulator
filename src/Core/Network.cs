@@ -142,7 +142,10 @@ public sealed record Network(SortedDictionary<string,string> Nets,Device[] Devic
             var all=elements.ToList();
             var (flow,_,readings)=Continuity.Evaluate(all,nets,issues,
                 sheet.Symbols.Where(p=>p.Value.Supply!=null).Select(p=>(p.Key,p.Value.Supply!)).ToArray(),
-                sheet.Symbols.Where(p=>p.Value.Stock()?.Group=="Chips").Select(p=>(p.Key,p.Value.Stock()!.Model)).ToArray());
+                sheet.Symbols.Where(p=>p.Value.Stock()?.Group=="Chips").Select(p=>(p.Key,p.Value.Stock()!.Model)).ToArray(),
+                // A generated sheet preserves the physical board's unpowered spares.
+                // They remain in the drawing and pin map, outside the active solve.
+                observations:sheet.GeneratedVersion!=null?[]:null);
             var aa=Probe(sheet.ChannelA,"A");var bb=Probe(sheet.ChannelB,"B");var rr=Probe(sheet.Reference,"Ref");
             var cc=Probe(sheet.ChannelC,"C");
             if(flow!=null && ground!=null && flow.Domain(ground)==null)
@@ -166,6 +169,8 @@ public sealed record Network(SortedDictionary<string,string> Nets,Device[] Devic
                     if (reachable.Contains(d.A) || reachable.Contains(d.B))
                         changed |= reachable.Add(d.A) | reachable.Add(d.B);
             } while(changed);
+            if(sheet.GeneratedVersion!=null && sources.Length==1)
+                elements=elements.Where(d=>reachable.Contains(d.A) || reachable.Contains(d.B)).ToArray();
             foreach(var d in elements.Where(d=>!reachable.Contains(d.A)||!reachable.Contains(d.B)))
                 issues.Add(new("FLOATING",d.Id,"Give each node a DC path to the source or ground."));
         }

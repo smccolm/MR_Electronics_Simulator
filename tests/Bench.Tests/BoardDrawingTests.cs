@@ -91,6 +91,27 @@ public class BoardDrawingTests
         Assert.DoesNotContain(Continuity.Inspect(c.Apply(d.Edit!)).Differences,i=>i.Code=="PROBE_MISMATCH");
     }
 
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task GeneratedScopeIgnoresAnIsolatedSpareButKeepsItsPins(bool led)
+    {
+        var c=Build(ManualRc())
+            .Apply(led?new Edit(Change.MountPart,"LED3",Definition:"WP710A10ID",First:"J18"):
+                new Edit(Change.AddPart,"R3",1000,"ohm",Member:"resistor",First:"J18",Second:"J22"))
+            .Apply(new(Change.Clip,"C",First:"J18")).Apply(new(Change.Clip,"B"));
+        var generated=c.Apply(BoardDrawing.Preview(c).Edit!);
+        var sheet=Network.Resolve(generated);
+        Assert.Empty(sheet.Issues);
+        Assert.Equal(sheet.Nets[led?"LED3.1":"R3.1"],sheet.C);
+        Assert.Contains(sheet.ProbeIssues,w=>w.Target=="C" && w.Code=="PROBE_FLOATING");
+        var id=Guid.NewGuid();
+        var board=await Analysis.RunAsync(id,1,generated,physical:true);
+        var drawing=await Analysis.RunAsync(id,1,generated);
+        Assert.Equal(board.Raw.DcA,drawing.Raw.DcA,6);
+        Assert.Empty(drawing.Raw.B);Assert.Empty(drawing.Raw.C);
+    }
+
     [Fact]
     public async Task GeneratedSupplyRetainsCurrentLimit()
     {

@@ -178,7 +178,7 @@ Reviewed 27 December 2026. The offline catalogue contains **2,459** distinct ord
 
 **Try a red LED.** Place MBB02070C3300FCT00 (330 Ω) at A3 → A7 and WP710A10ID at B7 → B8. Connect a simulated 5 V step D3 → D8. Clip A at D3, B at B7 and reference at D8. Run the build. Expect about 1.89 V on B. Reverse the LED and compare.
 
-**Unpowered chips and the scope.** A chip without a modeled supply across pins 14 and 7 contributes no output drivers. A disconnected spare part has no source. Neither stops the live scope or F5 from measuring the powered RC circuit. Lab A with a spare U1 should still show 5 V at P3 and a rise to 2.5 V at C10 relative to N3. A floating probe has no defined voltage. Only that channel goes blank unless the reference itself is floating. An external pull resistor can still determine a voltage at an undriven output. Phantom powering and protection diodes are outside this model.
+**Unpowered chips and the scope.** A chip without a modeled supply across pins 14 and 7 contributes no output drivers. A disconnected spare part has no source. Neither stops the live scope or F5 from measuring the powered RC circuit. Lab A with a spare U1 should still show 5 V at P3 and a rise to 2.5 V at C10 relative to N3. A floating probe has no defined voltage. Only that channel goes blank unless the reference itself is floating. A generated schematic retains spare components and their probe points. Fully disconnected islands stay out of the solve in both views. An external pull resistor can still determine a voltage at an undriven output. Phantom powering and protection diodes are outside this model.
 
 ### Five reference parts
 

@@ -25,7 +25,7 @@ public partial class PanelView
     internal bool Comparing=>comparison!=null;
     internal bool PreviousResult=>trace!=null && !ValidReading(trace.Revision);
     private static string SignalColor(string id)=>id switch {"A"=>Amber,"B"=>Teal,"C"=>"ff8bbd",_=>Muted};
-    private static readonly string[] SignalNames=["A","B","C"];
+    private static readonly string[] SignalNames=Network.Channels.ToArray();
     private string? CompareChannel=>comparison==null?null:
         new[]{"B","A","C"}.FirstOrDefault(ch=>comparison.Raw.Values(ch).Length>0 && (trace==null || trace.Raw.Values(ch).Length>0));
     private string? CurrentPin(string id)=>Physical?LinkedCircuit.Label(Design,id):
