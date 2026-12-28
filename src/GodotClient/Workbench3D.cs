@@ -39,15 +39,15 @@ internal sealed partial class Breadboard
         float height=BoardMap.IsPost(h) && h.Id==h.Strip?PostHeight:SocketHeight;
         return new((h.X-BoardMap.LayoutOf(h).CenterX)*Pitch,height,h.Z2*.5f*Pitch);
     }
-    private static Vector3 ClipTop(string name,string socket) => MountPoint(socket)+
+    internal static Vector3 ClipTop(string name,string socket) => MountPoint(socket)+
         new Vector3(name=="B"?-.59f:name=="C"?.54f:-.24f,1.27f,name=="A"?-.55f:.45f);
-    private Vector3 Center(Seat s)
+    internal Vector3 Center(Seat s,bool preview=false)
     {
         if(PhysicalPackage(s) is { } part)
             return FootprintCenter(s)+Vector3.Up*Mm*(float)(part.Height*.5+(part.Standoff(s)));
         var a=MountPoint(s.First);var b=MountPoint(s.Second);
         return s.Model is "step" or "supply" ? a+Vector3.Up*.93f :
-            (a+b)*.5f+Vector3.Up*(s.Model switch{"capacitor"=>1.14f,"jumper"=>1.45f+WireLift(a,b,displays),_=>.55f});
+            (a+b)*.5f+Vector3.Up*(s.Model switch{"capacitor"=>1.14f,"jumper"=>1.45f+WireLift(a,b,preview?plannedDisplays:displays),_=>.55f});
     }
     private const float WireRadius=.083f;
     private readonly List<Aabb> displays=new(),plannedDisplays=new();
@@ -208,15 +208,29 @@ internal sealed partial class Breadboard
         }
     }
 
-    public void Frame(BenchView view)
+    // Store the pivot in deck space so it follows the parts when contacts separate.
+    // Only the resulting pan needs to be written to the project's camera record.
+    internal Vector3? OrbitPoint {get;private set;}
+    public void Frame(BenchView view,Vector3? orbitPoint=null)
     {
         Yaw=view.Yaw%360;Zoom=Math.Clamp(view.Zoom,BenchView.MinZoom,BenchView.MaxZoom);
         Tilt=Math.Clamp(view.Tilt,-90,90);
         Separation=Math.Clamp(view.Separation,0,1);
         var basis=new Basis(Vector3.Up,Mathf.DegToRad(Yaw))*new Basis(Vector3.Right,Mathf.DegToRad(-Tilt));
-        float limit=BenchView.PanLimit(Zoom);
-        pan=new(Math.Clamp(view.PanX,-limit,limit),Math.Clamp(view.PanY,-limit,limit));
         tray.Position=Vector3.Up*Separation*ContactTravel;rails.Position=-tray.Position;
+        float distance=(Station?185f:52f)/Math.Max(.05f,Mathf.Cos(Mathf.DegToRad(Tilt)));
+        inverseDistance=Math.Abs(Tilt)==90?0:1/distance;
+        OrbitPoint=orbitPoint;
+        var nextPan=new Vector2(view.PanX,view.PanY);
+        if(orbitPoint is Vector3 target)
+        {
+            // Invert ViewRay at the actual body depth. A flat socket-plane
+            // offset would let tall parts and raised wires drift during orbit.
+            var local=basis.Transposed()*(target+tray.Position-Pivot);
+            nextPan=new Vector2(-local.X,local.Y)*(PixelsPerUnit*Zoom/(1-local.Z*inverseDistance));
+        }
+        float limit=BenchView.PanLimit(Zoom);
+        pan=new(Math.Clamp(nextPan.X,-limit,limit),Math.Clamp(nextPan.Y,-limit,limit));
 
         // Keep scale at the pivot independent of yaw, tilt and contact separation.
         // Shift the lens to the work area so panning never skews the viewing angle.
@@ -224,15 +238,11 @@ internal sealed partial class Breadboard
         float height=Layout.Size.Y/(PixelsPerUnit*Zoom);
         if(Math.Abs(Tilt)==90)
         {
-            inverseDistance=0;
             float offset=Station?100:50;
             camera.SetOrthogonal(height,offset-BenchRadius,offset+BenchRadius);
             camera.Transform=new(basis,Pivot+basis.Z*offset+basis.X*shift.X+basis.Y*shift.Y);
             return;
         }
-        // Ease toward parallel projection near Plan, with bounded camera coordinates.
-        float distance=(Station?185f:52f)/Math.Max(.05f,Mathf.Cos(Mathf.DegToRad(Tilt)));
-        inverseDistance=1/distance;
         // Move the clip planes with the deck. Rescale the entire near-plane
         // window so framing, cursor zoom and the picking rays are unchanged.
         float near=distance-BenchRadius,scale=near/distance;

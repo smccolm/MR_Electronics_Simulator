@@ -281,6 +281,62 @@ public partial class Lab
         GD.Print("BENCH_CAMERA_OK");
     }
 
+    private void CheckSelectionFocus(Placement placed)
+    {
+        void KeyPress(Key key,bool shift=false)=>_Input(new InputEventKey{Keycode=key,Pressed=true,ShiftPressed=shift});
+        var original=Board.Orientation;
+        long revision=Session.View.Revision;
+        KeyPress(Key.Escape);
+        KeyPress(Key.F);
+        if(Board.Orientation!=original)throw new Exception("F without a selection moved the camera");
+        foreach(var id in new[]{"C1","J1"})
+        {
+            var seat=placed.Seats[id];
+            Board.Frame(new(0,90,0));
+            ClickAt(Board.ProjectSocket(seat.First));
+            var view=id=="C1"?new BenchView(27,42,1,1.6f,90,-28):new BenchView(-68,90,0,12,230,-310);
+            Board.Frame(view);
+            KeyPress(Key.F);
+            void Check()
+            {
+                if(Board.ProjectBody(seat).DistanceTo(Board.Layout.BoardArea.GetCenter())>.1f ||
+                   Board.Orientation!=Session.View.Camera || Board.Zoom!=view.Zoom || Board.Separation!=view.Separation ||
+                   Session.View.Revision!=revision)throw new Exception("Focus lost "+id+" / "+Board.Orientation);
+            }
+            Check();
+            if(Board.Yaw!=view.Yaw || Board.Tilt!=view.Tilt)throw new Exception("Focus changed angle");
+            if(id=="C1")
+            {
+                for(int i=0;i<2;i++)
+                {
+                    var start=Board.Layout.BoardArea.Position+new Vector2(42,250);
+                    var delta=new Vector2(46,17);
+                    var yaw=Board.Yaw;
+                    PressAt(start,true);
+                    Pointer(new InputEventMouseMotion{Position=start+delta,Relative=delta});
+                    PressAt(start+delta,false);
+                    if(Board.Yaw==yaw)throw new Exception("Focus orbit did not turn");
+                    Check();
+                }
+            }
+            KeyPress(Key.T);
+            Check();
+            KeyPress(Key.F,true);
+            if(Board.Tilt>=0)throw new Exception("Shift+F did not flip");
+            Check();
+            var saved=Board.Orientation;
+            KeyPress(Key.Key0);
+            if(Board.OrbitPoint!=null || Board.Orientation.PanX!=0 || Board.Orientation.PanY!=0)
+                throw new Exception("Fit did not restore the board pivot");
+            Board.Frame(saved);
+            if(Board.ProjectBody(seat).DistanceTo(Board.Layout.BoardArea.GetCenter())>.1f)
+                throw new Exception("Saved pan did not restore selection framing");
+            KeyPress(Key.Escape);
+        }
+        Board.Frame(original);Session.Orient(original);
+        GD.Print("SELECTION_FOCUS_OK");
+    }
+
     private void CheckSideView()
     {
         void Drag(float dy)
@@ -507,6 +563,7 @@ public partial class Lab
             case 9:
                 CheckReadout(true);
                 CaptureAssembly("assembly");
+                CheckSelectionFocus(placed);
                 assemblyRevision=view.Revision;
                 DragTo("B10",new Vector2(45,220));
                 if(Session.Current.Revision!=assemblyRevision)throw new Exception("Near miss changed the circuit");

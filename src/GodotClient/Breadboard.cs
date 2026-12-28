@@ -55,7 +55,7 @@ internal sealed partial class Breadboard
     public void Resize(WorkspaceLayout layout)
     {
         Layout=layout;
-        if(IsWorkbench) Frame(Orientation);
+        if(IsWorkbench) Frame(Orientation,OrbitPoint);
         else SetView(Yaw,Tilt,Separation);
     }
 

@@ -62,12 +62,15 @@ This applies to saved boards too. If an older board used opposite halves of a ra
 | Z, Y or Shift+Z | Undo or redo the last committed change |
 | Drag empty space, wheel, middle drag | Orbit, zoom around the pointer, pan |
 | Shift + wheel | Make fine zoom adjustments around the pointer |
-| **Fit** or 0 | Bring the entire build into view at the current angle |
+| **Focus** or F | Center the selected part or jumper and orbit around it at the current angle and zoom |
+| **Fit** or 0 | Bring the entire build into view at the current angle and restore the board pivot |
 | **Side** or V | Look along the board at exactly 0° tilt, centered at 100% zoom |
-| P, T, F, L, Home | Top view, quarter turn, inspect underside, expose contacts, reset view |
+| P, T, Shift+F, L, Home | Top view, quarter turn, inspect underside, expose contacts, reset view |
 | F5, F6 | Run the built-in solver or request the optional ngspice check |
 
-**Orbit** shows perspective and keeps the scale at the center of the board steady as you rotate. The ends of the board can move outside the work area. Press **0** to fit the current angle, **Home** to reset the camera, or **P** for an orthographic top view with uniform socket spacing.
+Select a part or jumper on the board or in the side panel. Press **F** or choose **View → Focus selection** to jump to it, even if it is off screen. Drag empty space to orbit around the component body or the raised middle of the wire. A quarter turn, flip or contact view keeps that point centered. Panning or zooming toward the pointer lets you move away. Press **F** again to return to the selection.
+
+**Orbit** shows perspective. The ends of the board can move outside the work area. Press **0** to fit the current angle, **Home** to reset the camera, or **P** for an orthographic top view with uniform socket spacing.
 
 Drag upward to reduce tilt all the way to **0°**. Drag down to tilt back up. **Side** preserves the current rotation and contact separation. At 0° the sockets overlap, so the view is for inspection. Use **Flip** to choose which face to reveal on the next drag. Before opening a project with an older build that requires at least 20° tilt, press **Home**.
 

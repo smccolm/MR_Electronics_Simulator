@@ -95,6 +95,15 @@ public partial class Lab
                         Board.Orientation.Validate();
                         Verify(Board.SocketAt(corner)=="J63-4");
                     }
+                    // Even the jumpers at the far ends of the station must
+                    // stay within the saved pan bounds at full magnification.
+                    foreach(var wire in Session.View.Circuit!.Board.Seats.Values)
+                    foreach(var angle in new[]{new BenchView(43,0,1,12),new BenchView(-90,90,0,12)})
+                    {
+                        Board.Frame(angle,Board.Center(wire));
+                        Board.Orientation.Validate();
+                        Verify(Board.ProjectBody(wire).DistanceTo(Board.Layout.BoardArea.GetCenter())<.1f);
+                    }
                     Board.Frame(Board.InitialView);
                     GD.Print("JAMECO_PICKING_OK");
                     ClickControl("menu/File");break;

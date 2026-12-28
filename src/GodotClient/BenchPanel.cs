@@ -259,7 +259,9 @@ public partial class PanelView
             else if(Item!=null && !placing)detail+=$"    ·    {Item.First} → {Item.Second}    ·    {BoardMap.Get(Item.First).Distance(BoardMap.Get(Item.Second))*2.54:0.##} mm";
             if(benchId!=null && showingPlan && suggestion?.Preview?.Seats.GetValueOrDefault(benchId) is { } target)
                 detail+=$"    ·    Plan   {target.First} → {target.Second}";
-            LabelText(14,y-20,w-130,detail,16,Ink);
+            bool canFocus=Item!=null || SelectedPoint()!=null;
+            LabelText(14,y-20,w-(canFocus?232:130),detail,16,Ink);
+            if(canFocus)Button(w-206,y-40,94,"Focus  F","focusSelection",height:29);
             Button(w-104,y-40,94,"Cancel","cancel",height:29);
             if(Item!=null)
             {

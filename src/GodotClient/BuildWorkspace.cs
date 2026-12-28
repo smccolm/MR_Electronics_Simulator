@@ -136,12 +136,13 @@ public partial class PanelView
                 if(Drawing)Add("Recenter","home","Home");
                 else
                 {
+                    Add("Focus selection","focusSelection","F",SelectedPoint()!=null);
                     Add("Fit board","fitBoard","0");
                     Add("Top view","topView","P");
                     Add("Orbit","orbitView","Home");
                     Add("Pan tool","panTool","Space + drag");
                     Add("Side view","sideView","V");
-                    Add("Flip","invert","F");
+                    Add("Flip","invert","Shift+F");
                     Add("Turn 90°","quarter","T");
                     Add("Toggle contacts","explode","L");
                 }
@@ -216,6 +217,7 @@ public partial class PanelView
         "Drag empty space to orbit. Wheel or + / − zooms. Shift + wheel is finer.\n"+
         "Pan with middle drag, Space + drag, the Pan tool or arrow keys.\n"+
         "Touchpad · use a one-finger drag and the on-screen zoom and Pan controls.\n"+
+        "F centers the selected part or wire and orbits around it. Shift+F flips.\n"+
         "P for top view, V for side, 0 to fit. Ctrl+L accepts socket addresses.\n"+
         "Tab moves focus. Enter activates. Ctrl+Tab swaps views or focuses code.\n\n"+
         "FIND AND MEASURE\n"+

@@ -307,7 +307,7 @@ Under **Oscilloscope** put Clip A on P2, Clip B on C8 and Reference on N2. Press
 
 ### Keep the bench predictable
 
-- The native window uses the available screen width. Wheel zoom centers on the pointer, Shift gives smaller increments, middle drag pans, and **0** fits the board. Inspect the edge at 0° with **V**, the underside with **F** and the square grid from above with **P**. The physical step stays 2.54 mm.
+- The native window uses the available screen width. Select a component or jumper and press **F** to center it and orbit around it without changing the zoom or angle. Wheel zoom centers on the pointer, Shift gives smaller increments, middle drag pans, and **0** fits the board. Inspect the edge at 0° with **V**, the underside with **Shift+F** and the square grid from above with **P**. The physical step stays 2.54 mm.
 - The work light stays fixed to the bench as you orbit. For a quick check, follow the capacitor and jumper shadows on the 555/CD4026 counter from 85.5° into Top view, then zoom in on a lead near the edge. The case, leads and jumpers continue to cast shadows. A component can hide its own shadow from some angles.
 - **Plan** shows the schematic blueprint. **Propose repair** considers what is installed. Check the proposed changes, then use Fit next or Apply all. **Hide** dismisses the preview. Right-click and Esc cancel the active tool and leave the preview available.
 - Hover over either a green proposal or a real component for its identity, value, pins, socket addresses and connections. The three single-ended items at P3, D10 and N2 in the example are A, B and reference clips. They are measurement points.

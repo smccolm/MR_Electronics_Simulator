@@ -104,9 +104,20 @@ public partial class PanelView
         if(Desk.Status=="External edit")message="External change · File → Project Properties for details.";
     }
 
-    private void Camera(BenchView view,bool save=true)
+    private Vector3? SelectedPoint()
     {
-        Board.Frame(view);
+        if(clip!=null)return Built.Clips.TryGetValue(clip,out var socket)?Breadboard.ClipTop(clip,socket):null;
+        if(Item is { } seat)return Board.Center(seat);
+        if(benchId!=null && PreviewVisible && suggestion?.Preview?.Seats.GetValueOrDefault(benchId) is { } plan)
+            return Board.Center(plan,preview:true);
+        if(paintSelection.Count==1 && Built.Seats.GetValueOrDefault(paintSelection.Single()) is { } wire)
+            return Board.Center(wire);
+        return null;
+    }
+
+    private void Camera(BenchView view,bool save=true,Vector3? pivot=null)
+    {
+        Board.Frame(view,pivot);
         if(!save)return;
         Desk.Orient(Board.Orientation);
         if(Desk.Status!=null)Feedback(false,Desk.Status);
@@ -254,7 +265,11 @@ public partial class PanelView
                 if(id!=null && Built.Seats.ContainsKey(id)){SelectItem(id);Camera(Board.Fit());}
                 if(issue!=null)Feedback(false,issue.Target+" · "+issue.Advice);
                 break;
-            case "zoomIn":case "zoomOut":Camera(Board.ZoomAt(Canvas.GetCenter(),command=="zoomIn"?1.2f:1/1.2f));break;
+            case "focusSelection":
+                if(SelectedPoint() is Vector3 point)Camera(cam,pivot:point);
+                else Feedback(false,"Select a part or jumper on the board to focus.");
+                break;
+            case "zoomIn":case "zoomOut":Camera(Board.ZoomAt(Canvas.GetCenter(),command=="zoomIn"?1.2f:1/1.2f),pivot:Board.OrbitPoint);break;
             case "panTool":panTool=!panTool;break;
             case "lab":
                 if(Page.Symbols.Count==0 && Send(Exercise.LoadedRc()))ShowPreview(blueprint:true);
@@ -273,9 +288,9 @@ public partial class PanelView
             case "sideView":Camera(new BenchView(cam.Yaw,0,cam.Separation));break;
             case "orbitView":Camera(Board.InitialView);break;
             case "fitBoard":Camera(Board.Fit());break;
-            case "invert":Camera(cam with {Tilt=-cam.Tilt});break;
-            case "quarter":Camera(cam with {Yaw=cam.Yaw+90});break;
-            case "explode":Camera(cam with {Tilt=cam.Separation>0?56:32,Separation=cam.Separation>0?0:1});break;
+            case "invert":Camera(cam with {Tilt=-cam.Tilt},pivot:Board.OrbitPoint);break;
+            case "quarter":Camera(cam with {Yaw=cam.Yaw+90},pivot:Board.OrbitPoint);break;
+            case "explode":Camera(cam with {Tilt=cam.Separation>0?56:32,Separation=cam.Separation>0?0:1},pivot:Board.OrbitPoint);break;
             case "clipA":case "clipB":case "clipC":case "clipRef":overview=false;CancelTool();clip=command[4..];message="Click a socket for "+clip+"   ·   Delete detaches the clip";break;
             case "jumper":NewJumper();break;
             case "again" when benchId!=null:SelectItem(benchId,true);break;
@@ -320,7 +335,7 @@ public partial class PanelView
             foreach(var (name,socket) in Built.Clips)
                 if(Board.ProjectClip(name,socket).DistanceTo(p)<10)
                 {overview=false;CancelBoardDrag();dragClip=name;return;}
-            if(Board.PartsAt(p).Item1 is {Probe:false} hit && Built.Seats[hit.Id].Package!=null)
+            if(Board.PartsAt(p).Built is {Probe:false} hit)
             {SelectItem(hit.Id);movingBody=true;return;}
             foreach(var (key,seat) in Built.Seats)
                 if(Board.ProjectBody(seat).DistanceTo(p)<20)
@@ -350,7 +365,7 @@ public partial class PanelView
         {
             orbiting=false;
             if(p.DistanceTo(dragPoint)<3) {benchId=null;message="";}
-            else Camera(Board.Orientation);
+            else Camera(Board.Orientation,pivot:Board.OrbitPoint);
             return;
         }
         if(dragClip!=null)
@@ -401,7 +416,8 @@ public partial class PanelView
             BoardAction(k.Keycode switch
             {
                 Key.Escape=>"cancel",Key.F5=>"run",Key.F6=>"spice",Key.Home=>"orbitView",
-                Key.P=>"topView",Key.V when !k.CtrlPressed=>"sideView",Key.L=>"explode",Key.F=>"invert",
+                Key.P=>"topView",Key.V when !k.CtrlPressed=>"sideView",Key.L=>"explode",
+                Key.F when !k.CtrlPressed && !k.AltPressed && !k.MetaPressed=>k.ShiftPressed?"invert":"focusSelection",
                 Key.R=>"rotatePart",Key.T=>"quarter",Key.Key0=>"fitBoard",
                 Key.Z when k.CtrlPressed=>k.ShiftPressed?"redo":"undo",Key.Y when k.CtrlPressed=>"redo",Key.Delete=>"unseat",Key.K=>"fix",
                 Key.W=>"jumper",Key.A=>"clipA",Key.B=>"clipB",Key.C when !k.CtrlPressed=>"clipC",Key.G=>"clipRef",Key.S when k.CtrlPressed=>"save",_=>""
@@ -424,7 +440,7 @@ public partial class PanelView
                 // Stop at the horizon. CopySign lets a new drag leave zero on
                 // the same side of the board, including the flipped underside.
                 float angle=Math.Clamp(Math.Abs(v.Tilt)+motion.Relative.Y*.35f,0,90);
-                Camera(v with {Yaw=v.Yaw-motion.Relative.X*.4f,Tilt=MathF.CopySign(angle,v.Tilt)},false);
+                Camera(v with {Yaw=v.Yaw-motion.Relative.X*.4f,Tilt=MathF.CopySign(angle,v.Tilt)},false,Board.OrbitPoint);
             }
             return;
         }
