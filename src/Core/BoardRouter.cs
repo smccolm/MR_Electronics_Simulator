@@ -56,6 +56,7 @@ internal sealed class BoardRouter
         {
             if(seat.Model=="jumper")return Join(seat.First,seat.Second);
             var pins=seat.Sockets();
+            if(seat.Stock()?.SingleDigit==true && !Join(pins[2],pins[7]))return false;
             if(seat.Model=="switch" && (!Join(pins[0],pins[1]) || !Join(pins[2],pins[3]) ||
                seat.Package!.Pressed && !Join(pins[0],pins[2])))return false;
             for(int i=0;i<pins.Length;i++)
@@ -182,7 +183,7 @@ internal sealed class BoardRouter
             foreach(var h in Inner)
             foreach(int turn in new[]{0,2,1,3})
             {
-                if(used.Contains(h.Id) || part.AcrossGap && !(turn==0 && h.Id[0]=='F' || turn==2 && h.Id[0]=='E'))continue;
+                if(used.Contains(h.Id) || part.AcrossGap && (turn%2!=0 || !part.FirstRows(turn).Contains(h.Id[0])))continue;
                 var end=part.Offset(part.Pins.Length-1,turn);
                 var extent=part.Offset(1,turn);
                 if(h.X+extent.X is <1 or >30 || h.X+end.X is <1 or >30)continue;

@@ -18,7 +18,7 @@ public partial class PanelView
         Shape.Resistor=>s.Value>=1000?$"{s.Value/1000:0.###} kΩ":$"{s.Value:0.###} Ω",
         Shape.Step=>$"{s.Value:0.###} V",Shape.Capacitor=>PartCatalogue.Farads(s.Value),
         Shape.Supply=>s.Supply!.Enabled?$"{s.Value:0.###} V / {s.Supply.Amps:0.###} A":"Off",
-        Shape.Bjt or Shape.Mosfet or Shape.Regulator or Shape.Driver or Shape.Logic or Shape.Comparator or Shape.Sequence or Shape.Layout or Shape.Timer or Shape.Opamp or Shape.Opto or Shape.Scr or Shape.Diode=>s.Package!.Number,Shape.Slot=>s.Package!.Pressed?"Blocked":"Clear",Shape.Switch=>s.Package!.Pressed?"Closed":"Open",
+        Shape.Bjt or Shape.Mosfet or Shape.Regulator or Shape.Driver or Shape.Logic or Shape.Comparator or Shape.Sequence or Shape.Display or Shape.Layout or Shape.Timer or Shape.Opamp or Shape.Opto or Shape.Scr or Shape.Diode=>s.Package!.Number,Shape.Slot=>s.Package!.Pressed?"Blocked":"Clear",Shape.Switch=>s.Package!.Pressed?"Closed":"Open",
         Shape.Nand or Shape.And or Shape.Or or Shape.Xor=>s.Package!.Number,
         Shape.Ground=>"GND",Shape.Bus=>$"{s.Name}[0…{s.Width-1}]",
         _=>s.Name??""
@@ -100,17 +100,23 @@ public partial class PanelView
                 Segment(-3,0,-1.95f,0);Segment(1.95f,0,3,0);Segment(0,1.35f,0,3);
                 if(f>=11)Center(-1.9f*f,4,3.8f*f,s.Value+" V",12,ink);
                 break;
-            case Shape.Driver: case Shape.Logic: case Shape.Comparator: case Shape.Sequence: case Shape.Layout: case Shape.Timer: case Shape.Opamp: case Shape.Opto: case Shape.Slot:
+            case Shape.Driver: case Shape.Logic: case Shape.Comparator: case Shape.Sequence: case Shape.Display: case Shape.Layout: case Shape.Timer: case Shape.Opamp: case Shape.Opto: case Shape.Slot:
             case Shape.And: case Shape.Or: case Shape.Xor: case Shape.Nand: case Shape.Switch:
                 var pads=s.Stock()!.Pins;
                 int half=pads.Length/2;
                 Box(-4*f,-half*f,8*f,2*half*f,"18353d",4,ink);
+                bool display=s.Shape==Shape.Display;
+                if(display)
+                {
+                    if(pads.Length==10)DigitIcon(0,0,f*.9f,ink);
+                    else {DigitIcon(-.78f*f,0,f*.6f,ink);DigitIcon(.64f*f,0,f*.6f,ink);}
+                }
                 for(int i=0;i<half;i++)
                 {
                     int row=2*i-half+1;
                     Segment(-5,row,-4,row);Segment(4,row,5,row);
                     if(f<9)continue;
-                    int px=Math.Clamp((int)f,9,14);
+                    int px=display?Math.Clamp((int)(f*.7f),8,12):Math.Clamp((int)f,9,14);
                     DrawString(font,new(-3.8f*f,row*f+4),$"{i+1} {pads[i].Name}",HorizontalAlignment.Left,3.7f*f,px,new Color(ink));
                     DrawString(font,new(.1f*f,row*f+4),$"{pads[^(i+1)].Name} {pads.Length-i}",
                         HorizontalAlignment.Right,3.7f*f,px,new Color(ink));
@@ -147,7 +153,7 @@ public partial class PanelView
         }
         DrawSetTransform(Vector2.Zero);
         if(pitch<(previewOf==null?10:8) && !mark)return;
-        if(s.Shape is Shape.Driver or Shape.Logic or Shape.Comparator or Shape.Sequence or Shape.Layout or Shape.Timer or Shape.Opamp or Shape.Opto or Shape.Slot or Shape.Nand or Shape.And or Shape.Or or Shape.Xor or Shape.Switch)
+        if(s.Shape is Shape.Driver or Shape.Logic or Shape.Comparator or Shape.Sequence or Shape.Display or Shape.Layout or Shape.Timer or Shape.Opamp or Shape.Opto or Shape.Slot or Shape.Nand or Shape.And or Shape.Or or Shape.Xor or Shape.Switch)
         {
             int half=s.Stock()!.Pins.Length/2;
             Center(x-87,y-(vertical?5:half)*pitch-10,174,id+"   "+Rating(s),14,ink);

@@ -104,8 +104,6 @@ public static partial class PartCatalogue
         TLP250|Optocouplers & Isolation|IGBT/Power MOSFET Gate Drive Optocoupler|narrow|NC A C NC VEE VO VO VCC|
         LTV-847|Optocouplers & Isolation|Quad-Channel Phototransistor Optocoupler|narrow|1A 1K 2A 2K 3A 3K 4A 4K 4E 4C 3E 3C 2E 2C 1E 1C|
         SN74HC30N|7400-Series Logic (HC/HCT/LS)|8-Input Positive-NAND Gate · see CD74HC30E|14-PDIP||
-        SN74LS47N|7400-Series Logic (HC/HCT/LS)|BCD-to-7-Segment Decoder/Driver with Open-Collector Outputs|narrow|B C LT BI RBI D A GND e d c b a g f VCC|https://www.ti.com/lit/ds/symlink/sn74ls47.pdf
-        SN74LS48N|7400-Series Logic (HC/HCT/LS)|BCD-to-7-Segment Decoder/Driver with Internal Pull-Ups|narrow|B C LT BI RBI D A GND e d c b a g f VCC|https://www.ti.com/lit/ds/symlink/sn74ls48.pdf
         SN74LS76AN|7400-Series Logic (HC/HCT/LS)|Dual J-K Flip-Flop with Preset and Clear|narrow|1CK /1S /1R 1J VCC 2CK /2S /2R 2J /2Q 2Q 2K GND /1Q 1Q 1K|https://www.ti.com/lit/ds/symlink/sn74ls76a.pdf
         SN74HC85N|7400-Series Logic (HC/HCT/LS)|4-Bit Magnitude Comparator · see CD74HC85E|16-PDIP||
         SN74LS90N|7400-Series Logic (HC/HCT/LS)|Decade and Binary Counter|narrow|CP1..3 R0(1) R0(2) NC VCC R9(1) R9(2) Q2 Q1 GND Q3 Q0 NC CP0|https://www.ti.com/lit/ds/symlink/sn74ls90.pdf
@@ -121,7 +119,6 @@ public static partial class PartCatalogue
         CD4015BE|4000-Series CMOS Logic|CMOS Dual 4-Stage Static Shift Register|narrow|CP Q4 Q3 Q2 Q1 MR D Vss CP Q4 Q3 Q2 Q1 MR D Vdd|https://www.ti.com/lit/ds/symlink/cd4015b.pdf
         CD4016BE|4000-Series CMOS Logic|CMOS Quad Bilateral Analog/Digital Switch|narrow|1A 1B 2B 2A 2EN 3EN VSS 3A 3B 4B 4A 4EN 1EN VDD|https://www.ti.com/lit/ds/symlink/cd4016b.pdf
         CD4021BE|4000-Series CMOS Logic|CMOS 8-Stage Static Shift Register|narrow|P7 Q5 Q7 P3 P2 P1 P0 Vss PL CP DS Q6 P4 P5 P6 Vdd|https://www.ti.com/lit/ds/symlink/cd4021b.pdf
-        CD4026BE|4000-Series CMOS Logic|CMOS Decade Counter/Divider with Decoded 7-Segment Display Outputs|narrow|CLK INH DEI DEO CO F G VSS D A E B C /C MR VDD|https://www.ti.com/lit/ds/symlink/cd4026b.pdf
         CD4027BE|4000-Series CMOS Logic|CMOS Dual J-K Master-Slave Flip-Flop|narrow|Q /Q CK R K J S VSS S J K R CK /Q Q VDD|https://www.ti.com/lit/ds/symlink/cd4027b.pdf
         CD4029BE|4000-Series CMOS Logic|CMOS Presettable Up/Down Counter, Binary or BCD-Decade|narrow|PL Q3 P3 P0 /CE Q0 /TC VSS B/D U/D Q1 P1 P2 Q2 CK VDD|https://www.ti.com/lit/ds/symlink/cd4029b.pdf
         CD4042BE|4000-Series CMOS Logic|CMOS Quad Clocked D Latch|16-PDIP||https://www.ti.com/lit/ds/symlink/cd4042b.pdf
@@ -133,10 +130,8 @@ public static partial class PartCatalogue
         CD4066BE|4000-Series CMOS Logic|CMOS Quad Bilateral Analog Switch|narrow|1A 1B 2B 2A 2EN 3EN VSS 3A 3B 4B 4A 4EN 1EN VDD|https://www.ti.com/lit/ds/symlink/cd4066b.pdf
         CD4067BE|4000-Series CMOS Logic|CMOS 16-Channel Analog Multiplexer/Demultiplexer|wide|COM X7 X6 X5 X4 X3 X2 X1 X0 A B VSS D C INH X15 X14 X13 X12 X11 X10 X9 X8 VDD|https://www.ti.com/lit/ds/symlink/cd4067b.pdf
         CD4094BE|4000-Series CMOS Logic|CMOS 8-Stage Shift-and-Store Bus Register|narrow|STR D CP QP0 QP1 QP2 QP3 VSS QS1 QS2 QP7 QP6 QP5 QP4 OE VDD|https://www.ti.com/lit/ds/symlink/cd4094b.pdf
-        CD4511BE|4000-Series CMOS Logic|CMOS BCD-to-7-Segment Latch/Decoder/Driver|narrow|DB DC /LT /BI /EL DD DA Vss Qe Qd Qc Qb Qa Qg Qf Vdd|https://www.ti.com/lit/ds/symlink/cd4511b.pdf
         CD4514BE|4000-Series CMOS Logic|CMOS 4-Bit Latched 4-to-16 Line Decoder|wide|EL A0 A1 Q7 Q6 Q5 Q4 Q3 Q1 Q2 Q0 Vss Q13 Q12 Q15 Q14 Q9 Q8 Q11 Q10 A2 A3 /EN Vdd|https://www.ti.com/lit/ds/symlink/cd4514b.pdf
         CD4538BE|4000-Series CMOS Logic|CMOS Dual Precision Retriggerable/Resettable Monostable Multivibrator|narrow|1C 1RC /1R 1A 1B 1Q /1Q VSS /2Q 2Q 2B 2A /2R 2RC 2C VDD|https://www.ti.com/lit/ds/symlink/cd4538b.pdf
-        CD4543BE|4000-Series CMOS Logic|CMOS BCD-to-7-Segment Latch/Decoder/Driver for LCDs|narrow|LD DC DB DD DA PH BI Vss Qa Qb Qc Qd Qe Qg Qf Vdd|https://www.ti.com/lit/ds/symlink/cd4543b.pdf
         CD4584BE|4000-Series CMOS Logic|CMOS Hex Schmitt Trigger|narrow|1A 1Y 2A 2Y 3A 3Y VSS 4Y 4A 5Y 5A 6Y 6A VDD|https://www.ti.com/lit/ds/symlink/cd4584b.pdf
         MCP23017-E/SP|Interface, Transceivers & I/O Expanders|16-Bit I2C I/O Expander with Serial Interface|narrow|GPB0 GPB1 GPB2 GPB3 GPB4 GPB5 GPB6 GPB7 VDD VSS NC SCK SDA NC A0 A1 A2 /RESET INTB INTA GPA0 GPA1 GPA2 GPA3 GPA4 GPA5 GPA6 GPA7|https://www.microchip.com/en-us/product/MCP23017
         MCP23S17-E/SP|Interface, Transceivers & I/O Expanders|16-Bit SPI I/O Expander with Serial Interface|narrow|GPB0 GPB1 GPB2 GPB3 GPB4 GPB5 GPB6 GPB7 VDD VSS /CS SCK SI SO A0 A1 A2 /RESET INTB INTA GPA0 GPA1 GPA2 GPA3 GPA4 GPA5 GPA6 GPA7|https://www.microchip.com/en-us/product/MCP23S17

@@ -101,7 +101,11 @@ The routing conventions were reviewed on 27 December 2026 against the [KiCad Sch
 4. **Hold** freezes the sample clock. **Save capture** keeps the raw channels, leads, revision, settings and cursors. Change **Next 20 Hz** to **Next 50 Hz**, start **Live** and click **Compare**. The violet line is the saved B trace. ΔB at X is the current reading minus the saved reading. **Clear ref** removes the overlay. **Recall latest** restores a held record after reopening the project. Save As copies the capture folder too.
 5. **Keep scope visible** keeps a smaller scope on the work surface when you change tabs or hide the panel. Drag its header to move it or its lower right corner to resize. **Detach** opens a resizable window you can move to a second monitor. Both displays use the same two cursors and sample buffer. **Dock** returns to the full controls.
 
-### Blink an LED on the breadboard
+### Count from zero to nine
+
+Open the [555 and CD4026 counter](555-CD4026-counter.mrlab). Choose **Oscilloscope → Live** and compare the rising edges on A with the digit. [Wiring, drivers and display pinouts](displays.md) cover the twelve displays and nine drivers in **Components → Catalogue → Displays**.
+
+## Blink an LED on the breadboard
 
 For a self-running flasher, [wire an NE555P](timers.md) or open [555 DC blinker](555-DC-blinker.mrlab). An enabled 5 V DC supply runs the timer. **Oscilloscope → Live** follows it. The steps below use an externally pulsed source instead.
 
@@ -181,7 +185,7 @@ Chips and switches bridge the center gap. Start on F and extend right, or turn 1
 
 ### Catalogue sources and model checks
 
-Reviewed 28 December 2026. The offline catalogue contains **19,829** simulated order codes across fifteen groups, plus 122 layout-only entries and 49 references. See [the 555 example and support levels](timers.md). Many parts share a body and a model. The total includes different values, voltage ratings and tolerances. Manufacturer ordering tables define these variants. Stock, lifecycle and availability of each combination are unverified. Distributor spot checks include [KEMET at DigiKey](https://www.digikey.com/en/products/detail/kemet/C315C100J5G5TA/6562319), [onsemi at DigiKey](https://www.digikey.com/en/products/detail/onsemi/2N5064G/918224), [Vishay at Mouser](https://www.mouser.com/en/ProductDetail/Vishay-Semiconductors/1N4007-E3-54?qs=N4vtoAxH%2FSppeqF1vKPe4w%3D%3D) and [TCST2103 at Mouser](https://au.mouser.com/en/ProductDetail/Vishay-Semiconductors/TCST2103?qs=%2Fjqivxn91cc%252BOKE9BUKCsA%3D%3D).
+Reviewed 28 December 2026. The offline catalogue contains **19,850** simulated order codes across sixteen groups, plus 117 layout-only entries and 49 references. See [the 555 example and support levels](timers.md). Many parts share a body and a model. The total includes different values, voltage ratings and tolerances. Manufacturer ordering tables define these variants. Stock, lifecycle and availability of each combination are unverified. Distributor spot checks include [KEMET at DigiKey](https://www.digikey.com/en/products/detail/kemet/C315C100J5G5TA/6562319), [onsemi at DigiKey](https://www.digikey.com/en/products/detail/onsemi/2N5064G/918224), [Vishay at Mouser](https://www.mouser.com/en/ProductDetail/Vishay-Semiconductors/1N4007-E3-54?qs=N4vtoAxH%2FSppeqF1vKPe4w%3D%3D) and [TCST2103 at Mouser](https://au.mouser.com/en/ProductDetail/Vishay-Semiconductors/TCST2103?qs=%2Fjqivxn91cc%252BOKE9BUKCsA%3D%3D).
 
 Open **Components → Catalogue** in either view. Search for an order code or a value with units. **100 nF X7R** and **0.1 µF X7R** give the same results. Click **Datasheet** to open the manufacturer's document online. Choose **Place on board** for the physical package, or **Place on sheet** for the symbol. Package sizes use nominal dimensions or conservative envelopes, with illustrative lettering and internal details. Each group has a defined behavioral approximation for experimenting with a circuit.
 

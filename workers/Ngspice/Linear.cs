@@ -16,6 +16,8 @@ internal static class Linear
                 if(pin==null && n.Rated?.Contains(d.Id)!=true)continue;
                 var part=pin==null?null:PartCatalogue.Resolve(pin.Number,pin.Version);
                 double bias=voltage(d);
+                if(part?.Model=="display" && (bias< -part.Volts-1e-6 || d.Law().Amps(bias,(double)d.Value)>part.Amps+1e-6))
+                    throw new DomainError("PART_LIMIT",d.Id+" exceeds the segment rating. Check polarity and its series resistor.");
                 if(part?.Active==true)
                 {
                     if(d.Model is "bjt" or "mosfet" or "regulator" &&

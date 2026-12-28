@@ -60,7 +60,23 @@ internal static class ActiveParts
             case "layout":
                 devices.Add(new(id,"layout",Pin(1),Pin(2),0,Package:package));
                 break;
+            case "display":
+                for(int i=1;i<=part.Pins.Length;i++)
+                {
+                    string segment=part.Pins[i-1].Name;
+                    if(segment.EndsWith(part.Polarity!,StringComparison.Ordinal))continue;
+                    string shared=Pin(part.SingleDigit?3:segment[0]=='1'?14:13);
+                    bool ca=part.Polarity=="CA";
+                    devices.Add(new(id+"."+segment,"diode",ca?shared:Pin(i),ca?Pin(i):shared,
+                        (decimal)part.Threshold,Package:package));
+                }
+                break;
             case "sequence":
+                if(part.Group=="Displays")
+                {
+                    DisplayLogic.Connect(devices,part,id,package,Pin);
+                    break;
+                }
                 int count=part.Pins.Length;
                 var bus=new ClockBus(id,part.Number,[..Enumerable.Range(1,count).Select(Pin)]);
                 for(int j=1;j<=count;j++)

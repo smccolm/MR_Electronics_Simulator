@@ -15,6 +15,21 @@ internal sealed partial class Breadboard
         return pins.Aggregate(Vector3.Zero,(v,p)=>v+MountPoint(p))/pins.Length;
     }
 
+    public Rect2 PackageBounds(Seat seat)
+    {
+        var part=seat.Stock()!;
+        var center=FootprintCenter(seat);
+        var box=new Rect2(Project(tray.ToGlobal(center)),Vector2.Zero);
+        foreach(int signX in new[]{-1,1})
+        foreach(int signZ in new[]{-1,1})
+        foreach(int top in new[]{0,1})
+        {
+            var p=center+new Vector3((float)part.Length*.5f*signX,(float)part.Height*top,(float)part.Width*.5f*signZ)*Mm;
+            box=box.Expand(Project(tray.ToGlobal(p)));
+        }
+        return box.Grow(4);
+    }
+
     private static StockPart? PhysicalPackage(Seat s)=>s.Stock()??(s.Model switch
     {
         "resistor"=>PartCatalogue.Resolve("CFR-25JB-52-1K",1),
@@ -50,7 +65,7 @@ internal sealed partial class Breadboard
     private LedReading[] SteadyLeds(Circuit c)
     {
         freeTimer=null;timerDebt=0;
-        if(!c.Board.Seats.Values.Any(s=>s.Stock()?.IsLed==true))return [];
+        if(!c.Board.Seats.Values.Any(s=>s.Model=="display" || s.Stock()?.IsLed==true))return [];
         try
         {
             var n=LinkedCircuit.Physical(c);
@@ -75,6 +90,7 @@ internal sealed partial class Breadboard
         float length=(float)part.Length*Mm,width=(float)part.Width*Mm,height=(float)part.Height*Mm;
         if(part.Rigid)
         {
+            if(part.Model=="display"){MountDisplay(layer,part,mid,pins,lampId);return;}
             if(part.Package=="TO-220"){PowerPackage(layer,part,mid,pins);return;}
             if(part.Pins.Length==3){SmallPackage(layer,part,mid,pins);return;}
             if(part.Model=="slot"){Interrupter(layer,part,mid,pins,seat.Package!.Pressed);return;}

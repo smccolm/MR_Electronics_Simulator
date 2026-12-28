@@ -16,6 +16,7 @@ internal sealed class ClockedParts
     private readonly int[] nodes,outputs;
     private readonly bool[] high,last;
     private readonly string kind;
+    private readonly bool display,ttl;
     private readonly double min,max;
     private int left,right;
     private bool started;
@@ -28,8 +29,10 @@ internal sealed class ClockedParts
         outputs=new int[n];Array.Fill(outputs,-1);high=new bool[n];last=new bool[n];
         for(int i=0;i<loads.Length;i++)
             if(loads[i].Bus?.Id==bus.Id)outputs[(int)loads[i].Value]=i;
-        bool cd=kind.StartsWith("CD",StringComparison.Ordinal);
-        min=cd?3:2;max=cd?15:6;
+        var package=PartCatalogue.Resolve(kind,1);
+        display=package.Group=="Displays";
+        ttl=display && (kind.StartsWith("SN",StringComparison.Ordinal) || kind=="CD74HCT4511E");
+        min=package.MinVolts;max=package.Volts;
     }
 
     public void Reset()
@@ -70,7 +73,7 @@ internal sealed class ClockedParts
             for(int j=1;j<=n;j++)if(outputs[j]>=0)Set(j,false,false);
             return changed;
         }
-        for(int j=1;j<=n;j++)high[j]=point[nodes[j]]-g>=.5*v;
+        for(int j=1;j<=n;j++)high[j]=point[nodes[j]]-g>=(ttl?1.4:.5*v);
         if(!started){high.CopyTo(last,0);started=true;}
         void Flip(ref int q,int clk,int data,int clear,int preset,int pin,int inv,bool positive)
         {
@@ -83,6 +86,12 @@ internal sealed class ClockedParts
             if(high[start+6])q=0;
             else if((Rise(start) && high[start+1]) || (Fall(start+1) && !high[start]))q=(q+1)%mod;
             for(int j=0;j<4;j++)Set(start+2+j,(q&(1<<j))!=0);
+        }
+        if(display)
+        {
+            DisplayLogic.Sample(kind,high,last,ref left,Set);
+            high.CopyTo(last,0);
+            return changed;
         }
         switch(kind)
         {

@@ -136,7 +136,8 @@ public partial class PanelView
         fitExample="No clear fit. Rotate or make space.";
         foreach(var hole in BoardMap.Holes)
         {
-            if(part.AcrossGap && hole.Id[0]!=(partTurns==0?'F':'E'))continue;
+            if(part.AcrossGap && !part.FirstRows(partTurns).Contains(hole.Id[0]))continue;
+            if(part.WideDisplay && hole.Id[0] is not ('G' or 'H' or 'C' or 'D'))continue;
             if(hole.Id[0] is <'A' or >'J')continue;
             try
             {
@@ -178,7 +179,7 @@ public partial class PanelView
         Button(w-74,109,74,"Reset","allParts",false,partFilter!="" || stockCategory!="");
         for(int i=0;i<Families.Length;i++)
         {
-            int cols=Math.Min(5,Families.Length-i/5*5);
+            const int cols=4;
             float tab=(w-4*(cols-1))/cols;
             string title=Families[i] switch
             {
@@ -188,20 +189,20 @@ public partial class PanelView
                 "MOSFETs" when tab<73=>"FETs","Op-amps" when tab<73=>"Amps",
                 _=>Families[i]
             };
-            Button(i%5*(tab+4),148+i/5*30,tab,title,"family/"+Families[i],stockCategory==Families[i],
-                height:27,accessible:Families[i]);
+            Button(i%4*(tab+4),148+i/4*27,tab,title,"family/"+Families[i],stockCategory==Families[i],
+                height:25,accessible:Families[i]);
         }
         if(results.Length==0)
         {
-            Text(0,262,"No matching parts.",18);
-            Text(0,290,"Try 100 nF, LM358, Zener or SCR.",15,Muted);
+            Text(0,280,"No matching parts.",18);
+            Text(0,308,"Try 100 nF, LM358, Zener or SCR.",15,Muted);
             return;
         }
 
         bool featured=stockCategory=="" && partFilter=="";
         int start=stockPage*PageSize,count=Math.Min(PageSize,results.Length-start);
-        int row=(int)Math.Clamp((height-631)/PageSize,28,47);
-        float y=239;
+        int row=(int)Math.Clamp((height-650)/PageSize,28,47);
+        float y=257;
         if(featured)
         {
             Button(0,y,w/2-3,"Pin layouts","family/Layouts",height:28);
@@ -223,12 +224,14 @@ public partial class PanelView
             if(active)Line(4,y+5,4,y+row-8,Teal,3);
             float mid=y+row/2-2;
             if(!entry.Simulated)Center(10,mid+5,32,entry.Placeable?"DIP":"i",14,Amber);
+            else if(entry.Model=="display")DigitIcon(26,mid,6,entry.Tint!);
             else if(entry.IsLed)Dot(26,mid,8,entry.Tint!);
             else SymbolSample(26,mid,entry.Ceramic?"ceramic":entry.Model,active?Teal:Muted);
             string label=entry.Model switch
             {
                 "resistor"=>PartCatalogue.Ohms(entry.Value),
                 "capacitor"=>$"{PartCatalogue.Farads(entry.Value)}  {entry.Volts} V",
+                "display"=>entry.Name+" · "+entry.Polarity,
                 "layout"=>"Layout · "+entry.Name,"reference"=>"Ref · "+entry.Name,
                 "switch"=>$"NO  {entry.Height} mm",_=>entry.Name
             };
@@ -265,7 +268,7 @@ public partial class PanelView
         Text(0,LineY(77),p.Rigid?"Pitch    "+p.Pitch:$"Lead span   {p.MinSpan:0.##}–{p.MaxSpan:0.##} mm    ·    {p.Pitch}",14,Muted);
         Text(0,LineY(101),p.Marking,15,Ink);
         LabelText(0,LineY(125),w,p.Fidelity,14,p.Simulated?Muted:Amber);
-        LabelText(0,LineY(154),w,p.Pins.Length==3?$"Pin 1 ({p.Pins[0].Name})   ·   extends {(partTurns==0?"right":"left")} along the row":p.AcrossGap?partTurns==0?"Pin 1 on F    ·    extends right across the gap":
+        LabelText(0,LineY(154),w,p.WideDisplay?$"Pin 1 on {p.FirstRows(partTurns)[1]} or {p.FirstRows(partTurns)[2]} for clearance   ·   {(partTurns==0?"right":"left")}":p.Pins.Length==3?$"Pin 1 ({p.Pins[0].Name})   ·   extends {(partTurns==0?"right":"left")} along the row":p.AcrossGap?partTurns==0?"Pin 1 on F    ·    extends right across the gap":
             "Pin 1 on E    ·    extends left across the gap":
             (firstHole==null?$"Click 1 ({p.Pins[0].Name}), then 2 ({p.Pins[1].Name})   ·   diagonals OK":
              $"{firstHole}   →   choose pin 2 ({p.Pins[1].Name})"),15,Amber);
@@ -277,9 +280,21 @@ public partial class PanelView
                 !p.Rigid?"Pick two free sockets   ·   Esc cancels":PinExample()+"   ·   Esc cancels",14,Muted);
     }
 
+    private void DigitIcon(float x,float y,float unit,string color)
+    {
+        float t=Math.Max(1,unit*.29f);
+        for(int j=-1;j<=1;j++)
+            Line(x-.57f*unit,y+1.4f*j*unit,x+.57f*unit,y+1.4f*j*unit,color,t);
+        for(int side=-1;side<=1;side+=2)
+            for(int j=-1;j<=1;j+=2)
+                Line(x+.78f*side*unit,y+.2f*j*unit,x+.78f*side*unit,y+1.2f*j*unit,color,t);
+        Dot(x+1.25f*unit,y+unit*1.33f,t*.65f,color);
+    }
+
     private void SymbolSample(float x,float y,string model,string color)
     {
         void L(float a,float b,float c,float d)=>Line(x+a,y+b,x+c,y+d,color,2);
+        if(model=="display"){DigitIcon(x,y,7,color);return;}
         if(model is "bjt" or "mosfet")
         {
             L(-17,0,-6,0);L(-6,-8,-6,8);
@@ -347,7 +362,12 @@ public partial class PanelView
         {
             float half=Math.Max(61,(float)p.Length*mm/2);
             Box(x-half,y-24,half*2,48,"293c49",5,"607c86");
-            if(p.Model!="switch")
+            if(p.Model=="display")
+            {
+                if(p.SingleDigit)DigitIcon(x,y,7,p.Tint!);
+                else {DigitIcon(x-13,y,7,p.Tint!);DigitIcon(x+13,y,7,p.Tint!);}
+            }
+            else if(p.Model!="switch")
             {
                 Center(x-56,y+5,112,p.Number,14,Ink);
                 Dot(x+(turns==0?-1:1)*(half-10),y+(turns==0?13:-13),4,Amber);

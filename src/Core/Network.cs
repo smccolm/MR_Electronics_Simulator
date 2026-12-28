@@ -100,6 +100,9 @@ public sealed record Network(SortedDictionary<string,string> Nets,Device[] Devic
                     for(int i=0;i<s.Width;i++) Named(s.Name+i,id+"."+i);
                     break;
                 case Shape.Dot: break;
+                case Shape.Display:
+                    if(s.Stock()!.SingleDigit)Join(id+".3",id+".8");
+                    break;
                 case Shape.Switch:
                     Join(pin,id+".2");Join(id+".3",id+".4");
                     if(s.Package!.Pressed)Join(pin,id+".3");
@@ -132,7 +135,8 @@ public sealed record Network(SortedDictionary<string,string> Nets,Device[] Devic
         foreach(var (pin,count) in degree.OrderBy(p=>p.Key,StringComparer.Ordinal))
         {
             var type=sheet.Symbols[pin.Split('.')[0]].Shape;
-            if (type==Shape.Bus) continue;
+            if(type==Shape.Bus || type==Shape.Display ||
+               type==Shape.Sequence && sheet.Symbols[pin.Split('.')[0]].Stock()?.Group=="Displays")continue;
             if (count==0 || (type==Shape.Dot && count<2))
                 issues.Add(new("DANGLING",pin,"Wire this end or remove the unused item."));
         }

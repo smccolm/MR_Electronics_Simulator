@@ -31,6 +31,11 @@ public static class Continuity
         foreach(var piece in board.Seats.Values)
         {
             if(piece.Model=="jumper")Join(piece.First,piece.Second);
+            if(piece.Stock()?.SingleDigit==true)
+            {
+                var sockets=piece.Sockets();
+                Join(sockets[2],sockets[7]);
+            }
             if(piece.Model!="switch")continue;
             var p=piece.Sockets();
             Join(p[0],p[1]);Join(p[2],p[3]);

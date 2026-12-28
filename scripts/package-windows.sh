@@ -32,6 +32,9 @@ cp "$RUNNER_TEMP/workshop-examples/"*.mrlab fixtures/library/divider.cir scripts
 cp docs/555-DC-blinker.mrlab "$destination/examples/"
 sed -i 's#(555-DC-blinker.mrlab)#(../examples/555-DC-blinker.mrlab)#g' "$destination/guides/build.md" "$destination/guides/timers.md"
 sed -i 's#(guides/555-DC-blinker.mrlab)#(examples/555-DC-blinker.mrlab)#g' "$destination/README.md"
+cp docs/555-CD4026-counter.mrlab "$destination/examples/"
+sed -i 's#(555-CD4026-counter.mrlab)#(../examples/555-CD4026-counter.mrlab)#g' "$destination/guides/displays.md" "$destination/guides/build.md"
+sed -i 's#(guides/555-CD4026-counter.mrlab)#(examples/555-CD4026-counter.mrlab)#g' "$destination/README.md"
 git rev-parse HEAD > "$destination/REVISION.txt"
 
 for tool in Cli Mcp; do

@@ -1,6 +1,6 @@
 # Parts request audit · 28 December 2026
 
-Compared all 309 order codes against revision `699e7f0` using case-insensitive exact matches. Every input was distinct. The 59 existing records remain in place. Of 250 additions, 79 have electrical models, 122 have nominal pin layouts and 49 are references. The [model notes](timers.md) explain the limits. A reference can represent a surface-mount device, a package without a supported mounting pattern or an identifier that needs confirmation.
+Compared all 309 order codes against revision `699e7f0` using case-insensitive exact matches. Every input was distinct. The 59 existing records remain in place. Of 250 additions, 84 have electrical models, 117 have nominal pin layouts and 49 are references. Five previously layout-only packages now have [display driver models](displays.md). The [model notes](timers.md) explain the limits. A reference can represent a surface-mount device, a package without a supported mounting pattern or an identifier that needs confirmation.
 
 | Part number | Requested group | Support | Model |
 |---|---|---|---|
@@ -159,8 +159,8 @@ Compared all 309 order codes against revision `699e7f0` using case-insensitive e
 | `SN74HC27N` | 7400-Series Logic (HC/HCT/LS) | Existing | logic |
 | `SN74HC30N` | 7400-Series Logic (HC/HCT/LS) | Reference only | — |
 | `SN74HC32N` | 7400-Series Logic (HC/HCT/LS) | Existing | or |
-| `SN74LS47N` | 7400-Series Logic (HC/HCT/LS) | Layout only | — |
-| `SN74LS48N` | 7400-Series Logic (HC/HCT/LS) | Layout only | — |
+| `SN74LS47N` | 7400-Series Logic (HC/HCT/LS) | New model | sequence |
+| `SN74LS48N` | 7400-Series Logic (HC/HCT/LS) | New model | sequence |
 | `SN74HC74N` | 7400-Series Logic (HC/HCT/LS) | New model | sequence |
 | `SN74LS76AN` | 7400-Series Logic (HC/HCT/LS) | Layout only | — |
 | `SN74HC85N` | 7400-Series Logic (HC/HCT/LS) | Reference only | — |
@@ -213,7 +213,7 @@ Compared all 309 order codes against revision `699e7f0` using case-insensitive e
 | `CD4021BE` | 4000-Series CMOS Logic | Layout only | — |
 | `CD4022BE` | 4000-Series CMOS Logic | New model | sequence |
 | `CD4024BE` | 4000-Series CMOS Logic | New model | sequence |
-| `CD4026BE` | 4000-Series CMOS Logic | Layout only | — |
+| `CD4026BE` | 4000-Series CMOS Logic | New model | sequence |
 | `CD4027BE` | 4000-Series CMOS Logic | Layout only | — |
 | `CD4028BE` | 4000-Series CMOS Logic | Existing | logic |
 | `CD4029BE` | 4000-Series CMOS Logic | Layout only | — |
@@ -238,12 +238,12 @@ Compared all 309 order codes against revision `699e7f0` using case-insensitive e
 | `CD4093BE` | 4000-Series CMOS Logic | Existing | logic |
 | `CD4094BE` | 4000-Series CMOS Logic | Layout only | — |
 | `CD40106BE` | 4000-Series CMOS Logic | Existing | logic |
-| `CD4511BE` | 4000-Series CMOS Logic | Layout only | — |
+| `CD4511BE` | 4000-Series CMOS Logic | New model | sequence |
 | `CD4514BE` | 4000-Series CMOS Logic | Layout only | — |
 | `CD4518BE` | 4000-Series CMOS Logic | New model | sequence |
 | `CD4520BE` | 4000-Series CMOS Logic | New model | sequence |
 | `CD4538BE` | 4000-Series CMOS Logic | Layout only | — |
-| `CD4543BE` | 4000-Series CMOS Logic | Layout only | — |
+| `CD4543BE` | 4000-Series CMOS Logic | New model | sequence |
 | `CD4584BE` | 4000-Series CMOS Logic | Layout only | — |
 | `MCP23017-E/SP` | Interface, Transceivers & I/O Expanders | Layout only | — |
 | `MCP23S17-E/SP` | Interface, Transceivers & I/O Expanders | Layout only | — |

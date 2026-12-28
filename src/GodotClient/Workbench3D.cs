@@ -193,7 +193,7 @@ internal sealed partial class Breadboard
         shapes.Clear();
         if(layer==fitted)
         {
-            lamps.Clear();
+            lamps.Clear();digits.Clear();segments.Clear();
             steadyLeds=SteadyLeds(c);
         }
         if(placement==null)return;

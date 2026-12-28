@@ -95,10 +95,14 @@ internal sealed partial class Breadboard
 
     public void ShowLeds(LedReading[]? sample=null)
     {
-        if(lamps.Count==0)return;
+        if(lamps.Count==0 && digits.Count==0)return;
+        foreach(var digit in digits)Array.Clear(digit.Power);
         foreach(var lamp in lamps.Values)lamp.Amps=0;
         foreach(var reading in sample??steadyLeds)
             if(lamps.TryGetValue(reading.Id,out var lit))lit.Amps=reading.Amps;
+            else if(segments.TryGetValue(reading.Id,out var led))
+                led.Digit.Power[led.Segment]=Mathf.Sqrt((float)Math.Clamp(1.2*reading.Amps/(.002+reading.Amps),0,1));
+        foreach(var digit in digits)digit.Update();
         foreach(var lamp in lamps.Values)lamp.Update();
     }
 

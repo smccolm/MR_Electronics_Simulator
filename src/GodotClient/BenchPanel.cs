@@ -25,17 +25,20 @@ public partial class PanelView
     {
         if(Board.Tilt>=40 && Math.Abs(Board.Yaw)<18 && Board.Separation<.1f)
         {
+            // Printing on the board should disappear under raised packages.
+            var covers=Built.Seats.Values.Where(seat=>seat.Stock()?.AcrossGap==true).Select(Board.PackageBounds).ToArray();
+            bool Covered(Vector2 at)=>covers.Any(box=>box.HasPoint(at));
             Vector2 along=(Board.ProjectSocket("A2")-Board.ProjectSocket("A1"))*.82f;
             foreach(char name in BoardMap.Banks)
             foreach(bool end in new[]{false,true})
             {
                 var q=Board.ProjectSocket(name+(end?"30":"1"))+(end?along:-along);
-                if(Canvas.HasPoint(q))Center(q.X-8,q.Y+4,16,name.ToString(),11,"18323b");
+                if(Canvas.HasPoint(q) && !Covered(q))Center(q.X-8,q.Y+4,16,name.ToString(),11,"18323b");
             }
             foreach(int row in new[]{1,5,10,11,12,15,16,20,25,30})
             {
                 var p=(Board.ProjectSocket("E"+row)+Board.ProjectSocket("F"+row))*.5f;
-                if(Canvas.HasPoint(p)) Center(p.X-10,p.Y+4,20,row.ToString(),11,"1b3a44");
+                if(Canvas.HasPoint(p) && !Covered(p)) Center(p.X-10,p.Y+4,20,row.ToString(),11,"1b3a44");
             }
         }
         void Ring(string where,string hex,float r=9)
@@ -234,7 +237,7 @@ public partial class PanelView
                 benchId!=null && Page.Symbols.TryGetValue(benchId,out var symbol)?Rating(symbol):"Jumper";
             string detail=clip!=null?"Clip "+clip:benchId+"    "+value;
             if(mounting is {Rigid:false})detail+=firstHole==null?"   ·   Choose pin 1":"   ·   "+firstHole+" → choose pin 2";
-            else if(mounting!=null)detail+="    ·    Click pin 1"+(mounting.AcrossGap?(partTurns==0?" on F":" on E"):"")+"    ·    R to rotate";
+            else if(mounting!=null)detail+="    ·    Click pin 1"+(mounting.AcrossGap?(" on "+mounting.FirstRows(partTurns)):"")+"    ·    R to rotate";
             else if(placing)detail+=pendingModel is "step" or "supply" or "capacitor" ?
                 firstHole==null?"    ·    Choose positive (+)":"    ·    Choose negative (−)":
                 $"    ·    Choose lead {(firstHole==null?1:2)}";

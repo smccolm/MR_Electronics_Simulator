@@ -70,6 +70,8 @@ The earlier milestones remain available. These follow-ups prioritize the breadbo
 
 ### B3 · Real part catalogue
 
+**28 December 2026 · [Seven-segment displays and drivers](docs/displays.md)** · Twelve Kingbright displays, nine TI decoder and counter ICs, per-segment light and a verified 555 clock example. The first release covers parallel drive and independently wired dual digits. Future work includes multiplexed serial chips, calibrated low-current curves and optical persistence.
+
 **28 December 2026 · [Self-running 555 and 556 circuits](docs/timers.md)** · Added a DC-powered example, timer latch, discharge switch, controls, 23 clocked or buffered logic packages and additional analogue parts. [All 309 requested numbers](docs/catalogue-audit.md) are searchable. Keep model coverage distinct from listing counts. Next, verify remaining pin maps and sources, model additional oscillator and mixed-signal families and add protocol, memory and processor tests before promoting layouts to simulated parts.
 
 **27 December 2026 · [Transient LED lighting](docs/build.md#blink-an-led-on-the-breadboard)** · Individual LED currents, lens glow, local lights and shadows now follow the breadboard scope clock. Hold and single sweeps stop them together. Work lighting stays fixed. The desktop, CLI and MCP expose the same acquisition point, even when the trigger shows an earlier sweep.

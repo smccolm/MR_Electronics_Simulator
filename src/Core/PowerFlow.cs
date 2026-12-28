@@ -397,7 +397,9 @@ public sealed class PowerFlow
         for(int i=0;i<loads.Length;i++)
         {
             var d=loads[i];
-            if(d.Model!="diode" || d.Package is not {} pkg || !PartCatalogue.Resolve(pkg.Number,pkg.Version).IsLed)continue;
+            if(d.Model!="diode" || d.Package is not {} pkg)continue;
+            var part=PartCatalogue.Resolve(pkg.Number,pkg.Version);
+            if(!part.IsLed && part.Model!="display")continue;
             double amps=curves[i].Amps(Voltage(point,d),(double)d.Value);
             (values??=[]).Add(new(d.Id,Math.Max(0,amps)));
         }

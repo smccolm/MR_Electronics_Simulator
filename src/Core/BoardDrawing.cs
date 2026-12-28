@@ -32,7 +32,7 @@ public sealed class BoardDrawing
             if(seat.Model=="jumper")continue;
             if(!report.Actual.Nets.ContainsKey(id+".1"))throw new DomainError("STALE_PART",id+" needs its original rating.");
             decimal value=seat.Value??c.Drawing.Symbols[id].Value;
-            string unit=seat.Model switch{"resistor"=>"ohm","capacitor"=>"uF","bjt" or "mosfet" or "driver" or "regulator" or "logic" or "comparator" or "sequence" or "layout" or "timer" or "opamp" or "opto" or "slot" or "scr" or "nand" or "and" or "or" or "xor" or "switch"=>"",_=>"V"};
+            string unit=seat.Model switch{"resistor"=>"ohm","capacitor"=>"uF","bjt" or "mosfet" or "driver" or "regulator" or "logic" or "comparator" or "sequence" or "display" or "layout" or "timer" or "opamp" or "opto" or "slot" or "scr" or "nand" or "and" or "or" or "xor" or "switch"=>"",_=>"V"};
             var shape=Enum.Parse<Shape>(seat.Model,true);
             parts.Add(id,new(shape,default,Value:value,Unit:unit,Package:seat.Package,Supply:seat.Supply));
         }

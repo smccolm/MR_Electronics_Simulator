@@ -27,7 +27,7 @@ public sealed record StockPart(string Group,string Number,string Maker,string Na
     public bool Simulated=>Model is not ("reference" or "layout");
     public bool Lookup=>Datasheet.StartsWith("https://www.digikey.ca/en/products/result?",StringComparison.Ordinal);
     public bool Rigid=>Pins.Length>2;
-    public bool Active=>Model is "bjt" or "mosfet" or "regulator" or "driver" or "comparator" or "sequence" or "layout" or "timer" or "opamp" or "opto" or "slot" or "scr";
+    public bool Active=>Model is "bjt" or "mosfet" or "regulator" or "driver" or "comparator" or "sequence" or "display" or "layout" or "timer" or "opamp" or "opto" or "slot" or "scr";
     public bool StaticGate=>Group=="Chips" && !Active;
     public bool IsLed=>Group=="LEDs";
     public string? Tint {get;init;}
@@ -39,6 +39,9 @@ public sealed record StockPart(string Group,string Number,string Maker,string Na
     public double Volts {get;init;}=75;
     public double Amps {get;init;}=.3;
     public double MaxSpan=> (PitchMm>0?PitchMm:Length)+2*(LeadMm-6);
+    public bool SingleDigit=>Model=="display" && Pins.Length==10;
+    public bool WideDisplay=>Model=="display" && Pins[0].Z-Pins[^1].Z==6;
+    public string FirstRows(int turns)=>WideDisplay?(turns==0?"FGHI":"BCDE"):turns==0?"F":"E";
     public bool AcrossGap=>Rigid && Pins.Length!=3;
     public double Standoff(Seat seat)
     {
@@ -59,8 +62,8 @@ public sealed record StockPart(string Group,string Number,string Maker,string Na
     {
         if(!Placeable)throw new DomainError("REFERENCE_ONLY",Number);
         BoardMap.Get(first);
-        if(AcrossGap && (turns is not (0 or 2) || first[0]!=(turns==0?'F':'E')))
-            throw new DomainError("STRADDLE_GAP","Pin 1 needs row "+(turns==0?"F, extending right":"E, extending left")+". Rotate to swap sides.");
+        if(AcrossGap && (turns is not (0 or 2) || !FirstRows(turns).Contains(first[0])))
+            throw new DomainError("STRADDLE_GAP",WideDisplay?"Put pin 1 on one of rows "+FirstRows(turns)+", across the gap.":"Pin 1 needs row "+(turns==0?"F, extending right":"E, extending left")+". Rotate to swap sides.");
         if(Pins.Length==3 && turns is not (0 or 2))
             throw new DomainError("PACKAGE_ROW","Place the three formed leads along a row.");
         var sockets=new string[Pins.Length];
@@ -126,7 +129,7 @@ public static partial class PartCatalogue
             "Press joins both pairs, no bounce",
             "https://components.omron.com/us-en/datasheet_pdf/A070-E1.pdf",
             [new("A",0,0),new("A",0,-3),new("B",2,0),new("B",2,-3)]) { Tint="f5eacf" },
-        ..Families(),..Expansion(),..LogicStock(),..SemiconductorStock(),..TimerStock(),..AnalogStock(),..SequentialStock(),..DirectoryParts()
+        ..Families(),..Expansion(),..LogicStock(),..SemiconductorStock(),..TimerStock(),..AnalogStock(),..SequentialStock(),..SegmentStock(),..DirectoryParts()
     ];
 
     private static readonly Dictionary<(string,int),StockPart> ByVersion=All.Where(p=>p.Placeable).ToDictionary(p=>(p.Number,p.Version));
@@ -139,7 +142,7 @@ public static partial class PartCatalogue
     private static readonly Lazy<(StockPart Part,string Key)[]> Index=new(()=>All.GroupBy(p=>p.Number).Select(g=>g.MaxBy(p=>p.Version)!)
         .OrderByDescending(p=>p.Simulated).ThenBy(p=>p.Group,StringComparer.Ordinal).ThenBy(p=>p.Number,StringComparer.Ordinal)
         .Select(p=>(p,Key(FormattableString.Invariant($"{p.Group} {p.Name} {p.Number} {p.Maker} {p.Package} {p.Rating} {p.Value:G29}"))+
-            (p.Name=="Ceramic C0G"?"np0":p.Model=="mosfet"?p.Polarity!.ToLowerInvariant()+"mos":p.Group=="Chips"?"logic"+(p.Name.Contains("mux",StringComparison.Ordinal)?"multiplexer":""):p.Model=="bjt"?"bipolarbjt":""))).ToArray());
+            (p.Name=="Ceramic C0G"?"np0":p.Group=="Displays"?"sevensegment"+(p.Model=="display"?"lednumeric"+p.Polarity!.ToLowerInvariant():"decoderchip"):p.Model=="mosfet"?p.Polarity!.ToLowerInvariant()+"mos":p.Group=="Chips"?"logic"+(p.Name.Contains("mux",StringComparison.Ordinal)?"multiplexer":""):p.Model=="bjt"?"bipolarbjt":""))).ToArray());
 
     public static StockPart[] Search(string query="")
     {
