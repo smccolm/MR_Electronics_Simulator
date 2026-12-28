@@ -304,12 +304,12 @@ public partial class Lab
                    Math.Abs(trace.Raw.DcB-2.5)>.00001)throw new Exception("Generated RC trace. "+panel.Notice);
                 ClickControl("bench");break;
             case 111:
-                Session.Send(Operation.Apply,new Edit(Change.Jumper,"J1",First:"P16",Second:"B3"));Changed();break;
+                Session.Send(Operation.Apply,new Edit(Change.Jumper,"J1",First:"Q16",Second:"B3"));Changed();break;
             case 112:ClickControl("generate");break;
             case 113:
-                if(panel.Draft==null || !panel.Draft.Changes.Any(i=>i.Code=="RAIL_BREAK"))
-                    throw new Exception("Split input rail missed. "+panel.Notice);
-                CaptureAssembly("rail-break");ClickControl("applyDraft");break;
+                if(panel.Draft==null || !panel.Draft.Changes.Any(i=>i.Code=="OPEN"))
+                    throw new Exception("Open input missed. "+panel.Notice);
+                CaptureAssembly("open-input");ClickControl("applyDraft");break;
             case 114:
                 if(!panel.Reviewing || view.Assembly!.Matches)throw new Exception("Replacement skipped confirmation");
                 ClickControl("dismissDraft");break;
@@ -322,7 +322,7 @@ public partial class Lab
                 ClickControl("redo");break;
             case 118:
                 if(!view.Assembly!.Matches)throw new Exception("Redo did not restore schematic");
-                GD.Print("GENERATE_DRAWING_OK   preview / create / measure / split rail / cancel / undo / redo");
+                GD.Print("GENERATE_DRAWING_OK   preview / create / measure / open input / cancel / undo / redo");
                 Hit(Key.N,true);break;
             case 119:panel.ProjectField!.Text="Reverse build";Hit(Key.Enter);break;
             case 120:ClickControl("topView");ClickControl("sheet");break;

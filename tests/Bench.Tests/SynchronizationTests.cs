@@ -128,11 +128,11 @@ public class SynchronizationTests
     }
 
     [Fact]
-    public void RetainSplitRailObstaclesColorsAndLockedPartWhenAddingJumper()
+    public void RetainRailObstaclesColorsAndLockedPartWhenAddingJumper()
     {
         var c=Build(Exercise.LoadedRc());
         c=Apply(c,Planner.Propose(c).Edits);
-        var broken=c.Apply(new(Change.Fit,"R1",First:"P16",Second:"A10"))
+        var broken=c.Apply(new(Change.Fit,"R1",First:"Q16",Second:"E10"))
             .Apply(new(Change.Clamp,"R1")).Apply(new(Change.Recolor,"J1",Color:"123456"))
             .Apply(new(Change.Clamp,"J1"));
         var repair=Synchronization.Review(broken).ToBoard;

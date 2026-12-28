@@ -153,7 +153,7 @@ public static class Planner
             foreach(string net in devices.SelectMany(d=>new[]{d.A,d.B}).Distinct())
             {
                 if(required.ContainsKey(net))continue;
-                var order=net==source.A ? inner.Prepend("PL") : net==source.B ? inner.Prepend("NL") : inner;
+                var order=net==source.A ? inner.Prepend(BoardMap.Get("P1").Strip) : net==source.B ? inner.Prepend(BoardMap.Get("N1").Strip) : inner;
                 string? free=order.Select(s=>groups[s]).FirstOrDefault(g=>!required.ContainsValue(g));
                 if(free==null){consistent=false;break;}
                 required[net]=free;

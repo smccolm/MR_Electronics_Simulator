@@ -73,15 +73,17 @@ public class AssemblyTests
     }
 
     [Fact]
-    public void TwoBanksFourSplitRailsAndPhysicalFit()
+    public void TwoBanksFourContinuousRailsAndPhysicalFit()
     {
         Assert.Equal(420,BoardMap.Holes.Select(h=>h.Id).Distinct().Count());
-        Assert.Equal(68,BoardMap.Holes.Select(h=>h.Strip).Distinct().Count());
+        Assert.Equal(64,BoardMap.Holes.Select(h=>h.Strip).Distinct().Count());
         Assert.Equal(2540000,BoardMap.Get("A2").Xnm-BoardMap.Get("A1").Xnm);
         Assert.Equal(BoardMap.Get("A1").Strip,BoardMap.Get("E1").Strip);
         Assert.NotEqual(BoardMap.Get("E1").Strip,BoardMap.Get("F1").Strip);
         Assert.Equal("D10",BoardMap.Rotate("A10","A13"));
-        Assert.NotEqual(BoardMap.Get("P15").Strip,BoardMap.Get("P16").Strip);
+        foreach(char rail in "PNQS")
+            for(int row=1;row<=BoardMap.Rows;row++)
+                Assert.Equal(rail.ToString(),BoardMap.Get($"{rail}{row}").Strip);
         Do(Exercise.LoadedRc());
         Assert.Equal("LEAD_SPAN",Send(Fit("R1","A3","A4")).Code);
         Assert.Equal("INVALID_SOCKET",Send(Fit("R1","A0","A4")).Code);
@@ -177,12 +179,14 @@ public class AssemblyTests
         Assert.True(reversed.Assembly!.Matches);
         var polarized=Do(Fit("R1","P5","A10"),Fit("C1","N8","C10"));
         Assert.Contains(polarized.Assembly!.Differences,i=>i.Code=="SWAPPED_PINS" && i.Target=="C1");
-        var shorted=Do(Fit("C1","C10","N8"),WireAt("P12","N12","Bridge"));
+        var shorted=Do(Fit("C1","C10","N8"),WireAt("P30","N30","Bridge"));
         Assert.Contains(shorted.Assembly!.Differences,i=>i.Code=="SHORT");
         Assert.Contains(shorted.Assembly.Actual.Issues,i=>i.Code=="SOURCE_SHORT");
-        var rail=Do(new Edit(Change.Unseat,"Bridge"),Fit("R1","P16","A10"));
+        var across=Do(new Edit(Change.Unseat,"Bridge"),Fit("R1","P16","A10"));
+        Assert.True(across.Assembly!.Matches);
+        var rail=Do(Fit("R1","Q16","E10"));
         Assert.Contains(rail.Assembly!.Differences,i=>i.Code=="MISSING_POWER");
-        var connected=Do(WireAt("P14","P17","Rail"));
+        var connected=Do(WireAt("P14","Q17","Rail"));
         Assert.True(connected.Assembly!.Matches);
         var loose=Do(new Edit(Change.Clip,"B",First:"F10"));
         Assert.Contains(loose.Assembly!.Actual.ProbeIssues,i=>i.Code=="PROBE_FLOATING");

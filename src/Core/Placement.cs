@@ -28,7 +28,7 @@ public static class BoardMap
             {
                 >= 'A' and <= 'E'=>"AE"+row,
                 >= 'F' and <= 'J'=>"FJ"+row,
-                _=>c+(row<=15?"L":"R")
+                _=>c.ToString()
             };
             list.Add(new(c.ToString()+row,row,Z2[i],strip));
         }

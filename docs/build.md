@@ -65,7 +65,7 @@ The three built-in modules use the simulator's existing part models. Try Step5V@
 3. Run **F5** on the breadboard and on the schematic. Channel B should settle at about 3.333 V in both views. Undo the placement batch to leave just your hand-adjusted, locked R1, then redo.
 4. On the board, edit R2 back to 1000 Ω with **E**. Open **Synchronize** and compare the two directions. Choose **Board → Schematic** and apply the R2 row. The original symbol positions and routes remain intact. Channel B now settles at 2.500 V.
 
-**Limits.** Synchronize plans up to 32 components and 128 existing seats, with at most 4,096 placement candidates and 128 edits per committed batch. It uses the catalogue pin spacing, lead limits, body clearance, row groups and rail splits. Jumper plugs reserve sockets and flexible wires can arch over bodies. The search is bounded and may need hand placement. A successful fit can still have simulation warnings. Nested schematic blocks need individual supported parts. Legacy **Plan** placements can share a rating with the drawing. Newly placed ideal parts from **Synchronize** have independent values.
+**Limits.** Synchronize plans up to 32 components and 128 existing seats, with at most 4,096 placement candidates and 128 edits per committed batch. It uses the catalogue pin spacing, lead limits, body clearance, row groups and rail connections. Jumper plugs reserve sockets and flexible wires can arch over bodies. The search is bounded and may need hand placement. A successful fit can still have simulation warnings. Nested schematic blocks need individual supported parts. Legacy **Plan** placements can share a rating with the drawing. Newly placed ideal parts from **Synchronize** have independent values.
 
 The review workflow was checked on 27 December 2026 against the [KiCad PCB Editor manual on forward and back annotation](https://docs.kicad.org/10.0/en/pcbnew/pcbnew.html). This exercise checks that changing direction is explicit, existing geometry survives a value update and stale proposals cannot commit. See [automation and replay](projects.md#synchronization).
 
@@ -78,17 +78,17 @@ The review workflow was checked on 27 December 2026 against the [KiCad PCB Edito
 
 The drawing captures the current wiring. Later moves on a free build can be compared by generating another preview. They do not automatically redraw the sheet. The **Plan** button works in the opposite direction for the supported layouts. Use [Synchronize](#synchronize-the-board-and-drawing) to update selected parts or compare both directions.
 
-### Try the split-rail test
+### Try the rail continuity test
 
 Start a new project. Put a 5 V step at P1 and N1, 1 kΩ resistors at A3–A8 and D9–D14, and a 10 µF capacitor at C8–N8. Connect P3–B3, B8–B9 and B14–N14 with jumpers. Clip A to P2, B to C8 and the reference to N2. Run **F5**, generate the schematic and repeat **F5**. Both views should show 5 V at A, 2.500 V steady state at B and about 1.579 V at B after 5 ms.
 
-Back on the board, move the P3 end of the first jumper to P16. Generate again. The preview identifies the break between P15 and P16. Cancel, then undo the jumper move. The previous drawing stays intact throughout.
+Back on the board, move the P3 end of the first jumper to P16. The measurement stays the same because P1 through P30 share a conductor. Now move that end to Q16 and generate again. The preview shows an open connection because Q is a separate rail. Cancel, then undo the jumper moves. The previous drawing stays intact throughout.
 
 ### Reading generated wiring
 
 A dot marks a real junction. Matching labels connect the same net across the sheet. A crossing by itself adds no connection. A simple series path with branches to ground gets continuous wiring. Complex layouts, multiple sources and disconnected groups use labeled wire ends to keep pins visible. Jumpers are included in their net's path. The generator checks that each original electrical group maps to exactly one distinct drawn group, including isolated contacts and probes. Catalogue identity, switch position and supply settings are retained. Simulation still uses the models and limits described in this guide.
 
-The routing conventions were reviewed on 27 December 2026 against the [KiCad Schematic Editor manual](https://docs.kicad.org/10.0/en/eeschema/eeschema.html). The split-rail exercise checks that physical contacts determine the result even when the existing schematic says otherwise.
+The routing conventions were reviewed on 27 December 2026 against the [KiCad Schematic Editor manual](https://docs.kicad.org/10.0/en/eeschema/eeschema.html). The rail continuity exercise checks that physical contacts determine the result even when the existing schematic says otherwise.
 
 <a id="live-scope"></a>
 ## Live oscilloscope · B5
@@ -208,7 +208,7 @@ Reviewed 27 December 2026 against manufacturer pin diagrams, packaging addenda a
 
 **Try a transistor switch.** Put **2N3904BU** at B10. The leads run E, B, C from B10 to B12. Add an enabled 5 V bench supply from D17 to D10. Place a 1 kΩ resistor from E12 to E17 and a 10 kΩ resistor from E5 to E11. Apply a 5 V step from D5 to E10. Probe C12 with the reference at D10. The collector starts near 5 V and falls to about 0.07 V as base current turns the transistor on. Click **Generate schematic** and compare the traces. **BC547BG** has its emitter and collector at opposite ends compared with 2N3904BU. Turn it 180° and start at B12 to reuse this wiring.
 
-**Try a decoder.** Place **SN74HC138N** at F10. Connect a 5 V step P1 to N1. Wire B10 and I15 to the positive rail. Wire I17 and I10 through I14 to the negative rail, all before the rail split. Probe D11 and D12 relative to N1. The selected output is low. Move I10 from low to high to select the other output. A slash before a pin name denotes active low.
+**Try a decoder.** Place **SN74HC138N** at F10. Connect a 5 V step P1 to N1. Wire B10 and I15 to the positive rail. Wire I17 and I10 through I14 to the negative rail. Probe D11 and D12 relative to N1. The selected output is low. Move I10 from low to high to select the other output. A slash before a pin name denotes active low.
 
 | Family and primary sources | What the model does |
 | --- | --- |
@@ -330,8 +330,8 @@ Keep A, B, C and reference visible on the board while editing. Allow the scope t
 
 Keep one project with stable part and pin identities, separate physical and symbolic layouts, and explicit electrical intent. A drawing may describe a goal while the physical build contains an error. Running either view must say which one it measured.
 
-1. **Generate schematic** reads actual socket occupancy, five-hole strips, split rails, jumpers and device pin maps. Derive connected nets, preserve disconnected islands and map probes. Place readable symbols, power and ground, route wires and label junctions. Preview the result alongside the board. Retain traceable links from drawn nets to physical paths.
-2. **Generate breadboard** maps symbols to compatible parts, reserves valid sockets, checks spans, polarity, body clearance and split rails, then routes jumpers. Keep locks and manual edits. Show the green proposal with specific explanations for anything that cannot fit. Allow hand changes, one step or all, and undo as a group.
+1. **Generate schematic** reads actual socket occupancy, five-hole strips, continuous rails, jumpers and device pin maps. Derive connected nets, preserve disconnected islands and map probes. Place readable symbols, power and ground, route wires and label junctions. Preview the result alongside the board. Retain traceable links from drawn nets to physical paths.
+2. **Generate breadboard** maps symbols to compatible parts, reserves valid sockets, checks spans, polarity, body clearance and continuous rails, then routes jumpers. Keep locks and manual edits. Show the green proposal with specific explanations for anything that cannot fit. Allow hand changes, one step or all, and undo as a group.
 3. **Compare and synchronize** reports additions, changed values, opens, shorts, ambiguous matches and conflicts. Ask which changes to apply and in which direction. Keep manual symbol positions and routes where possible. Never silently rewrite a target drawing to agree with a mistaken wire. Compare connectivity and measurements after round trips.
 
 Extend the same selection and inspection model to [layered PCB views](workspaces.md), footprints, via spans, flip and depth controls, logic truth tables, programmed devices and the [Bench-8 computer](computer.md). Eventually a reusable assembly can span several boards, cables and instruments.

@@ -285,7 +285,7 @@ public static class Continuity
             string targets=string.Join(", ",group.Select(p=>p.Pin+" @ "+p.Socket));
             reports.Add(new("OPEN",group.Key!,"Separated contacts: "+targets));
             if(wantedSupply!=null && (group.Key==wantedSupply.A || group.Key==wantedSupply.B))
-                reports.Add(new("MISSING_POWER",group.Key!,"Check source leads and split rails."));
+                reports.Add(new("MISSING_POWER",group.Key!,"Check the source leads and jumpers between rails."));
         }
         foreach(var group in expected.GroupBy(p=>p.Actual))
             if(group.Select(p=>p.Intended).Distinct().Count()>1)

@@ -102,7 +102,7 @@ For a real package, inspect the value, part number, package and pin map. Click o
 
 Check two rows in **Jumpers**, choose the named color and activate **Recolor 2 wires**. Tab and Space work on the checkboxes and action. A checkmark, outline, selected count and focus ring identify the target even when hues are hard to tell apart. Undo reverses the batch without moving the leads.
 
-In **Generate schematic**, follow the selected net from a socket to the highlighted drawing pins. Matching names join electrically, even without a line. For a split rail the preview marks positions 15 and 16. A jumper across that split is only appropriate if the two halves should be connected. Leave the preview to keep the existing sheet.
+In **Generate schematic**, follow the selected net from a socket to the highlighted drawing pins. Matching names join electrically, even without a line. Each rail extends from 1 through 30. To connect P to Q, place a jumper between them. Leave the preview to keep the existing sheet.
 
 ### Read power and time · M04, M05, D01
 

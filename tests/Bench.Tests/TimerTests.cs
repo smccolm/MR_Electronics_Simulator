@@ -33,6 +33,32 @@ public sealed class TimerTests
     }
 
     [Fact]
+    public void FarEndRailJumperPowersResetAndPreservesTheBlinkerWaveform()
+    {
+        var c=Blink();
+        var direct=c.Apply(BoardDrawing.Preview(c).Edit!);
+        var routed=direct.Apply(new(Change.Jumper,"J3",First:"P30",Second:"Q30"))
+            .Apply(new(Change.Jumper,"J7",First:"Q15",Second:"G15"));
+        Assert.True(Continuity.Inspect(routed).Matches);
+        var baseline=new LiveScope(Guid.NewGuid(),1,direct,true);
+        var scope=new LiveScope(Guid.NewGuid(),2,routed,true);
+        bool lit=false,dark=false;
+        for(int i=0;i<40;i++)
+        {
+            Advance(baseline,400);
+            Advance(scope,400);
+            Assert.Equal(baseline.Head.A!.Value,scope.Head.A!.Value,7);
+            Assert.Equal(baseline.Head.B!.Value,scope.Head.B!.Value,7);
+            Assert.Equal(baseline.Head.C!.Value,scope.Head.C!.Value,7);
+            double current=scope.Head.Leds.Single().Amps;
+            Assert.Equal(baseline.Head.Leds.Single().Amps,current,9);
+            lit|=current>.001;
+            dark|=current<1e-9;
+        }
+        Assert.True(lit && dark);
+    }
+
+    [Fact]
     public void AstableUsesTheExternalRcOnSteadyDc()
     {
         foreach(int factor in new[]{1,2})

@@ -23,7 +23,7 @@ In a 1920 × 1057 Windows client area on a 1080p display, the old viewport mode 
 | DRAW | M2 | Draw crossings, intentional junctions, breaks and a nested block | Correct net partitions before and after undo, unbound probes identified |
 | ANALOG | M2 | Run Lab A from a frozen snapshot | DC, transient samples and time constant pass the published [RC tolerances](labs.md#rc-bench) |
 | FAULT | M3 | Move J1 to the wrong row, preview a repair, edit while pending, replan | Actual capture changes, intent stays fixed, stale edit fails, locks survive, repaired capture matches |
-| BENCH | M3 | Reverse a package, bridge a split rail, try two pins in one socket | Physical mapping and constraints distinguish a miswire from an impossible fit |
+| BENCH | M3 | Reverse a package, feed P1 and bridge P30 to Q30, try two pins in one socket | Physical mapping and constraints distinguish a miswire from an impossible fit |
 | SCOPE | M4 | Feed known square and sine signals, move cursors, zoom, compare two runs | Trigger crossings, units, frequency and amplitude checked against raw samples, brief pulses retained |
 | LOGIC | M5 | Exhaust Lab B, then exercise clocked storage, conflicting drivers and a zero-delay loop | Exact truth table, stable event order, explicit X/Z and bounded oscillation diagnostic |
 | MIXED | M5 | Cross an analog threshold slowly and with a brief pulse | Transition times and levels checked against the declared boundary model, limitations visible |

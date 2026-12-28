@@ -40,7 +40,7 @@ Choose an implementation and package assignment. Move between the diagram and be
 
 A placement solver treats locked components, permitted board area, conflicting occupied holes, package orientation, lead pitch, reserved regions and required connections as constraints. Wire neatness and total length can be preferences. A solver may return a feasible design without proving global optimality. Manual work can retain an electrically faulty build for diagnosis. Mechanical impossibility and electrical disagreement have different warnings.
 
-A breadboard defines its actual internal contacts, center trench and power rail segments as data. Wire insulation crossing another wire has no electrical effect. A reversed IC retains its physical pin numbers. A loose lead or an unbridged split rail remains open. Use exact contact rules for connectivity. Physics can animate a flexible wire, but incidental mesh overlap cannot close a circuit.
+A breadboard defines its actual internal contacts, center trench and power rail segments as data. Wire insulation crossing another wire has no electrical effect. A reversed IC retains its physical pin numbers. A loose lead remains open. Each of the four rails on the 420-socket board connects all 30 positions. Use exact contact rules for connectivity. Physics can animate a flexible wire, but incidental mesh overlap cannot close a circuit.
 
 ## Layer manager
 

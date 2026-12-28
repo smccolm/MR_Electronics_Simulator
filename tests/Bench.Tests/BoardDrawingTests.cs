@@ -55,15 +55,16 @@ public class BoardDrawingTests
     }
 
     [Fact]
-    public void SplitRailKeepsIntentAndReplacementRequiresExplicitConsent()
+    public void ChangingRailsKeepsIntentAndReplacementRequiresExplicitConsent()
     {
         var c=Build(ManualRc());
         var first=BoardDrawing.Preview(c).Edit!;
         var original=c.Apply(first);
-        var broken=original.Apply(new(Change.Jumper,"J1",First:"P16",Second:"B3"));
+        var across=original.Apply(new(Change.Jumper,"J1",First:"P16",Second:"B3"));
+        Assert.True(Continuity.Inspect(across).Matches);
+        var broken=across.Apply(new(Change.Jumper,"J1",First:"Q16",Second:"B3"));
         var draft=BoardDrawing.Preview(broken);
         Assert.Same(original.Drawing,broken.Drawing);
-        Assert.Contains(draft.Changes,d=>d.Code=="RAIL_BREAK" && d.Target=="P");
         Assert.Contains(draft.Changes,d=>d.Code=="OPEN");
         Assert.Equal("DRAWING_CONFLICT",Assert.Throws<DomainError>(()=>broken.Apply(first)).Code);
         Assert.Equal("replace",draft.Edit!.Member);

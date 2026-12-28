@@ -107,14 +107,14 @@ The earlier milestones remain available. These follow-ups prioritize the breadbo
 
 ### B6 · Generate a drawing from a board
 
-[Generate a schematic](docs/build.md#generate-a-schematic) · [Automation](docs/projects.md#generate-a-drawing). BoardDrawingTests compares the RC waveform and pin groups, checks independent islands, current limiting and locks, and replays the edit. The project trial creates a drawing, runs the measurement, moves J1 across the split, cancels replacement, then checks undo and redo. Ladder circuits use continuous wiring and junctions. More complex circuits use labeled pin stubs. B7 covers reverse placement and synchronization.
+[Generate a schematic](docs/build.md#generate-a-schematic) · [Automation](docs/projects.md#generate-a-drawing). BoardDrawingTests compares the RC waveform and pin groups, checks independent islands, current limiting and locks, and replays the edit. The project trial creates a drawing, runs the measurement, moves J1 from P to Q, cancels replacement, then checks undo and redo. Ladder circuits use continuous wiring and junctions. More complex circuits use labeled pin stubs. B7 covers reverse placement and synchronization.
 
-- Extract physical connectivity including rail breaks, jumper paths, unconnected pins and probe nets. Generate labeled, routed symbols with explicit junctions. Preview a new drawing or a diff against existing intent.
-- **Exit demo** Generate a readable drawing of a hand-built RC circuit. Check graph equivalence, voltages, waveform and probe mapping. Move one jumper across a rail break and show the discrepancy without altering the original drawing.
+- Extract physical connectivity including continuous power rails, jumper paths, unconnected pins and probe nets. Generate labeled, routed symbols with explicit junctions. Preview a new drawing or a diff against existing intent.
+- **Exit demo** Generate a readable drawing of a hand-built RC circuit. Check graph equivalence, voltages, waveform and probe mapping. Move one jumper to an unconnected rail and show the discrepancy without altering the original drawing.
 
 ### B7 · Plan the reverse build and synchronize
 
-[Round-trip exercise](docs/build.md#try-a-round-trip) · [Automation](docs/projects.md#synchronization). SynchronizationTests checks graph partitions, measurement parity, five catalogue packages, regulated supplies, locked obstacles, split rails, equivalent substitutions, conflicts and replay. The project trial adjusts and locks a proposed lead, applies and undoes the remainder, rejects a stale review and preserves a schematic layout while updating R2. Complex rewiring goes through a separate replacement preview. The bounded search can require manual guidance.
+[Round-trip exercise](docs/build.md#try-a-round-trip) · [Automation](docs/projects.md#synchronization). SynchronizationTests checks graph partitions, measurement parity, five catalogue packages, regulated supplies, locked obstacles, independent rails, equivalent substitutions, conflicts and replay. The project trial adjusts and locks a proposed lead, applies and undoes the remainder, rejects a stale review and preserves a schematic layout while updating R2. Complex rewiring goes through a separate replacement preview. The bounded search can require manual guidance.
 
 - Expand the existing planner to catalogue packages, constrained placement, obstacles, locks and incremental routing. Review a bidirectional change list, distinguish conflicts from equivalent substitutions and provide actionable failures.
 - **Exit demo** Edit a schematic, hand-adjust the proposed board, lock a part and accept the remaining work. Round-trip, compare pin partitions and measurements, and undo the batch. Reject an obsolete preview after a concurrent edit.
@@ -189,7 +189,7 @@ A milestone closes when its exit demonstration works from a clean checkout with 
 
 [Workshop guide](docs/assembly.md) · [Exit demonstration and limits](docs/m3-results.md)
 
-- [x] **3.1** Model one breadboard with explicit conductive strips, separated banks, split power rails and socket occupancy. Add a small set of dimensioned, pickable components, leads, jumpers and probe clips.
+- [x] **3.1** Model one breadboard with explicit conductive strips, separated banks, four continuous power rails and socket occupancy. Add a small set of dimensioned, pickable components, leads, jumpers and probe clips.
 - [x] **3.2** Support drag, rotate, snap, inspect, remove, reroute, lock and undo. Restore camera and bench state on reopen. Give tactile feedback for a valid connection and a distinct indication for a near miss.
 - [x] **3.3** Implement manual placement first, followed by guided ghosts, collaborative proposals and a bounded automatic placement solver for supported parts. Preserve locked positions. Report unmet constraints. Defer general optimisation to more complex fixtures.
 - [x] **3.4** Derive actual connectivity from occupied contacts. Simulate the build independently. Match schematic pins to contacts and report opens, shorts, swapped pins and missing power. Keep differences until the user edits or accepts a repair.

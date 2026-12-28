@@ -35,7 +35,7 @@ See guides/build.md for the round-trip exercise.
 Choose Generate schematic above a populated breadboard. Click a socket
 or pin to trace its connections. Review warnings before creating or
 replacing the schematic. Cancel keeps your original drawing. See
-guides/build.md for a split-rail example.
+guides/build.md for a rail continuity example.
 
 Try Oscilloscope > Live on the assembled Lab A circuit. The amber
 input switches between 0 and 5 V. The teal trace shows the capacitor
@@ -182,8 +182,8 @@ Click its first socket, then its second. Use Jumpers > Add jumper for the final 
   Clip A at P3        Clip B at D10       Reference at N2
 
 Each numbered row contains two independent strips, A to E and F to J.
-The four long rails P, N, Q and S each break between 15 and 16. The
-experiment uses only the left halves of P and N.
+P, N, Q and S are separate rails. Each runs from 1 through 30. To feed
+both red rails from P1, connect P30 to Q30.
 
 INSTRUMENTS    /    F7
 

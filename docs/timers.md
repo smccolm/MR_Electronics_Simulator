@@ -6,7 +6,7 @@ The LED follows the current through its branch. Watch **A** go high as the LED l
 
 ## Wire it yourself
 
-Start on a blank board. Use **Components → Catalogue** and type **NE555P**. The board rails split after column 15. These connections stay on the same half.
+Start on a blank board. Use **Components → Catalogue** and type **NE555P**. Each rail runs from 1 to 30. For an alternative route to RESET, replace P15–J15 with P30–Q30 and Q15–G15. Pin 4 still receives 5 V and the blink timing stays the same.
 
 | Part | Connections |
 |---|---|

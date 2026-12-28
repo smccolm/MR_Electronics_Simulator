@@ -47,7 +47,9 @@ Press **Ctrl+Tab** to draw a different circuit or inspect a component's value. R
 
 Use **Clip A** at P3, **Clip B** at D10 and **Reference** at N2. The source's second pin defines the circuit ground. The reference clip sets the voltage against which the two channels read. A clip is a high-impedance tap and can share a hole with a lead.
 
-The deck has 30 numbered rows. At each number, A–E form one conductor and F–J another. The central trench separates the banks. Each of the four long rails P, N, Q and S splits between 15 and 16. A color stripe alone supplies no voltage. Try moving R1 from P5 to P16 and bridging P14 to P17 with another jumper.
+The deck has 30 numbered rows. At each number, A–E form one conductor and F–J another. The central trench separates the banks. Each long rail runs continuously from 1 through 30. P, N, Q and S are four separate conductors. For example, a supply at P1 reaches P30 directly. A jumper from P30 to Q30 also powers Q15. Use **Contacts** to see the strips.
+
+This applies to saved boards too. If an older board used opposite halves of a rail for different voltages, move one of those connections to another rail before running it. Existing jumpers across 15 and 16 are redundant.
 
 | Gesture | Result |
 | --- | --- |

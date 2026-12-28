@@ -113,10 +113,9 @@ internal sealed partial class Breadboard
             Box(tray,new(0,-.026f,side*.62f*Pitch),new(23.22f,.06f,.09f),"7a898a");
         }
         foreach(var (name,sign,hex) in new[]{("P",-1,"dc533a"),("N",1,"2c74b1"),("Q",-1,"dc533a"),("S",1,"2c74b1")})
-        foreach(var half in new[]{"1","16"})
         {
-            var p=MountPoint(name+half);
-            Box(tray,new(p.X+7*Pitch,.015f,p.Z+sign*.67f*Pitch),new(14.55f*Pitch,.022f,.064f),hex);
+            var p=MountPoint(name+"1");
+            Box(tray,new(0,.015f,p.Z+sign*.67f*Pitch),new((BoardMap.Rows-.45f)*Pitch,.022f,.064f),hex);
         }
         var holes=BoardMap.Holes.Select(h=>MountPoint(h.Id)).ToList();
         RepeatedBox(tray,holes.Select(p=>p-Vector3.Up*.02f).ToList(),new(.335f,.016f,.335f),"758889");

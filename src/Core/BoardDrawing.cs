@@ -225,14 +225,6 @@ public sealed class BoardDrawing
                 if(old!=null && !circuit.Board.Clips.ContainsKey(name))changes.Add(new("PROBE_REMOVED",name,"No clip for "+old+"."));
                 else if(old==null && circuit.Board.Clips.TryGetValue(name,out var location))
                     changes.Add(new("PROBE_ADDED",name,"New clip on "+location+"."));
-            foreach(char rail in "PNQS")
-            {
-                var left=paths.Find(p=>p.Strips.Contains(rail+"L"));
-                var right=paths.Find(p=>p.Strips.Contains(rail+"R"));
-                if(left==null || right==null || left==right)continue;
-                if(left.Contacts.Any(a=>a.Intended!=null && right.Contacts.Any(b=>b.Intended==a.Intended)))
-                    changes.Insert(0,new("RAIL_BREAK",rail.ToString(),$"{rail}15 and {rail}16 are separate. Check {left.Name} and {right.Name}."));
-            }
         }
         warnings.AddRange(report.Actual.Issues);
         if(circuit.Drawing.Locked.Count!=0)warnings.Insert(0,new("LOCKED",circuit.Drawing.Locked.First(),"Unlock the drawing before replacing it."));

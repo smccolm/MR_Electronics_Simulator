@@ -69,7 +69,7 @@ The [SN74HC00 pin diagram](https://www.ti.com/lit/ds/symlink/sn74hc00.pdf) suppl
 
 ## M3 socket placement and projection · 25 December 2026
 
-[SparkFun's breadboard guide](https://learn.sparkfun.com/tutorials/how-to-use-a-breadboard/all?print=1) illustrates the metal strips under groups of five holes and separate power connections. Our board has a specified split in each rail. Do not infer that layout from rail color or assume every commercial board has the same breaks. The test moves a supply lead across a split, then rejoins the two halves with a jumper.
+[SparkFun's breadboard guide](https://learn.sparkfun.com/tutorials/how-to-use-a-breadboard/all?print=1) illustrates the metal strips under groups of five holes and separate power connections. The simulator has four continuous rails. Physical boards vary. The rail continuity test compares moving a lead along P with moving it to an unconnected Q.
 
 The [Godot Camera3D reference](https://docs.godotengine.org/en/stable/classes/class_camera3d.html) describes projecting world positions into the viewport with `unproject_position`. Use a common socket map for rendering and picking. The orthographic projection permits a two-axis inverse on the deck plane. Reject a drop beyond the snap radius to preserve a near miss. See [the projection and electrical checks](m3-results.md) run with Godot 4.8 .NET.
 

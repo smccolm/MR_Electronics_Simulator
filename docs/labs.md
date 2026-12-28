@@ -26,7 +26,7 @@ Use an ideal step from 0 to 5 V at time zero, an initially discharged ideal capa
 
 ### Assemble and exercise
 
-Use the [M3 bench](assembly.md). A through E in each numbered row share a strip. F through J share another. Both sides of each long rail are isolated at 15/16. Use the left halves of P and N for this lab.
+Use the [M3 bench](assembly.md). A through E in each numbered row share a strip. F through J share another. Each long rail runs from 1 to 30. Use P and N for this lab.
 
 | Item | End 1 | End 2 |
 | --- | --- | --- |

@@ -155,10 +155,10 @@ public partial class PanelView
     {
         float tools=Page.Symbols.Count==0?0:PreviewVisible?470:225;
         int available=(int)(Canvas.Size.X-tools-215);
-        const string full="420 sockets    ·    2.54 mm pitch    ·    Rails split at 15 / 16";
-        const string compact="420 sockets  ·  Rail split at 15 / 16";
+        const string full="420 sockets    ·    2.54 mm pitch    ·    Continuous rails 1–30";
+        const string compact="420 sockets  ·  Rails 1–30 continuous";
         string BoardInfo()=>font.GetStringSize(full,fontSize:14).X<=available?full:
-            font.GetStringSize(compact,fontSize:14).X<=available?compact:"Rail split at 15 / 16";
+            font.GetStringSize(compact,fontSize:14).X<=available?compact:"Rails 1–30 continuous";
         var what=Board.Tilt==0?"EDGE ON   /   Drag down to tilt away from 0°":
             Board.Tilt<0?"UNDERSIDE   /   inspection only":
             !Board.CanPick?"BELOW DECK   /   Drag down to reveal sockets":
