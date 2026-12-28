@@ -74,6 +74,9 @@ internal sealed partial class Breadboard
         }
         """;
 
+    // The shader already emits the light of each active bar. The spill
+    // light above the digit must not paint a second, false centre bar.
+    private const uint DiffuserLayer=1u<<1;
     private Shader? digitShader;
     private sealed class Digit(ShaderMaterial face,OmniLight3D light)
     {
@@ -135,10 +138,12 @@ internal sealed partial class Breadboard
             material.SetShaderParameter("width_mm",small?1f:count==1?1.5f:1.3f);
             material.SetShaderParameter("dot_radius",small?.6f:count==1?.75f:.84f);
             face.MaterialOverride=material;
+            face.Layers=DiffuserLayer;
             face.CastShadow=GeometryInstance3D.ShadowCastingSetting.Off;
             if(id==null || layer!=fitted)continue;
             var light=new OmniLight3D{Position=center+Up(height+2.5f),LightColor=tint,Visible=false,
                 OmniRange=25*Mm,OmniAttenuation=1.7f,ShadowEnabled=true,ShadowBias=.018f,ShadowNormalBias=.12f};
+            light.LightCullMask&=~DiffuserLayer;
             layer.AddChild(light);
             var digit=new Digit(material,light);
             digits.Add(digit);

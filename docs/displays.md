@@ -70,3 +70,5 @@ Reviewed 28 December 2026 against the linked package drawings, logic diagrams an
 Logic uses 10 µs simulation steps with nominal output resistances. This model is for visible counting and low-speed logic. It omits propagation delays, thermal effects, calibrated light output and LCD glass. Use a reset pulse to establish a known starting digit on real hardware. The simulator initializes the counters at zero.
 
 DisplayTests exercises individual bars and decimal points, all sixteen input combinations on the seven decoders, both counters' controls, and the saved board and drawing through rollover.
+
+For a visual regression check, use the 555 counter with `--assembly --capture --lab-file <copy.mrlab> --live-tick <tick>`. Compare the rendered digit with the branch currents in the `BENCH_LIVE` log. At ticks 1, 1500, 7200, 13500 and 19000 the expected digits are 0, 1, 2, 3 and 4. Watch the middle bar on 0 and 1 especially. It should be dark at zero current. In the 28 December 2026 comparison, light spilling back onto the diffuser made that bar appear on. Excluding the diffuser from the display light fixed both digits while preserving illumination of nearby objects.
