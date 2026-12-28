@@ -86,7 +86,11 @@ Back on the board, move the P3 end of the first jumper to P16. The measurement s
 
 ### Reading generated wiring
 
-A dot marks a real junction. Matching labels connect the same net across the sheet. A crossing by itself adds no connection. A simple series path with branches to ground gets continuous wiring. Complex layouts, multiple sources and disconnected groups use labeled wire ends to keep pins visible. Jumpers are included in their net's path. The generator checks that each original electrical group maps to exactly one distinct drawn group, including isolated contacts and probes. Catalogue identity, switch position and supply settings are retained. Simulation still uses the models and limits described in this guide.
+Follow the wires from pin to pin. A dot at a branch marks a junction. A crossing without a dot adds no connection. The generator combines jumpers and breadboard strips into the electrical connections they make. Select a net in the preview to inspect its physical jumpers. Moving a scope probe never designates a new circuit output.
+
+On the 555 blinker, follow VIN to pins 8 and 4. DISCH joins R1 and R2 to pin 7. TIMING joins R2 and C1 to pins 2 and 6. OUT runs from pin 3 to R3, then LED_A connects R3 to the LED. Pin 5 (CTRL) has no external connection in this example. The schematic groups pins by function and keeps their physical numbers.
+
+Older drawings keep their original layout until you choose **Generate schematic** and confirm replacement. For other layouts the router favors short paths with few bends and crossings. If a route is blocked or the search budget runs out, matching labels still join that net across the sheet. The generator checks that each original electrical group maps to exactly one distinct drawn group, including isolated contacts and probes. Catalogue identity, switch position and supply settings are retained. Simulation still uses the models and limits described in this guide.
 
 The routing conventions were reviewed on 27 December 2026 against the [KiCad Schematic Editor manual](https://docs.kicad.org/10.0/en/eeschema/eeschema.html). The rail continuity exercise checks that physical contacts determine the result even when the existing schematic says otherwise.
 

@@ -6,9 +6,9 @@ public sealed record NetPath(string Name,string Actual,string Anchor,string[] St
 public sealed record DrawingDraft(Sheet Sheet,Network Network,NetPath[] Paths,Issue[] Changes,
     Issue[] Warnings,Edit? Edit);
 
-// Generator v1 is replayed at the journal revision that produced it. Do not
+// Each generator version is replayed at the journal revision that produced it. Do not
 // infer connections from poses or use intended nets to complete a broken build.
-public sealed class BoardDrawing
+public sealed partial class BoardDrawing
 {
     private readonly Circuit circuit;
     private readonly Inspection report;
@@ -20,13 +20,13 @@ public sealed class BoardDrawing
     private Sheet sheet;
     private int serial;
 
-    private BoardDrawing(Circuit c)
+    private BoardDrawing(Circuit c,int version)
     {
         if(c.Board.Seats.Count==0)throw new DomainError("EMPTY_BOARD","Place a component or jumper first.");
         circuit=c;
         report=Continuity.Inspect(c);
         reserved=c.Board.Seats.Keys.ToHashSet(StringComparer.Ordinal);
-        sheet=Sheet.Empty with {GeneratedVersion=1,Prediction=c.Drawing.Prediction,Explanation=c.Drawing.Explanation};
+        sheet=Sheet.Empty with {GeneratedVersion=version,Prediction=c.Drawing.Prediction,Explanation=c.Drawing.Explanation};
         foreach(var (id,seat) in c.Board.Seats)
         {
             if(seat.Model=="jumper")continue;
@@ -45,14 +45,14 @@ public sealed class BoardDrawing
             names.Add(net,net==ground?"GND":net==input?"VIN":net==report.Actual.B?"OUT":"N"+(++index));
     }
 
-    public static DrawingDraft Preview(Circuit c)=>new BoardDrawing(c).Build();
+    public static DrawingDraft Preview(Circuit c)=>new BoardDrawing(c,2).Build();
 
     public static Circuit Apply(Circuit c,Edit edit)
     {
-        if(edit.Target!="sheet" || edit.Version!=1)throw new DomainError("GENERATOR_VERSION");
+        if(edit.Target!="sheet" || edit.Version is not (1 or 2))throw new DomainError("GENERATOR_VERSION");
         if(edit.Member!=(c.Drawing.Symbols.Count==0?"create":"replace"))throw new DomainError("DRAWING_CONFLICT");
         if(c.Drawing.Locked.Count!=0)throw new DomainError("LOCKED",c.Drawing.Locked.First());
-        var draft=Preview(c);
+        var draft=new BoardDrawing(c,edit.Version).Build();
         return c with {Drawing=draft.Sheet};
     }
 
@@ -70,7 +70,8 @@ public sealed class BoardDrawing
         Place(id,new(Shape.Dot,new(x,y)));
         return id+".1";
     }
-    private void Route(string a,string b)=>sheet=sheet.Apply(new(Change.Route,Next("W"),Link:new(a,b)),circuit.Library);
+    private void Route(string a,string b,bool verticalFirst=false)=>
+        sheet=sheet.Apply(new(Change.Route,Next("W"),Link:new(a,b,verticalFirst)),circuit.Library);
     private string Net(string id,int pin)=>report.Actual.Nets[id+"."+pin];
     private string Label(string net,int x,int y,bool left=false)
     {
@@ -107,6 +108,7 @@ public sealed class BoardDrawing
             if(seen.Contains(stage))return false;
         }
         if(remaining.Count!=0)return false;
+        if(sheet.GeneratedVersion==2 && chain.Count>1)names[chain[^1].Net]="OUT";
 
         // Explicit T junctions. The bottom return is a single continuous bus.
         int x=0;
@@ -175,8 +177,16 @@ public sealed class BoardDrawing
 
     private DrawingDraft Build()
     {
-        if(!Ladder())LabelledParts();
-        int orphanY=sheet.Symbols.Values.Select(s=>s.At.Y).DefaultIfEmpty(0).Max()+12;
+        if(sheet.GeneratedVersion==1)
+        {
+            if(!Ladder())LabelledParts();
+        }
+        else
+        {
+            NameConnections();
+            if(!Ladder() && !Astable())ConnectParts();
+        }
+        int orphanY=sheet.Symbols.Values.Select(s=>s.At.Y).DefaultIfEmpty(0).Max()+(sheet.GeneratedVersion==1?12:20);
         var paths=new List<NetPath>();
         foreach(var (net,name) in names)
         {
@@ -229,6 +239,6 @@ public sealed class BoardDrawing
         warnings.AddRange(report.Actual.Issues);
         if(circuit.Drawing.Locked.Count!=0)warnings.Insert(0,new("LOCKED",circuit.Drawing.Locked.First(),"Unlock the drawing before replacing it."));
         return new(sheet,network,[..paths],[..changes],[..warnings],circuit.Drawing.Locked.Count==0?
-            new(Change.Generate,"sheet",Member:report.HasDrawing?"replace":"create"):null);
+            new(Change.Generate,"sheet",Member:report.HasDrawing?"replace":"create",Version:sheet.GeneratedVersion!.Value):null);
     }
 }

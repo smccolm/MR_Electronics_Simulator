@@ -16,6 +16,10 @@ public sealed record Symbol(Shape Shape, Grid At, int Turns=0, bool Mirror=false
     decimal Value=0, string Unit="", string? Name=null, int Width=2,
     PackagePin? Package=null,BenchSupply? Supply=null)
 {
+    // A functional 555 symbol uses the same numbered terminals as its DIP.
+    // Absent on legacy sheets, whose pin positions must survive journal replay.
+    public bool? TimerBlock {get;init;}
+
     public StockPart? Stock()=>Package is { } p?PartCatalogue.Resolve(p.Number,p.Version):null;
 
     public Grid Transform(Grid offset)
@@ -31,6 +35,8 @@ public sealed record Symbol(Shape Shape, Grid At, int Turns=0, bool Mirror=false
     public Symbol Validate(IReadOnlyDictionary<string,Blueprint> library)
     {
         if (!At.InBounds() || Turns is <0 or >3) throw new DomainError("INVALID_LAYOUT");
+        if(TimerBlock==true && (Shape!=Shape.Timer || Stock()?.Pins.Length!=8))
+            throw new DomainError("INVALID_LAYOUT");
         if((Shape==Shape.Supply)!=(Supply!=null) || Supply!=null && (Supply.Validate().Volts!=Value || Unit!="V"))
             throw new DomainError("POWER_CONTROL");
         if(Stock() is { } part)
@@ -84,6 +90,10 @@ public sealed record Symbol(Shape Shape, Grid At, int Turns=0, bool Mirror=false
                 break;
             case Shape.Scr:
                 Add("1",3);Add("2",-3,2);Add("3",-3);break;
+            case Shape.Timer when TimerBlock==true:
+                Add("1",0,8);Add("2",-7,6);Add("3",7,-4);Add("4",3,-8);
+                Add("5",7,3);Add("6",-7,4);Add("7",-7,-4);Add("8",-3,-8);
+                break;
             case Shape.Driver: case Shape.Logic: case Shape.Comparator: case Shape.Sequence: case Shape.Display: case Shape.Layout: case Shape.Timer: case Shape.Opamp: case Shape.Opto: case Shape.Slot:
             case Shape.And: case Shape.Or: case Shape.Xor: case Shape.Nand: case Shape.Switch:
                 int half=Stock()!.Pins.Length/2;

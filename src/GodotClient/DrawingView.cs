@@ -38,6 +38,7 @@ public partial class PanelView
         if(mark)
         {
             var r=vertical?new Vector2(1.3f,2.4f):new Vector2(2.4f,1.25f);
+            if(s.TimerBlock==true)r=vertical?new Vector2(7,6):new Vector2(6,7);
             if(s.Shape is Shape.Dot or Shape.Ground) r=Vector2.One;
             var rect=new Rect2(p-r*f,r*f*2);
             DrawRect(rect,new Color("68ebd31a"));DrawRect(rect,new Color("39857e"),false,1.25f);
@@ -100,6 +101,22 @@ public partial class PanelView
                 Segment(-3,0,-1.95f,0);Segment(1.95f,0,3,0);Segment(0,1.35f,0,3);
                 if(f>=11)Center(-1.9f*f,4,3.8f*f,s.Value+" V",12,ink);
                 break;
+            case Shape.Timer when s.TimerBlock==true:
+                Box(-6*f,-7*f,12*f,14*f,"132b35",5,ink);
+                Segment(-3,-8,-3,-7);Segment(3,-8,3,-7);Segment(0,7,0,8);
+                Segment(-7,-4,-6,-4);Segment(-7,4,-6,4);Segment(-7,6,-6,6);
+                Segment(6,-4,7,-4);Segment(6,3,7,3);
+                if(f>=7)
+                {
+                    int fs=Math.Clamp((int)f,9,16);
+                    void Pin(float px,float py,string caption)=>Center((px-2.5f)*f,py*f+fs*.35f,5*f,caption,fs,ink);
+                    Pin(-3,-6,"8 VCC");Pin(3,-6,f<11?"4 RST":"4 RESET");
+                    Pin(-3.5f,-4,"7 DIS");Pin(-3.5f,4,"6 THR");Pin(-3.5f,6,"2 TRIG");
+                    Pin(3.5f,-4,"OUT 3");Pin(3.5f,3,f<11?"CV 5":"CONT 5");Pin(.45f,6,"1 GND");
+                    Center(-5.5f*f,0,11*f,Rating(s),Math.Clamp((int)(1.55f*f),10,24),ink);
+                    Center(-5.5f*f,1.7f*f,11*f,id,fs,Muted);
+                }
+                break;
             case Shape.Driver: case Shape.Logic: case Shape.Comparator: case Shape.Sequence: case Shape.Display: case Shape.Layout: case Shape.Timer: case Shape.Opamp: case Shape.Opto: case Shape.Slot:
             case Shape.And: case Shape.Or: case Shape.Xor: case Shape.Nand: case Shape.Switch:
                 var pads=s.Stock()!.Pins;
@@ -153,6 +170,8 @@ public partial class PanelView
         }
         DrawSetTransform(Vector2.Zero);
         if(pitch<(previewOf==null?10:8) && !mark)return;
+        if(previewOf==null && Page.Locked.Contains(id))Text(x+8,y+39,"LOCK",11,Amber,true);
+        if(s.TimerBlock==true)return;
         if(s.Shape is Shape.Driver or Shape.Logic or Shape.Comparator or Shape.Sequence or Shape.Display or Shape.Layout or Shape.Timer or Shape.Opamp or Shape.Opto or Shape.Slot or Shape.Nand or Shape.And or Shape.Or or Shape.Xor or Shape.Switch)
         {
             int half=s.Stock()!.Pins.Length/2;
@@ -180,14 +199,19 @@ public partial class PanelView
             }
             Text(x-34,y-1.45f*pitch,id+"   "+Rating(s),14,ink);
         }
-        else if(s.Shape==Shape.Label)Text(x+(s.Mirror?-37:6),y-.65f*pitch-5,s.Name!,Math.Clamp((int)pitch,10,14),Teal);
+        else if(s.Shape==Shape.Label)
+        {
+            int px=Math.Clamp((int)pitch,10,14);
+            float width=font.GetStringSize(s.Name!,fontSize:px).X;
+            Text(x+(s.Mirror?-width-6:6),y-.65f*pitch-5,s.Name!,px,Teal);
+        }
         else if(s.Shape==Shape.Ground)Text(x+26,y+25,"GND",13,Muted,true);
         else if(s.Shape!=Shape.Dot)
         {
             string text=id+"   "+Rating(s);
             if(vertical)
             {
-                float tx=s.Shape is Shape.Step or Shape.Supply?x-1.3f*f-75:x+1.45f*f;
+                float tx=s.Shape is Shape.Step or Shape.Supply?x-1.3f*f-65:x+(s.Stock()?.IsLed==true?1.95f:1.45f)*f;
                 Text(tx,y-4,id,16,ink,true);
                 if(s.Supply is {Enabled:true} ps)
                 {
@@ -196,9 +220,8 @@ public partial class PanelView
                 }
                 else Text(tx,y+18,Rating(s),15,Muted);
             }
-            else Center(x-76,y-.54f*f-13,152,text,15,ink);
+            else Center(x-76,y-(s.Stock()?.IsLed==true?1.55f:.54f)*f-13,152,text,15,ink);
         }
-        if(previewOf==null && Page.Locked.Contains(id))Text(x+8,y+39,"LOCK",11,Amber,true);
     }
 
     private void PathLine(Grid a,Grid corner,Grid b,string hex,float width)
@@ -256,6 +279,13 @@ public partial class PanelView
             if(pin==null || !display.TryGetValue(pin,out var pos))return;
             var p=Screen(pos);
             float dx=below?-32:letter=="A"?-17:17,dy=below?24:-17;
+            if(Page.GeneratedVersion==2 && !below && Page.Symbols[pin.Split('.')[0]] is {Turns:1 or 3} s &&
+                pos.Y<s.At.Y)
+            {
+                // Stay clear of horizontal branches directly above a vertical part.
+                dx=letter=="A"?-27:27;
+                dy=-3;
+            }
             Line(p.X,p.Y,p.X+dx,p.Y+dy,color,1.6f);
             Dot(p.X,p.Y,4,color);Dot(p.X+dx,p.Y+dy,10,color);
             Center(p.X+dx-10,p.Y+dy+4,20,letter,12,Dark);

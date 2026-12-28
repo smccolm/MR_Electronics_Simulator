@@ -92,6 +92,58 @@ public sealed class TimerTests
     }
 
     [Fact]
+    public void BlinkerIsOneWiredDrawingWithNoCrossingsOrDuplicateLabels()
+    {
+        var c=Blink();
+        var draft=BoardDrawing.Preview(c);
+        Assert.Equal(2,draft.Edit!.Version);
+        Assert.True(draft.Sheet.Symbols["U1"].TimerBlock);
+        Assert.Equal("OUT",draft.Paths.Single(p=>p.Probes.Contains("A")).Name);
+        Assert.Equal("TIMING",draft.Paths.Single(p=>p.Probes.Contains("B")).Name);
+        Assert.Equal("DISCH",draft.Paths.Single(p=>p.Probes.Contains("C")).Name);
+        Assert.Equal("CTRL",draft.Paths.Single(p=>p.Contacts.Any(t=>t.Pin=="U1.5")).Name);
+        Assert.Equal(draft.Network.Nets["C1.1"],draft.Network.Nets["U1.6"]);
+        Assert.Equal(draft.Network.Nets["U1.2"],draft.Network.Nets["U1.6"]);
+        Assert.NotEqual(draft.Network.Nets["U1.2"],draft.Network.Nets["U1.3"]);
+        Assert.All(draft.Paths,p=>Assert.Single(draft.Sheet.Symbols.Values.Where(s=>
+            s.Shape==Shape.Label && s.Name==p.Name || s.Shape==Shape.Ground && p.Name=="GND")));
+
+        var pins=draft.Sheet.Pins(c.Library);
+        var occupied=new Dictionary<Grid,string>();
+        foreach(var wire in draft.Sheet.Links.Values)
+        {
+            var a=pins[wire.A];var b=pins[wire.B];
+            string net=draft.Network.Nets[wire.A];
+            for(int x=Math.Min(a.X,b.X);x<=Math.Max(a.X,b.X);x++)
+            for(int y=Math.Min(a.Y,b.Y);y<=Math.Max(a.Y,b.Y);y++)
+            {
+                var at=new Grid(x,y);
+                if(!wire.Contains(at,a,b))continue;
+                Assert.True(Math.Abs(x)>6 || Math.Abs(y)>7);
+                if(!occupied.TryAdd(at,net))Assert.Equal(net,occupied[at]);
+            }
+        }
+        var moved=c.Apply(new(Change.Clip,"B",First:"P2"));
+        Assert.Equal(draft.Paths.Select(p=>p.Name),BoardDrawing.Preview(moved).Paths.Select(p=>p.Name));
+        var legacy=c.Apply(draft.Edit with {Version=1});
+        Assert.Null(legacy.Drawing.Symbols["U1"].TimerBlock);
+        Assert.Equal(1,legacy.Drawing.GeneratedVersion);
+        var updated=legacy.Apply(BoardDrawing.Preview(legacy).Edit!);
+        Assert.True(Continuity.Inspect(updated).Matches);
+        Assert.Same(c.Board,updated.Board);
+    }
+
+    [Fact]
+    public void GeneratorDoesNotWireAnOpenResetPinToPower()
+    {
+        var c=Blink().Apply(new(Change.Unseat,"J3"));
+        var d=BoardDrawing.Preview(c);
+        Assert.NotEqual(d.Network.Nets["U1.4"],d.Network.Nets["U1.8"]);
+        Assert.Contains(d.Warnings,w=>w.Target=="U1.4" && w.Code=="OPEN_PIN");
+        Assert.Null(d.Sheet.Symbols["U1"].TimerBlock);
+    }
+
+    [Fact]
     public async Task GeneratedSheetAndBoardAgreeAndResetDominates()
     {
         var c=Blink();

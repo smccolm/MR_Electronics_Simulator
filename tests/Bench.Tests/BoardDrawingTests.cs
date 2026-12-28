@@ -72,7 +72,7 @@ public class BoardDrawingTests
         var locked=broken.Apply(new(Change.Protect,"C1"));
         Assert.Null(BoardDrawing.Preview(locked).Edit);
         Assert.Equal("LOCKED",Assert.Throws<DomainError>(()=>locked.Apply(draft.Edit)).Code);
-        Assert.Equal("GENERATOR_VERSION",Assert.Throws<DomainError>(()=>broken.Apply(draft.Edit with {Version=2})).Code);
+        Assert.Equal("GENERATOR_VERSION",Assert.Throws<DomainError>(()=>broken.Apply(draft.Edit with {Version=3})).Code);
     }
 
     [Fact]
@@ -122,6 +122,32 @@ public class BoardDrawingTests
         var after=c.Apply(BoardDrawing.Preview(c).Edit!);
         Assert.True(Continuity.Inspect(after).Matches);
         Assert.Equal(2,(await Analysis.RunAsync(Guid.NewGuid(),2,after)).Raw.DcB,8);
+    }
+
+    [Fact]
+    public void CounterConnectsEveryTerminalByWireEvenWithoutLabelMatching()
+    {
+        var file=Path.Combine(AppContext.BaseDirectory,"555-CD4026-counter.mrlab");
+        var session=new Session(Wire.Decode<Project>(File.ReadAllText(file)));
+        var c=session.Dispatch(new(Operation.Inspect)).Circuit!;
+        var d=BoardDrawing.Preview(c);
+        Assert.True(Continuity.Inspect(c.Apply(d.Edit!)).Matches);
+        var links=d.Sheet.Links.Values;
+        foreach(var net in d.Paths)
+        {
+            var reached=new HashSet<string>{net.Anchor};
+            int before;
+            do
+            {
+                before=reached.Count;
+                foreach(var edge in links)
+                {
+                    if(reached.Contains(edge.A))reached.Add(edge.B);
+                    if(reached.Contains(edge.B))reached.Add(edge.A);
+                }
+            }while(before!=reached.Count);
+            Assert.All(net.Contacts.Where(p=>!p.Pin.Contains('/')),p=>Assert.Contains(p.Pin,reached));
+        }
     }
 
     [Fact]

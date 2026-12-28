@@ -41,6 +41,7 @@ public partial class PanelView
         {
             var q=(p-Screen(s.At)).Rotated(-s.Turns*Mathf.Pi/2)/pitch;
             if (s.Mirror) q.X=-q.X;
+            if (s.TimerBlock==true && Math.Abs(q.X)<=6 && Math.Abs(q.Y)<=7)return id;
             if (s.Shape==Shape.Bus && Math.Abs(q.X)<.9 && q.Y>=-.5 && q.Y<=s.Width*2-1) return id;
             if (s.Shape==Shape.Block && Math.Abs(q.X)<2.9 && q.Y>=-1 && q.Y<2*Design.Library[s.Name!].Ports.Count) return id;
             if (s.Shape is Shape.Comparator or Shape.Sequence or Shape.Display or Shape.Layout or Shape.Timer or Shape.Opamp or Shape.Slot or Shape.Opto or Shape.Nand or Shape.And or Shape.Or or Shape.Xor or Shape.Switch && Math.Abs(q.X)<=4 && Math.Abs(q.Y)<=s.Stock()!.Pins.Length/2)return id;

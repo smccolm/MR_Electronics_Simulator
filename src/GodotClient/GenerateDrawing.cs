@@ -25,9 +25,12 @@ public partial class PanelView
         var points=page.Pins(Design.Library).Values.Concat(page.Symbols.Values.Select(s=>s.At)).ToArray();
         if(points.Length==0)return;
         int x=points.Min(p=>p.X),right=points.Max(p=>p.X),y=points.Min(p=>p.Y),bottom=points.Max(p=>p.Y);
-        pitch=Math.Clamp(Math.Min((area.Size.X-185)/Math.Max(1,right-x),
+        bool timer=page.Symbols.Values.Any(s=>s.TimerBlock==true);
+        float margin=timer?(previewOf==null?250:176):185;
+        pitch=Math.Clamp(Math.Min((area.Size.X-margin)/Math.Max(1,right-x),
             (area.Size.Y-92)/Math.Max(1,bottom-y)),1,maxPitch);
         origin=area.GetCenter()-new Vector2(x+right,y+bottom)*pitch/2;
+        if(timer && previewOf==null)origin.X-=20;
     }
 
     private void FitDrawing()
@@ -212,7 +215,7 @@ public partial class PanelView
         Box(0,33,Math.Min(680,Canvas.Size.X),72,Dark,6);
         LabelText(8,51,Canvas.Size.X-24,Obsolete?"Board changed since preview":
             $"Selected   {net.Name}    ·    Click a connected socket to trace its net",15,Teal);
-        Text(8,75,"Matching net names connect without a line. VIN = input   ·   OUT = output   ·   GND = reference",14,Ink);
+        Text(8,75,"A dot joins wires. Crossings without a dot stay separate. Jumpers are part of the wire.",14,Ink);
         Text(8,97,StationBoard?"A8-2 = A8 on section 2   ·   P-1 = positive rail 1   ·   N-1 = negative rail 1":"N1 = a numbered net   ·   AE8 = A8 through E8   ·   P, N, Q, S = four separate rails, each 1–30",14,Muted);
         DrawAt(Workspace.TopLeft);
         Box(0,0,Workspace.Size.X,48,"10212a");
@@ -233,7 +236,7 @@ public partial class PanelView
         string probes=string.Join("     ",new[]{"A","B","C","Ref"}.Select(ch=>ch+"  "+
             (draft.Paths.FirstOrDefault(p=>p.Probes.Contains(ch))?.Name??"—")));
         Text(4,66,$"{count} parts    ·    {draft.Paths.Length} nets",15,Muted);
-        Text(192,66,probes,14,Teal,true);
+        LabelText(192,66,w-192,probes,14,Teal);
         clipping!.Position=DraftArea.Position;
         clipping.Size=miniature!.Size=DraftArea.Size;
         miniature.QueueRedraw();
