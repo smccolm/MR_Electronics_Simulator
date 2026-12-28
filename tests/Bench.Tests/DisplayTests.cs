@@ -41,7 +41,7 @@ public sealed class DisplayTests
 
     // Read a driver through its actual terminal voltages. The '47 inputs
     // use pull-ups on the segment outputs and report low as lit.
-    private static int Pattern(string code,int value,bool test=false,bool blank=false,bool invert=false)
+    private static int Pattern(string code,int value,bool test=false,bool blank=false,bool invert=false,bool connectDigit=false)
     {
         var n=Fixture(code);
         string Pin(int i)=>n.Nets["U1."+i];
@@ -55,10 +55,24 @@ public sealed class DisplayTests
         for(int i=0;i<4;i++)Tie(bits[i],(value&(1<<i))!=0);
         if(phase){Tie(1,true);Tie(6,invert);Tie(7,blank);}
         else {Tie(3,!test);if(!ttl || blank)Tie(4,!blank);Tie(5,ttl);}
-        if(low)foreach(int p in output)Tie(p,true,1000);
+        if(connectDigit)
+        {
+            bool anode=low || phase && invert;
+            var digit=Fixture(anode?"SA56-11EWA":"SC56-11EWA");
+            string common=Pin(anode?16:8);
+            foreach(var diode in digit.Devices.Where(d=>d.Model=="diode"))
+            {
+                string name=diode.Id.Split('.')[1];
+                if(name=="dp")continue;
+                parts.Add(new("R"+name,"resistor",Pin(output[name[0]-'a']),name,1000));
+                parts.Add(diode with {Id="DS1."+name,A=anode?common:name,B=anode?name:common});
+            }
+        }
+        else if(low)foreach(int p in output)Tie(p,true,1000);
         var flow=new PowerFlow(parts);
         var point=flow.Solve();
         for(int i=0;i<3;i++)point=flow.Solve(true,10,point);
+        if(connectDigit)return flow.LedCurrents(point).Where(l=>l.Amps>.0005).Sum(l=>1<<(l.Id[^1]-'a'));
         int mask=0;
         for(int i=0;i<7;i++)if((point[flow.Node(Pin(output[i]))]>2.5)!=low)mask|=1<<i;
         return mask;
@@ -82,6 +96,18 @@ public sealed class DisplayTests
             if(phase)Assert.Equal(121,Pattern(id,1,invert:true));
             else Assert.Equal(127,Pattern(id,1,test:true));
         }
+    }
+
+    [Fact]
+    public void LoadedDecodersDriveOnlyTheExpectedSegmentsThroughResistors()
+    {
+        foreach(var id in new[]{"SN74LS47N","SN7447AN","SN74LS48N","CD4511BE","CD74HC4511E","CD74HCT4511E","CD4543BE"})
+        {
+            Assert.Equal(6,Pattern(id,1,connectDigit:true));
+            Assert.Equal(127,Pattern(id,8,connectDigit:true));
+            Assert.Equal(0,Pattern(id,8,blank:true,connectDigit:true));
+        }
+        Assert.Equal(6,Pattern("CD4543BE",1,invert:true,connectDigit:true));
     }
 
     [Fact]

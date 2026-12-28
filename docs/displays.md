@@ -1,6 +1,6 @@
 # Count from 0 to 9 with a 555
 
-Open [555 and CD4026 counter](555-CD4026-counter.mrlab) with **Build → Open**, switch to **Breadboard**, then choose **Oscilloscope → Live**. Watch the red digit advance once on each rising edge of A. **Hold** pauses the trace and the digit together. Use **Save As** to experiment on your own copy.
+Press **Ctrl+O → Examples**, search for **4026**, then choose **Copy…** beside [555-CD4026-counter](555-CD4026-counter.mrlab). Choose a name and click **Save As**. Switch to **Breadboard**, then choose **Oscilloscope → Live**. Watch the red digit advance once on each rising edge of A. **Hold** pauses the trace and the digit together. The packaged example stays unchanged.
 
 The source supplies steady 5 V. The NE555P charges and discharges a 1 µF capacitor through the 10 kΩ and 33 kΩ timing network. This makes about 19 pulses per simulated second. At the scope's 1/20 playback speed you see about one count per second. The first edge arrives quickly, so the first digit you notice may be 1. Watch for 9 to roll over to 0.
 
@@ -48,7 +48,7 @@ Pin numbers below run in the order a, b, c, d, e, f, g, decimal point. EWA is re
 | [CD4026BE, CD4033BE](https://www.ti.com/lit/ds/symlink/cd4026b.pdf) | Common cathode. Count clock pulses directly. 4026 has display enable, 4033 has ripple blanking and lamp test. |
 | [CD4511BE](https://www.ti.com/lit/ds/symlink/cd4511b.pdf), [CD74HC4511E, CD74HCT4511E](https://www.ti.com/lit/ds/symlink/cd74hc4511.pdf) | Common cathode. Present a binary-coded decimal digit on D C B A, with A worth 1. Hold lamp test and blanking high. LE low follows inputs, high stores the digit. |
 | [CD4543BE](https://www.ti.com/lit/ds/symlink/cd4543b.pdf) | Latched decimal decoder. Phase low for common cathode, high for common anode. |
-| [SN7447AN, SN74LS47N, SN74LS48N](https://www.ti.com/lit/ds/symlink/sn74ls47.pdf) | 47 variants sink current through open collectors for common anode. LS48 uses internal 2 kΩ pull-ups for common cathode. Their 6 and 9 shapes differ from the 4511. |
+| [SN7447AN, SN74LS47N, SN74LS48N](https://www.ti.com/lit/ds/symlink/sn74ls47.pdf) | 47 variants sink current through open collectors for common anode. LS48 uses internal 2 kΩ pull-ups for common cathode. These drivers and the 4511 family omit the top bar of 6 and the bottom bar of 9. The 4026, 4033 and 4543 include those bars. |
 
 ## Model and checks
 
