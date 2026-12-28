@@ -21,7 +21,7 @@ internal sealed partial class Breadboard
         foreach(var pin in pins)
             Rod(layer,pin-Vector3.Up*.04f*Mm,pin+Vector3.Up*(FootGap+h-6.8f)*Mm,.25f*Mm,Silver);
         singleHousing??=Moulding(w,d,h);
-        Part(layer,singleHousing,origin,"a2aba5",frame);
+        Part(layer,singleHousing,origin,DisplayHousing,frame);
         if(!displayInk.TryGetValue(spec.Number,out var ink))
             displayInk[spec.Number]=ink=EndMark(spec.Number);
         var mark=Part(layer,ink,origin+frame*new Vector3(0,h-4.05f,d+.009f)*Mm,"20242a",frame);

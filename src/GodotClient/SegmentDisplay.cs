@@ -7,6 +7,8 @@ namespace Workshop;
 
 internal sealed partial class Breadboard
 {
+    private const string DisplayHousing="ffffff";
+
     // The seven light pipes have bevelled ends. Coordinates on the diffuser
     // are millimetres in the package drawing, including the slant and dot.
     private const string DigitCode="""
@@ -117,7 +119,7 @@ internal sealed partial class Breadboard
         {
             foreach(var p in pins)Rod(layer,p-Up(.04f),p+Up(1.55f),.25f*Mm,Silver);
             Body(.1f,1.2f,width-.15f,depth-.15f,"2f353c");
-            Body(1.3f,height-1.2f,width,depth,"e3e1d8");
+            Body(1.3f,height-1.2f,width,depth,DisplayHousing);
             Body(height+.1f,.035f,width,depth,"272c33");
         }
         int count=spec.SingleDigit?1:2;
