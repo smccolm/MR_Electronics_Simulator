@@ -211,7 +211,9 @@ Open **Components → Catalogue** in either view. Search for an order code or a 
 
 ### Finding the blue capacitor
 
-In **Components → Catalogue**, type **1 µF blue** or **1uF can** and press Enter. **1 µF** shows both packages. Blue cans are polarized electrolytics and yellow blocks are nonpolar ceramics. The colors identify the simulator models. Real sleeve colors vary. When placing a can, click the positive socket first and the negative (striped) side second. For C1 in the 555 counter these are A8 and N8.
+In **Components → Catalogue**, type **1 µF blue** or **1uF can** and press Enter. **1 µF** shows both packages. Blue cans are polarized electrolytics and yellow blocks are nonpolar ceramics. The colors identify the simulator models. Real sleeve colors vary. When placing a can, click the positive socket first and the negative (striped) side second.
+
+The [555 counter example](displays.md) puts C1 between A8 (+) and N6 (−). A8 to N8 also works when N8 is free because both return sockets share the same rail. Both sizes fit either way. In a 60,000-step test, replacing the ideal 1 µF capacitor with either size preserved all three scope traces and all eight display currents.
 
 The short **50MH51MEFC4X5** is 4 mm in diameter and 5 mm high, with a 1.5 mm lead pitch. The MH5 series is discontinued. The taller alternatives are 5 mm in diameter and 11 mm high, with a 2 mm pitch. Choose [860010672005](https://www.we-online.com/components/products/datasheet/860010672005.pdf) or [860020672005](https://www.we-online.com/components/products/datasheet/860020672005.pdf) for 50 V, or [860010772005](https://www.we-online.com/components/products/datasheet/860010772005.pdf) for 63 V. These four 1 µF parts have ±20% tolerance. The straight-lead MH5 size table and Würth drawings were reviewed on 28 December 2026.
 
