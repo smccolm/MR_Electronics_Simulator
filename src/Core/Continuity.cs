@@ -82,7 +82,7 @@ public static class Continuity
                 errors.Add(new("STALE_PART",id,"Unseat this part or restore its original drawing symbol."));
                 continue;
             }
-            if(piece.Stock() is { AcrossGap:true })
+            if(piece.Stock() is { Rigid:true })
             {
                 var sockets=piece.Sockets();
                 for(int i=0;i<sockets.Length;i++)Bind(id+"."+(i+1),sockets[i],drawing.Nets.GetValueOrDefault(id+"."+(i+1)));
@@ -123,6 +123,8 @@ public static class Continuity
         }
         if(equivalent==null && hasDrawing)ComparePins(drawing,devices,expected,reports);
 
+        foreach(var (id,seat) in board.Seats)
+            if(seat.Stock()?.Active==true)ActiveParts.Add(devices,nodes,id,seat.Package!);
         var (flow,ground,power)=Evaluate(devices,nodes,errors,
             board.Seats.Where(p=>p.Value.Supply!=null).Select(p=>(p.Key,p.Value.Supply!)).ToArray(),
             board.Seats.Where(p=>p.Value.Stock()?.Group=="Chips").Select(p=>(p.Key,p.Value.Model)).ToArray(),reports);
@@ -185,6 +187,7 @@ public static class Continuity
         {
             try
             {
+                ActiveParts.Bind(devices);
                 flow=new PowerFlow(devices);
                 // A spare, disconnected passive island has no absolute potential.
                 // Keep its contacts for inspection but omit it from the physical solve.

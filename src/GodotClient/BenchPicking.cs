@@ -16,7 +16,7 @@ internal sealed partial class Breadboard
         int end=layer.GetChildCount();
         for(int i=start;i<end;i++)
         {
-            var part=layer.GetChild<MeshInstance3D>(i);
+            if(layer.GetChild(i) is not MeshInstance3D part)continue;
             if(part.Mesh is ArrayMesh surface)
             {
                 var bounds=part.Transform*surface.GetAabb();

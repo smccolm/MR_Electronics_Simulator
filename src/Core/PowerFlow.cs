@@ -8,7 +8,10 @@ public sealed class PowerFlow
     private readonly Device[] sources,loads;
     private readonly Dictionary<string,int> index=new(StringComparer.Ordinal);
     private readonly Dictionary<string,string> references=new(StringComparer.Ordinal);
-    private readonly bool[] limited,conducting;
+    private readonly bool[] limited,sourcing;
+    private readonly int[] region;
+    private readonly Junction[] curves;
+    private readonly (int P,int N,int Rail)[] controls;
     private readonly int size;
     private double[,]? lu;
     private int[] swaps=[];
@@ -57,7 +60,19 @@ public sealed class PowerFlow
         size=next+sources.Length;
         if(size>100 || index.Count>66)throw new DomainError("MODEL_LIMIT","Reduce the number of sources or nodes.");
         limited=sources.Select(s=>s.A==s.B).ToArray();
-        conducting=new bool[loads.Length];
+        region=new int[loads.Length];
+        sourcing=new bool[loads.Length];
+        curves=loads.Select(d=>d.Law()).ToArray();
+        controls=loads.Select(d=>d.Control is {} p && Domain(p.Positive)!=null && Domain(p.Positive)==Domain(p.Negative)?
+            (Node(p.Positive),Node(p.Negative),p.Rail==null?0:Node(p.Rail)):(0,0,0)).ToArray();
+    }
+
+    // A preview of the high DC endpoint must not latch a thyristor
+    // before sample zero. Later pulses retain the previous conducting state.
+    public void ResetLatches()
+    {
+        for(int i=0;i<loads.Length;i++)
+            if(loads[i].Model=="scr" && region[i]!=0){region[i]=0;lu=null;}
     }
 
     private int Row(int i)=>size-sources.Length+i;
@@ -87,20 +102,60 @@ public sealed class PowerFlow
                 var d=loads[i];
                 int a=Node(d.A),b=Node(d.B);
                 double value=(double)d.Value;
-                double g=d.Model switch
+                var law=curves[i];
+                int state=region[i];
+                var (p,n,rail)=controls[i];
+                // The output stage draws from V+ when sourcing a load and
+                // returns to V− when sinking. The set point is relative to V−.
+                int ret=sourcing[i]?rail:b;
+                double g,bias=0;
+                switch(d.Model)
                 {
-                    "resistor"=>1/value,
-                    "capacitor"=>stepUs==0?0:value/stepUs,
-                    "diode"=>1e-9+(conducting[i]?0.1:0),
-                    _=>throw new DomainError("MODEL_MISSING",d.Id)
-                };
-                if(build)
-                {
-                    m[a,a]+=g;m[b,b]+=g;m[a,b]-=g;m[b,a]-=g;
+                    case "resistor":g=1/value;break;
+                    case "capacitor":
+                        g=stepUs==0?0:value/stepUs;
+                        if(previous!=null)bias=g*(previous[a]-previous[b]);
+                        break;
+                    case "diode":
+                        g=state>0?1/law.Ohms:state<0?1/law.ReverseOhms:0;
+                        bias=(state<0?-law.Reverse:value)*g;
+                        g+=1e-9;
+                        break;
+                    case "scr":
+                        g=state==1?2:1e-9;
+                        if(state==1)bias=value*g;
+                        break;
+                    case "photo":
+                        // Linear transfer limited by collector saturation, or dark.
+                        g=1e-9+(state==2?.02:0);
+                        if(state==1)
+                        {
+                            double k=value/5;
+                            if(build){m[a,p]+=k;m[a,n]-=k;m[b,p]-=k;m[b,n]+=k;}
+                            bias=1.05*k;
+                        }
+                        break;
+                    case "opamp":
+                        // Norton output stage, gain referenced to V−. In saturation
+                        // follow the rail, including a changing supply.
+                        g=.02;
+                        if(state==-2)g=1e-9;
+                        else if(state<0)bias=.005*g;
+                        else if(state>0)
+                        {
+                            if(build){m[a,rail]-=g;m[a,b]+=g;m[ret,rail]+=g;m[ret,b]-=g;}
+                            bias=-1.5*g;
+                        }
+                        else if(build)
+                        {
+                            double k=value*g;
+                            m[a,p]-=k;m[a,n]+=k;m[ret,p]+=k;m[ret,n]-=k;
+                        }
+                        break;
+                    default:throw new DomainError("MODEL_MISSING",d.Id);
                 }
-                double bias=conducting[i]?value/10:
-                    d.Model=="capacitor" && previous!=null?g*(previous[a]-previous[b]):0;
-                rhs[a]+=bias;rhs[b]-=bias;
+                if(build){m[a,a]+=g;m[ret,b]+=g;m[a,b]-=g;m[ret,a]-=g;}
+                rhs[a]+=bias;rhs[ret]-=bias;
             }
             if(build)Factor(m);
             Substitute(m,rhs);
@@ -108,9 +163,41 @@ public sealed class PowerFlow
             for(int i=0;i<loads.Length;i++)
             {
                 var d=loads[i];
-                if(d.Model!="diode")continue;
-                bool on=Voltage(rhs,d)>(double)d.Value+1e-10;
-                if(on!=conducting[i]){conducting[i]=on;changed=true;}
+                if(d.Model is "resistor" or "capacitor")continue;
+                var (p,n,rail)=controls[i];
+                double v=Voltage(rhs,d),input=rhs[p]-rhs[n],knee=(double)d.Value;
+                var law=curves[i];
+                int next=region[i];
+                switch(d.Model)
+                {
+                    case "diode":
+                        next=v>knee+1e-10?1:law.Reverse>0 && v< -law.Reverse-1e-10?-1:0;
+                        break;
+                    case "opamp":
+                        double supply=rhs[rail]-rhs[Node(d.B)];
+                        next=supply<=1.505?-2:input*knee<.005?-1:input*knee>supply-1.5?1:0;
+                        // With negative feedback, releasing one rail can make
+                        // the open-loop estimate jump straight to the other.
+                        // Test the closed-loop solution between the two.
+                        if(next!=-2 && next*region[i]<0)next=0;
+                        if(next==region[i])
+                        {
+                            double target=next==-2?0:Math.Clamp(input*knee,.005,supply-1.5);
+                            bool draw=next!=-2 && target-v>1e-8;
+                            if(draw!=sourcing[i]){sourcing[i]=draw;changed=true;}
+                        }
+                        break;
+                    case "photo":
+                        double expected=knee*Math.Max(0,input-1.05)/5;
+                        next=expected<=1e-12?0:v*.02<expected?2:1;
+                        break;
+                    case "scr":
+                        bool triggered=input>=.8-1e-9 && v>knee;
+                        bool holding=region[i]==1 && 2*(v-knee)>=.005;
+                        next=triggered || holding?1:0;
+                        break;
+                }
+                if(next!=region[i]){region[i]=next;changed=true;}
             }
             // Settle nonlinear loads before testing compliance. Change one
             // regulator per pass so a series string can find its limiting unit.

@@ -22,7 +22,7 @@ public class StockTests
     [Fact]
     public void SearchAndPackageGeometry()
     {
-        Assert.Equal(new[]{"Capacitors","Chips","Diodes","LEDs","Resistors","Switches"},
+        Assert.Equal(new[]{"Capacitors","Chips","Diodes","LEDs","Op-amps","Optoelectronics","Rectifiers","Resistors","Switches","Thyristors"},
             PartCatalogue.Search().Select(p=>p.Group).Distinct());
         Assert.Equal(Chip,PartCatalogue.Search("NAND 14pin pdip").Single().Number);
         Assert.Contains(PartCatalogue.Search("10 uF"),p=>p.Number==Cap);
@@ -109,9 +109,12 @@ public class StockTests
     public void EveryOrderCodeCanBePlacedAndInspected()
     {
         var all=PartCatalogue.Search();
-        Assert.True(all.Length>2200);
+        Assert.True(all.Length>19000);
+        Assert.Equal(.00001m,PartCatalogue.Resolve("C315C100J5G5TA",1).Value);
+        Assert.Contains(PartCatalogue.Search("0.1 uF X7R"),p=>p.Number=="C315C104K5R5TA");
+        Assert.All(PartCatalogue.Search("100 nF"),p=>Assert.Equal(.1m,p.Value));
         Assert.Equal(all.Length,all.Select(p=>p.Number).Distinct().Count());
-        Assert.Equal(8,PartCatalogue.Search("LEDs").Length);
+        Assert.Equal(21,PartCatalogue.Search("LEDs").Length);
         Assert.Equal(1000,PartCatalogue.Resolve("MBB02070C1001FCT00",1).Value);
         Assert.Equal(330,PartCatalogue.Resolve("MBA02040C3300FCT00",1).Value);
         foreach(var p in all)

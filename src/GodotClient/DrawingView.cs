@@ -16,9 +16,9 @@ public partial class PanelView
     private static string Rating(Symbol s)=>s.Shape switch
     {
         Shape.Resistor=>s.Value>=1000?$"{s.Value/1000:0.###} kΩ":$"{s.Value:0.###} Ω",
-        Shape.Step=>$"{s.Value:0.###} V",Shape.Capacitor=>$"{s.Value:0.###} µF",
+        Shape.Step=>$"{s.Value:0.###} V",Shape.Capacitor=>PartCatalogue.Farads(s.Value),
         Shape.Supply=>s.Supply!.Enabled?$"{s.Value:0.###} V / {s.Supply.Amps:0.###} A":"Off",
-        Shape.Diode=>s.Package!.Number,Shape.Switch=>s.Package!.Pressed?"Closed":"Open",
+        Shape.Opamp or Shape.Opto or Shape.Scr or Shape.Diode=>s.Package!.Number,Shape.Slot=>s.Package!.Pressed?"Blocked":"Clear",Shape.Switch=>s.Package!.Pressed?"Closed":"Open",
         Shape.Nand or Shape.And or Shape.Or or Shape.Xor=>s.Package!.Number,
         Shape.Ground=>"GND",Shape.Bus=>$"{s.Name}[0…{s.Width-1}]",
         _=>s.Name??""
@@ -54,6 +54,8 @@ public partial class PanelView
                 Segment(-3,0,-.75f,0);Segment(.75f,0,3,0);
                 Segment(-.75f,-.8f,-.75f,.8f);Segment(-.75f,-.8f,.75f,0);Segment(-.75f,.8f,.75f,0);
                 Segment(.75f,-.8f,.75f,.8f);
+                if(s.Stock()?.Curve?.Reverse>0)
+                {Segment(.75f,-.8f,.43f,-1.12f);Segment(.75f,.8f,1.07f,1.12f);}
                 if(s.Stock()?.IsLed==true)
                     foreach(float start in new[]{-.45f,.14f})
                     {
@@ -62,6 +64,13 @@ public partial class PanelView
                         Segment(start+.57f,-1.49f,start+.57f,-1.16f);
                     }
                 break;
+            case Shape.Scr:
+                // Pins 3 (anode), 1 (cathode) and 2 (gate).
+                Segment(-3,0,-.9f,0);Segment(-.9f,-1,-.9f,1);
+                Segment(-.9f,-1,.85f,0);Segment(-.9f,1,.85f,0);
+                Segment(.85f,-1,.85f,1);Segment(.85f,0,3,0);
+                Segment(.85f,.6f,-.55f,2);Segment(-.55f,2,-3,2);break;
+            case Shape.Opamp: case Shape.Opto: case Shape.Slot:
             case Shape.And: case Shape.Or: case Shape.Xor: case Shape.Nand: case Shape.Switch:
                 var pads=s.Stock()!.Pins;
                 int half=pads.Length/2;
@@ -86,7 +95,7 @@ public partial class PanelView
             case Shape.Capacitor:
                 Segment(-3,0,-.21f,0);Segment(.21f,0,3,0);
                 Segment(-.21f,-1,-.21f,1);Segment(.21f,-1,.21f,1);
-                if(s.Package!=null){Segment(-.95f,-.75f,-.55f,-.75f);Segment(-.75f,-.55f,-.75f,-.95f);}
+                if(s.Package!=null && s.Stock()?.Ceramic!=true){Segment(-.95f,-.75f,-.55f,-.75f);Segment(-.75f,-.55f,-.75f,-.95f);}
                 break;
             case Shape.Ground:
                 Segment(0,0,0,.65f);Segment(-.85f,.65f,.85f,.65f);
@@ -108,7 +117,7 @@ public partial class PanelView
         }
         DrawSetTransform(Vector2.Zero);
         if(pitch<(previewOf==null?10:8) && !mark)return;
-        if(s.Shape is Shape.Nand or Shape.And or Shape.Or or Shape.Xor or Shape.Switch)
+        if(s.Shape is Shape.Opamp or Shape.Opto or Shape.Slot or Shape.Nand or Shape.And or Shape.Or or Shape.Xor or Shape.Switch)
         {
             int half=s.Stock()!.Pins.Length/2;
             Center(x-87,y-(vertical?5:half)*pitch-10,174,id+"   "+Rating(s),14,ink);

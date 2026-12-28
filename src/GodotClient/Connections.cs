@@ -28,7 +28,7 @@ public partial class PanelView
     {
         if(Drawing)return "";
         if(clip!=null)return "Place probe "+clip+".";
-        if(mounting is {AcrossGap:false})return mounting.Name+(firstHole==null?" · Choose pin 1":" · "+firstHole+" → choose pin 2");
+        if(mounting is {Rigid:false})return mounting.Name+(firstHole==null?" · Choose pin 1":" · "+firstHole+" → choose pin 2");
         if(mounting!=null)return mounting.Name+" · "+PinExample();
         if(placing)
         {

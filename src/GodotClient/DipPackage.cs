@@ -11,8 +11,9 @@ internal sealed partial class Breadboard
     // +Z points toward their row. All coordinates below are millimetres.
     private void DipPackage(Node3D layer,StockPart spec,Vector3 mid,Vector3[] pins)
     {
-        var x=(pins[6]-pins[0]).Normalized();
-        var z=(pins[0]-pins[13]).Normalized();
+        int row=pins.Length/2;
+        var x=(pins[row-1]-pins[0]).Normalized();
+        var z=(pins[0]-pins[^1]).Normalized();
         var frame=new Basis(x,Vector3.Up,z);
         float half=(float)spec.Length/2,side=(float)spec.Width/2,top=(float)spec.Height;
         using var tool=new SurfaceTool();
@@ -59,8 +60,8 @@ internal sealed partial class Breadboard
         var low=Outline(.68f,.23f,false);
         var waist=Outline(2.33f,0,false);
         var seam=Outline(2.51f,0,false);
-        var floor=Outline(3.42f,.105f,false);
-        var pocket=Outline(3.42f,.105f,true);
+        var floor=Outline(top-.88f,.105f,false);
+        var pocket=Outline(top-.88f,.105f,true);
         var shoulder=Outline(top-.12f,.21f,true);
         var lid=Outline(top,.33f,true);
         Join(bottom,low);Join(low,waist);Join(waist,seam);Join(seam,floor);
@@ -86,10 +87,10 @@ internal sealed partial class Breadboard
         // One stamped strip per pad. The broad paddle turns through a
         // quarter-circle before narrowing to the inserted lead at the seat.
         tool.Begin(Mesh.PrimitiveType.Triangles);
-        for(int pin=0;pin<14;pin++)
+        for(int pin=0;pin<pins.Length;pin++)
         {
-            float along=((pin<7?pin:13-pin)-3)*2.54f;
-            int direction=pin<7?1:-1;
+            float along=((pin<row?pin:pins.Length-1-pin)-(row-1)*.5f)*2.54f;
+            int direction=pin<row?1:-1;
             Vector3[] Section(float outwards,float y,float angle,float width)
             {
                 var center=new Vector3(along,y,outwards*direction);
@@ -121,7 +122,17 @@ internal sealed partial class Breadboard
                 VerticalAlignment=VerticalAlignment.Center };
             Part(layer,mesh,mid+frame*new Vector3(.45f,top+.016f,row)*Mm,"e7e5dc",new Basis(x,-z,Vector3.Up));
         }
-        Print("TEXAS INSTRUMENTS",-.99f,1.15f);
-        Print(spec.Number,.81f,1.86f);
+        if(row==2)
+        {
+            var mark=mid+frame*new Vector3(-1.4f,top+.02f,2)*Mm;
+            Rod(layer,mark,mark+Vector3.Up*.025f*Mm,.31f*Mm,"eeeece");
+            Print("VISHAY",-.91f,.64f);
+            Print(spec.Number[2..],.7f,.72f);
+        }
+        else
+        {
+            Print("TEXAS INSTRUMENTS",-.99f,row==4?.75f:1.15f);
+            Print(spec.Number,.81f,row==4?1.4f:1.86f);
+        }
     }
 }

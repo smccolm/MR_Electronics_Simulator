@@ -32,7 +32,7 @@ public sealed class BoardDrawing
             if(seat.Model=="jumper")continue;
             if(!report.Actual.Nets.ContainsKey(id+".1"))throw new DomainError("STALE_PART",id+" needs its original rating.");
             decimal value=seat.Value??c.Drawing.Symbols[id].Value;
-            string unit=seat.Model switch{"resistor"=>"ohm","capacitor"=>"uF","nand" or "and" or "or" or "xor" or "switch"=>"",_=>"V"};
+            string unit=seat.Model switch{"resistor"=>"ohm","capacitor"=>"uF","opamp" or "opto" or "slot" or "scr" or "nand" or "and" or "or" or "xor" or "switch"=>"",_=>"V"};
             var shape=Enum.Parse<Shape>(seat.Model,true);
             parts.Add(id,new(shape,default,Value:value,Unit:unit,Package:seat.Package,Supply:seat.Supply));
         }
@@ -84,7 +84,7 @@ public sealed class BoardDrawing
     // every stage. Discover its order electrically, including reversed parts.
     private bool Ladder()
     {
-        if(ground==null || input==null || ground==input || parts.Values.Any(s=>s.Shape is Shape.Nand or Shape.And or Shape.Or or Shape.Xor or Shape.Switch) ||
+        if(ground==null || input==null || ground==input || parts.Values.Any(s=>s.Stock()?.Rigid==true || s.Shape is Shape.Nand or Shape.And or Shape.Or or Shape.Xor or Shape.Switch) ||
             parts.Values.Count(s=>s.Shape is Shape.Supply or Shape.Step)!=1)return false;
         var source=parts.Single(p=>p.Value.Shape is Shape.Supply or Shape.Step).Key;
         var remaining=parts.Keys.Where(id=>id!=source).ToList();

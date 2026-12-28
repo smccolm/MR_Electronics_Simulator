@@ -16,10 +16,19 @@ internal static class Linear
                 if(pin==null && n.Rated?.Contains(d.Id)!=true)continue;
                 var part=pin==null?null:PartCatalogue.Resolve(pin.Number,pin.Version);
                 double bias=voltage(d);
-                if(d.Model=="capacitor" && bias < -1e-6)
+                if(part?.Active==true)
+                {
+                    if(d.Model=="diode" && (bias< -5 || d.Law().Amps(bias,(double)d.Value)>(part.Model=="scr"?.012:.06)+1e-8) ||
+                        d.Model=="photo" && bias>part.Volts || d.Model=="scr" && (Math.Abs(bias)>part.Volts || bias>1.25+1e-6))
+                        throw new DomainError("PART_LIMIT",d.Id+" exceeds its modeled range.");
+                    continue;
+                }
+                if(d.Model=="capacitor" && part?.Ceramic!=true && bias < -1e-6)
                     throw new DomainError("REVERSE_BIAS",d.Id+" is reversed. Put pin 1 (+) at the higher DC voltage.");
-                if(d.Model=="capacitor" && bias>(part?.Volts??25)+1e-6 || d.Model=="resistor" && bias*bias/(double)d.Value>(part?.Watts??.25)+1e-6 ||
-                    d.Model=="diode" && (bias < -(part?.Volts??75)-1e-6 || (bias-(double)d.Value)/10>(part?.Amps??.3)+1e-6))
+                if(d.Model=="capacitor" && Math.Abs(bias)>(part?.Volts??25)+1e-6 || d.Model=="resistor" && bias*bias/(double)d.Value>(part?.Watts??.25)+1e-6 ||
+                    d.Model=="diode" && (d.Law().Reverse>0?
+                        Math.Abs(d.Law().Amps(bias,(double)d.Value)*bias)>part!.Watts+1e-6 :
+                        bias < -(part?.Volts??75)-1e-6 || d.Law().Amps(bias,(double)d.Value)>(part?.Amps??.3)+1e-6))
                     throw new DomainError("PART_LIMIT",d.Id+" exceeds its DC rating. Check the source and load.");
             }
         }
@@ -33,6 +42,7 @@ internal static class Linear
         var dc=flow.Solve();
         Ratings(n,board,d=>flow.Voltage(dc,d));
         bool pulse=n.Devices.Any(d=>d.Model=="step");
+        flow.ResetLatches();
         var point=pulse?flow.Solve(false):dc;
         const int count=5003;
         var ms=new double[count];var probes=new ProbeSamples(n,flow.Node,count);
@@ -48,7 +58,7 @@ internal static class Linear
 
     public static Trace Solve(Network n,CancellationToken cancel,Placement? board=null)
     {
-        if(n.Devices.Any(d=>d.Model=="supply"))return Powered(n,cancel,board);
+        if(n.Devices.Any(d=>d.Model=="supply" || d.Control!=null || d.Law()!=Junction.Standard))return Powered(n,cancel,board);
         var supply=n.Devices.Single(d=>d.Model=="step");
         var nodes=new Dictionary<string,int> { [n.Ground!]=0,[supply.A]=1 };
         foreach(var d in n.Devices)

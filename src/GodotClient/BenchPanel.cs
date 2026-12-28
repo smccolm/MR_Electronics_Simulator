@@ -86,7 +86,7 @@ public partial class PanelView
             Dot(p.X,p.Y,11,Dark);Dot(p.X,p.Y,9,Amber);
             Center(p.X-10,p.Y+5,20,"1",14,Dark);
         }
-        if(mounting!=null && socket!=null && (mounting.AcrossGap || firstHole!=null))
+        if(mounting!=null && socket!=null && (mounting.Rigid || firstHole!=null))
             {
                 string[] pins=[socket];string color="e04b34";
                 try
@@ -233,12 +233,12 @@ public partial class PanelView
                 Item?.Model=="jumper"?"Jumper    ·    "+ColorName(Item.Color??Seat.Orange):
                 benchId!=null && Page.Symbols.TryGetValue(benchId,out var symbol)?Rating(symbol):"Jumper";
             string detail=clip!=null?"Clip "+clip:benchId+"    "+value;
-            if(mounting is {AcrossGap:false})detail+=firstHole==null?"   ·   Choose pin 1":"   ·   "+firstHole+" → choose pin 2";
+            if(mounting is {Rigid:false})detail+=firstHole==null?"   ·   Choose pin 1":"   ·   "+firstHole+" → choose pin 2";
             else if(mounting!=null)detail+="    ·    Click pin 1"+(mounting.AcrossGap?(partTurns==0?" on F":" on E"):"")+"    ·    R to rotate";
             else if(placing)detail+=pendingModel is "step" or "supply" or "capacitor" ?
                 firstHole==null?"    ·    Choose positive (+)":"    ·    Choose negative (−)":
                 $"    ·    Choose lead {(firstHole==null?1:2)}";
-            if(Item?.Stock()?.AcrossGap==true && !placing)detail+=$"    ·    Pin 1 at {Item.First}    ·    {stock!.Pins.Length} pins";
+            if(Item?.Stock()?.Rigid==true && !placing)detail+=$"    ·    Pin 1 at {Item.First}    ·    {stock!.Pins.Length} pins";
             else if(Item!=null && !placing)detail+=$"    ·    {Item.First} → {Item.Second}    ·    {BoardMap.Get(Item.First).Distance(BoardMap.Get(Item.Second))*2.54:0.##} mm";
             if(benchId!=null && showingPlan && suggestion?.Preview?.Seats.GetValueOrDefault(benchId) is { } target)
                 detail+=$"    ·    Plan   {target.First} → {target.Second}";
@@ -247,8 +247,9 @@ public partial class PanelView
             if(Item!=null)
             {
                 Button(12,y-2,90,"Rotate","rotatePart",false,!Fixed,30);
-                if(Item.Model=="switch")Button(108,y-2,90,Item.Package!.Pressed?"Release":"Press","push",Item.Package.Pressed,!Fixed,30);
-                else if(Item.Stock()?.Group!="Chips")Button(108,y-2,90,"Reverse","reverse",false,!Fixed,30);
+                if(Item.Model=="slot")Button(108,y-2,90,Item.Package!.Pressed?"Clear":"Block","push",Item.Package.Pressed,!Fixed,30);
+                else if(Item.Model=="switch")Button(108,y-2,90,Item.Package!.Pressed?"Release":"Press","push",Item.Package.Pressed,!Fixed,30);
+                else if(Item.Stock()?.Rigid!=true)Button(108,y-2,90,"Reverse","reverse",false,!Fixed,30);
                 else Button(108,y-2,90,"Pinout","specs",height:30);
                 Button(204,y-2,90,"Reroute","again",false,!Fixed,30);
                 Button(300,y-2,88,Fixed?"Unlock":"Lock","fix",Fixed,true,30);

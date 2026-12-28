@@ -145,12 +145,12 @@ public partial class PanelView
             }
             if(seat?.Stock() is { } stock)
             {
-                SymbolSample(31,y+29,stock.IsLed?"led":model,stock.Tint??Teal);
+                SymbolSample(31,y+29,stock.IsLed?"led":stock.Ceramic?"ceramic":model,stock.Tint??Teal);
                 LabelText(66,y+24,rowWidth-162,FitTip($"{id}   {stock.Name} · {stock.Rating}",(int)rowWidth-166,15),15,active?Teal:Ink);
                 Button(rowWidth-90,y+12,80,"Inspect","details/"+id);
                 LabelText(66,y+45,rowWidth-162,stock.Number+"  ·  "+
-                    (stock.AcrossGap?seat.Package!.Turns*90+"°  ·  "+seat.First:seat.First+" → "+seat.Second)+
-                    (seat.Package!.Pressed?"    ·    Held":""),14,Muted);
+                    (stock.Rigid?seat.Package!.Turns*90+"°  ·  "+seat.First:seat.First+" → "+seat.Second)+
+                    (seat.Package!.Pressed?model=="slot"?"    ·    Blocked":"    ·    Held":""),14,Muted);
                 y+=66;continue;
             }
             PartIcon(y+29,model=="supply"?"step":model,seat?.Color??Seat.Orange);

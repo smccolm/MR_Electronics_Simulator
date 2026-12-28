@@ -1,6 +1,11 @@
 namespace Workshop.Core;
 
-public sealed record Device(string Id,string Model,string A,string B,decimal Value,decimal? Limit=null,PackagePin? Package=null);
+public sealed record Device(string Id,string Model,string A,string B,decimal Value,decimal? Limit=null,PackagePin? Package=null)
+{
+    public ControlPins? Control {get;init;}
+    public Junction? Curve {get;init;}
+    public Junction Law()=>Curve??(Package==null?null:PartCatalogue.Resolve(Package.Number,Package.Version).Curve)??Junction.Standard;
+}
 public sealed record Issue(string Code,string Target,string Advice);
 public sealed record Network(SortedDictionary<string,string> Nets,Device[] Devices,Issue[] Issues,
     string? Ground,string? A,string? B,string? Reference,OutputReading[]? Power=null,string[]? Rated=null)
@@ -94,6 +99,7 @@ public sealed record Network(SortedDictionary<string,string> Nets,Device[] Devic
                     Join(pin,id+".2");Join(id+".3",id+".4");
                     if(s.Package!.Pressed)Join(pin,id+".3");
                     break;
+                case Shape.Opamp: case Shape.Opto: case Shape.Slot: case Shape.Scr:
                 case Shape.And: case Shape.Or: case Shape.Xor: case Shape.Nand:break;
                 case Shape.Supply:
                     if(s.Supply!.Enabled)devices.Add(new(id,"supply",pin,id+".2",s.Value,s.Supply.Amps));
@@ -137,9 +143,11 @@ public sealed record Network(SortedDictionary<string,string> Nets,Device[] Devic
         var packages=sheet.Symbols.Where(p=>p.Value.Package!=null).Select(p=>p.Key).ToArray();
         var rated=packages.Length==0?null:packages;
         var elements=devices.Select(d=>d with {A=nets[d.A],B=nets[d.B],Package=sheet.Symbols.GetValueOrDefault(d.Id)?.Package}).ToArray();
-        if(sheet.Symbols.Values.Any(s=>s.Supply!=null || s.Shape is Shape.Nand or Shape.And or Shape.Or or Shape.Xor or Shape.Switch or Shape.Diode))
+        if(sheet.Symbols.Values.Any(s=>s.Supply!=null || s.Stock()?.Active==true || s.Shape is Shape.Nand or Shape.And or Shape.Or or Shape.Xor or Shape.Switch or Shape.Diode))
         {
             var all=elements.ToList();
+            foreach(var (id,symbol) in sheet.Symbols)
+                if(symbol.Stock()?.Active==true)ActiveParts.Add(all,nets,id,symbol.Package!);
             var (flow,_,readings)=Continuity.Evaluate(all,nets,issues,
                 sheet.Symbols.Where(p=>p.Value.Supply!=null).Select(p=>(p.Key,p.Value.Supply!)).ToArray(),
                 sheet.Symbols.Where(p=>p.Value.Stock()?.Group=="Chips").Select(p=>(p.Key,p.Value.Stock()!.Model)).ToArray(),

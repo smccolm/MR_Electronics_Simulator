@@ -70,6 +70,8 @@ The earlier milestones remain available. These follow-ups prioritize the breadbo
 
 ### B3 · Real part catalogue
 
+**27 December 2026 · [Catalogue expansion and optical rendering](docs/build.md#catalogue-sources-and-model-checks)** · 19,388 manufacturer order codes across ten groups. Includes formed ceramic leads, rectification, Zener regulation, dual and quad amplifiers, isolated phototransistors, interactive slotted sensors, latching SCRs and local LED lighting. Review the linked assumptions before using simulation values. Future work includes measured curves, time-dependent light, amplifier dynamics, switching losses and more families beyond the current package tables.
+
 [Five reference parts and model boundaries](docs/build.md#five-reference-parts) · [Automation](docs/projects.md#catalogue-edits). The project trial checks placement, blocked orientation, inspection, actuation and offline replay. StockTests covers mechanical fit, RC response, diode direction, all four NAND gates and switch connectivity. These are educational models with a single step supply. B6 preserves package identity and the switch position on generated drawings.
 
 - Define versioned manufacturer, package, geometry, pin map, markings, limits, model fidelity, license and datasheet records. Validate against mechanical drawings and reference circuits. Browse alphabetically by type and part, search, rotate and inspect before placement.

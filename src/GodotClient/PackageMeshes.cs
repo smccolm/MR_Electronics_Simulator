@@ -36,7 +36,7 @@ internal sealed partial class Breadboard
             string prefix=c.Boards is {Linked:true} w?w.Active+"/":"";
             foreach(var d in n.Devices.Where(d=>d.Model=="diode" && d.Id.StartsWith(prefix,StringComparison.Ordinal)))
             {
-                var current=(dc.Voltage(solution,d)-(double)d.Value)/10;
+                var current=d.Law().Amps(dc.Voltage(solution,d),(double)d.Value);
                 lit[d.Id[prefix.Length..]]=Mathf.Sqrt((float)Math.Clamp(current/.015,0,1));
             }
         }
@@ -50,9 +50,11 @@ internal sealed partial class Breadboard
         var mid=FootprintCenter(seat);
         Vector3 up=Vector3.Up,axis=(pins[1]-pins[0]).Normalized();
         float length=(float)part.Length*Mm,width=(float)part.Width*Mm,height=(float)part.Height*Mm;
-        if(part.AcrossGap)
+        if(part.Rigid)
         {
-            if(part.Group=="Chips"){DipPackage(layer,part,mid,pins);return;}
+            if(part.Model=="scr"){Thyristor(layer,part,mid,pins);return;}
+            if(part.Model=="slot"){Interrupter(layer,part,mid,pins,seat.Package!.Pressed);return;}
+            if(part.Model!="switch"){DipPackage(layer,part,mid,pins);return;}
             var start=mid+up*.35f*Mm;
             var top=mid+up*3.4f*Mm;
             Box(layer,(start+top)/2,new(length,top.Y-start.Y,width),"232c36");
@@ -84,6 +86,7 @@ internal sealed partial class Breadboard
                 var exit=bottom+axis*(2*i-1)*(float)part.PitchMm*.5f*Mm;
                 Cable(layer,[pins[i],pins[i]+up*.4f*Mm,exit-up*.4f*Mm,exit],wire,Silver);
             }
+            if(part.Ceramic){Ceramic(layer,part,bottom,axis);return;}
             if(part.IsLed){Lens(layer,part,bottom,axis,drive);return;}
             Rod(layer,bottom,lid-up*.07f*Mm,width/2,"21628b");
             Rod(layer,lid-up*.07f*Mm,lid,width*.45f,Silver);
@@ -112,8 +115,18 @@ internal sealed partial class Breadboard
             Vector3 Curve(float t)=>corner+inward*bend*(1-Mathf.Cos(t))-up*bend*(1-Mathf.Sin(t));
             Cable(layer,[pins[i],Curve(0),Curve(.52f),Curve(1.05f),Curve(Mathf.Pi/2),end],wire,Silver);
         }
-        string body=diode?"de6e30":precision?"63a6c2":"e2c394";
+        bool epoxy=diode && part.Package=="DO-41";
+        string body=epoxy?"25282d":diode?"de6e30":precision?"63a6c2":"e2c394";
         Rod(layer,center-axis*length/2,center+axis*length/2,width*.465f,body);
+        if(epoxy)
+        {
+            Rod(layer,center-axis*length*.475f,center+axis*length*.475f,width*.5f,body);
+            Rod(layer,center+axis*length*.21f,center+axis*length*.35f,width*.508f,"d9dad8");
+            var mark=new TextMesh{Text=part.Number.Split('-')[0],Font=ThemeDB.FallbackFont,
+                FontSize=64,PixelSize=.62f*Mm/64,Depth=0,HorizontalAlignment=HorizontalAlignment.Center};
+            Part(layer,mark,center+up*width*.505f-axis*.45f*Mm,"b6bdc2",new Basis(axis,-axis.Cross(up),up));
+            return;
+        }
         foreach(int sign in new[]{-1,1})
             Rod(layer,center+axis*length*(sign*.31f),center+axis*length*(sign*.48f),width/2,body);
         string[] rings=diode?["24222b"]:Bands(value,precision);
@@ -138,60 +151,4 @@ internal sealed partial class Breadboard
         return codes.ToArray();
     }
 
-    private void Lens(Node3D layer,StockPart part,Vector3 bottom,Vector3 axis,float drive)
-    {
-        var up=Vector3.Up;
-        float radius=(part.Width>5?2.5f:1.4f)*Mm;
-        float height=(float)part.Height*Mm;
-        var equator=bottom+up*(height-radius);
-        string tint=part.Tint!;
-        var material=new StandardMaterial3D
-        {
-            AlbedoColor=new Color(tint).Lerp(Colors.White,.34f*drive).Darkened(.29f*(1-drive)),
-            Roughness=.24f,EmissionEnabled=drive>0,Emission=new Color(tint),EmissionEnergyMultiplier=drive*1.45f
-        };
-        if(part.Package=="Clear")
-        {
-            // Water-clear epoxy with visible lead frame and reflector cup.
-            var emission=new Color(tint);
-            var glass=new Color("d2e5ee").Lerp(emission,.19f+.45f*drive);
-            glass.A=.28f+.3f*drive;
-            material.AlbedoColor=glass;
-            material.Transparency=BaseMaterial3D.TransparencyEnum.Alpha;
-            var cup=bottom+axis*Mm*.55f+up*3.25f*Mm;
-            var post=bottom-axis*1.27f*Mm;
-            Rod(layer,post,post+up*3.5f*Mm,.25f*Mm,Silver);
-            Cable(layer,[bottom+axis*1.27f*Mm,bottom+axis*1.27f*Mm+up*1.9f*Mm,cup],.31f*Mm,Silver);
-            Part(layer,new CylinderMesh {TopRadius=1.25f*Mm,BottomRadius=.7f*Mm,Height=1.1f*Mm},
-                cup,Silver);
-            Rod(layer,cup+up*.55f*Mm,cup+up*.73f*Mm,.41f*Mm,tint);
-            Cable(layer,[post+up*3.5f*Mm,post+up*4.35f*Mm,cup+up*.75f*Mm],.035f*Mm,Brass);
-        }
-        var body=Rod(layer,bottom,equator,radius,tint);
-        body.MaterialOverride=material;
-        var dome=Part(layer,new SphereMesh { Radius=radius,Height=radius*2,RadialSegments=40,Rings=18 },equator,tint);
-        dome.MaterialOverride=material;
-        // A clipped flange, flat on the K side. Do not stretch the lens to
-        // match the distance between the selected holes.
-        float rim=(float)part.Width*Mm/2;
-        using var tool=new SurfaceTool();
-        tool.Begin(Mesh.PrimitiveType.Triangles);
-        Vector3 Edge(int i)
-        {
-            float a=Mathf.Tau*i/48;
-            return axis*Math.Min(radius,rim*Mathf.Cos(a))+axis.Cross(up)*rim*Mathf.Sin(a);
-        }
-        var rise=up*Mm;
-        for(int i=0;i<48;i++)
-        {
-            var a=Edge(i);var b=Edge(i+1);
-            tool.SetNormal(up.Cross(b-a).Normalized());
-            foreach(var p in new[]{a,b,b+rise,a,b+rise,a+rise})tool.AddVertex(p);
-            tool.SetNormal(up);
-            foreach(var p in new[]{rise,a+rise,b+rise})tool.AddVertex(p);
-            tool.SetNormal(-up);
-            foreach(var p in new[]{Vector3.Zero,b,a})tool.AddVertex(p);
-        }
-        Part(layer,tool.Commit(),bottom,tint).MaterialOverride=material;
-    }
 }

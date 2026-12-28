@@ -69,6 +69,7 @@ public static class LinkedCircuit
                 for(int i=0;i<sockets.Length;i++)nodes[id+"."+(i+1)]=Strip(path,sockets[i]);
                 if(seat.Model is "switch" or "jumper")continue;
                 if(seat.Package!=null)rated.Add(id);
+                if(seat.Stock()?.Active==true){ActiveParts.Add(devices,nodes,id,seat.Package!);continue;}
                 if(seat.Stock()?.Group=="Chips"){chips.Add((id,seat.Model));continue;}
                 var a=nodes[id+".1"];var b=nodes[id+".2"];
                 if(seat.Supply is { } p)

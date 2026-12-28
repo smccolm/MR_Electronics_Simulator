@@ -10,7 +10,7 @@ public readonly record struct Grid(int X,int Y)
     public bool InBounds() => X is >= -1000000 and <= 1000000 && Y is >= -1000000 and <= 1000000;
 }
 
-public enum Shape { Resistor, Capacitor, Step, Ground, Dot, Label, Bus, Block, Missing, Supply, Diode, Switch, Nand, And, Or, Xor }
+public enum Shape { Resistor, Capacitor, Step, Ground, Dot, Label, Bus, Block, Missing, Supply, Diode, Switch, Nand, And, Or, Xor, Opamp, Opto, Slot, Scr }
 
 public sealed record Symbol(Shape Shape, Grid At, int Turns=0, bool Mirror=false,
     decimal Value=0, string Unit="", string? Name=null, int Width=2,
@@ -36,13 +36,13 @@ public sealed record Symbol(Shape Shape, Grid At, int Turns=0, bool Mirror=false
         if(Stock() is { } part)
         {
             if(Shape.ToString().ToLowerInvariant()!=part.Model || Value!=part.Value ||
-                Package!.Pressed && Shape!=Shape.Switch)throw new DomainError("PACKAGE_MISMATCH");
+                Package!.Pressed && Shape is not (Shape.Switch or Shape.Slot))throw new DomainError("PACKAGE_MISMATCH");
         }
-        else if(Shape is Shape.Diode or Shape.Nand or Shape.And or Shape.Or or Shape.Xor or Shape.Switch)throw new DomainError("PART_VERSION");
+        else if(Shape is Shape.Opamp or Shape.Opto or Shape.Slot or Shape.Scr or Shape.Diode or Shape.Nand or Shape.And or Shape.Or or Shape.Xor or Shape.Switch)throw new DomainError("PART_VERSION");
         switch (Shape)
         {
             case Shape.Resistor when Unit!="ohm" || Value is <1 or >10000000:
-            case Shape.Capacitor when Unit!="uF" || Value is <0.001m or >10000:
+            case Shape.Capacitor when Unit!="uF" || Value<(Stock()?.Ceramic==true?.000001m:.001m) || Value>10000:
             case Shape.Step when Unit!="V" || Value is <0.01m or >100:
                 throw new DomainError("INVALID_RATING");
             case Shape.Bus:
@@ -63,6 +63,9 @@ public sealed record Symbol(Shape Shape, Grid At, int Turns=0, bool Mirror=false
         void Add(string pin,int x=0,int y=0) => pins.Add(id+"."+pin,Transform(new(x,y)));
         switch (Shape)
         {
+            case Shape.Scr:
+                Add("1",3);Add("2",-3,2);Add("3",-3);break;
+            case Shape.Opamp: case Shape.Opto: case Shape.Slot:
             case Shape.And: case Shape.Or: case Shape.Xor: case Shape.Nand: case Shape.Switch:
                 int half=Stock()!.Pins.Length/2;
                 for(int i=0;i<half;i++)

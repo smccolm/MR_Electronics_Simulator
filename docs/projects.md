@@ -212,7 +212,7 @@ Read `circuit.board.seats.PS1.supply` for controls and `assembly.actual.power` f
 
 ## Catalogue edits
 
-Use MCP `part_catalogue` with optional `query`, zero-based `offset` and `limit` (default 100, maximum 250) or the in-process `PartCatalogue.Search` to list the [offline parts](build.md#five-reference-parts). Each entry contains ordered pins with offsets in socket pitches relative to pin 1, dimensions in mm, manufacturer, model, limits, markings, source and version. The MCP `project_edit` tool and CLI project requests accept the same edits. Preview first with the observed revision. For example, this places a pushbutton and holds it down.
+Use MCP `part_catalogue` with optional `query`, zero-based `offset` and `limit` (default 100, maximum 250) or the in-process `PartCatalogue.Search` to list the [offline parts](build.md#catalogue-sources-and-model-checks). Each entry contains ordered pins with offsets in socket pitches relative to pin 1, dimensions in mm, manufacturer, model, limits, markings, source and version. The MCP `project_edit` tool and CLI project requests accept the same edits. Search by exact manufacturer number or combine terms such as `100 nF X7R` or `8 pin opamp`. For an optical switch, mount `TCST2103` on F10 and use the same `actuate` payload as the pushbutton. Press blocks the beam and release clears it. SCRs mount along a row with cathode first. Use `kind: mountPart` with a single starting socket for rigid packages. Preview first with the observed revision. For example, this places a pushbutton and holds it down.
 
 ```json
 [

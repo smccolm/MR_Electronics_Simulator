@@ -54,6 +54,7 @@ public sealed class LiveScope
         dc=flow.Solve();
         var board=physical?circuit.Board:null;
         Linear.Ratings(network,board,d=>flow.Voltage(dc,d));
+        flow.ResetLatches();
         point=stimulus?flow.Solve(false):dc;
         if(stimulus)Linear.Ratings(network,board,d=>flow.Voltage(point,d));
         Bind(network,revision,circuit);

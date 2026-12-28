@@ -56,7 +56,8 @@ public partial class PanelView
                 var lead=Lead((i+1).ToString(),socket);
                 return lead with {Pin=part.Model=="resistor"?lead.Pin:lead.Pin+" "+part.Pins[i].Name};
             }).ToArray();
-            string spec=part.Model=="switch"?(seat.Package!.Pressed?"Held":"Open"):
+            string spec=part.Model=="slot"?(seat.Package!.Pressed?"Beam blocked":"Beam clear"):
+                part.Model=="switch"?(seat.Package!.Pressed?"Held":"Open"):
                 part.IsLed?part.Name+" · "+part.Rating:part.Rating;
             return new(layer,id,part.Number,spec,leads);
         }

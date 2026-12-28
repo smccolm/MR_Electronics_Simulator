@@ -12,6 +12,10 @@ public sealed record StockPart(string Group,string Number,string Maker,string Na
     int Version=1,string Reviewed="2026-12-27",
     string License="Original workshop model. Manufacturer documents linked only.")
 {
+    public Junction? Curve {get;init;}
+    public bool Ceramic=>Model=="capacitor" && Maker=="KEMET";
+    public bool Rigid=>Pins.Length>2;
+    public bool Active=>Model is "opamp" or "opto" or "slot" or "scr";
     public bool IsLed=>Group=="LEDs";
     public string? Tint {get;init;}
     public double WireMm {get;init;}=.5;
@@ -22,7 +26,7 @@ public sealed record StockPart(string Group,string Number,string Maker,string Na
     public double Volts {get;init;}=75;
     public double Amps {get;init;}=.3;
     public double MaxSpan=> (PitchMm>0?PitchMm:Length)+2*(LeadMm-6);
-    public bool AcrossGap=>Pins.Length>2;
+    public bool AcrossGap=>Rigid && Model!="scr";
     public double Standoff(Seat seat)
     {
         if(PitchMm<=0)return .55;
@@ -43,6 +47,8 @@ public sealed record StockPart(string Group,string Number,string Maker,string Na
         BoardMap.Get(first);
         if(AcrossGap && (turns is not (0 or 2) || first[0]!=(turns==0?'F':'E')))
             throw new DomainError("STRADDLE_GAP","Pin 1 needs row "+(turns==0?"F, extending right":"E, extending left")+". Rotate to swap sides.");
+        if(Model=="scr" && turns is not (0 or 2))
+            throw new DomainError("PACKAGE_ROW","Place the three formed leads along a row.");
         var sockets=new string[Pins.Length];
         for(int i=0;i<sockets.Length;i++)
         {
@@ -54,10 +60,10 @@ public sealed record StockPart(string Group,string Number,string Maker,string Na
     }
     public Seat Place(string first,int turns,bool pressed=false,string? second=null)
     {
-        if(pressed && Model!="switch")throw new DomainError("SWITCH_ACTION");
+        if(pressed && Model is not ("switch" or "slot"))throw new DomainError("SWITCH_ACTION");
         if(second!=null)
         {
-            if(AcrossGap)throw new DomainError("FIXED_PACKAGE","This part has a rigid pin pattern.");
+            if(Rigid)throw new DomainError("FIXED_PACKAGE","This part has a rigid pin pattern.");
             Offset(0,turns);
             double mm=BoardMap.Get(first).Distance(BoardMap.Get(second))*2.54;
             if(first==second)throw new DomainError("SAME_SOCKET",first);
@@ -105,7 +111,7 @@ public static partial class PartCatalogue
             "Press joins both pairs, no bounce",
             "https://components.omron.com/us-en/datasheet_pdf/A070-E1.pdf",
             [new("A",0,0),new("A",0,-3),new("B",2,0),new("B",2,-3)]) { Tint="f5eacf" },
-        ..Families()
+        ..Families(),..Expansion()
     ];
 
     private static readonly Dictionary<(string,int),StockPart> ByVersion=All.ToDictionary(p=>(p.Number,p.Version));
@@ -115,17 +121,28 @@ public static partial class PartCatalogue
 
     private static string Key(string s)=>s.ToLowerInvariant().Replace("μ","u").Replace("µ","u")
         .Replace("ω","ohm").Replace(" ","").Replace("-","");
-    private static readonly (StockPart Part,string Key)[] Index=All.GroupBy(p=>p.Number).Select(g=>g.MaxBy(p=>p.Version)!)
+    private static readonly Lazy<(StockPart Part,string Key)[]> Index=new(()=>All.GroupBy(p=>p.Number).Select(g=>g.MaxBy(p=>p.Version)!)
         .OrderBy(p=>p.Group,StringComparer.Ordinal).ThenBy(p=>p.Number,StringComparer.Ordinal)
-        .Select(p=>(p,Key(FormattableString.Invariant($"{p.Group} {p.Name} {p.Number} {p.Maker} {p.Package} {p.Rating} {p.Value:G29}")))).ToArray();
+        .Select(p=>(p,Key(FormattableString.Invariant($"{p.Group} {p.Name} {p.Number} {p.Maker} {p.Package} {p.Rating} {p.Value:G29}"))+
+            (p.Name=="Ceramic C0G"?"np0":""))).ToArray());
 
     public static StockPart[] Search(string query="")
     {
         query=System.Text.RegularExpressions.Regex.Replace(query.ToLowerInvariant(),@"\b(\d+)\s*pins?\b","$1pin");
-        query=System.Text.RegularExpressions.Regex.Replace(query,@"(\d)\s+(?=(?:[km]?(?:ohm|ω)|[uµμ]f)\b)","$1");
+        query=System.Text.RegularExpressions.Regex.Replace(query,@"(\d)\s+(?=(?:[km]?(?:ohm|ω)|[pnuµμ]f)\b)","$1");
         var words=query.Split(' ',StringSplitOptions.RemoveEmptyEntries).Select(Key).Where(w=>w.Length>0).ToArray();
-        return Index.Where(x=>words.All(w=>w.EndsWith("pin",StringComparison.Ordinal) && char.IsDigit(w[0])?
-            w==x.Part.Pins.Length+"pin":x.Key.Contains(w,StringComparison.Ordinal))).Select(x=>x.Part).ToArray();
+        var exact=Index.Value.FirstOrDefault(x=>string.Equals(x.Part.Number,query.Trim(),StringComparison.OrdinalIgnoreCase)).Part;
+        if(exact!=null)return [exact];
+        bool Matches(StockPart p,string key,string w)
+        {
+            if(w.Length>2 && w[^1]=='f' && w[^2] is 'p' or 'n' or 'u' &&
+                decimal.TryParse(w[..^2],System.Globalization.NumberStyles.AllowDecimalPoint,
+                    System.Globalization.CultureInfo.InvariantCulture,out var v))
+                return p.Model=="capacitor" && p.Value==v/(w[^2]=='p'?1000000:w[^2]=='n'?1000:1);
+            return w.EndsWith("pin",StringComparison.Ordinal) && char.IsDigit(w[0])?
+            w==p.Pins.Length+"pin":key.Contains(w,StringComparison.Ordinal);
+        }
+        return Index.Value.Where(x=>words.All(w=>Matches(x.Part,x.Key,w))).Select(x=>x.Part).ToArray();
     }
 }
 
@@ -153,12 +170,12 @@ internal readonly record struct Keepout(double X,double Z,double HalfX,double Ha
         }
         var p=seat.Stock();
         double x=holes.Average(h=>h.X)*2.54,z=holes.Average(h=>h.Z2)*1.27;
-        if(p is {AcrossGap:false})
+        if(p is {Rigid:false})
         {
             double span=holes[0].Distance(holes[1]);
-            if(p.PitchMm>0)yield return new(x,z,p.Length/2,p.Width/2,Bottom:p.Standoff(seat));
+            if(p.PitchMm>0 && !p.Ceramic)yield return new(x,z,p.Length/2,p.Width/2,Bottom:p.Standoff(seat));
             else yield return new(x,z,p.Length/2,p.Width/2,(holes[1].X-holes[0].X)/span,
-                (holes[1].Z2-holes[0].Z2)*.5/span,Top:p.Height+.55);
+                (holes[1].Z2-holes[0].Z2)*.5/span,Bottom:p.Ceramic?p.Standoff(seat):0,Top:p.Height+(p.Ceramic?p.Standoff(seat):.55));
             yield break;
         }
         bool vertical=p!=null?seat.Package!.Turns%2!=0:

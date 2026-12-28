@@ -37,16 +37,17 @@ public static class Synchronization
         if(seat==null)return "Not placed";
         string name=seat.Package?.Number??seat.Model;
         string spec=seat.Supply!=null?Power(seat.Supply):seat.Model=="switch"?seat.Package!.Pressed?"held":"open":
+            seat.Model=="slot"?seat.Package!.Pressed?"blocked":"clear":
             seat.Value!=null?Rate(seat.Model,seat.Value.Value):"";
         return $"{name} {spec}   {seat.First} – {seat.Second}".Trim();
     }
     private static string Power(BenchSupply p)=>$"{p.Volts:G29} V / {p.Amps:G29} A  {(p.Alarm?"alarm":p.Enabled?"on":"off")}  ·  {p.Range} V range, UVL {p.Uvl:G29} V";
     private static string Rate(string model,decimal value)=>model switch
     {
-        "resistor"=>$"{value:G29} Ω","capacitor"=>$"{value:G29} µF","nand" or "and" or "or" or "xor"=>"",_=>$"{value:G29} V"
+        "resistor"=>$"{value:G29} Ω","capacitor"=>$"{value:G29} µF","nand" or "and" or "or" or "xor" or "opamp" or "scr" or "opto"=>"",_=>$"{value:G29} V"
     };
     private static string Setting(Symbol s)=>s.Supply!=null?Power(s.Supply):s.Shape==Shape.Switch?
-        s.Package!.Pressed?"Held":"Open":Rate(s.Shape.ToString().ToLowerInvariant(),s.Value);
+        s.Package!.Pressed?"Held":"Open":s.Shape==Shape.Slot?s.Package!.Pressed?"Blocked":"Clear":Rate(s.Shape.ToString().ToLowerInvariant(),s.Value);
 
     public static SyncReview Review(Circuit c)
     {

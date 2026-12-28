@@ -75,7 +75,7 @@ public static class Analysis
         string vin=nodes.Values.FirstOrDefault(name=>name!="0")??"0";
         foreach(var d in n.Devices)
         {
-            var type=d.Model switch { "step" or "supply"=>"V","diode"=>"B","capacitor"=>"C","resistor"=>"R",_=>throw new DomainError("MODEL_MISSING",d.Id) };
+            var type=d.Model switch { "step" or "supply"=>"V","diode" or "photo" or "opamp" or "scr"=>"B","capacitor"=>"C","resistor"=>"R",_=>throw new DomainError("MODEL_MISSING",d.Id) };
             bool cc=d.Model=="supply" && n.Power!.Any(r=>r.Id==d.Id && r.Mode=="CC");
             if(cc)type="I";
             var name=type+(symbols.Count+1);
@@ -90,7 +90,31 @@ public static class Analysis
             if(type=="B")
             {
                 string v=$"v({nodes[d.A]},{nodes[d.B]})";
-                value=$"I={v}*1e-9+max(0,{v}-{value})/10";
+                string F(double x)=>x.ToString("G12",CultureInfo.InvariantCulture);
+                var curve=d.Law();
+                if(d.Control is {} control)
+                {
+                    string input=nodes.TryGetValue(control.Positive,out var pos) && nodes.TryGetValue(control.Negative,out var neg)?
+                        $"v({pos},{neg})":"0";
+                    string rail=control.Rail!=null?$"v({nodes[control.Rail]},{nodes[d.B]})":"0";
+                    value=d.Model switch
+                    {
+                        "photo"=>$"I={v}*1e-9+min({v}/50,{value}*max(0,{input}-1.05)/5)",
+                        "opamp"=>$"I=({rail}>1.505 ? ({v}-min({rail}-1.5,max(0.005,{input}*{value})))/50 : {v}*1e-9)",
+                        _=>"* Stateful SCR requires the built-in solver"
+                    };
+                    if(d.Model=="opamp")
+                    {
+                        string drain=$"{name}rail {nodes[control.Rail!]} {nodes[d.B]} I=max(0,-({value[2..]}))";
+                        dc.Add(drain);tr.Add(drain);
+                    }
+                    if(d.Model=="scr"){dc.Add(value);tr.Add(value);continue;}
+                }
+                else
+                {
+                    value=$"I={v}*1e-9+max(0,{v}-{value})/{F(curve.Ohms)}";
+                    if(curve.Reverse>0)value+=$"-max(0,-{v}-{F(curve.Reverse)})/{F(curve.ReverseOhms)}";
+                }
             }
             dc.Add(start+value);
             if(d.Model=="step")
@@ -120,6 +144,8 @@ public static class Analysis
         if(repeatHz!=0 && !spice)throw new DomainError("USE_LIVE_SCOPE");
         bool regulated=n.Devices.Any(d=>d.Model=="supply");
         var stimulus=n.Devices.FirstOrDefault(d=>d.Model=="step");
+        if(spice && n.Devices.Any(d=>d.Model=="scr"))
+            throw new DomainError("SPICE_SCR","Use F5 or Live for the SCR holding-current model.");
         if(spice && regulated && stimulus!=null)
             throw new DomainError("SPICE_COMPLIANCE","F6 checks a steady supply operating point. Use F5 for a combined DC and step run.");
         if(spice && plan.Nodes.Count<2)

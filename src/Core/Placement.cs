@@ -62,7 +62,7 @@ public sealed record Seat(string First,string Second,string Model,decimal? Value
     }
 
     public StockPart? Stock()=>Package is { } p?PartCatalogue.Resolve(p.Number,p.Version):null;
-    public string[] Sockets()=>Stock() is {AcrossGap:true} p?p.Sockets(First,Package!.Turns):[First,Second];
+    public string[] Sockets()=>Stock() is {Rigid:true} p?p.Sockets(First,Package!.Turns):[First,Second];
 
     public Symbol? Part() => Value==null || Package!=null || Supply!=null ? null : Model switch
     {
@@ -95,7 +95,7 @@ public sealed record Placement(ImmutableSortedDictionary<string,Seat> Seats,
         if(a==b) throw new DomainError("SAME_SOCKET",a.Id);
         if(Seats.TryGetValue(id,out var old) && old.Model!=seat.Model)throw new DomainError("PACKAGE_MISMATCH",id);
         var sockets=seat.Sockets();
-        if(seat.Stock() is { } part && seat!=part.Place(seat.First,seat.Package!.Turns,seat.Package.Pressed,part.AcrossGap?null:seat.Second))
+        if(seat.Stock() is { } part && seat!=part.Place(seat.First,seat.Package!.Turns,seat.Package.Pressed,part.Rigid?null:seat.Second))
             throw new DomainError("PACKAGE_MISMATCH",id);
         foreach(var (key,p) in Seats)
         {
@@ -200,8 +200,8 @@ public sealed record Placement(ImmutableSortedDictionary<string,Seat> Seats,
         }
         if(e.Kind==Change.Actuate)
         {
-            if(old is not {Model:"switch",Package:{ } pin} || e.Text is not ("press" or "release"))
-                throw new DomainError("SWITCH_ACTION","Select a pushbutton and press or release it.");
+            if(old is not {Model:"switch" or "slot",Package:{ } pin} || e.Text is not ("press" or "release"))
+                throw new DomainError("SWITCH_ACTION","Choose a button or optical switch.");
             return c with {Board=board.Insert(id,old with {Package=pin with {Pressed=e.Text=="press"}})};
         }
         if(old?.Package!=null && e.Kind is Change.BoardRate or Change.Fit or Change.Jumper)
